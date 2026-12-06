@@ -11,6 +11,9 @@ Rectangle {
     property string prompt: "›"
     property string placeholder: ""
     property bool password: false
+    // function(event) -> bool. Alt chords go here first, so a panel can use
+    // them while the field has focus; TextInput would type Alt+1 as "1".
+    property var altKeys: null
     signal accepted
 
     implicitHeight: 36
@@ -52,6 +55,10 @@ Rectangle {
             echoMode: root.password ? TextInput.Password : TextInput.Normal
             clip: true
             onAccepted: root.accepted()
+            Keys.onPressed: event => {
+                if (event.modifiers & Qt.AltModifier && root.altKeys)
+                    event.accepted = root.altKeys(event);
+            }
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !input.text && !input.preeditText

@@ -250,6 +250,7 @@ Item {
             Layout.fillWidth: true
             placeholder: "search apps, or start with @ > = : ? #"
             onAccepted: root.run(root.current)
+            altKeys: event => root.handleKey(event)
         }
         ListView {
             id: list
@@ -267,7 +268,7 @@ Item {
                 required property var modelData
                 required property int index
                 width: list.width
-                key: index < 9 ? String(index + 1) : ""
+                key: index < 9 ? "alt " + (index + 1) : ""
                 label: modelData.label
                 value: modelData.value ?? ""
                 icon: modelData.icon ?? ""
