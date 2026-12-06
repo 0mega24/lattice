@@ -22,9 +22,7 @@ Rectangle {
     implicitHeight: 32
     implicitWidth: row.implicitWidth + 28
     radius: Theme.radiusRow
-    color: kind === "primary" ? (mouse.containsMouse ? Qt.lighter(Colors.accent, 1.08) : Colors.accent) : mouse.containsMouse ? Colors.layer2 : "transparent"
-    border.width: kind === "primary" ? 0 : 1
-    border.color: kind === "danger" ? Colors.alpha(Colors.red, 0.5) : Colors.rule
+    color: kind === "primary" ? (mouse.containsMouse ? Qt.lighter(Colors.accent, 1.08) : Colors.accent) : kind === "danger" ? Colors.alpha(Colors.red, mouse.containsMouse ? 0.22 : 0.12) : mouse.containsMouse ? Colors.layer3 : Colors.layer2
     opacity: enabled ? 1 : 0.45
     RowLayout {
         id: row

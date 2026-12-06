@@ -15,8 +15,6 @@ Rectangle {
     implicitHeight: row.implicitHeight + 2 * Theme.pad
     radius: Theme.radiusPanel
     color: Colors.panel
-    border.width: 1
-    border.color: Colors.rule
     visible: x < parent.width
     anchors.rightMargin: shown ? 8 : -width - 2
     Behavior on anchors.rightMargin {

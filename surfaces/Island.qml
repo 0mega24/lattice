@@ -114,8 +114,6 @@ Item {
         anchors.fill: parent
         radius: root.expanded ? Theme.radiusPanel + 4 : Theme.radiusGroup
         color: root.mode === "recording" ? Colors.mix(Colors.bar, Colors.red, 0.18) : root.expanded ? Colors.panel : Colors.bar
-        border.width: 1
-        border.color: Colors.rule
         clip: true
         Behavior on color {
             ColorAnimation {

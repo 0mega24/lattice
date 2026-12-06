@@ -142,8 +142,6 @@ Item {
         height: root.lerp(root.originRect.height, root.targetH)
         radius: root.lerp(Math.min(Theme.radiusRow, root.originRect.height / 2), Theme.radiusPanel)
         color: Colors.panel
-        border.width: 1
-        border.color: Colors.rule
         clip: true
         opacity: Math.min(1, root.t * 4)
         // Clicks inside the panel must not reach the outside-click catcher.

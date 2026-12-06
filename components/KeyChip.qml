@@ -11,8 +11,6 @@ Rectangle {
     implicitHeight: 18
     radius: Theme.radiusChip
     color: active || lit ? Colors.accent : Colors.layer3
-    border.width: active || lit ? 0 : 1
-    border.color: Colors.rule
     property bool lit: false
 
     function flash() {
