@@ -10,14 +10,29 @@ import qs.theme
 import qs.services
 import qs.components
 
-// No full-width background: each module floats as its own group, in a row
-// with the island (see Island.qml) in the centre. Config.bar lists the
-// modules; Config.barOpacity sets their fill.
+// Each module floats as its own group, in a row with the island (see
+// Island.qml) in the centre. In band mode (Config.barStyle) the groups lose
+// their fill and one full-width bar carries them, so a gapless monocle window
+// meets the bar edge to edge. Config.bar lists the modules; Config.barOpacity
+// sets the fill.
 Item {
     id: root
     required property var screen
     required property Item island
+    required property bool band
     implicitHeight: Theme.barHeight
+    readonly property real groupY: band ? (Theme.barHeight - Theme.barGroup) / 2 : Theme.barInset
+
+    Rectangle {
+        anchors.fill: parent
+        color: Colors.bar
+        opacity: root.band ? 1 : 0
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Motion.moderate1
+            }
+        }
+    }
 
     // Opens a panel growing out of `item`.
     function openFrom(name, item) {
@@ -36,16 +51,22 @@ Item {
         })
 
     component Group: Rectangle {
+        property bool band: false
         implicitHeight: Theme.barGroup
+        Behavior on color {
+            ColorAnimation {
+                duration: Motion.moderate1
+            }
+        }
         radius: Theme.radiusGroup
-        color: Colors.bar
+        color: band ? "transparent" : Colors.bar
     }
 
     RowLayout {
         anchors.left: parent.left
         anchors.leftMargin: Theme.barInset
         anchors.top: parent.top
-        anchors.topMargin: Theme.barInset
+        anchors.topMargin: root.groupY
         anchors.right: centreGap.left
         spacing: Theme.barInset
         Repeater {
@@ -71,7 +92,7 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: Theme.barInset
         anchors.top: parent.top
-        anchors.topMargin: Theme.barInset
+        anchors.topMargin: root.groupY
         spacing: Theme.barInset
         Repeater {
             model: Config.bar.right ?? []
@@ -85,6 +106,7 @@ Item {
     Component {
         id: markC
         Group {
+            band: root.band
             implicitWidth: implicitHeight
             ArtixMark {
                 anchors.centerIn: parent
@@ -102,6 +124,7 @@ Item {
         id: workspacesC
         Group {
             id: ws
+            band: root.band
             readonly property var desktops: Shale.desktopsFor(root.screen.name)
             readonly property int active: desktops.findIndex(d => d.letter === d.letter.toLowerCase())
             readonly property int cell: 26
@@ -177,6 +200,7 @@ Item {
         id: windowC
         Group {
             id: win
+            band: root.band
             readonly property var toplevel: ToplevelManager.activeToplevel
             readonly property string title: toplevel?.title ?? ""
             readonly property string appId: toplevel?.appId ?? ""
@@ -207,6 +231,7 @@ Item {
     Component {
         id: recordingC
         Group {
+            band: root.band
             visible: Recorder.recording
             implicitWidth: recRow.implicitWidth + 20
             color: Colors.alpha(Colors.red, 0.16)
@@ -251,6 +276,7 @@ Item {
         id: trayC
         Group {
             id: tray
+            band: root.band
             visible: SystemTray.items.values.length > 0
             implicitWidth: trayRow.implicitWidth + 12
             Row {
@@ -294,11 +320,12 @@ Item {
         id: statusC
         Group {
             id: status
+            band: root.band
             readonly property var battery: UPower.displayDevice
             readonly property bool hasBattery: battery?.isLaptopBattery ?? false
             readonly property bool charging: battery?.state === UPowerDeviceState.Charging || battery?.state === UPowerDeviceState.FullyCharged
             implicitWidth: statusRow.implicitWidth + 20
-            color: statusMouse.containsMouse ? Colors.barHover : Colors.bar
+            color: statusMouse.containsMouse ? Colors.barHover : root.band ? "transparent" : Colors.bar
             RowLayout {
                 id: statusRow
                 anchors.centerIn: parent
@@ -362,8 +389,9 @@ Item {
         id: powerC
         Group {
             id: power
+            band: root.band
             implicitWidth: implicitHeight
-            color: powerMouse.containsMouse ? Colors.barHover : Colors.bar
+            color: powerMouse.containsMouse ? Colors.barHover : root.band ? "transparent" : Colors.bar
             Icon {
                 anchors.centerIn: parent
                 name: "power"

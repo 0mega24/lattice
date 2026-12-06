@@ -15,6 +15,7 @@ Item {
     id: root
     required property var screen
     property bool show: true
+    property bool band: false
 
     property bool levelOn: false
     property bool trackOn: false
@@ -23,16 +24,18 @@ Item {
     readonly property string mode: Recorder.recording ? "recording" : levelOn && show ? "level" : toast && show ? "notification" : trackOn && show ? "track" : hover.hovered && Media.active ? "media" : "clock"
     // The bar keeps this much room clear, so an expanded island never moves the groups.
     readonly property real restWidth: clockRow.implicitWidth + 28
-    readonly property bool expanded: mode === "notification" || mode === "track" || mode === "media"
+    // Only hovering (the user's own action) makes the island taller; a new
+    // song or notification only widens it, so it never pulls the eye down.
+    readonly property bool expanded: mode === "media"
 
     readonly property size want: {
         switch (mode) {
         case "level":
             return Qt.size(300, Theme.barGroup);
         case "notification":
-            return Qt.size(400, 68);
+            return Qt.size(Math.min(440, notifRow.implicitWidth + 24), Theme.barGroup);
         case "track":
-            return Qt.size(340, 56);
+            return Qt.size(Math.min(500, trackRow.implicitWidth + 24), Theme.barGroup);
         case "media":
             return Qt.size(400, 140);
         case "recording":
@@ -115,7 +118,7 @@ Item {
         id: shape
         anchors.fill: parent
         radius: root.expanded ? Theme.radiusPanel + 4 : Theme.radiusGroup
-        color: root.mode === "recording" ? Colors.mix(Colors.bar, Colors.red, 0.18) : root.expanded ? Colors.panel : Colors.bar
+        color: root.mode === "recording" ? Colors.alpha(Colors.red, 0.16) : root.expanded ? Colors.panel : root.band ? "transparent" : Colors.bar
         clip: true
         Behavior on color {
             ColorAnimation {
@@ -219,31 +222,29 @@ Item {
         Face {
             name: "notification"
             RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 6
-                spacing: 12
+                id: notifRow
+                anchors.centerIn: parent
+                width: Math.min(implicitWidth, parent.width)
+                spacing: 8
                 Image {
-                    Layout.preferredWidth: 36
-                    Layout.preferredHeight: 36
+                    Layout.preferredWidth: 18
+                    Layout.preferredHeight: 18
                     source: Notifs.icon(root.toast)
-                    sourceSize: Qt.size(72, 72)
+                    sourceSize: Qt.size(36, 36)
                     visible: source.toString() !== ""
                     fillMode: Image.PreserveAspectCrop
                 }
-                ColumnLayout {
+                Label {
+                    text: root.toast?.appName ?? ""
+                    font.weight: Font.DemiBold
+                    font.pixelSize: Theme.textSmall + 1
+                }
+                Label {
                     Layout.fillWidth: true
-                    spacing: 2
-                    Label {
-                        Layout.fillWidth: true
-                        text: (root.toast?.appName || "") + (root.toast?.summary ? " · " + root.toast.summary : "")
-                        font.weight: Font.DemiBold
-                    }
-                    Label {
-                        Layout.fillWidth: true
-                        text: root.toast?.body ?? ""
-                        color: Colors.dim
-                        font.pixelSize: Theme.textSmall + 1
-                    }
+                    Layout.maximumWidth: 300
+                    text: root.toast?.summary || root.toast?.body || ""
+                    color: Colors.dim
+                    font.pixelSize: Theme.textSmall + 1
                 }
             }
         }
@@ -251,29 +252,22 @@ Item {
         Face {
             name: "track"
             RowLayout {
-                anchors.fill: parent
-                spacing: 12
+                id: trackRow
+                anchors.centerIn: parent
+                width: Math.min(implicitWidth, parent.width)
+                spacing: 8
                 Image {
-                    Layout.preferredWidth: 40
-                    Layout.preferredHeight: 40
+                    Layout.preferredWidth: 20
+                    Layout.preferredHeight: 20
                     source: Media.art
-                    sourceSize: Qt.size(80, 80)
+                    sourceSize: Qt.size(40, 40)
                     fillMode: Image.PreserveAspectCrop
                 }
-                ColumnLayout {
+                Label {
                     Layout.fillWidth: true
-                    spacing: 2
-                    Label {
-                        Layout.fillWidth: true
-                        text: Media.title
-                        font.weight: Font.DemiBold
-                    }
-                    Label {
-                        Layout.fillWidth: true
-                        text: Media.artist
-                        color: Colors.dim
-                        font.pixelSize: Theme.textSmall + 1
-                    }
+                    Layout.maximumWidth: 440
+                    text: Media.title + (Media.artist ? "  ·  " + Media.artist : "")
+                    font.pixelSize: Theme.textSmall + 1
                 }
             }
         }

@@ -19,6 +19,7 @@ Scope {
     readonly property bool interactive: panel !== ""
     readonly property bool primary: ShellState.sameScreen(screen, ShellState.screenOr(null))
     readonly property var activeToplevel: ToplevelManager.activeToplevel
+    readonly property bool band: Config.barStyle === "band" || (Config.barStyle === "auto" && Shale.monocleFor(screen.name))
     readonly property bool fullscreenHere: (activeToplevel?.fullscreen ?? false) && (activeToplevel?.screens ?? []).some(s => s.name === screen.name)
 
     // Reserves the bar's height so tiled windows start below it.
@@ -166,11 +167,13 @@ Scope {
                 width: parent.width
                 screen: scope.screen
                 island: island
+                band: scope.band
             }
             Island {
                 id: island
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: Theme.barInset
+                y: scope.band ? (Theme.barHeight - Theme.barGroup) / 2 : Theme.barInset
+                band: scope.band
                 show: scope.primary
                 screen: scope.screen
             }

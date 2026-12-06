@@ -34,7 +34,7 @@ Singleton {
     readonly property int radiusChip: 4
     readonly property int radiusRow: 6
     readonly property int radiusPanel: 12
-    readonly property int radiusGroup: 8 // bar groups and the resting island
+    readonly property int radiusGroup: 12 // bar groups and the resting island; near Shale's 14 px window corners
     readonly property int focusWidth: 2
 
     readonly property int panelNarrow: 360

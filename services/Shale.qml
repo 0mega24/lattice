@@ -22,7 +22,7 @@ Singleton {
         const line = raw.startsWith("report ") ? raw.slice(7) : raw;
         if (!line.startsWith("W"))
             return;
-        const report = line.slice(1).split(":")[0];
+        const report = line.slice(1); // keeps ":L" (layout) for monocleFor()
         if (report === lastReport)
             return;
         lastReport = report;
@@ -38,19 +38,25 @@ Singleton {
             return;
         const blocks = new RegExp("([Mm])(" + ids.join("|") + ")(?=[oOfFuU])([^Mm]*)", "g");
         const parsed = [];
+        const found = [];
         let block;
-        while ((block = blocks.exec(lastReport)) !== null) {
+        while ((block = blocks.exec(lastReport)) !== null)
+            found.push(block);
+        for (const [i, block] of found.entries()) {
+            // ":LM" after a monitor's desktops: its focused desktop uses the monocle layout.
+            const segment = lastReport.slice(block.index, found[i + 1]?.index ?? lastReport.length);
             const desktops = [];
             const regex = /([oOfFuU])([^oOfFuU]*)/g;
             let match;
             while ((match = regex.exec(block[3])) !== null)
                 desktops.push({
                     letter: match[1],
-                    name: match[2]
+                    name: match[2].split(":")[0]
                 });
             parsed.push({
                 id: "0x" + block[2],
                 focused: block[1] === "M",
+                monocle: /:LM/.test(segment),
                 desktops
             });
         }
@@ -82,6 +88,10 @@ Singleton {
         const output = outputs.find(o => o.connector === name || o.name === name);
         const monitor = output ? monitors.find(m => m.id === output.id) : null;
         return monitor ? monitor.desktops : [];
+    }
+    function monocleFor(name) {
+        const output = outputs.find(o => o.connector === name || o.name === name);
+        return monitors.find(m => m.id === output?.id)?.monocle ?? false;
     }
     function focus(screenName, desktop) {
         Quickshell.execDetached([Qt.resolvedUrl("../scripts/shalec").toString().replace("file://", ""), "desktop", screenName + "/" + desktop, "-f"]);
