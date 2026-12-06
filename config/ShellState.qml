@@ -31,6 +31,8 @@ Singleton {
     // The tray item whose menu the tray panel shows.
     property var trayItem: null
     property int settingsTab: 0
+    // Full-screen workspace and window overview.
+    property bool overview: false
     // Capture: "region", "window", "screen", "record", or "full" (instant).
     property string shotMode: "region"
     property int shotSerial: 0

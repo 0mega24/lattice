@@ -111,6 +111,10 @@ ShellRoot {
             if (ShellState.panel !== "settings")
                 ShellState.open("settings");
         }
+        function overview(): void {
+            ShellState.close();
+            ShellState.overview = !ShellState.overview;
+        }
         function screenshot(mode: string): void {
             ShellState.screenshot(mode);
         }

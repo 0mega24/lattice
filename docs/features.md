@@ -15,7 +15,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 8 | Notifications | done | |
 | 9 | Levels | done | island, edge drawer, controls |
 | 10 | Capture | partial | old picker ported (freeze, region, window snap, screen, record, copy, save); key chips, temp, delay, loupe, pin, OCR, QR, editor todo |
-| 11 | Overview | todo | port old Overview |
+| 11 | Overview | done | old overview ported with window shots; super Tab |
 | 12 | Lock | partial | copied; restyle todo |
 | 13 | Clipboard | partial | launcher # mode; needs cliphist installed |
 | 14 | Emoji and symbols | done | launcher : mode |
@@ -34,5 +34,5 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 27 | Lab | dropped | the user dropped the variant system |
 | 28 | Authenticator | done | old page and service ported; bar shield; latticectl authix |
 
-Old shell parity: tray menus (done), on-screen keyboard (todo), recording overlay (todo),
+Old shell parity: tray menus (done), on-screen keyboard (done), recording overlay (done),
 notification and authix buttons in the bar (done).

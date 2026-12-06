@@ -62,6 +62,42 @@ Scope {
         }
     }
 
+    // Marks the recorded region while wf-recorder runs; takes no input.
+    PanelWindow {
+        screen: scope.screen
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
+        }
+        visible: Recorder.recording
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        mask: Region {}
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "quickshell-recording"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        RecordingOverlay {
+            readonly property var content: Shale.contentFor(scope.screen)
+            anchors.fill: parent
+            capture: Qt.rect(Recorder.region.x - scope.screen.x - content.x, Recorder.region.y - scope.screen.y - content.y, Recorder.region.width, Recorder.region.height)
+            active: Recorder.recording
+        }
+    }
+
+    LazyLoader {
+        active: ShellState.overview && ShellState.sameScreen(scope.screen, ShellState.screenOr(null))
+        Overview {
+            screen: scope.screen
+        }
+    }
+
+    Keyboard {
+        screen: scope.screen
+        visible: Extras.keyboard && scope.primary
+    }
+
     // Resting the pointer on the right edge opens the level meters.
     PanelWindow {
         screen: scope.screen
