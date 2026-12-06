@@ -1,11 +1,10 @@
 #!/bin/sh
 # Entry point for compositor shortcuts and scripts.
-# Usage: latticectl start|restart|stop|switch|revert|lock|suspend|sleep-lock
+# Usage: latticectl start|restart|stop|lock|suspend|sleep-lock
 #        latticectl open PANEL | launcher [QUERY] | close | media ACTION | <ipc function> [ARGS]
 set -eu
 repo=$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "$0")")/.." && pwd -P)
 qs="$repo/scripts/qs"
-old="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"
 
 # PIDs of the Quickshell instances that run the config at $1.
 pids_of() {
@@ -54,17 +53,6 @@ action=${1:-launcher}
 case "$action" in
     start | restart) start ;;
     stop) stop_pids "$(pids_of "$repo")" ;;
-    # Replace the old quickshell config with Lattice, and back.
-    switch)
-        stop_pids "$(pids_of "$old")"
-        pkill -f 'python[0-9.]* [^ ]*/quickshell/scripts/sleep-lock$' 2>/dev/null || true
-        start
-        ;;
-    revert)
-        stop_pids "$(pids_of "$repo")"
-        pkill -f 'python[0-9.]* [^ ]*/lattice/scripts/sleep-lock$' 2>/dev/null || true
-        exec "$old/scripts/shellctl" start
-        ;;
     lock) exec "$repo/scripts/lock-session" ;;
     suspend)
         "$qs" ipc -p "$repo/lock" call lock suspend >/dev/null 2>&1 && exit 0

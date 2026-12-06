@@ -16,7 +16,6 @@ container-transform morphing, keyboard-native panels. Colours come from the wall
 
 ## Commands
 - `make check`: format check, parse lint, unit tests. No compile step.
-- `make switch` / `make revert`: change between the old `~/.config/quickshell` shell and Lattice.
 - `bin/latticectl <ipc function> [args]`: call the running shell, for example `latticectl open controls`.
 
 ## Rules for this repo
