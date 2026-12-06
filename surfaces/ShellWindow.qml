@@ -93,6 +93,13 @@ Scope {
         }
     }
 
+    LazyLoader {
+        active: ShellState.wallpapers && ShellState.sameScreen(scope.screen, ShellState.screenOr(null))
+        WallpaperPicker {
+            screen: scope.screen
+        }
+    }
+
     DesktopWidgets {
         screen: scope.screen
     }

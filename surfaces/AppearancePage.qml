@@ -2,8 +2,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import Qt.labs.folderlistmodel
-import Quickshell.Widgets
 import qs.config
 import qs.theme
 import qs.services
@@ -104,69 +102,13 @@ ColumnLayout {
             onAccepted: Config.wallpaperDirectory = text
         }
     }
-    FolderListModel {
-        id: images
-        folder: "file://" + Config.wallpaperDirectory
-        nameFilters: ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.avif", "*.PNG", "*.JPG"]
-        showDirs: false
-    }
-    GridView {
-        id: grid
-        Layout.fillWidth: true
-        Layout.preferredHeight: Math.min(2, Math.ceil(count / 4)) * cellHeight || 60
-        clip: true
-        cellWidth: width / 4
-        cellHeight: cellWidth * 0.62
-        model: images
-        boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar {
-            policy: ScrollBar.AsNeeded
-        }
-        delegate: Item {
-            id: tile
-            required property string filePath
-            required property url fileUrl
-            width: grid.cellWidth
-            height: grid.cellHeight
-            readonly property bool current: Config.wallpaper === filePath
-            ClippingRectangle {
-                anchors.fill: parent
-                anchors.margins: 4
-                radius: tile.current ? Theme.radiusPanel : Theme.radiusChip
-                color: Colors.layer3
-                border.width: tile.current ? 3 : 0
-                border.color: Colors.accent
-                Behavior on radius {
-                    Anim {
-                        duration: Motion.moderate1
-                    }
-                }
-                Image {
-                    anchors.fill: parent
-                    source: tile.fileUrl
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
-                    sourceSize.width: 240
-                    sourceSize.height: 150
-                    scale: hover.hovered ? 1.06 : 1
-                    Behavior on scale {
-                        Anim {}
-                    }
-                }
-                HoverHandler {
-                    id: hover
-                    cursorShape: Qt.PointingHandCursor
-                }
-                TapHandler {
-                    onTapped: Config.wallpaper = tile.filePath
-                }
-            }
-        }
-        Label {
-            anchors.centerIn: parent
-            visible: images.count === 0
-            text: "No images in this folder"
-            color: Colors.dim
+    Button {
+        text: "Choose wallpaper"
+        icon: "image"
+        key: "w"
+        onClicked: {
+            ShellState.close();
+            ShellState.wallpapers = true;
         }
     }
 

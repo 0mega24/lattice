@@ -117,6 +117,10 @@ ShellRoot {
             if (ShellState.panel !== "settings")
                 ShellState.open("settings");
         }
+        function wallpapers(): void {
+            ShellState.close();
+            ShellState.wallpapers = !ShellState.wallpapers;
+        }
         function overview(): void {
             ShellState.close();
             ShellState.overview = !ShellState.overview;

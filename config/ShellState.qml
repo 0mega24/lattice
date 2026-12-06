@@ -33,6 +33,8 @@ Singleton {
     property int settingsTab: 0
     // Full-screen workspace and window overview.
     property bool overview: false
+    // Full-screen wallpaper coverflow.
+    property bool wallpapers: false
     // Capture: "region", "window", "screen", "record", or "full" (instant).
     property string shotMode: "region"
     property int shotSerial: 0
