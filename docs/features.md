@@ -26,7 +26,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 19 | Privacy | done | pipewire capture streams; own meter ignored |
 | 20 | Weather | done | open-meteo; set weatherLocation in config.json; dashboard card, optional bar module |
 | 21 | Power profiles | done | controls row; greyed without power-profiles-daemon |
-| 22 | Lyrics | todo | lrclib |
+| 22 | Lyrics | done | lrclib; off by default (Config.lyrics); island line at a fixed width |
 | 23 | Notes and todo | todo | ~/notes |
 | 24 | Dock | todo | off by default |
 | 25 | Plugin system | todo | plugins/<name>/ folder; no lab |

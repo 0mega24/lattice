@@ -35,6 +35,8 @@ Singleton {
     // A place name for open-meteo (for example "Berlin"); empty turns weather off.
     property string weatherLocation: ""
     property string weatherUnits: "celsius" // or "fahrenheit"
+    // The current lyric line in the island; sends the playing track's name to lrclib.net.
+    property bool lyrics: false
     property bool reduceMotion: false
     property bool nightLight: false
     property int nightLightTemp: 3800
@@ -47,7 +49,7 @@ Singleton {
 
     property bool ready: false
 
-    readonly property var keys: ["mode", "wallpaper", "wallpaperDirectory", "wallpaperTransition", "wallpaperTransitions", "terminal", "use24Hour", "doNotDisturb", "idleLock", "lockTimeout", "suspendCommand", "panelOpacity", "barOpacity", "barStyle", "showStats", "weatherLocation", "weatherUnits", "reduceMotion", "nightLight", "nightLightTemp", "bar"]
+    readonly property var keys: ["mode", "wallpaper", "wallpaperDirectory", "wallpaperTransition", "wallpaperTransitions", "terminal", "use24Hour", "doNotDisturb", "idleLock", "lockTimeout", "suspendCommand", "panelOpacity", "barOpacity", "barStyle", "showStats", "weatherLocation", "weatherUnits", "lyrics", "reduceMotion", "nightLight", "nightLightTemp", "bar"]
     readonly property string dir: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/lattice"
     // The old shell's settings, read once when Lattice has no config yet.
     readonly property string legacyPath: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/quickshell/settings.json"

@@ -21,7 +21,7 @@ Item {
     property bool trackOn: false
     property var toast: null
 
-    readonly property string mode: Recorder.recording ? "recording" : levelOn && show ? "level" : toast && show ? "notification" : trackOn && show ? "track" : hover.hovered && Media.active ? "media" : "clock"
+    readonly property string mode: Recorder.recording ? "recording" : levelOn && show ? "level" : toast && show ? "notification" : trackOn && show ? "track" : hover.hovered && Media.active ? "media" : Lyrics.line && Media.playing && show ? "lyrics" : "clock"
     // The bar keeps this much room clear, so an expanded island never moves the groups.
     readonly property real restWidth: clockRow.implicitWidth + 28
     // Only hovering (the user's own action) makes the island taller; a new
@@ -38,6 +38,9 @@ Item {
             return Qt.size(Math.min(500, trackRow.implicitWidth + 24), Theme.barGroup);
         case "media":
             return Qt.size(400, 140);
+        case "lyrics":
+            // One width for every line, so the island does not jump between lines.
+            return Qt.size(440, Theme.barGroup);
         case "recording":
             return Qt.size(clockRow.implicitWidth + 120, Theme.barGroup);
         default:
@@ -244,6 +247,25 @@ Item {
                     Layout.maximumWidth: 300
                     text: root.toast?.summary || root.toast?.body || ""
                     color: Colors.dim
+                    font.pixelSize: Theme.textSmall + 1
+                }
+            }
+        }
+
+        Face {
+            name: "lyrics"
+            RowLayout {
+                anchors.fill: parent
+                spacing: 8
+                Glyph {
+                    text: "󰎈"
+                    size: 14
+                    color: Colors.accent
+                }
+                Label {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    text: Lyrics.line
                     font.pixelSize: Theme.textSmall + 1
                 }
             }
