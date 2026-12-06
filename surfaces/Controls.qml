@@ -38,6 +38,14 @@ Panel {
         chevron: true
         onActivated: ShellState.go("audio")
     }
+    Entry {
+        key: "e"
+        icon: "monitor"
+        label: "Displays"
+        value: Displays.outputs.filter(o => o.enabled).map(o => o.connector).join(", ")
+        chevron: true
+        onActivated: ShellState.go("displays")
+    }
     Rectangle {
         Layout.fillWidth: true
         Layout.topMargin: 4

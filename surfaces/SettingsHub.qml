@@ -6,10 +6,10 @@ import qs.theme
 import qs.components
 
 // One window for every setting: tabs on top, the page below. The frame
-// morphs to each page's size (PanelHost). 1-3 or Tab switch tabs.
+// morphs to each page's size (PanelHost). 1-2 or Tab switch tabs; displays have their own panel.
 Item {
     id: root
-    readonly property var tabs: [["General", generalC], ["Appearance", appearanceC], ["Displays", displaysC]]
+    readonly property var tabs: [["General", generalC], ["Appearance", appearanceC]]
 
     implicitWidth: Math.max(tabRow.implicitWidth, page.item?.width ?? 0) + 2 * Theme.pad
     implicitHeight: tabRow.implicitHeight + Theme.pad + (page.item?.implicitHeight ?? page.item?.height ?? 0) + 2 * Theme.pad
@@ -87,9 +87,5 @@ Item {
     Component {
         id: appearanceC
         AppearancePage {}
-    }
-    Component {
-        id: displaysC
-        DisplaysPage {}
     }
 }

@@ -1,17 +1,19 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import qs.config
 import qs.theme
 import qs.services
 import qs.components
 
+// Screens: a map you drag (edges and centres snap; a screen dropped on a
+// larger one mirrors it), then one row per setting. Keys: 1-9 pick a screen,
+// Shift+hjkl nudge it, the row keys (or h/l on a focused row) cycle a value,
+// t tests the layout, y keeps it, n reverts, u undoes the draft.
 Item {
     id: root
-    property var screen: null
-    width: Math.min(920, (screen?.width ?? 1040) - 48)
-    implicitHeight: Math.min(720, (screen?.height ?? 900) - Theme.barHeight - 64)
+    implicitWidth: Theme.panelWide
+    implicitHeight: panel.implicitHeight
     property var draft: []
     property string selectedConnector: ""
     property bool dirty: false
@@ -168,353 +170,294 @@ Item {
             root.reset();
         }
     }
-    ColumnLayout {
-        anchors.fill: parent
-        spacing: 12
-        PageHeader {
-            Layout.fillWidth: true
-            visible: extraCount > 0
-            IconButton {
-                icon: "refresh"
-                tooltip: "Refresh displays"
-                enabled: !Displays.refreshing
-                onClicked: Displays.refresh()
-            }
+    // Picks the next value of a list from the one in use.
+    function cycle(list, index, delta) {
+        return list.length ? list[(Math.max(0, index) + delta + list.length) % list.length] : null;
+    }
+    function cycleResolution(delta) {
+        const r = cycle(resolutions, resolutions.findIndex(m => m.width === selected?.width && m.height === selected?.height), delta);
+        if (!r)
+            return;
+        const mode = selected.modes.find(m => m.width === r.width && m.height === r.height && m.refresh === selected.refresh) || selected.modes.find(m => m.width === r.width && m.height === r.height && m.preferred) || selected.modes.find(m => m.width === r.width && m.height === r.height);
+        setMode(mode.width, mode.height, mode.refresh);
+    }
+    function cycleRate(delta) {
+        const r = cycle(rates, rates.findIndex(m => m.refresh === selected?.refresh), delta);
+        if (r)
+            update("refresh", r.refresh);
+    }
+    function cycleScale(delta) {
+        const s = cycle(scales, scales.findIndex(o => Math.abs(o.scale - (selected?.scale ?? 1)) < 0.005), delta);
+        if (s)
+            update("scale", s.scale);
+    }
+    function nudge(dx, dy) {
+        if (selected && editable)
+            move(selected.x + dx, selected.y + dy);
+    }
+    function handleKey(event) {
+        const k = event.key;
+        if (Displays.pending) {
+            if (k === Qt.Key_Y)
+                Displays.keep();
+            else if (k === Qt.Key_N)
+                Displays.revert();
+            else
+                return false;
+            return true;
         }
-        Flickable {
+        if (event.modifiers & Qt.ShiftModifier) {
+            // Larger than the snap distance, so a nudge is not pulled back.
+            const step = Math.round(16 / Math.max(0.001, mapping.factor));
+            if (k === Qt.Key_H)
+                nudge(-step, 0);
+            else if (k === Qt.Key_L)
+                nudge(step, 0);
+            else if (k === Qt.Key_K)
+                nudge(0, -step);
+            else if (k === Qt.Key_J)
+                nudge(0, step);
+            else
+                return panel.handleKey(event);
+            return true;
+        }
+        if (k >= Qt.Key_1 && k <= Qt.Key_9 && k - Qt.Key_1 < draft.length) {
+            selectedConnector = draft[k - Qt.Key_1].connector;
+            return true;
+        }
+        if (k === Qt.Key_T && dirty && !Displays.busy) {
+            Displays.test(draft);
+            return true;
+        }
+        if (k === Qt.Key_U && dirty) {
+            reset();
+            return true;
+        }
+        return panel.handleKey(event);
+    }
+
+    Panel {
+        id: panel
+        width: root.width
+        crumb: "controls"
+        title: "displays"
+        shortcut: "super alt p"
+        keys: Displays.pending ? [["y", "keep"], ["n", "revert"]] : [["1-9", "screen"], ["⇧ hjkl", "move"], ["h l", "change"], ["t", "test"], ["u", "undo"], ["⌫", "back"]]
+
+        Rectangle {
+            id: map
             Layout.fillWidth: true
-            Layout.fillHeight: true
-            contentHeight: body.implicitHeight
+            implicitHeight: 220
+            radius: Theme.radiusRow
+            color: Colors.ground
             clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar {}
-            ColumnLayout {
-                id: body
-                width: parent.width
-                spacing: 12
-                Label {
-                    Layout.fillWidth: true
-                    text: "Arrange your workspace"
-                    font.pixelSize: 22
-                    font.weight: Font.DemiBold
-                }
-                Label {
-                    Layout.fillWidth: true
-                    text: "Drag a screen to move it. Edges and centres snap together. Drop a screen onto another to mirror the area it covers. Changes are tested before saving."
-                    color: Colors.dim
-                    wrapMode: Text.Wrap
-                }
+            // The Lattice grid, faint, so a screen's position reads at a glance.
+            Repeater {
+                model: Math.ceil(map.width / 24)
                 Rectangle {
-                    id: map
-                    Layout.fillWidth: true
-                    implicitHeight: 230
-                    radius: Theme.radiusRow
-                    color: Colors.alpha(Colors.ground, 0.6)
-                    border.color: Colors.rule
-                    clip: true
-                    Repeater {
-                        model: Math.ceil(map.width / 24)
-                        Rectangle {
-                            required property int index
-                            x: index * 24
-                            width: 1
-                            height: map.height
-                            color: Colors.alpha(Colors.rule, 0.18)
-                        }
-                    }
-                    Repeater {
-                        model: Math.ceil(map.height / 24)
-                        Rectangle {
-                            required property int index
-                            y: index * 24
-                            height: 1
-                            width: map.width
-                            color: Colors.alpha(Colors.rule, 0.18)
-                        }
-                    }
-                    Repeater {
-                        model: root.draft.length
-                        Rectangle {
-                            id: monitor
-                            objectName: "display-" + output.connector
-                            required property int index
-                            readonly property var output: root.draft[index]
-                            readonly property bool chosen: output.connector === root.selectedConnector
-                            readonly property size logical: root.logicalSize(output)
-                            readonly property string mirrorOf: root.mirrors[output.connector] ?? ""
-                            visible: output.enabled
-                            x: root.mapping.left + (output.x - root.mapping.x) * root.mapping.factor
-                            y: root.mapping.top + (output.y - root.mapping.y) * root.mapping.factor
-                            width: logical.width * root.mapping.factor
-                            height: logical.height * root.mapping.factor
-                            radius: 6
-                            // Mirrors sit above their source so they stay grabbable.
-                            z: (chosen ? 2 : 0) + (mirrorOf ? 1 : 0) + 1
-                            color: chosen ? Colors.selected : Colors.layer2
-                            border.width: chosen ? 2 : 1
-                            border.color: chosen ? Colors.accent : Colors.rule
-                            Rectangle {
-                                x: 8
-                                y: 8
-                                width: 3
-                                height: Math.max(0, parent.height - 16)
-                                radius: 1
-                                color: monitor.chosen ? Colors.accent : Colors.dim
-                            }
-                            Column {
-                                anchors.centerIn: parent
-                                width: Math.max(0, parent.width - 28)
-                                spacing: 4
-                                Label {
-                                    width: parent.width
-                                    horizontalAlignment: Text.AlignHCenter
-                                    text: monitor.output.connector
-                                    color: monitor.chosen ? Colors.accent : Colors.ink
-                                    font.weight: Font.Bold
-                                }
-                                Label {
-                                    width: parent.width
-                                    horizontalAlignment: Text.AlignHCenter
-                                    text: monitor.output.width + " × " + monitor.output.height
-                                    color: Colors.dim
-                                    font.pixelSize: Theme.textSmall
-                                }
-                                Label {
-                                    width: parent.width
-                                    visible: monitor.mirrorOf !== ""
-                                    horizontalAlignment: Text.AlignHCenter
-                                    text: "Mirrors " + monitor.mirrorOf
-                                    color: Colors.accent
-                                    font.pixelSize: Theme.textSmall
-                                }
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                enabled: root.editable
-                                cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                                property point origin
-                                property point start
-                                onPressed: mouse => {
-                                    root.selectedConnector = monitor.output.connector;
-                                    root.dragMapping = Object.assign({}, root.mapping);
-                                    origin = mapToItem(map, mouse.x, mouse.y);
-                                    start = Qt.point(monitor.output.x, monitor.output.y);
-                                }
-                                onPositionChanged: mouse => {
-                                    if (!pressed)
-                                        return;
-                                    const point = mapToItem(map, mouse.x, mouse.y);
-                                    root.move(start.x + (point.x - origin.x) / root.mapping.factor, start.y + (point.y - origin.y) / root.mapping.factor);
-                                }
-                                onReleased: root.dragMapping = null
-                                onCanceled: root.dragMapping = null
-                            }
-                        }
-                    }
-                    Label {
-                        anchors.centerIn: parent
-                        visible: root.draft.length === 0
-                        text: Displays.refreshing ? "Reading displays…" : "No displays available"
-                        color: Colors.dim
-                    }
-                }
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 6
-                    Repeater {
-                        model: root.draft
-                        ActionButton {
-                            required property var modelData
-                            text: modelData.connector + (modelData.enabled ? "" : " · Off")
-                            selected: root.selectedConnector === modelData.connector
-                            onClicked: root.selectedConnector = modelData.connector
-                        }
-                    }
-                }
-                RowLayout {
-                    Layout.fillWidth: true
-                    Label {
-                        Layout.fillWidth: true
-                        text: root.selected?.description || root.selected?.connector || "Select a display"
-                        font.weight: Font.DemiBold
-                    }
-                    Label {
-                        text: "Enabled"
-                        color: Colors.dim
-                    }
-                    Toggle {
-                        checked: root.selected?.enabled ?? false
-                        enabled: root.selected !== null && root.editable
-                        onToggled: root.update("enabled", !root.selected.enabled)
-                    }
-                }
-                GridLayout {
-                    Layout.fillWidth: true
-                    columns: root.width > 700 ? 3 : 2
-                    columnSpacing: 12
-                    rowSpacing: 10
-                    enabled: root.selected !== null && root.editable
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Label {
-                            text: "Resolution"
-                            color: Colors.dim
-                            font.pixelSize: Theme.textSmall
-                        }
-                        SelectField {
-                            Layout.fillWidth: true
-                            Accessible.name: "Resolution"
-                            model: root.resolutions
-                            textRole: "label"
-                            currentIndex: root.resolutions.findIndex(m => m.width === root.selected?.width && m.height === root.selected?.height)
-                            onActivated: index => {
-                                const r = root.resolutions[index];
-                                const mode = root.selected.modes.find(m => m.width === r.width && m.height === r.height && m.refresh === root.selected.refresh) || root.selected.modes.find(m => m.width === r.width && m.height === r.height && m.preferred) || root.selected.modes.find(m => m.width === r.width && m.height === r.height);
-                                root.setMode(mode.width, mode.height, mode.refresh);
-                            }
-                        }
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Label {
-                            text: "Refresh rate"
-                            color: Colors.dim
-                            font.pixelSize: Theme.textSmall
-                        }
-                        SelectField {
-                            Layout.fillWidth: true
-                            Accessible.name: "Refresh rate"
-                            objectName: "refresh-rate"
-                            enabled: root.rates.length > 1 || (root.rates[0]?.refresh ?? 0) > 0
-                            model: root.rates
-                            textRole: "label"
-                            currentIndex: root.rates.findIndex(m => m.refresh === root.selected?.refresh)
-                            onActivated: index => root.update("refresh", root.rates[index].refresh)
-                        }
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Label {
-                            text: "Orientation"
-                            color: Colors.dim
-                            font.pixelSize: Theme.textSmall
-                        }
-                        SelectField {
-                            objectName: "orientation"
-                            Layout.fillWidth: true
-                            Accessible.name: "Orientation"
-                            model: root.orientations
-                            currentIndex: root.selected?.transform ?? 0
-                            onActivated: index => root.update("transform", index)
-                        }
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Label {
-                            text: "Scale"
-                            color: Colors.dim
-                            font.pixelSize: Theme.textSmall
-                        }
-                        SelectField {
-                            objectName: "scale"
-                            Layout.fillWidth: true
-                            Accessible.name: "Scale"
-                            model: root.scales
-                            textRole: "label"
-                            currentIndex: root.scales.findIndex(o => Math.abs(o.scale - (root.selected?.scale ?? 1)) < 0.005)
-                            onActivated: index => root.update("scale", root.scales[index].scale)
-                        }
-                    }
-                    Repeater {
-                        model: ["x", "y"]
-                        ColumnLayout {
-                            required property string modelData
-                            Layout.fillWidth: true
-                            Label {
-                                text: "Position " + parent.modelData.toUpperCase()
-                                color: Colors.dim
-                                font.pixelSize: Theme.textSmall
-                            }
-                            TextBox {
-                                Layout.fillWidth: true
-                                implicitHeight: 36
-                                text: String(root.selected?.[parent.modelData] ?? 0)
-                                validator: IntValidator {
-                                    bottom: -32768
-                                    top: 32767
-                                }
-                                onEditingFinished: if (acceptableInput)
-                                    root.update(parent.modelData, Number(text))
-                            }
-                        }
-                    }
-                }
-                Label {
-                    Layout.fillWidth: true
-                    text: (root.selected && root.selected.refresh <= 0 ? "Shale has not reported a fixed refresh rate for this mode. " : "") + "Scale shows the resulting logical size; ≈ means it does not divide evenly. " + "Apps with fractional-scale support stay sharp, X11 apps are upscaled. Positions are logical pixels."
-                    color: Colors.dim
-                    font.pixelSize: Theme.textSmall
-                    wrapMode: Text.Wrap
+                    required property int index
+                    x: index * 24
+                    width: 1
+                    height: map.height
+                    color: Colors.alpha(Colors.rule, 0.35)
                 }
             }
+            Repeater {
+                model: Math.ceil(map.height / 24)
+                Rectangle {
+                    required property int index
+                    y: index * 24
+                    height: 1
+                    width: map.width
+                    color: Colors.alpha(Colors.rule, 0.35)
+                }
+            }
+            Repeater {
+                model: root.draft.length
+                Rectangle {
+                    id: monitor
+                    required property int index
+                    readonly property var output: root.draft[index]
+                    readonly property bool chosen: output.connector === root.selectedConnector
+                    readonly property size logical: root.logicalSize(output)
+                    readonly property string mirrorOf: root.mirrors[output.connector] ?? ""
+                    visible: output.enabled
+                    x: root.mapping.left + (output.x - root.mapping.x) * root.mapping.factor
+                    y: root.mapping.top + (output.y - root.mapping.y) * root.mapping.factor
+                    width: logical.width * root.mapping.factor
+                    height: logical.height * root.mapping.factor
+                    radius: Theme.radiusRow
+                    // Mirrors sit above their source so they stay grabbable.
+                    z: (chosen ? 2 : 0) + (mirrorOf ? 1 : 0) + 1
+                    color: chosen ? Colors.selected : Colors.layer2
+                    border.width: chosen ? Theme.focusWidth : 1
+                    border.color: chosen ? Colors.accent : Colors.rule
+                    KeyChip {
+                        x: 8
+                        y: 8
+                        key: String(monitor.index + 1)
+                        active: monitor.chosen
+                    }
+                    Column {
+                        anchors.centerIn: parent
+                        width: Math.max(0, parent.width - 20)
+                        spacing: 2
+                        Label {
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            text: monitor.output.connector
+                            font.weight: Font.DemiBold
+                            color: monitor.chosen ? Colors.accent : Colors.ink
+                        }
+                        Label {
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            text: monitor.mirrorOf ? "mirrors " + monitor.mirrorOf : monitor.output.width + "×" + monitor.output.height
+                            mono: true
+                            font.pixelSize: Theme.textHint
+                            color: monitor.mirrorOf ? Colors.accent : Colors.dim
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: root.editable
+                        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                        property point origin
+                        property point start
+                        onPressed: mouse => {
+                            root.selectedConnector = monitor.output.connector;
+                            root.dragMapping = Object.assign({}, root.mapping);
+                            origin = mapToItem(map, mouse.x, mouse.y);
+                            start = Qt.point(monitor.output.x, monitor.output.y);
+                        }
+                        onPositionChanged: mouse => {
+                            if (!pressed)
+                                return;
+                            const point = mapToItem(map, mouse.x, mouse.y);
+                            root.move(start.x + (point.x - origin.x) / root.mapping.factor, start.y + (point.y - origin.y) / root.mapping.factor);
+                        }
+                        onReleased: root.dragMapping = null
+                        onCanceled: root.dragMapping = null
+                    }
+                }
+            }
+            Label {
+                anchors.centerIn: parent
+                visible: root.draft.length === 0
+                text: Displays.refreshing ? "reading displays" : "no displays"
+                mono: true
+                color: Colors.faint
+            }
         }
+
         Label {
             Layout.fillWidth: true
+            Layout.topMargin: Theme.gap
+            Layout.leftMargin: Theme.gap + 2
+            text: root.selected ? (root.selected.description || root.selected.connector) : "no screen selected"
+            font.weight: Font.DemiBold
+        }
+        Entry {
+            key: "e"
+            icon: "monitor"
+            label: "Enabled"
+            chip: root.selected?.enabled ? 1 : 0
+            enabled: root.selected !== null && root.editable
+            onActivated: root.update("enabled", !root.selected.enabled)
+        }
+        Entry {
+            key: "r"
+            icon: "maximize"
+            label: "Resolution"
+            value: root.selected ? root.selected.width + " × " + root.selected.height : ""
+            enabled: root.selected !== null && root.editable && root.resolutions.length > 1
+            onActivated: root.cycleResolution(1)
+            onAdjusted: d => root.cycleResolution(d)
+        }
+        Entry {
+            key: "f"
+            icon: "activity"
+            label: "Refresh rate"
+            value: root.rates.find(m => m.refresh === root.selected?.refresh)?.label ?? ""
+            enabled: root.selected !== null && root.editable && root.rates.length > 1
+            onActivated: root.cycleRate(1)
+            onAdjusted: d => root.cycleRate(d)
+        }
+        Entry {
+            key: "s"
+            icon: "zoom-in"
+            label: "Scale"
+            value: root.scales.find(o => Math.abs(o.scale - (root.selected?.scale ?? 1)) < 0.005)?.label ?? ""
+            enabled: root.selected !== null && root.editable
+            onActivated: root.cycleScale(1)
+            onAdjusted: d => root.cycleScale(d)
+        }
+        Entry {
+            key: "o"
+            icon: "rotate"
+            label: "Orientation"
+            value: root.orientations[root.selected?.transform ?? 0]
+            enabled: root.selected !== null && root.editable
+            onActivated: root.update("transform", ((root.selected.transform ?? 0) + 1) % root.orientations.length)
+            onAdjusted: d => root.update("transform", ((root.selected.transform ?? 0) + d + root.orientations.length) % root.orientations.length)
+        }
+        Entry {
+            icon: "move"
+            label: "Position"
+            value: root.selected ? root.selected.x + ", " + root.selected.y : ""
+            enabled: false
+            opacity: 1
+        }
+
+        Label {
+            Layout.fillWidth: true
+            Layout.leftMargin: Theme.gap + 2
             visible: Displays.error.length > 0
             text: Displays.error
             color: Colors.red
             wrapMode: Text.Wrap
         }
-        Rectangle {
-            Layout.fillWidth: true
-            visible: Displays.pending !== null
-            implicitHeight: confirmation.implicitHeight + 24
-            radius: Theme.radiusRow
-            color: Colors.selected
-            RowLayout {
-                id: confirmation
-                anchors.fill: parent
-                anchors.margins: 12
-                spacing: 12
-                Label {
-                    Layout.fillWidth: true
-                    text: "Keep this layout? Reverting in " + Displays.remaining + "s"
-                    wrapMode: Text.Wrap
-                    font.weight: Font.DemiBold
-                }
-                ActionButton {
-                    text: "Revert"
-                    enabled: !Displays.busy
-                    onClicked: Displays.revert()
-                }
-                ActionButton {
-                    text: "Keep & save"
-                    style: "filled"
-                    enabled: !Displays.busy
-                    onClicked: Displays.keep()
-                }
-            }
-        }
         RowLayout {
             Layout.fillWidth: true
-            visible: !Displays.pending
+            Layout.topMargin: Theme.gap
+            Layout.leftMargin: Theme.gap + 2
+            spacing: Theme.gap
             Label {
                 Layout.fillWidth: true
-                text: root.dirty ? "Unsaved changes" : Displays.hasSaved ? "Saved layout · restores on reconnect" : "No saved layout for these displays"
-                color: Colors.dim
+                text: Displays.pending ? "keep this layout? reverts in " + Displays.remaining + " s" : root.dirty ? "unsaved changes" : Displays.hasSaved ? "saved · restores on reconnect" : "no saved layout for these screens"
+                mono: true
                 font.pixelSize: Theme.textSmall
-                wrapMode: Text.Wrap
+                color: Displays.pending ? Colors.yellow : Colors.dim
             }
-            ActionButton {
-                text: "Reset"
+            Button {
+                visible: !Displays.pending
+                text: "Undo"
+                key: "u"
                 enabled: root.dirty && !Displays.busy
                 onClicked: root.reset()
             }
-            ActionButton {
-                text: Displays.busy ? "Applying…" : "Test layout"
-                style: "filled"
+            Button {
+                visible: !Displays.pending
+                text: Displays.busy ? "Applying" : "Test"
+                key: "t"
+                kind: "primary"
                 enabled: root.dirty && !Displays.busy
                 onClicked: Displays.test(root.draft)
+            }
+            Button {
+                visible: Displays.pending !== null
+                text: "Revert"
+                key: "n"
+                enabled: !Displays.busy
+                onClicked: Displays.revert()
+            }
+            Button {
+                visible: Displays.pending !== null
+                text: "Keep"
+                key: "y"
+                kind: "primary"
+                enabled: !Displays.busy
+                onClicked: Displays.keep()
             }
         }
     }

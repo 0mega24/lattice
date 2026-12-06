@@ -46,6 +46,7 @@ Singleton {
     // Pages one level down; Backspace goes back to the parent.
     readonly property var parents: ({
             wifi: "controls",
+            displays: "controls",
             bluetooth: "controls",
             audio: "controls"
         })
