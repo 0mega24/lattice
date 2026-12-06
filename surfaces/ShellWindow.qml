@@ -93,6 +93,10 @@ Scope {
         }
     }
 
+    DesktopWidgets {
+        screen: scope.screen
+    }
+
     Keyboard {
         screen: scope.screen
         visible: Extras.keyboard && scope.primary

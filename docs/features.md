@@ -30,7 +30,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 23 | Notes and todo | done | dashboard work tab notes pad (~/notes/lattice.md) |
 | 24 | Dock | todo | off by default |
 | 25 | Plugin system | todo | plugins/<name>/ folder; no lab |
-| 26 | Desktop widgets | todo | empty workspace only |
+| 26 | Desktop widgets | done | clock, media, weather on an empty desktop; Config.desktopWidgets |
 | 27 | Lab | dropped | the user dropped the variant system |
 | 28 | Authenticator | done | old page and service ported; bar shield; latticectl authix |
 
