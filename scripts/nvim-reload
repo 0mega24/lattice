@@ -1,0 +1,12 @@
+#!/bin/sh
+# Reload the "gowall" colorscheme in every running Neovim.
+# Each Neovim listens on $XDG_RUNTIME_DIR/nvim.<pid>.0 (stdpath("run")). Instances that
+# use a different colorscheme are left alone.
+dir=${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}/nvim.$USER}
+command -v nvim >/dev/null || exit 0
+for sock in "$dir"/nvim.*.0; do
+    [ -S "$sock" ] || continue
+    timeout 2 nvim --server "$sock" --remote-expr \
+        'get(g:, "colors_name", "") ==# "gowall" ? execute("colorscheme gowall") : ""' >/dev/null 2>&1
+done
+exit 0

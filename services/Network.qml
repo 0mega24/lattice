@@ -1,0 +1,109 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Singleton {
+    id: root
+    property var status: ({
+            available: false,
+            wifi: false,
+            connections: [],
+            networks: []
+        })
+    property string error: ""
+    property string lastStatus: ""
+    readonly property bool busy: action.running
+    property string pending: ""
+    // Only user-facing links; hides loopback, docker/virtual bridges, etc.
+    readonly property var connections: (status.connections ?? []).filter(c => ["802-11-wireless", "802-3-ethernet", "vpn", "wireguard", "gsm", "bluetooth"].includes(c.type))
+    // The link that carries traffic: Ethernet or Wi-Fi before tunnels.
+    readonly property var primary: connections.find(c => c.type === "802-3-ethernet") ?? connections.find(c => c.type === "802-11-wireless") ?? connections.find(c => !isTunnel(c.type)) ?? null
+    readonly property var vpn: connections.find(c => isTunnel(c.type)) ?? null
+    function isTunnel(type) {
+        return type === "vpn" || type === "wireguard";
+    }
+    readonly property bool wired: primary?.type === "802-3-ethernet"
+    readonly property var activeNetwork: status.networks?.find(n => n.active) ?? null
+    readonly property int strength: activeNetwork?.strength ?? 0
+    readonly property string label: primary ? primary.name : status.wifi ? "Disconnected" : "Wi-Fi off"
+    readonly property string icon: {
+        if (wired)
+            return "󰈀";
+        if (!primary)
+            return status.wifi ? "󰤯" : "󰤮";
+        if (primary.type !== "802-11-wireless")
+            return typeIcon(primary.type);
+        return strength > 75 ? "󰤨" : strength > 50 ? "󰤥" : strength > 25 ? "󰤢" : "󰤟";
+    }
+    // Icon for a connection type: Wi-Fi uses signal strength.
+    function typeIcon(type, signal) {
+        if (type === "802-3-ethernet")
+            return "󰈀";
+        if (isTunnel(type))
+            return "󰖂";
+        if (type === "gsm")
+            return "󰒢";
+        if (type === "bluetooth")
+            return "󰂱";
+        return strengthIcon(signal ?? strength);
+    }
+    function strengthIcon(s) {
+        return s > 75 ? "󰤨" : s > 50 ? "󰤥" : s > 25 ? "󰤢" : "󰤟";
+    }
+
+    function refresh() {
+        if (!poll.running)
+            poll.running = true;
+    }
+    function run(request) {
+        if (busy)
+            return;
+        error = "";
+        pending = JSON.stringify(request) + "\n";
+        action.running = true;
+    }
+    Process {
+        id: poll
+        command: ["python3", Qt.resolvedUrl("../scripts/network.py").toString().replace("file://", ""), "status"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                // Unchanged status: keep the old object so bindings stay put.
+                if (text === root.lastStatus)
+                    return;
+                try {
+                    root.status = JSON.parse(text);
+                    root.lastStatus = text;
+                } catch (e) {
+                    root.error = "NetworkManager status unavailable";
+                }
+            }
+        }
+    }
+    Timer {
+        interval: 10000
+        running: true
+        repeat: true
+        onTriggered: root.refresh()
+    }
+    Process {
+        id: action
+        command: ["python3", Qt.resolvedUrl("../scripts/network.py").toString().replace("file://", ""), "action"]
+        stdinEnabled: true
+        onStarted: {
+            write(root.pending);
+            root.pending = "";
+        }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    root.error = JSON.parse(text).error || "";
+                } catch (e) {
+                    root.error = "Network operation failed";
+                }
+                root.refresh();
+            }
+        }
+    }
+}

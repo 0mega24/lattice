@@ -1,0 +1,180 @@
+#!/bin/sh
+# Builds the flip map for the "outline" wallpaper transition. Runs the Python
+# part below with the wallmap venv (see `wallmap install`).
+#
+#   wallmap IMAGE [--force]   build the map for one image
+#   wallmap [warm] DIR        build maps for every image in DIR
+#   wallmap install           create the venv and fetch the model
+#
+# The map goes to ~/.cache/wallmap/<md5 of the image path>.png, or
+# <md5>.none when the image has no clear subject. The shell reads that path.
+VENV="${XDG_DATA_HOME:-$HOME/.local/share}/wallmap/venv"
+if [ "$1" = install ]; then
+    python3 -m venv "$VENV" &&
+        "$VENV/bin/pip" install -q rembg onnxruntime opencv-python-headless numpy pillow ||
+        exit 1
+    shift
+    set -- fetch "$@"
+fi
+[ -x "$VENV/bin/python" ] || { echo "wallmap: no venv, run: wallmap install" >&2; exit 1; }
+exec "$VENV/bin/python" -I - "$@" <<'EOF'
+import hashlib, os, sys
+
+MAX_SIDE = 1280         # longest map side, in pixels
+SD_RANGE = 16.0         # signed distance range stored in B, in map pixels
+MODEL = "birefnet-general-lite"
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "wallmap")
+DATA = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "wallmap")
+os.environ.setdefault("U2NET_HOME", os.path.join(DATA, "models"))
+EXTS = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
+
+_session = None
+
+
+def session():
+    global _session
+    if _session is None:
+        from rembg import new_session
+        _session = new_session(MODEL, providers=["CPUExecutionProvider"])
+    return _session
+
+
+def key(path):
+    # The shell hashes the path exactly as settings.json stores it.
+    return os.path.join(CACHE, hashlib.md5(path.encode()).hexdigest())
+
+
+def ranked(values):
+    """Rank values to 0..1 so the flipped area grows evenly with time."""
+    import numpy as np
+    out = np.zeros(values.shape, np.float32)
+    if values.size:
+        order = np.argsort(values, kind="stable")
+        out[order] = np.arange(values.size, dtype=np.float32) / max(1, values.size - 1)
+    return out
+
+
+def noise(h, w, rng):
+    import cv2, numpy as np
+    n = np.zeros((h, w), np.float32)
+    for cells, weight in ((6, 0.55), (14, 0.3), (32, 0.15)):
+        g = rng.random((cells, max(2, cells * w // h))).astype(np.float32)
+        n += weight * cv2.resize(g, (w, h), interpolation=cv2.INTER_CUBIC)
+    return n
+
+
+def subject_mask(img):
+    """Binary subject mask, or None when the image has no clear subject."""
+    import cv2, numpy as np
+    from rembg import remove
+    soft = np.asarray(remove(img, session=session(), only_mask=True), np.float32) / 255.0
+    unsure = float(((soft > 0.1) & (soft < 0.9)).mean())
+    mask = (soft > 0.5).astype(np.uint8)
+    # Drop specks under 0.2% of the image.
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    keep = np.zeros(count, np.uint8)
+    keep[1:] = stats[1:, cv2.CC_STAT_AREA] >= 0.002 * mask.size
+    mask = keep[labels]
+    cover = float(mask.mean())
+    if not (0.004 <= cover <= 0.7) or unsure > 0.1:
+        return None
+    return mask
+
+
+def outline_param(mask, sd):
+    """0 at the top of each contour, 1 where its two pens meet, near the edge only."""
+    import cv2, numpy as np
+    h, w = mask.shape
+    param = np.full((h, w), -1.0, np.float32)
+    contours, _ = cv2.findContours(mask, cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
+    for c in contours:
+        pts = c[:, 0, :]
+        if len(pts) < 8:
+            continue
+        top = int(np.argmin(pts[:, 1]))
+        pts = np.roll(pts, -top, axis=0)
+        steps = np.linalg.norm(np.diff(pts, axis=0, append=pts[:1]), axis=1)
+        s = np.concatenate(([0.0], np.cumsum(steps)[:-1]))
+        length = max(1.0, steps.sum())
+        # Two pens leave the top point in opposite directions, so the value
+        # has no seam where the contour closes.
+        param[pts[:, 1], pts[:, 0]] = np.minimum(s, length - s) / (length / 2)
+    src = (param < 0).astype(np.uint8)
+    if src.all():
+        return np.ones((h, w), np.float32)
+    _, labels = cv2.distanceTransformWithLabels(src, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+    lookup = np.zeros(labels.max() + 1, np.float32)
+    on = param >= 0
+    lookup[labels[on]] = param[on]
+    out = lookup[labels]
+    out[np.abs(sd) > SD_RANGE] = 1.0
+    return out
+
+
+def build(path, force=False):
+    path = os.path.abspath(path)
+    base = key(path)
+    if not force and (os.path.exists(base + ".png") or os.path.exists(base + ".none")):
+        return
+    import cv2, numpy as np
+    from PIL import Image
+    os.makedirs(CACHE, exist_ok=True)
+    img = Image.open(path).convert("RGB")
+    img.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
+    mask = subject_mask(img)
+    for old in (base + ".png", base + ".none"):
+        if os.path.exists(old):
+            os.remove(old)
+    if mask is None:
+        open(base + ".none", "w").close()
+        print(f"{path}: no clear subject")
+        return
+    din = cv2.distanceTransform(mask, cv2.DIST_L2, 5)
+    dout = cv2.distanceTransform(1 - mask, cv2.DIST_L2, 5)
+    sd = dout - din  # positive outside
+    rng = np.random.default_rng(int(hashlib.md5(path.encode()).hexdigest()[:8], 16))
+    inside = mask > 0
+    # Order of flipping: the subject fills from its outline inwards, the rest
+    # spreads outwards along a noise-warped distance, each ranked to 0..1.
+    order = np.zeros(mask.shape, np.float32)
+    order[inside] = ranked(din[inside])
+    h, w = mask.shape
+    warped = dout * (0.6 + 0.8 * noise(h, w, rng)) + 25.0 * noise(h, w, rng)
+    order[~inside] = ranked(warped[~inside])
+    order = cv2.GaussianBlur(order, (0, 0), 1.5)
+    param = outline_param(mask, sd)
+    to8 = lambda a: np.clip(np.rint(a * 255.0), 0, 255).astype(np.uint8)
+    sdn = (np.clip(sd, -SD_RANGE, SD_RANGE) + SD_RANGE) / (2 * SD_RANGE)
+    # OpenCV writes BGR: the file holds R = outline param, G = order, B = sd.
+    out = np.dstack([to8(sdn), to8(order), to8(param)])
+    tmp = base + ".tmp.png"
+    cv2.imwrite(tmp, out)
+    os.replace(tmp, base + ".png")
+    print(f"{path}: {base}.png")
+
+
+def main(argv):
+    if not argv:
+        print(__doc__ or "usage: wallmap IMAGE [--force] | warm [DIR] | install", file=sys.stderr)
+        return 2
+    if argv[0] == "fetch":
+        session()
+        return 0
+    force = "--force" in argv
+    argv = [a for a in argv if a != "--force"]
+    if argv[0] == "warm" or os.path.isdir(argv[0]):
+        rest = argv[1:] if argv[0] == "warm" else argv
+        d = rest[0] if rest else os.path.expanduser("~/Pictures")
+        for name in sorted(os.listdir(d)):
+            if name.lower().endswith(EXTS):
+                try:
+                    build(os.path.join(d, name), force)
+                except Exception as e:
+                    print(f"{name}: {e}", file=sys.stderr)
+        return 0
+    build(argv[0], force)
+    return 0
+
+
+sys.exit(main(sys.argv[1:]))
+EOF

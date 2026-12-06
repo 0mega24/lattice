@@ -1,0 +1,3 @@
+#!/bin/sh
+# One entry point for Quickshell, so scripts never depend on PATH order.
+exec /usr/bin/qs "$@"

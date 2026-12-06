@@ -1,0 +1,57 @@
+#!/bin/sh
+# Give Spotify (Spicetify theme "Quickshell") the shell's palette.
+#   spicetify-colors BACKGROUND SURFACE RAISED FOREGROUND MUTED ACCENT ON_ACCENT CONTAINER BORDER RED
+# Writes the theme's color.ini, used by `spicetify apply`, and the generated
+# colors.css in Spotify's xpui folder. The theme's theme.js sees the new
+# colors.css and loads it, so a running Spotify changes without a restart.
+set -eu
+[ $# -eq 10 ] || { echo "usage: spicetify-colors BACKGROUND SURFACE RAISED FOREGROUND MUTED ACCENT ON_ACCENT CONTAINER BORDER RED" >&2; exit 2; }
+spice=${XDG_CONFIG_HOME:-$HOME/.config}/spicetify
+theme=$spice/Themes/Quickshell
+[ -d "$theme" ] || exit 0
+hex() { printf '%s' "${1#\#}" | tail -c 6; }   # Qt may give #aarrggbb
+bg=$(hex "$1") surface=$(hex "$2") raised=$(hex "$3") fg=$(hex "$4") muted=$(hex "$5")
+accent=$(hex "$6") on_accent=$(hex "$7") container=$(hex "$8") border=$(hex "$9") red=$(hex "${10}")
+
+# Like the shell: the window (gaps, player bar) is the background, the
+# panels on it are the surface, and things on the panels are raised.
+pairs="text=$fg
+subtext=$muted
+main=$surface
+main-elevated=$raised
+highlight=$raised
+highlight-elevated=$container
+sidebar=$bg
+player=$bg
+card=$raised
+shadow=000000
+selected-row=$fg
+button=$accent
+button-active=$accent
+button-disabled=$border
+tab-active=$container
+notification=$container
+notification-error=$red
+misc=$muted
+container=$container
+border=$border
+on-accent=$on_accent"
+
+tmp=$(mktemp "$theme/.color.ini.XXXXXX")
+{ echo "[Base]"; printf '%s\n' "$pairs" | sed 's/=/ = /'; } >"$tmp"
+mv "$tmp" "$theme/color.ini"
+
+xpui=$(sed -n 's/^spotify_path *= *//p' "$spice/config-xpui.ini" 2>/dev/null)
+xpui=${xpui%/}/Apps/xpui
+[ -w "$xpui" ] && grep -q '^current_theme *= *Quickshell' "$spice/config-xpui.ini" || exit 0
+rgb() { printf '%d,%d,%d' "0x$(echo "$1" | cut -c1-2)" "0x$(echo "$1" | cut -c3-4)" "0x$(echo "$1" | cut -c5-6)"; }
+tmp=$(mktemp "$xpui/.colors.css.XXXXXX")
+{
+    echo ":root {"
+    printf '%s\n' "$pairs" | while IFS== read -r k v; do echo "    --spice-$k: #$v;"; done
+    echo
+    printf '%s\n' "$pairs" | while IFS== read -r k v; do echo "    --spice-rgb-$k: $(rgb "$v");"; done
+    echo "}"
+} >"$tmp"
+chmod 644 "$tmp"
+mv "$tmp" "$xpui/colors.css"

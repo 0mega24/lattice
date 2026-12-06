@@ -1,0 +1,87 @@
+#!/bin/sh
+# Screen recording outside the shell process, so shell reloads and restarts
+# never interrupt a recording.
+#   record start "X,Y WxH"   start wf-recorder on a global logical region
+#   record stop              stop the running recording (finalizes the file)
+#   record status            print "recording <start-epoch> <file>" or "idle"
+#
+# Video is written as Matroska, which stays playable even if the recorder is
+# killed abruptly; a clean stop remuxes it to MP4 (stream copy, no re-encode).
+set -eu
+config_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+state="${XDG_RUNTIME_DIR:-/tmp}/shell-recording"
+directory="${XDG_VIDEOS_DIR:-$HOME/Videos}/Recordings"
+
+running() {
+    [ -f "$state" ] || return 1
+    pid=$(sed -n 1p "$state")
+    case "$pid" in ''|*[!0-9]*) return 1 ;; esac
+    [ "$pid" -gt 1 ] && kill -0 "$pid" 2>/dev/null
+}
+
+wait_for_stop() {
+    tries=0
+    while kill -0 "$recorder_pid" 2>/dev/null; do
+        [ "$(sed -n 1p "$state" 2>/dev/null)" = "$recorder_pid" ] || return 0
+        tries=$((tries + 1))
+        [ "$tries" -lt 30 ] || return 1
+        sleep 0.1
+    done
+}
+
+case "${1:-}" in
+    start)
+        geometry=${2:?geometry "X,Y WxH" required}
+        if running; then echo "already recording" >&2; exit 1; fi
+        mkdir -p "$directory"
+        base="$directory/Recording_$(date +%Y-%m-%d_%H-%M-%S)"
+        # Run detached: the wrapper outlives the shell and handles the end.
+        setsid sh -c '
+            state=$1 geometry=$2 base=$3 config=$4
+            # Detached shell children can inherit blocked or ignored signals.
+            # Reset both dispositions and masks before starting the recorder.
+            env --default-signal=INT,TERM,HUP wf-recorder -y -g "$geometry" -f "$base.mkv" >/dev/null 2>&1 &
+            rec=$!
+            printf "%s\n%s\n%s\n%s\n" "$rec" "$(date +%s)" "$base.mkv" "$geometry" > "$state.$$"
+            mv -f "$state.$$" "$state"
+            wait "$rec" || true
+            rm -f "$state"
+            file="$base.mkv"
+            if [ -s "$file" ] && ffmpeg -loglevel error -y -i "$file" -c copy -movflags +faststart "$base.mp4" 2>/dev/null; then
+                rm -f "$file"
+                file="$base.mp4"
+            fi
+            exec "$config/scripts/screenshot" recorded "$file"
+        ' sh "$state" "$geometry" "$base" "$config_dir" </dev/null >/dev/null 2>&1 &
+        ;;
+    stop)
+        if running; then
+            recorder_pid=$pid
+            kill -INT "$recorder_pid" 2>/dev/null || true
+            if ! wait_for_stop; then
+                kill -TERM "$recorder_pid" 2>/dev/null || true
+                if ! wait_for_stop; then
+                    # Older recordings may have inherited a blocked signal
+                    # mask. Matroska preserves the video already written;
+                    # the wrapper still remuxes it after this fallback.
+                    kill -KILL "$recorder_pid" 2>/dev/null || true
+                    if ! wait_for_stop; then
+                        echo "Recorder did not exit; recording is still active" >&2
+                        exit 1
+                    fi
+                fi
+            fi
+        else
+            # Recover the controls if a previous wrapper left stale state.
+            rm -f "$state"
+        fi
+        ;;
+    status)
+        if running; then
+            printf 'recording %s %s\n' "$(sed -n 2p "$state")" "$(sed -n 3p "$state")"
+        else
+            echo idle
+        fi
+        ;;
+    *) echo "usage: record {start \"X,Y WxH\"|stop|status}" >&2; exit 2 ;;
+esac
