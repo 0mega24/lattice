@@ -6,7 +6,7 @@ import Quickshell
 Singleton {
     id: root
 
-    // controls, wifi, bluetooth, audio, notifications, session, launcher, polkit, keys, dashboard
+    // controls, wifi, bluetooth, audio, notifications, session, launcher, polkit, keys, dashboard, authix
     property string panel: ""
     property var screen: null
     property var focusedScreen: null
@@ -26,6 +26,8 @@ Singleton {
     property bool islandHover: false
     property bool edgeOpen: false
     property int dashTab: 0
+    // Search text the authenticator starts with (IPC `authix search`).
+    property string authixQuery: ""
     // Capture: "region", "window", "screen", "record", or "full" (instant).
     property string shotMode: "region"
     property int shotSerial: 0

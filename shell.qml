@@ -129,6 +129,68 @@ ShellRoot {
             });
         }
     }
+    // Authenticator (authix CLI). Codes and passphrases never pass through IPC:
+    // unlock happens in the page, and `copy` puts the code on the clipboard.
+    IpcHandler {
+        target: "authix"
+        function toggle(): void {
+            ShellState.open("authix");
+        }
+        function open(): void {
+            if (ShellState.panel !== "authix")
+                ShellState.open("authix");
+        }
+        function close(): void {
+            if (ShellState.panel === "authix")
+                ShellState.close();
+        }
+        // Open the page with the search field filled in.
+        function search(query: string): void {
+            ShellState.authixQuery = query;
+            if (ShellState.panel === "authix")
+                ShellState.close();
+            ShellState.open("authix");
+        }
+        // Copy one account's code to the clipboard. Opens the page on failure
+        // (locked, no match, ambiguous match).
+        function copy(name: string): void {
+            Authix.copyFromIpc(name);
+        }
+        function lock(): void {
+            Authix.lock();
+        }
+        // Add from "clipboard" or "screen" (QR region selection).
+        function add(source: string): string {
+            if (source === "screen")
+                Authix.scan();
+            else if (source === "clipboard")
+                Authix.add("clipboard");
+            else
+                return "use clipboard or screen";
+            return "";
+        }
+        // Cached state, refreshed in the background on each call.
+        function status(): string {
+            Authix.refresh();
+            return JSON.stringify({
+                available: Authix.available,
+                initialized: Authix.initialized,
+                locked: Authix.locked,
+                expires_in: Authix.expiresIn < 0 ? null : Authix.expiresIn,
+                accounts: Authix.locked ? null : Authix.accountCount,
+                error: Authix.error || null,
+                message: Authix.message || null,
+                busy: Authix.busy
+            });
+        }
+        // Account metadata only (no secrets, no codes), as from `authix list --json`.
+        function accounts(): string {
+            if (!Authix.locked)
+                Authix.refreshAccounts();
+            return JSON.stringify(Authix.locked ? [] : Authix.accounts);
+        }
+    }
+
     Capture {}
     Wallpaper {}
     Variants {

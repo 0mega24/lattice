@@ -37,7 +37,7 @@ Singleton {
     property var bar: ({
             left: ["mark", "workspaces", "window"],
             center: ["island"],
-            right: ["privacy", "recording", "tray", "status", "power"]
+            right: ["recording", "tray", "authix", "status", "notifications", "power"]
         })
 
     property bool ready: false

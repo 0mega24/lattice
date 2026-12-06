@@ -2,7 +2,7 @@
 # Entry point for compositor shortcuts and scripts.
 # Usage: latticectl start|restart|stop|lock|suspend|sleep-lock
 #        latticectl open PANEL | launcher [QUERY] | screenshot [region|window|screen|full] | record
-#        | close | media ACTION | <ipc function> [ARGS]
+#        | authix [SUB] | close | media ACTION | <ipc function> [ARGS]
 set -eu
 repo=$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "$0")")/.." && pwd -P)
 qs="$repo/scripts/qs"
@@ -37,17 +37,18 @@ start() {
     sleep_lock
     exec "$qs" -n -d -p "$repo"
 }
-# Call the shell over IPC; start it first when it does not run.
-ipc() {
-    if "$qs" ipc -p "$repo" call lattice "$@" 2>/dev/null; then return 0; fi
+# Call an IPC target of the shell ($1); start the shell first when it does not run.
+ipc_to() {
+    if "$qs" ipc -p "$repo" call "$@" 2>/dev/null; then return 0; fi
     "$qs" -n -d -p "$repo"
     tries=0
-    until "$qs" ipc -p "$repo" call lattice "$@" 2>/dev/null; do
+    until "$qs" ipc -p "$repo" call "$@" 2>/dev/null; do
         tries=$((tries + 1))
         [ "$tries" -ge 30 ] && { echo "lattice did not become ready" >&2; exit 1; }
         sleep 0.1
     done
 }
+ipc() { ipc_to lattice "$@"; }
 
 action=${1:-launcher}
 [ $# -gt 0 ] && shift
@@ -61,5 +62,14 @@ case "$action" in
         ;;
     sleep-lock) sleep_lock ;;
     launcher) ipc launcher "${1:-}" ;;
+    # authix [toggle|open|close|lock|status|accounts|copy NAME|add clipboard|screen|search QUERY]
+    authix | totp)
+        sub=${1:-toggle}
+        [ $# -gt 0 ] && shift
+        case "$sub" in
+            copy | add | search) ipc_to authix "$sub" "$*" ;;
+            *) ipc_to authix "$sub" ;;
+        esac
+        ;;
     *) ipc "$action" "$@" ;;
 esac

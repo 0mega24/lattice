@@ -32,7 +32,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 25 | Plugin system | todo | plugins/<name>/ folder; no lab |
 | 26 | Desktop widgets | todo | empty workspace only |
 | 27 | Lab | dropped | the user dropped the variant system |
-| 28 | Authenticator | todo | port old AuthixPage + Authix service |
+| 28 | Authenticator | done | old page and service ported; bar shield; latticectl authix |
 
 Old shell parity: tray menus (todo), on-screen keyboard (todo), recording overlay (todo),
-notification and authix buttons in the bar (todo).
+notification and authix buttons in the bar (done).

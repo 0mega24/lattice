@@ -47,6 +47,8 @@ Item {
             recording: recordingC,
             tray: trayC,
             status: statusC,
+            authix: authixC,
+            notifications: notificationsC,
             power: powerC
         })
 
@@ -334,6 +336,12 @@ Item {
                     name: Network.wired ? "plug" : Network.status.wifi && Network.primary ? "wifi" : "wifi-off"
                     color: Network.primary ? Colors.ink : Colors.faint
                 }
+                Glyph {
+                    visible: Network.vpn !== null
+                    text: "󰖂"
+                    size: 16
+                    color: Colors.accent
+                }
                 Icon {
                     visible: Bt.enabled
                     name: "bluetooth"
@@ -385,6 +393,55 @@ Item {
         }
     }
 
+    // Authenticator: accent while the vault is unlocked; right click locks it.
+    Component {
+        id: authixC
+        Group {
+            id: shield
+            band: root.band
+            visible: Authix.available
+            implicitWidth: implicitHeight
+            color: shieldMouse.containsMouse ? Colors.barHover : root.band ? "transparent" : Colors.bar
+            Glyph {
+                anchors.centerIn: parent
+                name: "shield_lock"
+                size: 17
+                color: Authix.initialized && !Authix.locked ? Colors.accent : Colors.ink
+            }
+            MouseArea {
+                id: shieldMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                cursorShape: Qt.PointingHandCursor
+                onClicked: m => m.button === Qt.RightButton ? Authix.lock() : root.openFrom("authix", shield)
+            }
+        }
+    }
+
+    Component {
+        id: notificationsC
+        Group {
+            id: bell
+            band: root.band
+            implicitWidth: implicitHeight
+            color: bellMouse.containsMouse ? Colors.barHover : root.band ? "transparent" : Colors.bar
+            Glyph {
+                anchors.centerIn: parent
+                text: Config.doNotDisturb ? "󰂛" : Notifs.count > 0 ? "󰂞" : "󰂚"
+                size: 17
+                color: Notifs.count > 0 && !Config.doNotDisturb ? Colors.accent : Colors.ink
+            }
+            MouseArea {
+                id: bellMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.openFrom("notifications", bell)
+            }
+        }
+    }
+
     Component {
         id: powerC
         Group {
@@ -395,7 +452,7 @@ Item {
             Icon {
                 anchors.centerIn: parent
                 name: "power"
-                color: Colors.dim
+                color: Colors.red
             }
             MouseArea {
                 id: powerMouse
