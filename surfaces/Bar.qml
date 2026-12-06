@@ -39,8 +39,6 @@ Item {
         implicitHeight: Theme.rowHeight - 6
         radius: Theme.radiusGroup
         color: Colors.bar
-        border.width: 1
-        border.color: Colors.rule
     }
 
     RowLayout {
@@ -86,10 +84,9 @@ Item {
         id: markC
         Group {
             implicitWidth: implicitHeight
-            Icon {
+            ArtixMark {
                 anchors.centerIn: parent
-                name: "command"
-                size: 16
+                size: 18
             }
             MouseArea {
                 anchors.fill: parent
