@@ -3,12 +3,12 @@ import QtQuick
 import Quickshell
 import qs.config
 
-// Lattice tokens: Carbon structure (8 px grid, IBM Plex, flat layers, 2 px
+// Lattice tokens: Carbon structure (8 px grid, 0xProto, flat layers, 2 px
 // focus), Material colour (Colors.qml) and motion (Motion.qml).
 Singleton {
-    // Plex when installed; fontconfig falls back to the next family otherwise.
-    readonly property string sans: "IBM Plex Sans"
-    readonly property string mono: "IBM Plex Mono"
+    // The terminal's font (ghostty): Propo for words, Mono for keys and numbers.
+    readonly property string sans: "0xProto Nerd Font Propo"
+    readonly property string mono: "0xProto Nerd Font Mono"
 
     readonly property int grid: 8
     readonly property int mini: 2
@@ -29,6 +29,7 @@ Singleton {
     readonly property int radiusChip: 4
     readonly property int radiusRow: 6
     readonly property int radiusPanel: 12
+    readonly property int radiusGroup: 8 // bar groups and the resting island
     readonly property int focusWidth: 2
 
     readonly property int panelNarrow: 360

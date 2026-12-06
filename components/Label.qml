@@ -1,7 +1,7 @@
 import QtQuick
 import qs.theme
 
-// Text in the Lattice rule: Plex Sans for words, Plex Mono (mono: true) for
+// Text in the Lattice rule: 0xProto Propo for words, 0xProto Mono (mono: true) for
 // values, keys and code. Numbers are always tabular.
 Text {
     property bool mono: false

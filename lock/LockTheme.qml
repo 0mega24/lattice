@@ -20,8 +20,8 @@ QtObject {
     readonly property color surface: palette.surface || (light ? "#ffffff" : "#1d2122")
     readonly property color textOnAccent: palette.onAccent || (light ? "#ffffff" : "#132839")
     readonly property color red: palette.red || (light ? "#a52c50" : "#ffa0b6")
-    readonly property string font: "IBM Plex Sans"
-    readonly property string monoFont: "IBM Plex Mono"
+    readonly property string font: "0xProto Nerd Font Propo"
+    readonly property string monoFont: "0xProto Nerd Font Mono"
     readonly property bool use24Hour: settings.use24Hour !== false
     readonly property string wallpaper: settings.wallpaper || ""
     readonly property string suspendCommand: settings.suspendCommand || "loginctl suspend"
