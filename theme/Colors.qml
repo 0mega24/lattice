@@ -1,0 +1,54 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import qs.config
+
+// Every colour comes from the wallpaper (gowall, see Wallpapers.qml): layers
+// take the base tone's hue, the accent takes the seed. Only red, green and
+// yellow are fixed, so their meaning holds on any wallpaper.
+Singleton {
+    id: root
+    readonly property bool light: Config.mode === "light"
+    readonly property color seed: light ? Store.seedLight : Store.seedColor
+    readonly property color base: Store.baseColor
+
+    // A grey base has no hue (hslHue is -1): keep the layers neutral then.
+    readonly property bool baseNeutral: base.hslHue < 0 || base.hslSaturation < 0.03
+    readonly property real baseHue: Math.max(0, base.hslHue)
+    readonly property real baseSat: Math.min(0.4, Math.max(0.08, base.hslSaturation * 1.6))
+    function shade(s, l) {
+        return Qt.hsla(baseHue, baseNeutral ? 0 : Math.min(1, s), l, 1);
+    }
+    // The accent stays close to the wallpaper's own colour, at a readable lightness.
+    function accentFor(c) {
+        const s = light ? Math.min(0.75, Math.max(0.3, c.hslSaturation)) : Math.min(0.85, Math.max(0.35, c.hslSaturation));
+        const l = light ? Math.min(0.48, Math.max(0.36, c.hslLightness)) : Math.min(0.84, Math.max(0.72, c.hslLightness));
+        return Qt.hsla(Math.max(0, c.hslHue), c.hslHue < 0 ? 0 : s, l, 1);
+    }
+    function mix(a, b, t) {
+        return Qt.rgba(a.r * (1 - t) + b.r * t, a.g * (1 - t) + b.g * t, a.b * (1 - t) + b.b * t, 1);
+    }
+    function alpha(c, a) {
+        return Qt.rgba(c.r, c.g, c.b, a);
+    }
+
+    // Carbon layers: the ground, then flat steps of the same tone.
+    readonly property color ground: light ? shade(baseSat * 1.3, 0.955) : shade(baseSat * 1.1, 0.085)
+    readonly property color layer1: light ? shade(baseSat, 0.99) : shade(baseSat, 0.12)
+    readonly property color layer2: light ? shade(baseSat * 1.1, 0.93) : shade(baseSat * 0.95, 0.16)
+    readonly property color layer3: light ? shade(baseSat * 1.1, 0.88) : shade(baseSat * 0.95, 0.21)
+    readonly property color rule: light ? shade(baseSat * 0.8, 0.84) : shade(baseSat * 0.9, 0.2)
+    readonly property color ink: light ? shade(baseSat, 0.14) : shade(baseSat * 0.6, 0.92)
+    readonly property color dim: light ? shade(baseSat * 0.6, 0.42) : shade(baseSat * 0.8, 0.7)
+    readonly property color faint: light ? shade(baseSat * 0.5, 0.6) : shade(baseSat * 0.6, 0.5)
+    readonly property color accent: accentFor(seed)
+    readonly property color onAccent: light ? "#ffffff" : Qt.hsla(Math.max(0, seed.hslHue), 0.5, 0.15, 1)
+    // Selected rows: a tonal fill between the layer and the accent.
+    readonly property color selected: mix(layer2, accent, light ? 0.16 : 0.18)
+
+    readonly property color red: light ? "#a52c50" : "#ffa0b6"
+    readonly property color green: light ? "#416c51" : "#b4c6a7"
+    readonly property color yellow: light ? "#8a6a1a" : "#ecd39a"
+
+    readonly property color panel: alpha(layer1, Config.panelOpacity)
+}

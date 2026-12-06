@@ -1,0 +1,39 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import qs.config
+
+// Lattice tokens: Carbon structure (8 px grid, IBM Plex, flat layers, 2 px
+// focus), Material colour (Colors.qml) and motion (Motion.qml).
+Singleton {
+    // Plex when installed; fontconfig falls back to the next family otherwise.
+    readonly property string sans: "IBM Plex Sans"
+    readonly property string mono: "IBM Plex Mono"
+
+    readonly property int grid: 8
+    readonly property int mini: 2
+
+    readonly property int barHeight: 40
+    readonly property int rowHeight: 36
+    readonly property int pad: 16
+    readonly property int gap: 8
+
+    readonly property int textHint: 11
+    readonly property int textSmall: 12
+    readonly property int textBody: 14
+    readonly property int textLarge: 16
+    readonly property int textTitle: 20
+    readonly property int textDisplay: 32
+
+    // Chips, rows and buttons, panels.
+    readonly property int radiusChip: 4
+    readonly property int radiusRow: 6
+    readonly property int radiusPanel: 12
+    readonly property int focusWidth: 2
+
+    readonly property int panelNarrow: 360
+    readonly property int panelRegular: 480
+    readonly property int panelWide: 760
+
+    readonly property real panelOpacity: Config.panelOpacity
+}

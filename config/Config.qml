@@ -1,0 +1,127 @@
+pragma Singleton
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// User settings. ~/.config/lattice/config.json holds what a person would write
+// by hand and reloads live when edited. Derived values (wallpaper colours,
+// launch counts) go to the state file instead, see Store.qml.
+Singleton {
+    id: root
+
+    property string mode: "dark" // dark | light; colours always come from the wallpaper
+    property string wallpaper: ""
+    property string wallpaperDirectory: Quickshell.env("HOME") + "/Pictures"
+    property var wallpaperTransition: ({
+            shader: "liquid",
+            duration: 1800
+        })
+    property var wallpaperTransitions: ({})
+    property string terminal: Quickshell.env("HOME") + "/.config/shale/terminal.sh"
+    property bool use24Hour: true
+    property bool doNotDisturb: false
+    property bool idleLock: true
+    property int lockTimeout: 300
+    property string suspendCommand: "loginctl suspend"
+    property real panelOpacity: 0.82
+    property bool reduceMotion: false
+    property bool nightLight: false
+    property int nightLightTemp: 3800
+    // Bar modules per group, in order. Unknown names are skipped.
+    property var bar: ({
+            left: ["mark", "workspaces", "window"],
+            center: ["island"],
+            right: ["privacy", "recording", "tray", "status", "power"]
+        })
+
+    property bool ready: false
+
+    readonly property var keys: ["mode", "wallpaper", "wallpaperDirectory", "wallpaperTransition", "wallpaperTransitions", "terminal", "use24Hour", "doNotDisturb", "idleLock", "lockTimeout", "suspendCommand", "panelOpacity", "reduceMotion", "nightLight", "nightLightTemp", "bar"]
+    readonly property string dir: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/lattice"
+    // The old shell's settings, read once when Lattice has no config yet.
+    readonly property string legacyPath: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/quickshell/settings.json"
+
+    // Set while applying the file, so loading does not write the file back.
+    property bool applying: false
+
+    function apply(data) {
+        applying = true;
+        for (const key of keys)
+            if (data[key] !== undefined && data[key] !== null && typeof data[key] === typeof root[key])
+                root[key] = data[key];
+        applying = false;
+    }
+    function save() {
+        const data = {};
+        for (const key of keys)
+            data[key] = root[key];
+        store.setText(JSON.stringify(data, null, 2) + "\n");
+    }
+    property Timer saveTimer: Timer {
+        interval: 300
+        onTriggered: root.save()
+    }
+    function queueSave() {
+        if (ready && !applying)
+            saveTimer.restart();
+    }
+    Component.onCompleted: {
+        for (const key of keys)
+            root[key + "Changed"].connect(queueSave);
+    }
+
+    property FileView store: FileView {
+        path: root.dir + "/config.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                root.apply(JSON.parse(text()));
+            } catch (e) {
+                console.warn("lattice: config.json is not valid JSON, keeping current settings:", e);
+            }
+            root.ready = true;
+        }
+        onLoadFailed: legacy.reload()
+        onSaveFailed: console.warn("lattice: could not write", path)
+    }
+    // First run: take over the old shell's choices, then write our own file.
+    property FileView legacy: FileView {
+        path: root.legacyPath
+        blockLoading: false
+        printErrors: false
+        preload: false
+        onLoaded: {
+            try {
+                const old = JSON.parse(text());
+                root.apply({
+                    mode: old.theme === "dynamic-light" || old.theme === "dawn" ? "light" : "dark",
+                    wallpaper: old.wallpaper,
+                    wallpaperDirectory: old.wallpaperDirectory,
+                    wallpaperTransition: old.wallpaperTransition,
+                    wallpaperTransitions: old.wallpaperTransitions,
+                    terminal: old.terminal,
+                    use24Hour: old.use24Hour,
+                    doNotDisturb: old.doNotDisturb,
+                    idleLock: old.idleLock,
+                    lockTimeout: old.lockTimeout,
+                    suspendCommand: old.suspendCommand,
+                    panelOpacity: old.panelOpacity,
+                    nightLight: old.nightLight,
+                    nightLightTemp: old.nightLightTemp
+                });
+            } catch (e) {
+                console.warn("lattice: old settings unreadable, using defaults:", e);
+            }
+            root.firstRun();
+        }
+        onLoadFailed: root.firstRun()
+    }
+    function firstRun() {
+        ready = true;
+        Quickshell.execDetached(["mkdir", "-p", dir]);
+        save();
+    }
+}

@@ -1,0 +1,76 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+
+// What is open where. Runtime only; nothing here is saved.
+Singleton {
+    id: root
+
+    // controls, wifi, bluetooth, audio, notifications, session, launcher, polkit, keys
+    property string panel: ""
+    property var screen: null
+    property var focusedScreen: null
+    // The control that opened the panel, in screen coordinates. The panel
+    // grows out of this rectangle and shrinks back into it.
+    property rect origin: Qt.rect(0, 0, 0, 0)
+    property string launcherQuery: ""
+    property var polkit: null
+    property bool caffeine: true
+
+    // Island: a level shown for a moment after a volume or brightness key.
+    property string level: "" // volume, brightness, mic
+    property real levelValue: 0
+    property bool levelMuted: false
+    property int levelSerial: 0
+    property int trackPeekSerial: 0
+    property bool islandHover: false
+    property bool edgeOpen: false
+
+    // Pages one level down; Backspace goes back to the parent.
+    readonly property var parents: ({
+            wifi: "controls",
+            bluetooth: "controls",
+            audio: "controls"
+        })
+    readonly property bool anyOpen: panel !== ""
+
+    // Screens compare by output name: after a restart the same monitor can be a new object.
+    function sameScreen(a, b) {
+        return !!a && !!b && a.name === b.name;
+    }
+    function screenOr(s) {
+        return s || focusedScreen || screen || Quickshell.screens[0];
+    }
+    function open(name, s, rect) {
+        const target = screenOr(s);
+        if (panel === name && sameScreen(screen, target)) {
+            close();
+            return;
+        }
+        screen = target;
+        origin = rect || Qt.rect(0, 0, 0, 0);
+        if (name === "launcher")
+            launcherQuery = "";
+        panel = name;
+    }
+    // Moves to a related page without closing, keeping the origin.
+    function go(name) {
+        panel = name;
+    }
+    function back() {
+        const parent = parents[panel];
+        if (parent)
+            panel = parent;
+        else
+            close();
+    }
+    function close() {
+        panel = "";
+    }
+    function showLevel(kind, value, muted) {
+        level = kind;
+        levelValue = value;
+        levelMuted = !!muted;
+        levelSerial++;
+    }
+}
