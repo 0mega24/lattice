@@ -155,6 +155,12 @@ Panel {
             key: "?"
             onClicked: ShellState.go("keys")
         }
+        Button {
+            text: "settings"
+            icon: "settings"
+            key: ","
+            onClicked: ShellState.go("settings")
+        }
         Item {
             Layout.fillWidth: true
         }

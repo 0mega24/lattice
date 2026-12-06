@@ -30,6 +30,8 @@ Singleton {
     // "float": separate groups; "band": one full-width bar; "auto": band while
     // the desktop uses Shale's gapless monocle layout, float otherwise.
     property string barStyle: "auto"
+    // CPU and memory readout in the bar (the "stats" module).
+    property bool showStats: false
     property bool reduceMotion: false
     property bool nightLight: false
     property int nightLightTemp: 3800
@@ -37,12 +39,12 @@ Singleton {
     property var bar: ({
             left: ["mark", "workspaces", "window"],
             center: ["island"],
-            right: ["recording", "tray", "authix", "status", "notifications", "power"]
+            right: ["stats", "recording", "tray", "authix", "status", "notifications", "power"]
         })
 
     property bool ready: false
 
-    readonly property var keys: ["mode", "wallpaper", "wallpaperDirectory", "wallpaperTransition", "wallpaperTransitions", "terminal", "use24Hour", "doNotDisturb", "idleLock", "lockTimeout", "suspendCommand", "panelOpacity", "barOpacity", "barStyle", "reduceMotion", "nightLight", "nightLightTemp", "bar"]
+    readonly property var keys: ["mode", "wallpaper", "wallpaperDirectory", "wallpaperTransition", "wallpaperTransitions", "terminal", "use24Hour", "doNotDisturb", "idleLock", "lockTimeout", "suspendCommand", "panelOpacity", "barOpacity", "barStyle", "showStats", "reduceMotion", "nightLight", "nightLightTemp", "bar"]
     readonly property string dir: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/lattice"
     // The old shell's settings, read once when Lattice has no config yet.
     readonly property string legacyPath: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/quickshell/settings.json"

@@ -9,8 +9,8 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 2 | Island | partial | level, track, rec, notification, media; lyrics line todo |
 | 3 | Launcher | partial | prefix modes done; preview pane, desktop actions todo |
 | 4 | Controls | partial | power profiles row todo |
-| 5 | Settings hub | todo | appearance, settings, displays, bar, keys, lock, integrations; / search |
-| 6 | Displays | todo | port old DisplaysPage + Displays service |
+| 5 | Settings hub | partial | general, appearance, displays tabs; bar, keys, lock, integrations tabs and / search todo |
+| 6 | Displays | done | old page, service and probe ported; layouts in ~/.config/lattice |
 | 7 | Dashboard | partial | old tabs ported (overview, system, storage, graphics, processes); work tab todo |
 | 8 | Notifications | done | |
 | 9 | Levels | done | island, edge drawer, controls |
@@ -22,7 +22,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 15 | Colour picker | todo | from the capture frame |
 | 16 | Keys sheet | done | super / bind todo |
 | 17 | Which-key | todo | needs a Shale IPC hook |
-| 18 | Wallpaper grid | todo | with palette preview |
+| 18 | Wallpaper grid | partial | grid in appearance; palette preview todo |
 | 19 | Privacy | todo | mic and camera dot |
 | 20 | Weather | todo | open-meteo |
 | 21 | Power profiles | todo | power-profiles-daemon |
@@ -34,5 +34,5 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 27 | Lab | dropped | the user dropped the variant system |
 | 28 | Authenticator | done | old page and service ported; bar shield; latticectl authix |
 
-Old shell parity: tray menus (todo), on-screen keyboard (todo), recording overlay (todo),
+Old shell parity: tray menus (done), on-screen keyboard (todo), recording overlay (todo),
 notification and authix buttons in the bar (done).

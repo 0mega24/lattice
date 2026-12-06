@@ -47,6 +47,7 @@ Item {
             recording: recordingC,
             tray: trayC,
             status: statusC,
+            stats: statsC,
             authix: authixC,
             notifications: notificationsC,
             power: powerC
@@ -307,8 +308,8 @@ Item {
                                 if (m.button === Qt.LeftButton && !item.onlyMenu) {
                                     item.activate();
                                 } else if (item.hasMenu) {
-                                    const p = trayItem.mapToItem(null, 0, trayItem.height + 8);
-                                    item.display(trayItem.QsWindow.window, p.x, p.y);
+                                    ShellState.trayItem = item;
+                                    root.openFrom("tray", trayItem);
                                 }
                             }
                         }
@@ -389,6 +390,54 @@ Item {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.openFrom("controls", status)
                 onWheel: w => Audio.setVolume(Audio.volume + (w.angleDelta.y > 0 ? 5 : -5))
+            }
+        }
+    }
+
+    // CPU and memory readout; the dashboard's System tab has the details.
+    Component {
+        id: statsC
+        Group {
+            id: stats
+            band: root.band
+            visible: Config.showStats && root.width > 1100
+            implicitWidth: statsRow.implicitWidth + 20
+            // A stats user only while shown, so a hidden readout does not keep the sampler running.
+            property bool counted: false
+            function syncUser() {
+                if (visible !== counted) {
+                    SystemStats.users += visible ? 1 : -1;
+                    counted = visible;
+                }
+            }
+            onVisibleChanged: syncUser()
+            Component.onCompleted: syncUser()
+            Component.onDestruction: if (counted)
+                SystemStats.users--
+            RowLayout {
+                id: statsRow
+                anchors.centerIn: parent
+                spacing: 6
+                Glyph {
+                    text: "󰍛"
+                    size: 16
+                    color: Colors.accent
+                }
+                Label {
+                    text: Math.round(SystemStats.cpu) + "%"
+                    mono: true
+                    font.pixelSize: Theme.textSmall
+                }
+                Glyph {
+                    text: "󰘚"
+                    size: 16
+                    color: Colors.accent
+                }
+                Label {
+                    text: SystemStats.memUsed.toFixed(1) + "G"
+                    mono: true
+                    font.pixelSize: Theme.textSmall
+                }
             }
         }
     }

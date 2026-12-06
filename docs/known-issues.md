@@ -6,3 +6,5 @@
 - Quickshell 0.3.2 warns that it was built against Qt 6.12.0 (system has 6.12.1). Rebuild the package.
 - Shale binds still call `~/.config/quickshell/scripts/shellctl`. Lattice reads them for the keys sheet
   but the binds open the old shell's panels until they point at `bin/latticectl`.
+- Moving an output (a display layout restore) does not move Shale's windows on desktops that are not
+  focused. Lattice restores a saved layout only when the connected screens change, never at start.

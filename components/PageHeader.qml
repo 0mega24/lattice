@@ -9,11 +9,12 @@ RowLayout {
     property string title
     property string back: ""
     default property alias actions: extra.data
+    readonly property int extraCount: extra.children.length
     spacing: 6
     IconButton {
         visible: root.back.length > 0
         icon: "󰁍"
-        onClicked: ShellState.page = root.back
+        onClicked: ShellState.go(root.back)
     }
     Label {
         Layout.fillWidth: true

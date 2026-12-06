@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+mkdir -p "$root/.runtime"
+scratch=$(mktemp -d "$root/.runtime/display-probe-build.XXXXXX")
+trap 'rm -rf "$scratch"' EXIT HUP INT TERM
+protocol="$root/scripts/protocol/wlr-output-management-unstable-v1.xml"
+wayland-scanner client-header "$protocol" "$scratch/output-management.h"
+wayland-scanner private-code "$protocol" "$scratch/output-management.c"
+cc -O2 -Wall -Wextra -I"$scratch" "$root/scripts/display-probe.c" \
+    "$scratch/output-management.c" $(pkg-config --cflags --libs wayland-client) -o "$scratch/probe"
+mv "$scratch/probe" "$root/.runtime/display-probe"

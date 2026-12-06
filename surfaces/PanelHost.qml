@@ -28,9 +28,11 @@ Item {
             polkit: polkitC,
             keys: keysC,
             dashboard: dashboardC,
-            authix: authixC
+            authix: authixC,
+            settings: settingsC,
+            tray: trayC
         })
-    readonly property var floating: ["launcher", "polkit", "keys", "authix"]
+    readonly property var floating: ["launcher", "polkit", "keys", "authix", "settings"]
 
     readonly property real contentW: loader.item?.implicitWidth ?? 0
     readonly property real contentH: loader.item?.implicitHeight ?? 0
@@ -199,6 +201,22 @@ Item {
     Component {
         id: keysC
         KeysPanel {}
+    }
+    Component {
+        id: settingsC
+        SettingsHub {}
+    }
+    Component {
+        id: trayC
+        Item {
+            implicitWidth: menu.width + 2 * Theme.gap
+            implicitHeight: menu.implicitHeight + 2 * Theme.gap
+            TrayPage {
+                id: menu
+                x: Theme.gap
+                y: Theme.gap
+            }
+        }
     }
     Component {
         id: authixC

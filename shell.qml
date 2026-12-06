@@ -105,6 +105,12 @@ ShellRoot {
         function media(action: string): void {
             Media.command(action);
         }
+        // Open the settings hub on a tab: 0 general, 1 appearance, 2 displays.
+        function settings(tab: int): void {
+            ShellState.settingsTab = tab;
+            if (ShellState.panel !== "settings")
+                ShellState.open("settings");
+        }
         function screenshot(mode: string): void {
             ShellState.screenshot(mode);
         }
