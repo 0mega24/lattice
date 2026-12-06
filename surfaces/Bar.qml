@@ -82,8 +82,10 @@ Item {
             Loader {
                 required property string modelData
                 sourceComponent: root.modules[modelData] ?? null
+                // "plugin:<name>" loads plugins/<name>/Bar.qml (see plugins/README.md).
+                source: modelData.startsWith("plugin:") ? Qt.resolvedUrl("../plugins/" + modelData.slice(7) + "/Bar.qml") : ""
                 // A hidden module must not leave a gap in the row.
-                visible: item?.shown ?? false
+                visible: item?.shown ?? item?.visible ?? false
                 Layout.maximumWidth: modelData === "window" ? root.width * 0.25 : -1
             }
         }
@@ -109,8 +111,10 @@ Item {
             Loader {
                 required property string modelData
                 sourceComponent: root.modules[modelData] ?? null
+                // "plugin:<name>" loads plugins/<name>/Bar.qml (see plugins/README.md).
+                source: modelData.startsWith("plugin:") ? Qt.resolvedUrl("../plugins/" + modelData.slice(7) + "/Bar.qml") : ""
                 // A hidden module must not leave a gap in the row.
-                visible: item?.shown ?? false
+                visible: item?.shown ?? item?.visible ?? false
             }
         }
     }
