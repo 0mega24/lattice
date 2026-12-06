@@ -27,6 +27,8 @@ Scope {
     readonly property var content: Shale.contentFor(screen)
     readonly property bool active: file !== "" && screen !== null
     property bool recordMode: false
+    // Colour picker on the frozen frame (P): a loupe follows the pointer; a click copies the hex.
+    property bool pickMode: false
     property var recordRect: null
 
     Connections {
@@ -43,10 +45,12 @@ Scope {
         // Open panels stay open, so shell components can be captured too.
         screen = ShellState.screenOr(null);
         recordMode = m === "record";
-        pending = recordMode ? "region" : m || "region";
+        pickMode = m === "pick";
+        pending = recordMode || pickMode ? "region" : m || "region";
         delay.start();
     }
     function cancel() {
+        pickMode = false;
         if (file)
             Quickshell.execDetached(["rm", "-f", "--", file]);
         file = "";
@@ -425,6 +429,61 @@ Scope {
                 onDoubleClicked: root.recordMode ? win.record() : win.confirm("both")
             }
 
+            // Over the selection area while picking a colour.
+            MouseArea {
+                id: picker
+                anchors.fill: parent
+                visible: root.pickMode
+                hoverEnabled: true
+                cursorShape: Qt.CrossCursor
+                onClicked: e => {
+                    const x = Math.round(e.x + root.content.x);
+                    const y = Math.round(e.y + root.content.y);
+                    pickProc.command = ["magick", root.file, "-format", `%[hex:p{${x},${y}}]`, "info:"];
+                    pickProc.running = true;
+                }
+                // Loupe: 15 x 15 pixels of the frozen frame, 8 times larger, no smoothing.
+                Rectangle {
+                    visible: picker.containsMouse
+                    x: Math.min(picker.width - width - 8, picker.mouseX + 24)
+                    y: Math.min(picker.height - height - 8, picker.mouseY + 24)
+                    width: 124
+                    height: 124
+                    radius: Theme.radiusPanel
+                    color: Colors.ground
+                    clip: true
+                    ShaderEffectSource {
+                        anchors.fill: parent
+                        anchors.margins: 2
+                        sourceItem: frozen
+                        sourceRect: Qt.rect(picker.mouseX + root.content.x - 7, picker.mouseY + root.content.y - 7, 15, 15)
+                        smooth: false
+                    }
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 9
+                        height: 9
+                        color: "transparent"
+                        border.width: 1
+                        border.color: Colors.accent
+                    }
+                }
+            }
+            Process {
+                id: pickProc
+                stdout: StdioCollector {
+                    onStreamFinished: {
+                        const hex = "#" + text.trim().slice(0, 6).toLowerCase();
+                        if (hex.length !== 7)
+                            return;
+                        Quickshell.execDetached(["wl-copy", "--", hex]);
+                        Quickshell.execDetached(["notify-send", "-a", "Lattice", "Colour copied", hex]);
+                        root.pickMode = false;
+                        root.cancel();
+                    }
+                }
+            }
+
             Item {
                 anchors.fill: parent
                 focus: true
@@ -432,7 +491,9 @@ Scope {
                 Keys.onReturnPressed: root.recordMode ? win.record() : win.confirm("both")
                 Keys.onEnterPressed: root.recordMode ? win.record() : win.confirm("both")
                 Keys.onPressed: e => {
-                    if (e.key === Qt.Key_V)
+                    if (e.key === Qt.Key_P)
+                        root.pickMode = !root.pickMode;
+                    else if (e.key === Qt.Key_V)
                         root.recordMode = !root.recordMode;
                     else if (root.recordMode)
                         return;
@@ -506,6 +567,14 @@ Scope {
                         color: Colors.rule
                         Layout.leftMargin: 6
                         Layout.rightMargin: 6
+                    }
+                    IconButton {
+                        implicitWidth: 40
+                        implicitHeight: 40
+                        icon: "󰏘"
+                        checked: root.pickMode
+                        tooltip: "Pick a colour · P"
+                        onClicked: root.pickMode = !root.pickMode
                     }
                     IconButton {
                         implicitWidth: 40
