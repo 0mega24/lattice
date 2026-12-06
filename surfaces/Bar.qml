@@ -40,6 +40,13 @@ Item {
         ShellState.open(name, root.screen, Qt.rect(p.x, p.y, item.width, item.height));
     }
 
+    // The mark right before the workspaces joins their group as its first cell,
+    // so it is not a lone square at the edge.
+    readonly property bool markJoins: {
+        const l = Config.bar.left ?? [];
+        const i = l.indexOf("mark");
+        return i >= 0 && l[i + 1] === "workspaces";
+    }
     readonly property var modules: ({
             mark: markC,
             workspaces: workspacesC,
@@ -123,6 +130,7 @@ Item {
         id: markC
         Group {
             band: root.band
+            shown: !root.markJoins
             implicitWidth: implicitHeight
             ArtixMark {
                 anchors.centerIn: parent
@@ -144,7 +152,9 @@ Item {
             readonly property var desktops: Shale.desktopsFor(root.screen.name)
             readonly property int active: desktops.findIndex(d => d.letter === d.letter.toLowerCase())
             readonly property int cell: 26
-            implicitWidth: desktops.length * cell + 8
+            // Room for the joined Artix mark and the rule after it.
+            readonly property int lead0: root.markJoins ? 34 : 0
+            implicitWidth: lead0 + desktops.length * cell + 8
             // The active mark stretches to the next workspace and then shrinks
             // onto it: its leading edge moves first.
             readonly property real target: Math.max(0, active) * cell
@@ -166,15 +176,37 @@ Item {
             }
             Rectangle {
                 visible: ws.active >= 0
-                x: 4 + Math.min(ws.lead, ws.trail)
+                x: 4 + ws.lead0 + Math.min(ws.lead, ws.trail)
                 width: Math.abs(ws.lead - ws.trail) + ws.cell
                 height: ws.cell - 4
                 anchors.verticalCenter: parent.verticalCenter
                 radius: Theme.radiusChip
                 color: Colors.accent
             }
+            Item {
+                visible: root.markJoins
+                width: ws.lead0
+                height: parent.height
+                ArtixMark {
+                    x: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 16
+                }
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 1
+                    height: 14
+                    color: Colors.rule
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.openFrom("launcher", parent)
+                }
+            }
             Row {
-                x: 4
+                x: 4 + ws.lead0
                 anchors.verticalCenter: parent.verticalCenter
                 Repeater {
                     model: ws.desktops
@@ -340,12 +372,12 @@ Item {
             readonly property var battery: UPower.displayDevice
             readonly property bool hasBattery: battery?.isLaptopBattery ?? false
             readonly property bool charging: battery?.state === UPowerDeviceState.Charging || battery?.state === UPowerDeviceState.FullyCharged
-            implicitWidth: statusRow.implicitWidth + 20
+            implicitWidth: statusRow.implicitWidth + 28
             color: statusMouse.containsMouse ? Colors.barHover : root.band ? "transparent" : Colors.bar
             RowLayout {
                 id: statusRow
                 anchors.centerIn: parent
-                spacing: 10
+                spacing: 16
                 Icon {
                     name: Network.wired ? "plug" : Network.status.wifi && Network.primary ? "wifi" : "wifi-off"
                     color: Network.primary ? Colors.ink : Colors.faint
@@ -360,14 +392,18 @@ Item {
                     visible: Bt.enabled
                     name: "bluetooth"
                 }
-                Icon {
-                    name: Audio.muted ? "volume-x" : "volume"
-                    color: Audio.muted ? Colors.faint : Colors.ink
-                }
-                Label {
-                    text: Audio.volume
-                    mono: true
-                    font.pixelSize: Theme.textSmall
+                // A value sits close to its icon; the gaps fall between items.
+                RowLayout {
+                    spacing: 5
+                    Icon {
+                        name: Audio.muted ? "volume-x" : "volume"
+                        color: Audio.muted ? Colors.faint : Colors.ink
+                    }
+                    Label {
+                        text: Audio.volume
+                        mono: true
+                        font.pixelSize: Theme.textSmall
+                    }
                 }
                 Icon {
                     visible: Audio.micMuted
@@ -384,16 +420,18 @@ Item {
                     name: "coffee"
                     color: Colors.accent
                 }
-                Icon {
+                RowLayout {
                     visible: status.hasBattery
-                    name: status.charging ? "battery-charging" : "battery"
-                    color: !status.charging && status.battery.percentage < 0.15 ? Colors.red : Colors.ink
-                }
-                Label {
-                    visible: status.hasBattery
-                    text: Math.round((status.battery?.percentage ?? 0) * 100)
-                    mono: true
-                    font.pixelSize: Theme.textSmall
+                    spacing: 5
+                    Icon {
+                        name: status.charging ? "battery-charging" : "battery"
+                        color: !status.charging && status.battery.percentage < 0.15 ? Colors.red : Colors.ink
+                    }
+                    Label {
+                        text: Math.round((status.battery?.percentage ?? 0) * 100)
+                        mono: true
+                        font.pixelSize: Theme.textSmall
+                    }
                 }
             }
             MouseArea {
