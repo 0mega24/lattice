@@ -24,7 +24,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 17 | Which-key | blocked | Shale has no key chord event; needs a Shale change first |
 | 18 | Wallpaper grid | partial | grid in appearance; palette preview todo |
 | 19 | Privacy | done | pipewire capture streams; own meter ignored |
-| 20 | Weather | todo | open-meteo |
+| 20 | Weather | done | open-meteo; set weatherLocation in config.json; dashboard card, optional bar module |
 | 21 | Power profiles | done | controls row; greyed without power-profiles-daemon |
 | 22 | Lyrics | todo | lrclib |
 | 23 | Notes and todo | todo | ~/notes |

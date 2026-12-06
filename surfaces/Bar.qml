@@ -49,6 +49,7 @@ Item {
             status: statusC,
             stats: statsC,
             privacy: privacyC,
+            weather: weatherC,
             authix: authixC,
             notifications: notificationsC,
             power: powerC
@@ -391,6 +392,31 @@ Item {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.openFrom("controls", status)
                 onWheel: w => Audio.setVolume(Audio.volume + (w.angleDelta.y > 0 ? 5 : -5))
+            }
+        }
+    }
+
+    // Optional: add "weather" to Config.bar; needs Config.weatherLocation.
+    Component {
+        id: weatherC
+        Group {
+            band: root.band
+            visible: Weather.ready
+            implicitWidth: weatherRow.implicitWidth + 20
+            RowLayout {
+                id: weatherRow
+                anchors.centerIn: parent
+                spacing: 6
+                Glyph {
+                    text: Weather.glyph
+                    size: 16
+                    color: Colors.accent
+                }
+                Label {
+                    text: Math.round(Weather.temperature) + "°"
+                    mono: true
+                    font.pixelSize: Theme.textSmall
+                }
             }
         }
     }

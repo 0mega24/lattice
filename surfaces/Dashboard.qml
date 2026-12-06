@@ -191,6 +191,37 @@ ColumnLayout {
                 Item {
                     Layout.fillHeight: true
                 }
+                // Weather, when Config.weatherLocation is set: now, then the next 6 hours.
+                RowLayout {
+                    visible: Weather.enabled
+                    spacing: 6
+                    Glyph {
+                        text: Weather.glyph
+                        size: 16
+                        color: Colors.accent
+                    }
+                    Label {
+                        text: Weather.ready ? Math.round(Weather.temperature) + Weather.unit + " " + Weather.summary : Weather.error || "weather…"
+                        font.pixelSize: Theme.textSmall
+                    }
+                    Row {
+                        spacing: 2
+                        Layout.alignment: Qt.AlignBottom
+                        Repeater {
+                            model: Weather.next
+                            Rectangle {
+                                required property real modelData
+                                readonly property real low: Math.min(...Weather.next)
+                                readonly property real high: Math.max(...Weather.next)
+                                width: 4
+                                height: 3 + 9 * (modelData - low) / Math.max(1, high - low)
+                                anchors.bottom: parent.bottom
+                                radius: 1
+                                color: Colors.dim
+                            }
+                        }
+                    }
+                }
                 RowLayout {
                     spacing: 6
                     Glyph {
