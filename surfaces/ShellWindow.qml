@@ -153,6 +153,12 @@ Scope {
                 }
             }
 
+            // Below everything else: a click that no panel, bar or island takes closes the panel.
+            MouseArea {
+                anchors.fill: parent
+                enabled: scope.interactive && !scope.polkitHere
+                onClicked: ShellState.close()
+            }
             Bar {
                 id: bar
                 width: parent.width
