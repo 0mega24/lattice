@@ -62,6 +62,22 @@ case "$action" in
         ;;
     sleep-lock) sleep_lock ;;
     launcher) ipc launcher "${1:-}" ;;
+    # region|window: the HyprQuickFrame picker in capture/ (one capture, then it exits).
+    # full, screen, record and pick stay in the shell.
+    screenshot)
+        mode=${1:-region}
+        case "$mode" in
+            region | window)
+                "$qs" list --all 2>/dev/null | grep -q "Config path: $repo/capture/shell.qml" && exit 0
+                # Quickshell names screens by connector, Shale by its own name.
+                focused=$("$repo/scripts/shalec" query -M -m focused --json 2>/dev/null |
+                    sed -n 's/.*"connector": *"\([^"]*\)".*/\1/p' | head -n 1) || true
+                HQF_MODE=$mode HQF_SCREEN=${focused:-} \
+                    setsid -f "$qs" -n -p "$repo/capture" </dev/null >/dev/null 2>&1
+                ;;
+            *) ipc screenshot "$mode" ;;
+        esac
+        ;;
     # authix [toggle|open|close|lock|status|accounts|copy NAME|add clipboard|screen|search QUERY]
     authix | totp)
         sub=${1:-toggle}

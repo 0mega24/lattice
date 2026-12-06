@@ -14,12 +14,12 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 7 | Dashboard | done | old tabs + work tab (agents, machines, bd ready, notes); weather in overview |
 | 8 | Notifications | done | |
 | 9 | Levels | done | island, edge drawer, controls |
-| 10 | Capture | partial | old picker ported (freeze, region, window snap, screen, record, copy, save); key chips, temp, delay, loupe, pin, OCR, QR, editor todo |
+| 10 | Capture | done | HyprQuickFrame (capture/, MIT) on Shale: freeze, region, window, screen, edit, temp, share; `latticectl screenshot region, window`. full, record and pick stay in the shell |
 | 11 | Overview | done | old overview ported with window shots; super Tab |
 | 12 | Lock | partial | copied; restyle todo |
 | 13 | Clipboard | partial | launcher # mode; needs cliphist installed |
 | 14 | Emoji and symbols | done | launcher : mode |
-| 15 | Colour picker | todo | from the capture frame |
+| 15 | Colour picker | done | `latticectl screenshot pick`, loupe |
 | 16 | Keys sheet | done | super / |
 | 17 | Which-key | blocked | Shale has no key chord event; needs a Shale change first |
 | 18 | Wallpaper grid | partial | grid in appearance; palette preview todo |
