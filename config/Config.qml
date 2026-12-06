@@ -86,44 +86,43 @@ Singleton {
             }
             root.ready = true;
         }
-        onLoadFailed: legacy.reload()
+        onLoadFailed: root.importLegacy()
         onSaveFailed: console.warn("lattice: could not write", path)
     }
     // First run: take over the old shell's choices, then write our own file.
     property FileView legacy: FileView {
         path: root.legacyPath
-        blockLoading: false
+        blockLoading: true
         printErrors: false
-        preload: false
-        onLoaded: {
-            try {
-                const old = JSON.parse(text());
-                root.apply({
-                    mode: old.theme === "dynamic-light" || old.theme === "dawn" ? "light" : "dark",
-                    wallpaper: old.wallpaper,
-                    wallpaperDirectory: old.wallpaperDirectory,
-                    wallpaperTransition: old.wallpaperTransition,
-                    wallpaperTransitions: old.wallpaperTransitions,
-                    terminal: old.terminal,
-                    use24Hour: old.use24Hour,
-                    doNotDisturb: old.doNotDisturb,
-                    idleLock: old.idleLock,
-                    lockTimeout: old.lockTimeout,
-                    suspendCommand: old.suspendCommand,
-                    panelOpacity: old.panelOpacity,
-                    nightLight: old.nightLight,
-                    nightLightTemp: old.nightLightTemp
-                });
-            } catch (e) {
-                console.warn("lattice: old settings unreadable, using defaults:", e);
-            }
-            root.firstRun();
-        }
-        onLoadFailed: root.firstRun()
     }
-    function firstRun() {
+    function importLegacy() {
+        try {
+            const old = JSON.parse(legacy.text());
+            apply({
+                mode: old.theme === "dynamic-light" || old.theme === "dawn" ? "light" : "dark",
+                wallpaper: old.wallpaper,
+                wallpaperDirectory: old.wallpaperDirectory,
+                wallpaperTransition: old.wallpaperTransition,
+                wallpaperTransitions: old.wallpaperTransitions,
+                terminal: old.terminal,
+                use24Hour: old.use24Hour,
+                doNotDisturb: old.doNotDisturb,
+                idleLock: old.idleLock,
+                lockTimeout: old.lockTimeout,
+                suspendCommand: old.suspendCommand,
+                panelOpacity: old.panelOpacity,
+                nightLight: old.nightLight,
+                nightLightTemp: old.nightLightTemp
+            });
+        } catch (e) {
+            console.warn("lattice: no old settings to import, using defaults:", e);
+        }
         ready = true;
-        Quickshell.execDetached(["mkdir", "-p", dir]);
-        save();
+        makeDir.running = true;
+    }
+    // The folder must exist before the first save.
+    property Process makeDir: Process {
+        command: ["mkdir", "-p", root.dir]
+        onExited: root.save()
     }
 }
