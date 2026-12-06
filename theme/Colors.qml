@@ -51,4 +51,6 @@ Singleton {
     readonly property color yellow: light ? "#8a6a1a" : "#ecd39a"
 
     readonly property color panel: alpha(layer1, Config.panelOpacity)
+    readonly property color bar: alpha(layer1, Config.barOpacity)
+    readonly property color barHover: alpha(layer2, Math.max(Config.barOpacity, 0.6))
 }

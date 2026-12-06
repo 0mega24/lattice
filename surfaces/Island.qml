@@ -112,9 +112,9 @@ Item {
     Rectangle {
         id: shape
         anchors.fill: parent
-        radius: Math.min(height / 2, root.expanded ? Theme.radiusPanel + 4 : height / 2)
-        color: root.mode === "recording" ? Colors.mix(Colors.layer2, Colors.red, 0.18) : Colors.layer2
-        border.width: root.expanded ? 1 : 0
+        radius: root.expanded ? Theme.radiusPanel + 4 : Theme.radiusGroup
+        color: root.mode === "recording" ? Colors.mix(Colors.bar, Colors.red, 0.18) : root.expanded ? Colors.panel : Colors.bar
+        border.width: 1
         border.color: Colors.rule
         clip: true
         Behavior on color {

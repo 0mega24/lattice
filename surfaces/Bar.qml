@@ -10,14 +10,14 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Three groups in one tone. Config.bar lists the modules of the left and
-// right groups; the island sits in the centre (see Island.qml).
-Rectangle {
+// No full-width background: each module floats as its own group, in a row
+// with the island (see Island.qml) in the centre. Config.bar lists the
+// modules; Config.barOpacity sets their fill.
+Item {
     id: root
     required property var screen
     required property Item island
     implicitHeight: Theme.barHeight
-    color: Colors.panel
 
     // Opens a panel growing out of `item`.
     function openFrom(name, item) {
@@ -37,16 +37,18 @@ Rectangle {
 
     component Group: Rectangle {
         implicitHeight: Theme.rowHeight - 6
-        radius: Theme.radiusRow
-        color: Colors.layer2
+        radius: Theme.radiusGroup
+        color: Colors.bar
+        border.width: 1
+        border.color: Colors.rule
     }
 
     RowLayout {
         anchors.left: parent.left
-        anchors.leftMargin: 6
+        anchors.leftMargin: Theme.gap
         anchors.verticalCenter: parent.verticalCenter
         anchors.right: centreGap.left
-        spacing: 6
+        spacing: Theme.gap
         Repeater {
             model: Config.bar.left ?? []
             Loader {
@@ -68,9 +70,9 @@ Rectangle {
     }
     RowLayout {
         anchors.right: parent.right
-        anchors.rightMargin: 6
+        anchors.rightMargin: Theme.gap
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 6
+        spacing: Theme.gap
         Repeater {
             model: Config.bar.right ?? []
             Loader {
@@ -174,12 +176,19 @@ Rectangle {
 
     Component {
         id: windowC
-        Label {
+        Group {
             readonly property var toplevel: ToplevelManager.activeToplevel
-            text: toplevel ? (toplevel.title || toplevel.appId || "") : ""
-            color: Colors.dim
-            leftPadding: 6
-            width: Math.min(implicitWidth, root.width * 0.25)
+            visible: title.text !== ""
+            implicitWidth: Math.min(title.implicitWidth + 2 * Theme.pad - 4, root.width * 0.25)
+            Label {
+                id: title
+                anchors.fill: parent
+                anchors.leftMargin: Theme.gap + 4
+                anchors.rightMargin: Theme.gap + 4
+                verticalAlignment: Text.AlignVCenter
+                text: parent.toplevel ? (parent.toplevel.title || parent.toplevel.appId || "") : ""
+                color: Colors.dim
+            }
         }
     }
 
@@ -277,7 +286,7 @@ Rectangle {
             readonly property bool hasBattery: battery?.isLaptopBattery ?? false
             readonly property bool charging: battery?.state === UPowerDeviceState.Charging || battery?.state === UPowerDeviceState.FullyCharged
             implicitWidth: statusRow.implicitWidth + 20
-            color: statusMouse.containsMouse ? Colors.layer3 : Colors.layer2
+            color: statusMouse.containsMouse ? Colors.barHover : Colors.bar
             RowLayout {
                 id: statusRow
                 anchors.centerIn: parent
@@ -342,7 +351,7 @@ Rectangle {
         Group {
             id: power
             implicitWidth: implicitHeight
-            color: powerMouse.containsMouse ? Colors.layer3 : Colors.layer2
+            color: powerMouse.containsMouse ? Colors.barHover : Colors.bar
             Icon {
                 anchors.centerIn: parent
                 name: "power"
