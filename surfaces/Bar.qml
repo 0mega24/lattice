@@ -57,6 +57,9 @@ Item {
 
     component Group: Rectangle {
         property bool band: false
+        // Whether the module shows; the Loader follows it, so a hidden module leaves no gap.
+        property bool shown: true
+        visible: shown
         implicitHeight: Theme.barGroup
         Behavior on color {
             ColorAnimation {
@@ -79,6 +82,8 @@ Item {
             Loader {
                 required property string modelData
                 sourceComponent: root.modules[modelData] ?? null
+                // A hidden module must not leave a gap in the row.
+                visible: item?.shown ?? false
                 Layout.maximumWidth: modelData === "window" ? root.width * 0.25 : -1
             }
         }
@@ -104,6 +109,8 @@ Item {
             Loader {
                 required property string modelData
                 sourceComponent: root.modules[modelData] ?? null
+                // A hidden module must not leave a gap in the row.
+                visible: item?.shown ?? false
             }
         }
     }
@@ -209,7 +216,7 @@ Item {
             readonly property var toplevel: ToplevelManager.activeToplevel
             readonly property string title: toplevel?.title ?? ""
             readonly property string appId: toplevel?.appId ?? ""
-            visible: title !== "" && root.width > 1000
+            shown: title !== "" && root.width > 1000
             implicitWidth: Math.min(winRow.implicitWidth + 2 * Theme.gap + 4, root.width * 0.25)
             RowLayout {
                 id: winRow
@@ -237,7 +244,7 @@ Item {
         id: recordingC
         Group {
             band: root.band
-            visible: Recorder.recording
+            shown: Recorder.recording
             implicitWidth: recRow.implicitWidth + 20
             color: Colors.alpha(Colors.red, 0.16)
             RowLayout {
@@ -282,7 +289,7 @@ Item {
         Group {
             id: tray
             band: root.band
-            visible: SystemTray.items.values.length > 0
+            shown: SystemTray.items.values.length > 0
             implicitWidth: trayRow.implicitWidth + 12
             Row {
                 id: trayRow
@@ -401,7 +408,7 @@ Item {
         id: weatherC
         Group {
             band: root.band
-            visible: Weather.ready
+            shown: Weather.ready
             implicitWidth: weatherRow.implicitWidth + 20
             RowLayout {
                 id: weatherRow
@@ -426,7 +433,7 @@ Item {
         id: privacyC
         Group {
             band: root.band
-            visible: Privacy.active
+            shown: Privacy.active
             implicitWidth: privacyRow.implicitWidth + 20
             color: Colors.alpha(Colors.yellow, 0.16)
             RowLayout {
@@ -455,17 +462,17 @@ Item {
         Group {
             id: stats
             band: root.band
-            visible: Config.showStats && root.width > 1100
+            shown: Config.showStats && root.width > 1100
             implicitWidth: statsRow.implicitWidth + 20
             // A stats user only while shown, so a hidden readout does not keep the sampler running.
             property bool counted: false
             function syncUser() {
-                if (visible !== counted) {
-                    SystemStats.users += visible ? 1 : -1;
-                    counted = visible;
+                if (shown !== counted) {
+                    SystemStats.users += shown ? 1 : -1;
+                    counted = shown;
                 }
             }
-            onVisibleChanged: syncUser()
+            onShownChanged: syncUser()
             Component.onCompleted: syncUser()
             Component.onDestruction: if (counted)
                 SystemStats.users--
@@ -503,7 +510,7 @@ Item {
         Group {
             id: shield
             band: root.band
-            visible: Authix.available
+            shown: Authix.available
             implicitWidth: implicitHeight
             color: shieldMouse.containsMouse ? Colors.barHover : root.band ? "transparent" : Colors.bar
             Glyph {

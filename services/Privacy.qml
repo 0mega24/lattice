@@ -13,9 +13,9 @@ Singleton {
     readonly property bool camera: streams.some(n => n.properties?.["media.class"] === "Stream/Input/Video" && n.properties?.["media.role"] !== "Screen")
     readonly property bool active: mic || camera
 
+    // Quickshell's own peak-detect stream (the level meter) names its node "quickshell".
     function own(node) {
-        const binary = node.properties?.["application.process.binary"] ?? "";
-        return binary === "quickshell" || binary === "qs";
+        return node.properties?.["node.name"] === "quickshell";
     }
     // Properties are only filled in for tracked nodes.
     PwObjectTracker {
