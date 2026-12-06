@@ -179,9 +179,9 @@ Item {
             LockText {
                 id: hours
                 text: Qt.formatDateTime(clock.date, LockTheme.use24Hour ? "HH" : "h")
+                font.family: LockTheme.monoFont
                 font.pixelSize: time.size
-                font.weight: Font.Bold
-                font.letterSpacing: -4
+                font.weight: Font.DemiBold
             }
             // Two dots centred on the digits' height and on the gap between
             // their ink; a ':' glyph sits on the lowercase height and looks
@@ -227,59 +227,18 @@ Item {
             LockText {
                 id: minutes
                 text: Qt.formatDateTime(clock.date, "mm")
+                font.family: LockTheme.monoFont
                 font.pixelSize: time.size
                 font.weight: Font.Light
-                font.letterSpacing: -4
                 color: LockTheme.accent
-            }
-        }
-        // A dot between fading rules.
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 10
-            Repeater {
-                model: [0, 1, 2]
-                Item {
-                    id: ornament
-                    required property int modelData
-                    width: modelData === 1 ? 6 : 72
-                    height: 12
-                    Rectangle {
-                        visible: ornament.modelData === 1
-                        anchors.centerIn: parent
-                        width: 6
-                        height: 6
-                        radius: 3
-                        color: LockTheme.accent
-                    }
-                    Rectangle {
-                        visible: ornament.modelData !== 1
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width
-                        height: 1
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-                            GradientStop {
-                                position: 0
-                                color: ornament.modelData === 0 ? "transparent" : Qt.rgba(LockTheme.accent.r, LockTheme.accent.g, LockTheme.accent.b, 0.7)
-                            }
-                            GradientStop {
-                                position: 1
-                                color: ornament.modelData === 0 ? Qt.rgba(LockTheme.accent.r, LockTheme.accent.g, LockTheme.accent.b, 0.7) : "transparent"
-                            }
-                        }
-                    }
-                }
             }
         }
         LockText {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatDateTime(clock.date, "dddd, d MMMM").toUpperCase()
-            color: LockTheme.foreground
-            opacity: 0.8
-            font.pixelSize: 15
-            font.weight: Font.DemiBold
-            font.letterSpacing: 4
+            text: Qt.formatDateTime(clock.date, "dddd d MMMM").toLowerCase()
+            color: LockTheme.muted
+            font.family: LockTheme.monoFont
+            font.pixelSize: 16
         }
     }
 
@@ -395,18 +354,57 @@ Item {
         }
         LockText {
             Layout.alignment: Qt.AlignHCenter
-            text: root.preview ? "Preview" : Quickshell.env("USER")
-            font.pixelSize: 20
+            text: root.preview ? "preview" : Quickshell.env("USER")
+            font.family: LockTheme.monoFont
+            font.pixelSize: 18
             font.weight: Font.DemiBold
         }
         LockText {
             Layout.alignment: Qt.AlignHCenter
             Layout.maximumWidth: 420
+            visible: root.busy || root.failed || password.text.length === 0
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
-            text: root.busy ? "Checking…" : root.failed ? root.context.status : password.text.length > 0 ? "Enter to unlock · Esc to clear" : "Type your password"
+            text: root.busy ? "checking" : root.failed ? root.context.status : "type your password"
             color: root.failed ? LockTheme.red : LockTheme.muted
-            font.pixelSize: 13
+            font.family: LockTheme.monoFont
+            font.pixelSize: 12
+        }
+        // The keys that work now, as chips (the shell's footer style).
+        Row {
+            Layout.alignment: Qt.AlignHCenter
+            visible: !root.busy && password.text.length > 0
+            spacing: 14
+            Repeater {
+                model: [["enter", "unlock"], ["esc", "clear"]]
+                Row {
+                    id: hint
+                    required property var modelData
+                    spacing: 6
+                    Rectangle {
+                        width: Math.max(18, keyLabel.implicitWidth + 10)
+                        height: 18
+                        radius: 4
+                        color: Qt.rgba(LockTheme.surface.r, LockTheme.surface.g, LockTheme.surface.b, 0.85)
+                        LockText {
+                            id: keyLabel
+                            anchors.centerIn: parent
+                            text: hint.modelData[0]
+                            color: LockTheme.muted
+                            font.family: LockTheme.monoFont
+                            font.pixelSize: 11
+                        }
+                    }
+                    LockText {
+                        height: 18
+                        verticalAlignment: Text.AlignVCenter
+                        text: hint.modelData[1]
+                        color: LockTheme.muted
+                        font.family: LockTheme.monoFont
+                        font.pixelSize: 11
+                    }
+                }
+            }
         }
         // Input. Invisible for passwords (the ring is the feedback); shown as
         // a field for prompts that echo, such as one-time codes.
@@ -469,9 +467,9 @@ Item {
         }
     }
 
-    // Frosted card that lifts off the background.
+    // A group in the bar's shape: radius 12, no outline.
     component GlassCard: Item {
-        property real radius: height / 2
+        property real radius: 12
         layer.enabled: true
         layer.effect: MultiEffect {
             shadowEnabled: true
@@ -483,9 +481,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
-            color: Qt.rgba(LockTheme.surface.r, LockTheme.surface.g, LockTheme.surface.b, 0.62)
-            border.width: 1
-            border.color: Qt.rgba(LockTheme.foreground.r, LockTheme.foreground.g, LockTheme.foreground.b, 0.1)
+            color: Qt.rgba(LockTheme.surface.r, LockTheme.surface.g, LockTheme.surface.b, 0.78)
         }
     }
     GlassCard {
@@ -495,16 +491,15 @@ Item {
         anchors.bottom: parent.bottom
         anchors.margins: 28
         width: Math.min(380, root.width / 3)
-        height: 76
-        radius: 22
+        height: 72
         RowLayout {
             anchors.fill: parent
             anchors.margins: 10
             spacing: 12
             ClippingRectangle {
-                implicitWidth: 56
-                implicitHeight: 56
-                radius: 14
+                implicitWidth: 52
+                implicitHeight: 52
+                radius: 8
                 color: LockTheme.surface
                 LockIcon {
                     anchors.centerIn: parent
@@ -549,7 +544,7 @@ Item {
                     implicitHeight: 36
                     Rectangle {
                         anchors.fill: parent
-                        radius: 18
+                        radius: 6
                         color: mediaArea.containsMouse ? Qt.rgba(LockTheme.foreground.r, LockTheme.foreground.g, LockTheme.foreground.b, 0.1) : "transparent"
                     }
                     LockIcon {
@@ -572,8 +567,8 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: 28
-        width: statusRow.implicitWidth + 32
-        height: 48
+        width: statusRow.implicitWidth + 28
+        height: 40
         RowLayout {
             id: statusRow
             anchors.centerIn: parent
@@ -587,7 +582,8 @@ Item {
             LockText {
                 visible: root.battery.isPresent
                 text: Math.round(root.battery.percentage * 100) + "%"
-                font.weight: Font.Medium
+                font.family: LockTheme.monoFont
+                font.pixelSize: 12
             }
             Rectangle {
                 visible: root.battery.isPresent
@@ -601,8 +597,10 @@ Item {
                 color: LockTheme.accent
             }
             LockText {
-                text: root.preview ? "Preview · not locked" : "Locked"
+                text: root.preview ? "preview · not locked" : "locked"
                 color: LockTheme.muted
+                font.family: LockTheme.monoFont
+                font.pixelSize: 12
             }
         }
     }
