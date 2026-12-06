@@ -60,6 +60,10 @@ ColumnLayout {
         {
             icon: "list_alt",
             name: "Processes"
+        },
+        {
+            icon: "󰃖",
+            name: "Work"
         }
     ]
 
@@ -1048,5 +1052,10 @@ ColumnLayout {
     component Mono: Label {
         font.family: Theme.mono
         font.pixelSize: Theme.textSmall
+    }
+    WorkTab {
+        Layout.fillWidth: true
+        Layout.preferredHeight: 320
+        visible: root.tab === 5
     }
 }

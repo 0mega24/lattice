@@ -11,7 +11,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 4 | Controls | done | power row needs power-profiles-daemon (not installed) |
 | 5 | Settings hub | partial | general, appearance, displays tabs; bar, keys, lock, integrations tabs and / search todo |
 | 6 | Displays | done | old page, service and probe ported; layouts in ~/.config/lattice |
-| 7 | Dashboard | partial | old tabs ported (overview, system, storage, graphics, processes); work tab todo |
+| 7 | Dashboard | done | old tabs + work tab (agents, machines, bd ready, notes); weather in overview |
 | 8 | Notifications | done | |
 | 9 | Levels | done | island, edge drawer, controls |
 | 10 | Capture | partial | old picker ported (freeze, region, window snap, screen, record, copy, save); key chips, temp, delay, loupe, pin, OCR, QR, editor todo |
@@ -27,7 +27,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 20 | Weather | done | open-meteo; set weatherLocation in config.json; dashboard card, optional bar module |
 | 21 | Power profiles | done | controls row; greyed without power-profiles-daemon |
 | 22 | Lyrics | done | lrclib; off by default (Config.lyrics); island line at a fixed width |
-| 23 | Notes and todo | todo | ~/notes |
+| 23 | Notes and todo | done | dashboard work tab notes pad (~/notes/lattice.md) |
 | 24 | Dock | todo | off by default |
 | 25 | Plugin system | todo | plugins/<name>/ folder; no lab |
 | 26 | Desktop widgets | todo | empty workspace only |

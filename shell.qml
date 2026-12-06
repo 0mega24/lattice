@@ -105,6 +105,12 @@ ShellRoot {
         function media(action: string): void {
             Media.command(action);
         }
+        // Open the dashboard on a tab: 0 overview, 1 system, 2 storage, 3 graphics, 4 processes, 5 work.
+        function dashboard(tab: int): void {
+            ShellState.dashTab = tab;
+            if (ShellState.panel !== "dashboard")
+                ShellState.open("dashboard");
+        }
         // Open the settings hub on a tab: 0 general, 1 appearance, 2 displays.
         function settings(tab: int): void {
             ShellState.settingsTab = tab;
