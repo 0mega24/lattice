@@ -66,12 +66,17 @@ function rect(p) {
 }
 
 // One path string for the icon, or "" when the name is unknown.
+// A part's leading "m" is absolute in SVG, but relative once parts are joined.
+// Make the point absolute; the pairs after it stay relative linetos.
+function absoluteStart(d) {
+    return d.replace(/^m\s*(-?[\d.]+)[ ,]*(-?[\d.]+)\s*/, "M$1 $2 l").replace(/ l(?=[A-Za-z]|$)/, "");
+}
+
 function path(name) {
     const parts = icons[name];
     if (!parts)
         return "";
-    // A part's leading "m" is absolute in SVG, but relative once parts are joined.
-    return parts.map(p => typeof p === "string" ? p.replace(/^m/, "M") : p.c ? circle(p.c) : rect(p.r)).join(" ");
+    return parts.map(p => typeof p === "string" ? absoluteStart(p) : p.c ? circle(p.c) : rect(p.r)).join(" ");
 }
 
 function has(name) {
