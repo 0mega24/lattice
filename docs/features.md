@@ -8,7 +8,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 1 | Bar | done | floating groups, band in monocle, config.bar modules |
 | 2 | Island | partial | level, track, rec, notification, media; lyrics line todo |
 | 3 | Launcher | partial | prefix modes done; preview pane, desktop actions todo |
-| 4 | Controls | partial | power profiles row todo |
+| 4 | Controls | done | power row needs power-profiles-daemon (not installed) |
 | 5 | Settings hub | partial | general, appearance, displays tabs; bar, keys, lock, integrations tabs and / search todo |
 | 6 | Displays | done | old page, service and probe ported; layouts in ~/.config/lattice |
 | 7 | Dashboard | partial | old tabs ported (overview, system, storage, graphics, processes); work tab todo |
@@ -20,12 +20,12 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 13 | Clipboard | partial | launcher # mode; needs cliphist installed |
 | 14 | Emoji and symbols | done | launcher : mode |
 | 15 | Colour picker | todo | from the capture frame |
-| 16 | Keys sheet | done | super / bind todo |
-| 17 | Which-key | todo | needs a Shale IPC hook |
+| 16 | Keys sheet | done | super / |
+| 17 | Which-key | blocked | Shale has no key chord event; needs a Shale change first |
 | 18 | Wallpaper grid | partial | grid in appearance; palette preview todo |
-| 19 | Privacy | todo | mic and camera dot |
+| 19 | Privacy | done | pipewire capture streams; own meter ignored |
 | 20 | Weather | todo | open-meteo |
-| 21 | Power profiles | todo | power-profiles-daemon |
+| 21 | Power profiles | done | controls row; greyed without power-profiles-daemon |
 | 22 | Lyrics | todo | lrclib |
 | 23 | Notes and todo | todo | ~/notes |
 | 24 | Dock | todo | off by default |

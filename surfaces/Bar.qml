@@ -48,6 +48,7 @@ Item {
             tray: trayC,
             status: statusC,
             stats: statsC,
+            privacy: privacyC,
             authix: authixC,
             notifications: notificationsC,
             power: powerC
@@ -390,6 +391,34 @@ Item {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.openFrom("controls", status)
                 onWheel: w => Audio.setVolume(Audio.volume + (w.angleDelta.y > 0 ? 5 : -5))
+            }
+        }
+    }
+
+    // A dot for each capture device in use: mic, camera.
+    Component {
+        id: privacyC
+        Group {
+            band: root.band
+            visible: Privacy.active
+            implicitWidth: privacyRow.implicitWidth + 20
+            color: Colors.alpha(Colors.yellow, 0.16)
+            RowLayout {
+                id: privacyRow
+                anchors.centerIn: parent
+                spacing: 8
+                Glyph {
+                    visible: Privacy.mic
+                    text: "󰍬"
+                    size: 16
+                    color: Colors.yellow
+                }
+                Glyph {
+                    visible: Privacy.camera
+                    text: "󰄀"
+                    size: 16
+                    color: Colors.yellow
+                }
             }
         }
     }

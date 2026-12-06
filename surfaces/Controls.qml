@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Services.UPower
 import qs.config
 import qs.theme
 import qs.services
@@ -8,7 +9,7 @@ import qs.components
 Panel {
     title: "controls"
     shortcut: "super ."
-    implicitWidth: Theme.panelNarrow + 40
+    implicitWidth: Theme.panelRegular
     keys: [["↑↓", "move"], ["space", "toggle"], ["h l", "adjust"], ["esc", "close"]]
 
     Entry {
@@ -137,6 +138,16 @@ Panel {
         label: "Theme"
         value: Config.mode + " · from wallpaper"
         onActivated: Config.mode = Config.mode === "light" ? "dark" : "light"
+    }
+    // power-profiles-daemon: o cycles saver, balanced, performance.
+    Entry {
+        readonly property var order: [PowerProfile.PowerSaver, PowerProfile.Balanced].concat(PowerProfiles.hasPerformanceProfile ? [PowerProfile.Performance] : [])
+        key: "o"
+        icon: "battery"
+        label: "Power"
+        enabled: Extras.hasPowerProfiles
+        value: !Extras.hasPowerProfiles ? "install power-profiles-daemon" : PowerProfiles.profile === PowerProfile.PowerSaver ? "saver" : PowerProfiles.profile === PowerProfile.Performance ? "performance" : "balanced"
+        onActivated: PowerProfiles.profile = order[(order.indexOf(PowerProfiles.profile) + 1) % order.length]
     }
     RowLayout {
         Layout.fillWidth: true
