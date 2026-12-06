@@ -21,12 +21,14 @@ Item {
     property var toast: null
 
     readonly property string mode: Recorder.recording ? "recording" : levelOn && show ? "level" : toast && show ? "notification" : trackOn && show ? "track" : hover.hovered && Media.active ? "media" : "clock"
+    // The bar keeps this much room clear, so an expanded island never moves the groups.
+    readonly property real restWidth: clockRow.implicitWidth + 28
     readonly property bool expanded: mode === "notification" || mode === "track" || mode === "media"
 
     readonly property size want: {
         switch (mode) {
         case "level":
-            return Qt.size(300, Theme.rowHeight - 6);
+            return Qt.size(300, Theme.barGroup);
         case "notification":
             return Qt.size(400, 68);
         case "track":
@@ -34,9 +36,9 @@ Item {
         case "media":
             return Qt.size(400, 140);
         case "recording":
-            return Qt.size(clockRow.implicitWidth + 120, Theme.rowHeight - 6);
+            return Qt.size(clockRow.implicitWidth + 120, Theme.barGroup);
         default:
-            return Qt.size(clockRow.implicitWidth + 28, Theme.rowHeight - 6);
+            return Qt.size(restWidth, Theme.barGroup);
         }
     }
     width: want.width

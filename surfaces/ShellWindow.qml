@@ -98,8 +98,10 @@ Scope {
         }
         // Full height only while something below the bar is shown; the size
         // changes when a panel opens or closes, never per animation frame.
-        readonly property bool tall: scope.interactive || host.visible || edge.visible || island.expanded
-        implicitHeight: tall ? scope.screen.height : Theme.barHeight
+        // Room for the largest island face is always there, so a song or
+        // notification never resizes the window.
+        readonly property bool tall: scope.interactive || host.visible || edge.visible
+        implicitHeight: tall ? scope.screen.height : Theme.barHeight + 150
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         visible: !scope.fullscreenHere || scope.interactive
@@ -168,7 +170,7 @@ Scope {
             Island {
                 id: island
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: (Theme.barHeight - Theme.rowHeight + 6) / 2
+                y: Theme.barInset
                 show: scope.primary
                 screen: scope.screen
             }

@@ -36,17 +36,18 @@ Item {
         })
 
     component Group: Rectangle {
-        implicitHeight: Theme.rowHeight - 6
+        implicitHeight: Theme.barGroup
         radius: Theme.radiusGroup
         color: Colors.bar
     }
 
     RowLayout {
         anchors.left: parent.left
-        anchors.leftMargin: Theme.gap
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.leftMargin: Theme.barInset
+        anchors.top: parent.top
+        anchors.topMargin: Theme.barInset
         anchors.right: centreGap.left
-        spacing: Theme.gap
+        spacing: Theme.barInset
         Repeater {
             model: Config.bar.left ?? []
             Loader {
@@ -63,14 +64,15 @@ Item {
     Item {
         id: centreGap
         anchors.horizontalCenter: parent.horizontalCenter
-        width: Math.max(root.island.width, 160) + 16
+        width: root.island.restWidth + 2 * Theme.barInset
         height: parent.height
     }
     RowLayout {
         anchors.right: parent.right
-        anchors.rightMargin: Theme.gap
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: Theme.gap
+        anchors.rightMargin: Theme.barInset
+        anchors.top: parent.top
+        anchors.topMargin: Theme.barInset
+        spacing: Theme.barInset
         Repeater {
             model: Config.bar.right ?? []
             Loader {
@@ -174,17 +176,30 @@ Item {
     Component {
         id: windowC
         Group {
+            id: win
             readonly property var toplevel: ToplevelManager.activeToplevel
-            visible: title.text !== ""
-            implicitWidth: Math.min(title.implicitWidth + 2 * Theme.pad - 4, root.width * 0.25)
-            Label {
-                id: title
+            readonly property string title: toplevel?.title ?? ""
+            readonly property string appId: toplevel?.appId ?? ""
+            visible: title !== "" && root.width > 1000
+            implicitWidth: Math.min(winRow.implicitWidth + 2 * Theme.gap + 4, root.width * 0.25)
+            RowLayout {
+                id: winRow
                 anchors.fill: parent
-                anchors.leftMargin: Theme.gap + 4
-                anchors.rightMargin: Theme.gap + 4
-                verticalAlignment: Text.AlignVCenter
-                text: parent.toplevel ? (parent.toplevel.title || parent.toplevel.appId || "") : ""
-                color: Colors.dim
+                anchors.leftMargin: Theme.gap + 2
+                anchors.rightMargin: Theme.gap + 2
+                spacing: Theme.gap
+                Image {
+                    Layout.preferredWidth: 16
+                    Layout.preferredHeight: 16
+                    sourceSize: Qt.size(32, 32)
+                    source: Quickshell.iconPath(DesktopEntries.heuristicLookup(win.appId)?.icon ?? "", true) || Quickshell.iconPath("application-x-executable", true)
+                }
+                Label {
+                    Layout.fillWidth: true
+                    text: win.title
+                    color: Colors.dim
+                    font.pixelSize: Theme.textSmall + 1
+                }
             }
         }
     }

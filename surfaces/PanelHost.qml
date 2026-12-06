@@ -35,7 +35,7 @@ Item {
     // Where the open panel sits: under its control, or centred when floating.
     readonly property bool isFloating: floating.includes(shown)
     readonly property real wantX: isFloating ? (width - contentW) / 2 : Math.max(8, Math.min(width - contentW - 8, originRect.x + originRect.width / 2 - contentW / 2))
-    readonly property real wantY: shown === "launcher" ? Math.round(height * 0.16) : isFloating ? (height - contentH) / 2 : Theme.barHeight + 6
+    readonly property real wantY: shown === "launcher" ? Math.round(height * 0.16) : isFloating ? (height - contentH) / 2 : Theme.barHeight + Theme.barInset
     property real targetX: wantX
     property real targetY: wantY
     property real targetW: contentW

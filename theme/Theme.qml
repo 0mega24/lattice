@@ -13,7 +13,12 @@ Singleton {
     readonly property int grid: 8
     readonly property int mini: 2
 
-    readonly property int barHeight: 40
+    // The bar follows Shale's outer window gap (window_gap = 4): groups sit
+    // barInset from the screen edge and from each other, and windows start
+    // barInset below them.
+    readonly property int barInset: 4
+    readonly property int barGroup: 32
+    readonly property int barHeight: barInset + barGroup
     readonly property int rowHeight: 36
     readonly property int pad: 16
     readonly property int gap: 8
