@@ -602,7 +602,8 @@ ColumnLayout {
             }
         }
     }
-    RowLayout {
+    // Graphics: the GPU, then Shale under it at full width so its stats fit in one row.
+    ColumnLayout {
         Layout.fillWidth: true
         visible: root.tab === 3
         spacing: 12
@@ -704,14 +705,14 @@ ColumnLayout {
         }
         Card {
             Layout.fillWidth: true
-            Layout.preferredWidth: 1
-            implicitHeight: 280
+            implicitHeight: 210
             readonly property var s: SystemStats.shale
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 16
                 spacing: 10
                 RowLayout {
+                    Layout.fillWidth: true
                     Glyph {
                         text: "󰨇"
                         size: 18
@@ -732,7 +733,8 @@ ColumnLayout {
                 GridLayout {
                     id: shaleGrid
                     readonly property var s: SystemStats.shale
-                    columns: 4
+                    Layout.fillWidth: true
+                    columns: 8
                     columnSpacing: 22
                     rowSpacing: 8
                     Stat {
