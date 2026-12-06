@@ -42,6 +42,9 @@ Singleton {
     property string notesFile: "~/notes/lattice.md"
     // Clock, media and weather on the wallpaper of an empty desktop.
     property bool desktopWidgets: true
+    // Auto-hiding dock on the bottom edge; off by default.
+    property bool dock: false
+    property int dockApps: 8
     property bool reduceMotion: false
     property bool nightLight: false
     property int nightLightTemp: 3800
@@ -54,7 +57,7 @@ Singleton {
 
     property bool ready: false
 
-    readonly property var keys: ["mode", "wallpaper", "wallpaperDirectory", "wallpaperTransition", "wallpaperTransitions", "terminal", "use24Hour", "doNotDisturb", "idleLock", "lockTimeout", "suspendCommand", "panelOpacity", "barOpacity", "barStyle", "showStats", "weatherLocation", "weatherUnits", "lyrics", "workRepos", "notesFile", "desktopWidgets", "reduceMotion", "nightLight", "nightLightTemp", "bar"]
+    readonly property var keys: ["mode", "wallpaper", "wallpaperDirectory", "wallpaperTransition", "wallpaperTransitions", "terminal", "use24Hour", "doNotDisturb", "idleLock", "lockTimeout", "suspendCommand", "panelOpacity", "barOpacity", "barStyle", "showStats", "weatherLocation", "weatherUnits", "lyrics", "workRepos", "notesFile", "desktopWidgets", "dock", "dockApps", "reduceMotion", "nightLight", "nightLightTemp", "bar"]
     readonly property string dir: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/lattice"
     // The old shell's settings, read once when Lattice has no config yet.
     readonly property string legacyPath: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/quickshell/settings.json"

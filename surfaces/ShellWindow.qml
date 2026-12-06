@@ -97,6 +97,10 @@ Scope {
         screen: scope.screen
     }
 
+    Dock {
+        screen: scope.screen
+    }
+
     Keyboard {
         screen: scope.screen
         visible: Extras.keyboard && scope.primary

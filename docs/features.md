@@ -28,7 +28,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 21 | Power profiles | done | controls row; greyed without power-profiles-daemon |
 | 22 | Lyrics | done | lrclib; off by default (Config.lyrics); island line at a fixed width |
 | 23 | Notes and todo | done | dashboard work tab notes pad (~/notes/lattice.md) |
-| 24 | Dock | todo | off by default |
+| 24 | Dock | done | auto-hide, most launched + running; off by default (Config.dock) |
 | 25 | Plugin system | todo | plugins/<name>/ folder; no lab |
 | 26 | Desktop widgets | done | clock, media, weather on an empty desktop; Config.desktopWidgets |
 | 27 | Lab | dropped | the user dropped the variant system |
