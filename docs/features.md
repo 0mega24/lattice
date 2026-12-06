@@ -11,7 +11,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 4 | Controls | partial | power profiles row todo |
 | 5 | Settings hub | todo | appearance, settings, displays, bar, keys, lock, integrations; / search |
 | 6 | Displays | todo | port old DisplaysPage + Displays service |
-| 7 | Dashboard | todo | old tabs (overview, system, storage, graphics, processes) + work tab |
+| 7 | Dashboard | partial | old tabs ported (overview, system, storage, graphics, processes); work tab todo |
 | 8 | Notifications | done | |
 | 9 | Levels | done | island, edge drawer, controls |
 | 10 | Capture | todo | HyprQuickFrame: freeze, region, window, screen, temp, delay, loupe, pin, OCR, QR, editor |

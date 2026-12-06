@@ -26,7 +26,8 @@ Item {
             session: sessionC,
             launcher: launcherC,
             polkit: polkitC,
-            keys: keysC
+            keys: keysC,
+            dashboard: dashboardC
         })
     readonly property var floating: ["launcher", "polkit", "keys"]
 
@@ -34,7 +35,10 @@ Item {
     readonly property real contentH: loader.item?.implicitHeight ?? 0
     // Where the open panel sits: under its control, or centred when floating.
     readonly property bool isFloating: floating.includes(shown)
-    readonly property real wantX: isFloating ? (width - contentW) / 2 : Math.max(8, Math.min(width - contentW - 8, originRect.x + originRect.width / 2 - contentW / 2))
+    // The centre the panel hangs from: its control, or without one (opened by
+    // a key) the island for the dashboard and the right group for the rest.
+    readonly property real anchorX: ShellState.origin.width > 0 ? ShellState.origin.x + ShellState.origin.width / 2 : shown === "dashboard" ? width / 2 : width - Theme.barInset - contentW / 2
+    readonly property real wantX: isFloating ? (width - contentW) / 2 : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
     readonly property real wantY: shown === "launcher" ? Math.round(height * 0.16) : isFloating ? (height - contentH) / 2 : Theme.barHeight + Theme.barInset
     property real targetX: wantX
     property real targetY: wantY
@@ -194,5 +198,31 @@ Item {
     Component {
         id: keysC
         KeysPanel {}
+    }
+    Component {
+        id: dashboardC
+        Item {
+            implicitWidth: dash.width + 2 * Theme.pad
+            implicitHeight: dash.implicitHeight + 2 * Theme.pad
+            // Tab / Shift+Tab, Left / Right and 1-5 switch tabs, as in the old shell.
+            function handleKey(event) {
+                const last = dash.tabs.length - 1;
+                const k = event.key;
+                if (k === Qt.Key_Tab || k === Qt.Key_Right || k === Qt.Key_L)
+                    ShellState.dashTab = Math.min(last, ShellState.dashTab + 1);
+                else if (k === Qt.Key_Backtab || k === Qt.Key_Left || k === Qt.Key_H)
+                    ShellState.dashTab = Math.max(0, ShellState.dashTab - 1);
+                else if (k >= Qt.Key_1 && k <= Qt.Key_1 + last)
+                    ShellState.dashTab = k - Qt.Key_1;
+                else
+                    return false;
+                return true;
+            }
+            Dashboard {
+                id: dash
+                x: Theme.pad
+                y: Theme.pad
+            }
+        }
     }
 }

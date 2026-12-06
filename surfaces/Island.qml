@@ -383,7 +383,7 @@ Item {
                 Media.command("play-pause");
             else if (root.mode === "notification" || root.mode === "clock") {
                 const p = root.mapToItem(null, 0, 0);
-                ShellState.open("notifications", root.screen, Qt.rect(p.x, p.y, root.width, root.height));
+                ShellState.open(root.mode === "clock" ? "dashboard" : "notifications", root.screen, Qt.rect(p.x, p.y, root.width, root.height));
             }
         }
         onWheel: w => Media.command(w.angleDelta.y > 0 ? "previous" : "next")

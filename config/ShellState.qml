@@ -6,7 +6,7 @@ import Quickshell
 Singleton {
     id: root
 
-    // controls, wifi, bluetooth, audio, notifications, session, launcher, polkit, keys
+    // controls, wifi, bluetooth, audio, notifications, session, launcher, polkit, keys, dashboard
     property string panel: ""
     property var screen: null
     property var focusedScreen: null
@@ -25,6 +25,7 @@ Singleton {
     property int trackPeekSerial: 0
     property bool islandHover: false
     property bool edgeOpen: false
+    property int dashTab: 0
 
     // Pages one level down; Backspace goes back to the parent.
     readonly property var parents: ({
