@@ -14,7 +14,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 7 | Dashboard | partial | old tabs ported (overview, system, storage, graphics, processes); work tab todo |
 | 8 | Notifications | done | |
 | 9 | Levels | done | island, edge drawer, controls |
-| 10 | Capture | todo | HyprQuickFrame: freeze, region, window, screen, temp, delay, loupe, pin, OCR, QR, editor |
+| 10 | Capture | partial | old picker ported (freeze, region, window snap, screen, record, copy, save); key chips, temp, delay, loupe, pin, OCR, QR, editor todo |
 | 11 | Overview | todo | port old Overview |
 | 12 | Lock | partial | copied; restyle todo |
 | 13 | Clipboard | partial | launcher # mode; needs cliphist installed |

@@ -1,7 +1,8 @@
 #!/bin/sh
 # Entry point for compositor shortcuts and scripts.
-# Usage: latticectl start|restart|stop|lock|suspend|sleep-lock|screenshot [region|full]|record
-#        latticectl open PANEL | launcher [QUERY] | close | media ACTION | <ipc function> [ARGS]
+# Usage: latticectl start|restart|stop|lock|suspend|sleep-lock
+#        latticectl open PANEL | launcher [QUERY] | screenshot [region|window|screen|full] | record
+#        | close | media ACTION | <ipc function> [ARGS]
 set -eu
 repo=$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "$0")")/.." && pwd -P)
 qs="$repo/scripts/qs"
@@ -59,20 +60,6 @@ case "$action" in
         exec env QS_SUSPEND_AFTER_LOCK=1 "$repo/scripts/lock-session"
         ;;
     sleep-lock) sleep_lock ;;
-    # shortcut: plain slurp selection until the capture overlay exists.
-    screenshot)
-        [ "${1:-region}" = full ] && exec "$repo/scripts/screenshot" full both
-        region=$(slurp) || exit 1
-        out=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/lattice-screenshot.XXXXXX.png")
-        grim -g "$region" "$out"
-        exec "$repo/scripts/screenshot" finish "$out" 0 0 "$(magick identify -format %w "$out")" "$(magick identify -format %h "$out")" both
-        ;;
-    # Toggle: stop a running recording, else record a selected region.
-    record)
-        "$repo/scripts/record" status | grep -q '^recording' && exec "$repo/scripts/record" stop
-        region=$(slurp) || exit 1
-        exec "$repo/scripts/record" start "$region"
-        ;;
     launcher) ipc launcher "${1:-}" ;;
     *) ipc "$action" "$@" ;;
 esac

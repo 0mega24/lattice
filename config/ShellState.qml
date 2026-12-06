@@ -26,6 +26,13 @@ Singleton {
     property bool islandHover: false
     property bool edgeOpen: false
     property int dashTab: 0
+    // Capture: "region", "window", "screen", "record", or "full" (instant).
+    property string shotMode: "region"
+    property int shotSerial: 0
+    function screenshot(mode) {
+        shotMode = mode || "region";
+        shotSerial++;
+    }
 
     // Pages one level down; Backspace goes back to the parent.
     readonly property var parents: ({

@@ -105,6 +105,16 @@ ShellRoot {
         function media(action: string): void {
             Media.command(action);
         }
+        function screenshot(mode: string): void {
+            ShellState.screenshot(mode);
+        }
+        // Stop a running recording, or open the capture picker in record mode.
+        function record(): void {
+            if (Recorder.recording)
+                Recorder.stop();
+            else
+                ShellState.screenshot("record");
+        }
         function lock(): void {
             Session.lock();
         }
@@ -119,6 +129,7 @@ ShellRoot {
             });
         }
     }
+    Capture {}
     Wallpaper {}
     Variants {
         model: Quickshell.screens
