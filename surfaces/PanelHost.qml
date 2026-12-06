@@ -1,0 +1,200 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import qs.config
+import qs.theme
+import qs.components
+
+// Shows the open panel. Container transform: the panel grows out of the
+// control that opened it (ShellState.origin) and shrinks back into it.
+// Moving to another panel morphs the frame to the new size, and the content
+// slides 24 px along a shared axis (forward left, back right).
+Item {
+    id: root
+    required property string panel
+
+    // The panel the frame shows; it outlives `panel` until the close finishes.
+    property string shown: ""
+    property real t: 0 // 0 = the origin, 1 = fully open
+    property real slide: 0
+
+    readonly property var components: ({
+            controls: controlsC,
+            wifi: wifiC,
+            bluetooth: bluetoothC,
+            audio: audioC,
+            notifications: notificationsC,
+            session: sessionC,
+            launcher: launcherC,
+            polkit: polkitC,
+            keys: keysC
+        })
+    readonly property var floating: ["launcher", "polkit", "keys"]
+
+    readonly property real contentW: loader.item?.implicitWidth ?? 0
+    readonly property real contentH: loader.item?.implicitHeight ?? 0
+    // Where the open panel sits: under its control, or centred when floating.
+    readonly property bool isFloating: floating.includes(shown)
+    readonly property real wantX: isFloating ? (width - contentW) / 2 : Math.max(8, Math.min(width - contentW - 8, originRect.x + originRect.width / 2 - contentW / 2))
+    readonly property real wantY: shown === "launcher" ? Math.round(height * 0.16) : isFloating ? (height - contentH) / 2 : Theme.barHeight + 6
+    property real targetX: wantX
+    property real targetY: wantY
+    property real targetW: contentW
+    property real targetH: contentH
+    // A panel opened by a key has no control: it grows from a line at its own top.
+    readonly property rect originRect: ShellState.origin.width > 0 ? ShellState.origin : Qt.rect(wantX + contentW / 2 - 40, wantY, 80, 2)
+
+    Behavior on targetX {
+        enabled: root.t === 1
+        NumberAnimation {
+            duration: Motion.moderate2
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Motion.standard
+        }
+    }
+    Behavior on targetY {
+        enabled: root.t === 1
+        NumberAnimation {
+            duration: Motion.moderate2
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Motion.standard
+        }
+    }
+    Behavior on targetW {
+        enabled: root.t === 1
+        NumberAnimation {
+            duration: Motion.moderate2
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Motion.standard
+        }
+    }
+    Behavior on targetH {
+        enabled: root.t === 1
+        NumberAnimation {
+            duration: Motion.moderate2
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Motion.standard
+        }
+    }
+
+    onPanelChanged: {
+        if (panel === "") {
+            closeAnim.restart();
+            return;
+        }
+        if (shown !== "" && t > 0) {
+            // Shared axis: going to a child page slides left, to a parent right.
+            slide = ShellState.parents[panel] === shown ? 24 : ShellState.parents[shown] === panel ? -24 : 0;
+            shown = panel;
+            slideAnim.restart();
+        } else {
+            shown = panel;
+            closeAnim.stop();
+            openAnim.restart();
+        }
+    }
+    NumberAnimation {
+        id: openAnim
+        target: root
+        property: "t"
+        to: 1
+        duration: Motion.moderate2
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Motion.enter
+    }
+    SequentialAnimation {
+        id: closeAnim
+        NumberAnimation {
+            target: root
+            property: "t"
+            to: 0
+            duration: Motion.fast2 + 40
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Motion.exit
+        }
+        ScriptAction {
+            script: root.shown = ""
+        }
+    }
+    NumberAnimation {
+        id: slideAnim
+        target: root
+        property: "slide"
+        to: 0
+        duration: Motion.moderate2
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Motion.standard
+    }
+
+    function handleKey(event) {
+        return root.t > 0 && loader.item?.handleKey ? loader.item.handleKey(event) : false;
+    }
+
+    visible: shown !== ""
+
+    function lerp(a, b) {
+        return a + (b - a) * t;
+    }
+    Rectangle {
+        id: frame
+        x: root.lerp(root.originRect.x, root.targetX)
+        y: root.lerp(root.originRect.y, root.targetY)
+        width: root.lerp(root.originRect.width, root.targetW)
+        height: root.lerp(root.originRect.height, root.targetH)
+        radius: root.lerp(Math.min(Theme.radiusRow, root.originRect.height / 2), Theme.radiusPanel)
+        color: Colors.panel
+        border.width: 1
+        border.color: Colors.rule
+        clip: true
+        opacity: Math.min(1, root.t * 4)
+        // Clicks inside the panel must not reach the outside-click catcher.
+        MouseArea {
+            anchors.fill: parent
+        }
+        Loader {
+            id: loader
+            x: root.targetX - frame.x + root.slide
+            y: root.targetY - frame.y
+            width: root.contentW
+            sourceComponent: root.components[root.shown] ?? null
+            // Rows fade in over the last 40% of the grow.
+            opacity: Math.max(0, (root.t - 0.6) / 0.4) * (1 - Math.abs(root.slide) / 30)
+        }
+    }
+
+    Component {
+        id: controlsC
+        Controls {}
+    }
+    Component {
+        id: wifiC
+        WifiPage {}
+    }
+    Component {
+        id: bluetoothC
+        BluetoothPage {}
+    }
+    Component {
+        id: audioC
+        AudioPage {}
+    }
+    Component {
+        id: notificationsC
+        NotificationsPanel {}
+    }
+    Component {
+        id: sessionC
+        SessionPanel {}
+    }
+    Component {
+        id: launcherC
+        Launcher {}
+    }
+    Component {
+        id: polkitC
+        PolkitPanel {}
+    }
+    Component {
+        id: keysC
+        KeysPanel {}
+    }
+}

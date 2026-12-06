@@ -1,0 +1,360 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Services.UPower
+import Quickshell.Services.SystemTray
+import qs.config
+import qs.theme
+import qs.services
+import qs.components
+
+// Three groups in one tone. Config.bar lists the modules of the left and
+// right groups; the island sits in the centre (see Island.qml).
+Rectangle {
+    id: root
+    required property var screen
+    required property Item island
+    implicitHeight: Theme.barHeight
+    color: Colors.panel
+
+    // Opens a panel growing out of `item`.
+    function openFrom(name, item) {
+        const p = item.mapToItem(null, 0, 0);
+        ShellState.open(name, root.screen, Qt.rect(p.x, p.y, item.width, item.height));
+    }
+
+    readonly property var modules: ({
+            mark: markC,
+            workspaces: workspacesC,
+            window: windowC,
+            recording: recordingC,
+            tray: trayC,
+            status: statusC,
+            power: powerC
+        })
+
+    component Group: Rectangle {
+        implicitHeight: Theme.rowHeight - 6
+        radius: Theme.radiusRow
+        color: Colors.layer2
+    }
+
+    RowLayout {
+        anchors.left: parent.left
+        anchors.leftMargin: 6
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.right: centreGap.left
+        spacing: 6
+        Repeater {
+            model: Config.bar.left ?? []
+            Loader {
+                required property string modelData
+                sourceComponent: root.modules[modelData] ?? null
+                Layout.maximumWidth: modelData === "window" ? root.width * 0.25 : -1
+            }
+        }
+        Item {
+            Layout.fillWidth: true
+        }
+    }
+    // Keeps the left group clear of the island.
+    Item {
+        id: centreGap
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.max(root.island.width, 160) + 16
+        height: parent.height
+    }
+    RowLayout {
+        anchors.right: parent.right
+        anchors.rightMargin: 6
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 6
+        Repeater {
+            model: Config.bar.right ?? []
+            Loader {
+                required property string modelData
+                sourceComponent: root.modules[modelData] ?? null
+            }
+        }
+    }
+
+    Component {
+        id: markC
+        Group {
+            implicitWidth: implicitHeight
+            Icon {
+                anchors.centerIn: parent
+                name: "command"
+                size: 16
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.openFrom("launcher", parent)
+            }
+        }
+    }
+
+    Component {
+        id: workspacesC
+        Group {
+            id: ws
+            readonly property var desktops: Shale.desktopsFor(root.screen.name)
+            readonly property int active: desktops.findIndex(d => d.letter === d.letter.toLowerCase())
+            readonly property int cell: 26
+            implicitWidth: desktops.length * cell + 8
+            // The active mark stretches to the next workspace and then shrinks
+            // onto it: its leading edge moves first.
+            readonly property real target: Math.max(0, active) * cell
+            property real lead: target
+            property real trail: target
+            Behavior on lead {
+                NumberAnimation {
+                    duration: Motion.fast2
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Motion.standard
+                }
+            }
+            Behavior on trail {
+                NumberAnimation {
+                    duration: Motion.moderate2
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Motion.standard
+                }
+            }
+            Rectangle {
+                visible: ws.active >= 0
+                x: 4 + Math.min(ws.lead, ws.trail)
+                width: Math.abs(ws.lead - ws.trail) + ws.cell
+                height: ws.cell - 4
+                anchors.verticalCenter: parent.verticalCenter
+                radius: Theme.radiusChip
+                color: Colors.accent
+            }
+            Row {
+                x: 4
+                anchors.verticalCenter: parent.verticalCenter
+                Repeater {
+                    model: ws.desktops
+                    Item {
+                        id: cellItem
+                        required property var modelData
+                        required property int index
+                        readonly property bool isActive: index === ws.active
+                        readonly property string state: modelData.letter.toLowerCase()
+                        width: ws.cell
+                        height: ws.cell
+                        Label {
+                            anchors.centerIn: parent
+                            text: cellItem.modelData.name
+                            mono: true
+                            font.pixelSize: Theme.textSmall
+                            font.weight: cellItem.isActive ? Font.DemiBold : Font.Normal
+                            color: cellItem.isActive ? Colors.onAccent : cellItem.state === "u" ? Colors.red : cellItem.state === "o" ? Colors.ink : Colors.faint
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Shale.focus(root.screen.name, cellItem.modelData.name)
+                        }
+                    }
+                }
+            }
+            WheelHandler {
+                onWheel: e => {
+                    const next = ws.active + (e.angleDelta.y > 0 ? -1 : 1);
+                    if (next >= 0 && next < ws.desktops.length)
+                        Shale.focus(root.screen.name, ws.desktops[next].name);
+                }
+            }
+        }
+    }
+
+    Component {
+        id: windowC
+        Label {
+            readonly property var toplevel: ToplevelManager.activeToplevel
+            text: toplevel ? (toplevel.title || toplevel.appId || "") : ""
+            color: Colors.dim
+            leftPadding: 6
+            width: Math.min(implicitWidth, root.width * 0.25)
+        }
+    }
+
+    Component {
+        id: recordingC
+        Group {
+            visible: Recorder.recording
+            implicitWidth: recRow.implicitWidth + 20
+            color: Colors.alpha(Colors.red, 0.16)
+            RowLayout {
+                id: recRow
+                anchors.centerIn: parent
+                spacing: 6
+                Rectangle {
+                    implicitWidth: 8
+                    implicitHeight: 8
+                    radius: 4
+                    color: Colors.red
+                    SequentialAnimation on opacity {
+                        running: Recorder.recording
+                        loops: Animation.Infinite
+                        NumberAnimation {
+                            to: 0.3
+                            duration: Motion.slow2
+                        }
+                        NumberAnimation {
+                            to: 1
+                            duration: Motion.slow2
+                        }
+                    }
+                }
+                Label {
+                    text: "rec " + Recorder.format(Recorder.elapsed)
+                    mono: true
+                    font.pixelSize: Theme.textSmall
+                    color: Colors.red
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Recorder.stop()
+            }
+        }
+    }
+
+    Component {
+        id: trayC
+        Group {
+            id: tray
+            visible: SystemTray.items.values.length > 0
+            implicitWidth: trayRow.implicitWidth + 12
+            Row {
+                id: trayRow
+                anchors.centerIn: parent
+                spacing: 6
+                Repeater {
+                    model: SystemTray.items
+                    Item {
+                        id: trayItem
+                        required property var modelData
+                        width: 18
+                        height: 18
+                        Image {
+                            anchors.fill: parent
+                            source: trayItem.modelData.icon
+                            sourceSize: Qt.size(36, 36)
+                            smooth: true
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: m => {
+                                const item = trayItem.modelData;
+                                if (m.button === Qt.LeftButton && !item.onlyMenu) {
+                                    item.activate();
+                                } else if (item.hasMenu) {
+                                    const p = trayItem.mapToItem(null, 0, trayItem.height + 8);
+                                    item.display(trayItem.QsWindow.window, p.x, p.y);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: statusC
+        Group {
+            id: status
+            readonly property var battery: UPower.displayDevice
+            readonly property bool hasBattery: battery?.isLaptopBattery ?? false
+            readonly property bool charging: battery?.state === UPowerDeviceState.Charging || battery?.state === UPowerDeviceState.FullyCharged
+            implicitWidth: statusRow.implicitWidth + 20
+            color: statusMouse.containsMouse ? Colors.layer3 : Colors.layer2
+            RowLayout {
+                id: statusRow
+                anchors.centerIn: parent
+                spacing: 10
+                Icon {
+                    name: Network.wired ? "plug" : Network.status.wifi && Network.primary ? "wifi" : "wifi-off"
+                    color: Network.primary ? Colors.ink : Colors.faint
+                }
+                Icon {
+                    visible: Bt.enabled
+                    name: "bluetooth"
+                }
+                Icon {
+                    name: Audio.muted ? "volume-x" : "volume"
+                    color: Audio.muted ? Colors.faint : Colors.ink
+                }
+                Label {
+                    text: Audio.volume
+                    mono: true
+                    font.pixelSize: Theme.textSmall
+                }
+                Icon {
+                    visible: Audio.micMuted
+                    name: "mic-off"
+                    color: Colors.yellow
+                }
+                Icon {
+                    visible: Config.doNotDisturb
+                    name: "bell-off"
+                    color: Colors.yellow
+                }
+                Icon {
+                    visible: ShellState.caffeine
+                    name: "coffee"
+                    color: Colors.accent
+                }
+                Icon {
+                    visible: status.hasBattery
+                    name: status.charging ? "battery-charging" : "battery"
+                    color: !status.charging && status.battery.percentage < 0.15 ? Colors.red : Colors.ink
+                }
+                Label {
+                    visible: status.hasBattery
+                    text: Math.round((status.battery?.percentage ?? 0) * 100)
+                    mono: true
+                    font.pixelSize: Theme.textSmall
+                }
+            }
+            MouseArea {
+                id: statusMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.openFrom("controls", status)
+                onWheel: w => Audio.setVolume(Audio.volume + (w.angleDelta.y > 0 ? 5 : -5))
+            }
+        }
+    }
+
+    Component {
+        id: powerC
+        Group {
+            id: power
+            implicitWidth: implicitHeight
+            color: powerMouse.containsMouse ? Colors.layer3 : Colors.layer2
+            Icon {
+                anchors.centerIn: parent
+                name: "power"
+                color: Colors.dim
+            }
+            MouseArea {
+                id: powerMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.openFrom("session", power)
+            }
+        }
+    }
+}

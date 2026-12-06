@@ -1,0 +1,182 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import qs.config
+import qs.theme
+import qs.services
+import qs.components
+
+// One shell per screen. Namespaces keep the old "quickshell-" prefix so the
+// Shale rules for blur and animation (~/.config/shale/rules.lua) still match.
+Scope {
+    id: scope
+    required property var modelData
+    readonly property var screen: modelData
+    readonly property bool here: ShellState.sameScreen(ShellState.screen, screen)
+    readonly property string panel: polkitHere ? "polkit" : here ? ShellState.panel : ""
+    readonly property bool polkitHere: (ShellState.polkit?.isActive ?? false) && ShellState.sameScreen(screen, ShellState.screenOr(null))
+    readonly property bool interactive: panel !== ""
+    readonly property bool primary: ShellState.sameScreen(screen, ShellState.screenOr(null))
+    readonly property var activeToplevel: ToplevelManager.activeToplevel
+    readonly property bool fullscreenHere: (activeToplevel?.fullscreen ?? false) && (activeToplevel?.screens ?? []).some(s => s.name === screen.name)
+
+    // Reserves the bar's height so tiled windows start below it.
+    PanelWindow {
+        screen: scope.screen
+        anchors {
+            top: true
+            left: true
+            right: true
+        }
+        implicitHeight: Theme.barHeight
+        exclusiveZone: Theme.barHeight
+        color: "transparent"
+        mask: Region {}
+        WlrLayershell.namespace: "quickshell-spacer"
+        WlrLayershell.layer: WlrLayer.Bottom
+    }
+
+    // A click anywhere outside the open panel closes it.
+    PanelWindow {
+        screen: scope.screen
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
+        }
+        visible: scope.interactive
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "quickshell-input-catcher"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {
+                if (!scope.polkitHere)
+                    ShellState.close();
+            }
+        }
+    }
+
+    // Resting the pointer on the right edge opens the level meters.
+    PanelWindow {
+        screen: scope.screen
+        anchors.right: true
+        implicitWidth: 2
+        implicitHeight: Math.round(scope.screen.height * 0.4)
+        visible: !scope.interactive && !scope.fullscreenHere
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "quickshell-edge"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            onContainsMouseChanged: containsMouse ? dwell.restart() : dwell.stop()
+        }
+        Timer {
+            id: dwell
+            interval: 180
+            onTriggered: {
+                ShellState.screen = scope.screen;
+                ShellState.edgeOpen = true;
+            }
+        }
+    }
+
+    PanelWindow {
+        id: win
+        screen: scope.screen
+        anchors {
+            top: true
+            left: true
+            right: true
+        }
+        // Full height only while something below the bar is shown; the size
+        // changes when a panel opens or closes, never per animation frame.
+        readonly property bool tall: scope.interactive || host.visible || edge.visible || island.expanded
+        implicitHeight: tall ? scope.screen.height : Theme.barHeight
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        visible: !scope.fullscreenHere || scope.interactive
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "quickshell-shell"
+        WlrLayershell.keyboardFocus: scope.interactive ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+        mask: Region {
+            item: scope.interactive ? everything : bar
+            Region {
+                item: island.expanded ? island : null
+            }
+            Region {
+                item: edge.visible ? edge : null
+            }
+        }
+
+        IdleInhibitor {
+            window: win
+            enabled: ShellState.caffeine && scope.primary
+        }
+
+        Item {
+            id: everything
+            width: win.width
+            height: scope.screen.height
+            focus: true
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Escape) {
+                    if (scope.polkitHere)
+                        ShellState.polkit.flow?.cancelAuthenticationRequest();
+                    else
+                        ShellState.close();
+                    event.accepted = true;
+                    return;
+                }
+                if (host.handleKey(event)) {
+                    event.accepted = true;
+                    return;
+                }
+                if (event.key === Qt.Key_Backspace) {
+                    ShellState.back();
+                    event.accepted = true;
+                }
+            }
+            Connections {
+                target: scope
+                function onPanelChanged() {
+                    if (scope.panel !== "")
+                        everything.forceActiveFocus();
+                }
+            }
+
+            Bar {
+                id: bar
+                width: parent.width
+                screen: scope.screen
+                island: island
+            }
+            Island {
+                id: island
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: (Theme.barHeight - Theme.rowHeight + 6) / 2
+                show: scope.primary
+                screen: scope.screen
+            }
+            PanelHost {
+                id: host
+                anchors.fill: parent
+                panel: scope.panel
+            }
+            EdgeLevels {
+                id: edge
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                open: ShellState.edgeOpen && scope.here && !scope.interactive
+            }
+        }
+    }
+}
