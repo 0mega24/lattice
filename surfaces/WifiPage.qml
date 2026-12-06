@@ -9,9 +9,9 @@ import qs.components
 Panel {
     id: root
     crumb: "controls"
-    title: "wi-fi"
+    title: "network"
     implicitWidth: Theme.panelNarrow + 60
-    keys: [["1-9", "connect"], ["r", "radio"], ["s", "scan"], ["⌫", "back"]]
+    keys: [["1-9", "connect"], ["r", "radio"], ["s", "scan"], ["v", "vpn"], ["⌫", "back"]]
     // The network waiting for a password, if any.
     property var tried: null
     readonly property var asking: tried && Network.error.toLowerCase().includes("password") ? tried : null
@@ -50,6 +50,25 @@ Panel {
         color: Colors.red
         wrapMode: Text.Wrap
         font.pixelSize: Theme.textSmall
+    }
+    // Saved VPN and WireGuard profiles. Only the first has a key; arrows reach the rest.
+    Repeater {
+        model: Network.status.vpns ?? []
+        Entry {
+            required property var modelData
+            required property int index
+            key: index === 0 ? "v" : ""
+            icon: "shield"
+            label: modelData.name
+            chip: modelData.active ? 1 : 0
+            enabled: !Network.busy
+            onActivated: Network.run({
+                action: "vpn",
+                path: modelData.path,
+                active: modelData.active,
+                enabled: !modelData.active
+            })
+        }
     }
     Rectangle {
         Layout.fillWidth: true

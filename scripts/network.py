@@ -40,10 +40,20 @@ def main():
 
     if sys.argv[1] == "status":
         connections = []
+        active_by_uuid = {}
         for path in state["ActiveConnections"]:
             p = props(path, BUS + ".Connection.Active")
+            active_by_uuid[str(p["Uuid"])] = str(path)
             if p["State"] == 2:
                 connections.append({"name": str(p["Id"]), "type": str(p["Type"]), "path": str(path)})
+        # Saved VPN and WireGuard profiles, so they can be turned on and off.
+        vpns = []
+        settings_api = dbus.Interface(bus.get_object(BUS, BASE + "/Settings"), BUS + ".Settings")
+        for path in settings_api.ListConnections():
+            conn = dbus.Interface(bus.get_object(BUS, path), BUS + ".Settings.Connection").GetSettings()["connection"]
+            if str(conn["type"]) in ("vpn", "wireguard"):
+                vpns.append({"name": str(conn["id"]), "path": str(path), "active": active_by_uuid.get(str(conn["uuid"]), "")})
+        vpns.sort(key=lambda v: v["name"].lower())
         networks = []
         for device in wifi_devices:
             wireless = props(device, BUS + ".Device.Wireless")
@@ -62,7 +72,7 @@ def main():
         for network in networks:
             unique.setdefault((network["ssid"], network["security"]), network)
         return {"available": True, "wifi": bool(state["WirelessEnabled"]), "hasWifi": bool(wifi_devices),
-                "connections": connections, "networks": list(unique.values())}
+                "connections": connections, "networks": list(unique.values()), "vpns": vpns}
 
     request = json.loads(sys.stdin.readline())
     action = request["action"]
@@ -73,6 +83,11 @@ def main():
             dbus.Interface(bus.get_object(BUS, device), BUS + ".Device.Wireless").RequestScan(dbus.Dictionary({}, signature="sv"))
     elif action == "disconnect":
         manager.DeactivateConnection(dbus.ObjectPath(request["path"]))
+    elif action == "vpn":
+        if request["enabled"]:
+            manager.ActivateConnection(dbus.ObjectPath(request["path"]), dbus.ObjectPath("/"), dbus.ObjectPath("/"))
+        elif request.get("active"):
+            manager.DeactivateConnection(dbus.ObjectPath(request["active"]))
     elif action == "connect":
         ap = request["network"]
         ssid = props(ap["path"], BUS + ".AccessPoint")["Ssid"]

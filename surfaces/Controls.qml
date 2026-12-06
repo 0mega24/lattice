@@ -14,7 +14,7 @@ Panel {
     Entry {
         key: "w"
         icon: Network.wired ? "plug" : Network.status.wifi ? "wifi" : "wifi-off"
-        label: "Wi-Fi"
+        label: "Network"
         value: Network.label
         valueColor: Network.primary ? Colors.green : Colors.dim
         chevron: true
