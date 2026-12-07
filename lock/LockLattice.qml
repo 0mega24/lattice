@@ -1,10 +1,10 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 
-// The shell's 24 px lattice grid behind the lock, strongest toward the edges.
-// It stays alive: cells light and fade on their own, and pulse() sends a wave
-// of cells out from a point (the ring) on each key, in red when the password
-// was wrong.
+// The shell's 24 px lattice grid behind the lock, even over the whole screen,
+// under a vignette that darkens the edges. It stays alive: cells light and
+// fade on their own, pulse() lights one on each key, and a wrong password
+// scatters a few red ones.
 Item {
     id: root
     readonly property int cell: 24
@@ -12,18 +12,6 @@ Item {
     readonly property color accent: LockTheme.accent
     readonly property int cols: Math.ceil(width / cell)
     readonly property int rows: Math.ceil(height / cell)
-
-    // 1 at the screen edges, 0 in the calm middle where the clock and ring sit.
-    function edgeness(x, y) {
-        const d = Math.hypot((x - width / 2) / width, (y - height / 2) / height);
-        const t = Math.max(0, Math.min(1, (d - 0.24) / 0.38));
-        return t * t * (3 - 2 * t);
-    }
-    // The grid itself never vanishes: a faint floor in the middle, so there is
-    // no empty circle around the clock, rising to full strength at the edges.
-    function gridAlpha(x, y) {
-        return 0.4 + 0.6 * edgeness(x, y);
-    }
 
     property int next: 0
     function light(col, row, color, peak, delay) {
@@ -38,16 +26,11 @@ Item {
         c.delay = delay;
         c.anim.restart();
     }
-    // A ring of cells around `origin`, lit from the inside out.
-    function pulse(origin, failed) {
-        // One quiet cell per key; a wrong password gets a sparse red ring.
+    // Cells at random places: one quiet one per key, a few red ones for a wrong password.
+    function pulse(failed) {
         const count = failed ? 12 : 1;
-        const color = failed ? LockTheme.red : accent;
-        for (let i = 0; i < count; i++) {
-            const a = Math.random() * Math.PI * 2, r = 160 + Math.random() * (failed ? 360 : 200);
-            const col = Math.floor((origin.x + Math.cos(a) * r) / cell), row = Math.floor((origin.y + Math.sin(a) * r) / cell);
-            light(col, row, color, failed ? 0.28 : 0.14, (r - 160) * 1.1);
-        }
+        for (let i = 0; i < count; i++)
+            light(Math.floor(Math.random() * cols), Math.floor(Math.random() * rows), failed ? LockTheme.red : accent, failed ? 0.28 : 0.14, failed ? Math.random() * 300 : 0);
     }
 
     onLineChanged: grid.requestPaint()
@@ -67,7 +50,7 @@ Item {
             for (let col = 0; col <= root.cols; col++)
                 for (let row = 0; row < root.rows; row++) {
                     const x = col * root.cell + 0.5, y = row * root.cell;
-                    ctx.strokeStyle = Qt.rgba(l.r, l.g, l.b, 0.05 * root.gridAlpha(x, y + root.cell / 2));
+                    ctx.strokeStyle = Qt.rgba(l.r, l.g, l.b, 0.05);
                     ctx.beginPath();
                     ctx.moveTo(x, y);
                     ctx.lineTo(x, y + root.cell);
@@ -76,7 +59,7 @@ Item {
             for (let row = 0; row <= root.rows; row++)
                 for (let col = 0; col < root.cols; col++) {
                     const x = col * root.cell, y = row * root.cell + 0.5;
-                    ctx.strokeStyle = Qt.rgba(l.r, l.g, l.b, 0.05 * root.gridAlpha(x + root.cell / 2, y));
+                    ctx.strokeStyle = Qt.rgba(l.r, l.g, l.b, 0.05);
                     ctx.beginPath();
                     ctx.moveTo(x, y);
                     ctx.lineTo(x + root.cell, y);
@@ -85,8 +68,8 @@ Item {
             // A brighter cross every fourth crossing: the grid's major marks.
             for (let col = 0; col <= root.cols; col += 4)
                 for (let row = 0; row <= root.rows; row += 4) {
-                    const x = col * root.cell + 0.5, y = row * root.cell + 0.5, e = root.gridAlpha(x, y);
-                    ctx.strokeStyle = Qt.rgba(l.r, l.g, l.b, 0.12 * e);
+                    const x = col * root.cell + 0.5, y = row * root.cell + 0.5;
+                    ctx.strokeStyle = Qt.rgba(l.r, l.g, l.b, 0.1);
                     ctx.beginPath();
                     ctx.moveTo(x - 3, y);
                     ctx.lineTo(x + 4, y);
@@ -97,21 +80,12 @@ Item {
         }
     }
 
-    // Ambient life: now and then a cell near the edge lights and fades.
+    // Ambient life: now and then a cell lights and fades.
     Timer {
         running: root.visible && root.opacity > 0
         repeat: true
         interval: 1600
-        onTriggered: {
-            for (let tries = 0; tries < 20; tries++) {
-                const col = Math.floor(Math.random() * root.cols), row = Math.floor(Math.random() * root.rows);
-                const e = root.edgeness((col + 0.5) * root.cell, (row + 0.5) * root.cell);
-                if (e > 0.35) {
-                    root.light(col, row, root.accent, 0.05 + 0.08 * e, 0);
-                    return;
-                }
-            }
-        }
+        onTriggered: root.light(Math.floor(Math.random() * root.cols), Math.floor(Math.random() * root.rows), root.accent, 0.06 + 0.06 * Math.random(), 0)
     }
 
     Repeater {
@@ -147,6 +121,71 @@ Item {
                     duration: 1800
                     easing.type: Easing.InOutSine
                 }
+            }
+        }
+    }
+
+    // The vignette: the edges darken in straight bands; the corners, where two
+    // bands meet, darkest.
+    Rectangle {
+        anchors.top: parent.top
+        width: parent.width
+        height: parent.height * 0.3
+        gradient: Gradient {
+            GradientStop {
+                position: 0
+                color: Qt.rgba(0, 0, 0, 0.4)
+            }
+            GradientStop {
+                position: 1
+                color: "transparent"
+            }
+        }
+    }
+    Rectangle {
+        anchors.bottom: parent.bottom
+        width: parent.width
+        height: parent.height * 0.3
+        gradient: Gradient {
+            GradientStop {
+                position: 0
+                color: "transparent"
+            }
+            GradientStop {
+                position: 1
+                color: Qt.rgba(0, 0, 0, 0.45)
+            }
+        }
+    }
+    Rectangle {
+        anchors.left: parent.left
+        width: parent.width * 0.22
+        height: parent.height
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop {
+                position: 0
+                color: Qt.rgba(0, 0, 0, 0.35)
+            }
+            GradientStop {
+                position: 1
+                color: "transparent"
+            }
+        }
+    }
+    Rectangle {
+        anchors.right: parent.right
+        width: parent.width * 0.22
+        height: parent.height
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop {
+                position: 0
+                color: "transparent"
+            }
+            GradientStop {
+                position: 1
+                color: Qt.rgba(0, 0, 0, 0.35)
             }
         }
     }
