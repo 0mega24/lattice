@@ -19,6 +19,11 @@ Item {
         const t = Math.max(0, Math.min(1, (d - 0.24) / 0.38));
         return t * t * (3 - 2 * t);
     }
+    // The grid itself never vanishes: a faint floor in the middle, so there is
+    // no empty circle around the clock, rising to full strength at the edges.
+    function gridAlpha(x, y) {
+        return 0.4 + 0.6 * edgeness(x, y);
+    }
 
     property int next: 0
     function light(col, row, color, peak, delay) {
@@ -62,7 +67,7 @@ Item {
             for (let col = 0; col <= root.cols; col++)
                 for (let row = 0; row < root.rows; row++) {
                     const x = col * root.cell + 0.5, y = row * root.cell;
-                    ctx.strokeStyle = Qt.rgba(l.r, l.g, l.b, 0.05 * root.edgeness(x, y + root.cell / 2));
+                    ctx.strokeStyle = Qt.rgba(l.r, l.g, l.b, 0.05 * root.gridAlpha(x, y + root.cell / 2));
                     ctx.beginPath();
                     ctx.moveTo(x, y);
                     ctx.lineTo(x, y + root.cell);
@@ -71,7 +76,7 @@ Item {
             for (let row = 0; row <= root.rows; row++)
                 for (let col = 0; col < root.cols; col++) {
                     const x = col * root.cell, y = row * root.cell + 0.5;
-                    ctx.strokeStyle = Qt.rgba(l.r, l.g, l.b, 0.05 * root.edgeness(x + root.cell / 2, y));
+                    ctx.strokeStyle = Qt.rgba(l.r, l.g, l.b, 0.05 * root.gridAlpha(x + root.cell / 2, y));
                     ctx.beginPath();
                     ctx.moveTo(x, y);
                     ctx.lineTo(x + root.cell, y);
@@ -80,9 +85,7 @@ Item {
             // A brighter cross every fourth crossing: the grid's major marks.
             for (let col = 0; col <= root.cols; col += 4)
                 for (let row = 0; row <= root.rows; row += 4) {
-                    const x = col * root.cell + 0.5, y = row * root.cell + 0.5, e = root.edgeness(x, y);
-                    if (e < 0.05)
-                        continue;
+                    const x = col * root.cell + 0.5, y = row * root.cell + 0.5, e = root.gridAlpha(x, y);
                     ctx.strokeStyle = Qt.rgba(l.r, l.g, l.b, 0.12 * e);
                     ctx.beginPath();
                     ctx.moveTo(x - 3, y);
