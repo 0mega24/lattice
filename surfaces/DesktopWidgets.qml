@@ -1,6 +1,8 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import qs.config
@@ -8,15 +10,20 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Clock, media and weather on the wallpaper, only while the screen's focused
-// desktop is empty (Shale marks it "f"). Background layer, no input.
+// The empty desktop: widgets on the wallpaper and a right-click menu. Shown
+// only while the screen's focused desktop is empty (Shale marks it "f").
+// Widgets have no tile: their text carries its own contrast (white ink, a
+// dark halo), so they read on any wallpaper. They poll only while shown.
 PanelWindow {
     id: root
     required property var screen
     readonly property var focusedDesktop: Shale.desktopsFor(screen.name).find(d => d.letter === d.letter.toLowerCase())
     readonly property bool empty: focusedDesktop?.letter === "f"
+    readonly property bool shown: Config.desktopWidgets && empty
+    readonly property color ink: "white"
+    readonly property color soft: Qt.rgba(1, 1, 1, 0.86)
 
-    visible: Config.desktopWidgets && empty
+    visible: empty
     anchors {
         top: true
         bottom: true
@@ -25,67 +32,304 @@ PanelWindow {
     }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    mask: Region {}
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "quickshell-widgets"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+    // Right-click on the empty desktop opens the desktop menu at the pointer.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.RightButton
+        onClicked: m => ShellState.open("desktop", root.screen, Qt.rect(m.x, m.y, 0, 0))
+    }
 
     SystemClock {
         id: clock
         precision: SystemClock.Minutes
     }
+    // The stats and the audio meter run only while the widgets show.
+    function track(on) {
+        SystemStats.users += on ? 1 : -1;
+        Audio.meterUsers += on ? 1 : -1;
+    }
+    onShownChanged: track(shown)
+    Component.onCompleted: if (shown)
+        track(true)
+    Component.onDestruction: if (shown)
+        track(false)
 
-    ColumnLayout {
-        anchors.left: parent.left
-        anchors.bottom: parent.bottom
-        anchors.margins: 64
-        spacing: 6
-        opacity: root.visible ? 1 : 0
+    component Ink: Label {
+        color: root.ink
+        font.weight: Font.DemiBold
+    }
+    component Soft: Label {
+        color: root.soft
+        mono: true
+        font.pixelSize: 13
+        font.weight: Font.DemiBold
+    }
+    // A widget: fades with the desktop, and a tight dark halo under its ink.
+    component Widget: Item {
+        opacity: root.shown ? 1 : 0
+        visible: opacity > 0
         Behavior on opacity {
             NumberAnimation {
                 duration: Motion.slow1
             }
         }
-        Label {
-            text: Qt.formatTime(clock.date, Config.use24Hour ? "HH:mm" : "h:mm")
-            mono: true
-            font.pixelSize: 96
-            font.weight: Font.Bold
-            color: Colors.ink
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: "black"
+            shadowOpacity: 0.7
+            // Tight: a halo of a few pixels, not a smudge.
+            blurMax: 12
+            shadowBlur: 0.4
+            shadowHorizontalOffset: 0
+            shadowVerticalOffset: 1
         }
-        Label {
-            text: Qt.formatDate(clock.date, "dddd d MMMM").toLowerCase()
-            font.pixelSize: Theme.textTitle
-            color: Colors.dim
-        }
-        RowLayout {
-            Layout.topMargin: Theme.pad
-            spacing: Theme.pad
-            RowLayout {
-                visible: Weather.ready
-                spacing: 8
-                Glyph {
-                    text: Weather.glyph
-                    size: 22
-                    color: Colors.accent
+    }
+    component Ring: Item {
+        id: ring
+        property real value: 0
+        property string text
+        property string caption
+        implicitWidth: 84
+        implicitHeight: 104
+        Shape {
+            width: 84
+            height: 84
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                fillColor: "transparent"
+                strokeColor: Qt.rgba(0.04, 0.05, 0.05, 0.4)
+                strokeWidth: 7
+                PathAngleArc {
+                    centerX: 42
+                    centerY: 42
+                    radiusX: 38
+                    radiusY: 38
+                    startAngle: 0
+                    sweepAngle: 360
                 }
-                Label {
-                    text: Math.round(Weather.temperature) + Weather.unit + "  " + Weather.summary
-                    font.pixelSize: Theme.textLarge
+            }
+            ShapePath {
+                fillColor: "transparent"
+                strokeColor: Colors.accent
+                strokeWidth: 7
+                capStyle: ShapePath.RoundCap
+                PathAngleArc {
+                    centerX: 42
+                    centerY: 42
+                    radiusX: 38
+                    radiusY: 38
+                    startAngle: -90
+                    sweepAngle: Math.max(0.5, 360 * Math.min(1, ring.value))
+                }
+            }
+        }
+        Ink {
+            x: 42 - width / 2
+            y: 42 - height / 2
+            text: ring.text
+            mono: true
+            font.pixelSize: 17
+            font.weight: Font.Bold
+        }
+        Soft {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            text: ring.caption
+        }
+    }
+
+    // Clock, date and now playing, bottom left.
+    Widget {
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.margins: 64
+        width: left.implicitWidth
+        height: left.implicitHeight
+        ColumnLayout {
+            id: left
+            spacing: 6
+            Ink {
+                text: Qt.formatTime(clock.date, Config.use24Hour ? "HH:mm" : "h:mm")
+                mono: true
+                font.pixelSize: 96
+                font.weight: Font.Bold
+            }
+            Label {
+                text: Qt.formatDate(clock.date, "dddd d MMMM").toLowerCase()
+                mono: true
+                font.pixelSize: Theme.textTitle
+                font.weight: Font.DemiBold
+                color: root.soft
+            }
+            RowLayout {
+                id: media
+                Layout.topMargin: Theme.pad
+                visible: Media.active !== null && Media.title !== ""
+                spacing: 14
+                property var history: []
+                Connections {
+                    target: Audio
+                    function onLevelsChanged() {
+                        media.history = media.history.concat([Audio.levels[0] ?? 0]).slice(-28);
+                    }
+                }
+                Image {
+                    Layout.preferredWidth: 56
+                    Layout.preferredHeight: 56
+                    source: Media.art
+                    sourceSize: Qt.size(112, 112)
+                    fillMode: Image.PreserveAspectCrop
+                    visible: source.toString() !== ""
+                }
+                ColumnLayout {
+                    spacing: 2
+                    Ink {
+                        Layout.maximumWidth: 280
+                        text: Media.title
+                        font.pixelSize: 17
+                        elide: Text.ElideRight
+                    }
+                    Soft {
+                        Layout.maximumWidth: 280
+                        text: Media.artist
+                        elide: Text.ElideRight
+                    }
+                }
+                // The live level, newest on the right.
+                Row {
+                    Layout.preferredHeight: 48
+                    spacing: 3
+                    visible: Media.playing
+                    Repeater {
+                        model: 28
+                        Rectangle {
+                            required property int index
+                            readonly property real level: media.history[media.history.length - 28 + index] ?? 0
+                            anchors.bottom: parent.bottom
+                            width: 5
+                            height: 4 + 44 * level
+                            radius: 2
+                            color: Colors.accent
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // System and weather, top right.
+    Widget {
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.topMargin: Theme.barHeight + 56
+        anchors.rightMargin: 64
+        width: right.width
+        height: right.implicitHeight
+        ColumnLayout {
+            id: right
+            width: 320
+            spacing: 10
+            RowLayout {
+                Layout.fillWidth: true
+                Ink {
+                    Layout.fillWidth: true
+                    text: "System"
+                    font.pixelSize: 17
+                }
+                Soft {
+                    text: "live"
                 }
             }
             RowLayout {
-                visible: Media.active !== null && Media.title !== ""
-                spacing: 8
-                Glyph {
-                    text: Media.playing ? "󰎈" : "󰏤"
-                    size: 20
-                    color: Colors.accent
+                Layout.fillWidth: true
+                Ring {
+                    value: SystemStats.cpu / 100
+                    text: Math.round(SystemStats.cpu)
+                    caption: "cpu %"
                 }
-                Label {
-                    text: Media.title + (Media.artist ? "  ·  " + Media.artist : "")
-                    font.pixelSize: Theme.textLarge
-                    Layout.maximumWidth: 600
+                Item {
+                    Layout.fillWidth: true
+                }
+                // Disk, not the GPU: the GPU needs the full sample, which costs more than a widget is worth.
+                Ring {
+                    value: SystemStats.diskPercent
+                    text: Math.round(SystemStats.diskPercent * 100)
+                    caption: "disk %"
+                }
+                Item {
+                    Layout.fillWidth: true
+                }
+                Ring {
+                    value: SystemStats.memPercent
+                    text: SystemStats.memUsed.toFixed(1)
+                    caption: "mem gb"
+                }
+            }
+            Sparkline {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 40
+                values: SystemStats.cpuHistory
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Soft {
+                    Layout.fillWidth: true
+                    text: SystemStats.temp > 0 ? Math.round(SystemStats.temp) + " °C" : ""
+                }
+                Soft {
+                    text: "up " + Math.floor(SystemStats.uptime / 3600) + " h"
+                }
+            }
+
+            // Weather, when a place is set (settings › general).
+            RowLayout {
+                Layout.topMargin: 40
+                visible: Weather.ready
+                spacing: 14
+                Glyph {
+                    text: Weather.glyph
+                    size: 34
+                    color: Colors.yellow
+                }
+                ColumnLayout {
+                    spacing: 0
+                    Ink {
+                        text: Math.round(Weather.temperature) + "°"
+                        mono: true
+                        font.pixelSize: 34
+                        font.weight: Font.Bold
+                    }
+                    Soft {
+                        text: [Weather.place, Weather.summary].filter(s => s).join(" · ")
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                visible: Weather.ready && Weather.next.length > 0
+                Repeater {
+                    model: Weather.next
+                    ColumnLayout {
+                        id: hour
+                        required property real modelData
+                        required property int index
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Soft {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: "+" + (hour.index + 1) + "h"
+                        }
+                        Ink {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: Math.round(hour.modelData) + "°"
+                            mono: true
+                        }
+                    }
                 }
             }
         }

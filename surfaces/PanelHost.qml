@@ -30,7 +30,8 @@ Item {
             dashboard: dashboardC,
             authix: authixC,
             settings: settingsC,
-            tray: trayC
+            tray: trayC,
+            desktop: desktopC
         })
     readonly property var floating: ["launcher", "polkit", "keys", "authix", "settings"]
 
@@ -41,8 +42,10 @@ Item {
     // The centre the panel hangs from: its control, or without one (opened by
     // a key) the island for the dashboard and the right group for the rest.
     readonly property real anchorX: ShellState.origin.width > 0 ? ShellState.origin.x + ShellState.origin.width / 2 : shown === "dashboard" ? width / 2 : width - Theme.barInset - contentW / 2
-    readonly property real wantX: isFloating ? (width - contentW) / 2 : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
-    readonly property real wantY: shown === "launcher" ? Math.round(height * 0.16) : isFloating ? (height - contentH) / 2 : Theme.barHeight + Theme.barInset
+    // The desktop menu opens at the pointer, kept on screen.
+    readonly property bool atPointer: shown === "desktop"
+    readonly property real wantX: atPointer ? Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, ShellState.origin.x)) : isFloating ? (width - contentW) / 2 : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
+    readonly property real wantY: atPointer ? Math.max(Theme.barHeight + Theme.barInset, Math.min(height - contentH - Theme.barInset, ShellState.origin.y)) : shown === "launcher" ? Math.round(height * 0.16) : isFloating ? (height - contentH) / 2 : Theme.barHeight + Theme.barInset
     property real targetX: wantX
     property real targetY: wantY
     property real targetW: contentW
@@ -205,6 +208,10 @@ Item {
     Component {
         id: settingsC
         Settings {}
+    }
+    Component {
+        id: desktopC
+        DesktopMenu {}
     }
     Component {
         id: trayC
