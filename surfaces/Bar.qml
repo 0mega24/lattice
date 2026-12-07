@@ -21,10 +21,12 @@ Item {
     required property Item island
     required property bool band
     implicitHeight: Theme.barHeight
-    readonly property real groupY: band ? (Theme.barHeight - Theme.barGroup) / 2 : Theme.barInset
+    // Same in both styles, so switching between monocle and tiled moves nothing.
+    readonly property real groupY: Theme.barInset
 
     Rectangle {
-        anchors.fill: parent
+        width: parent.width
+        height: Theme.barHeight + Theme.windowGap
         color: Colors.bar
         opacity: root.band ? 1 : 0
         Behavior on opacity {

@@ -31,7 +31,8 @@ Scope {
             right: true
         }
         implicitHeight: Theme.barHeight
-        exclusiveZone: Theme.barHeight
+        // A gapless monocle window starts after the gap as well, where a tiled one starts.
+        exclusiveZone: scope.band ? Theme.barHeight + Theme.windowGap : Theme.barHeight
         color: "transparent"
         mask: Region {}
         WlrLayershell.namespace: "quickshell-spacer"
@@ -223,7 +224,7 @@ Scope {
             Island {
                 id: island
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: scope.band ? (Theme.barHeight - Theme.barGroup) / 2 : Theme.barInset
+                y: Theme.barInset
                 band: scope.band
                 show: scope.primary
                 screen: scope.screen

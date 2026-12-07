@@ -19,6 +19,9 @@ Singleton {
     readonly property int barInset: 4
     readonly property int barGroup: 32
     readonly property int barHeight: barInset + barGroup
+    // Shale's outer window gap (config.lua window_gap). The band covers it, so a
+    // gapless monocle window starts where a tiled one does.
+    readonly property int windowGap: 4
     readonly property int rowHeight: 36
     readonly property int pad: 16
     readonly property int gap: 8
