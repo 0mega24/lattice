@@ -23,6 +23,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 16 | Keys sheet | done | super / |
 | 17 | Which-key | blocked | Shale has no key chord event; needs a Shale change first |
 | 18 | Wallpaper picker | done | coverflow after pocket-dots (super+alt+w, `latticectl wallpapers`); settings button opens it; palette preview todo |
+| 18b | Wallpaper transitions | done | own shaders; default: outline when the image has a subject (map from `scripts/wallmap`, cached), colonies otherwise; `latticectl wallpaper PATH [SHADER]` plays one; frame times in the log |
 | 19 | Privacy | done | pipewire capture streams; own meter ignored |
 | 20 | Weather | done | open-meteo; set weatherLocation in config.json; dashboard card, optional bar module |
 | 21 | Power profiles | done | controls row; greyed without power-profiles-daemon |

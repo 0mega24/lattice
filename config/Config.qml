@@ -13,9 +13,13 @@ Singleton {
     property string mode: "dark" // dark | light; colours always come from the wallpaper
     property string wallpaper: ""
     property string wallpaperDirectory: Quickshell.env("HOME") + "/Pictures"
+    // Outline when the new wallpaper has a clear subject (its map is built
+    // in the background by scripts/wallmap), colonies otherwise.
     property var wallpaperTransition: ({
-            shader: "liquid",
-            duration: 1800
+            shader: "outline",
+            duration: 2000,
+            fallback: "colonies",
+            fallbackDuration: 1800
         })
     property var wallpaperTransitions: ({})
     property string terminal: Quickshell.env("HOME") + "/.config/shale/terminal.sh"
