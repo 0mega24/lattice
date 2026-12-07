@@ -234,17 +234,15 @@ PanelWindow {
             }
         }
 
-        TextBox {
+        // Keys the text input leaves (arrows at the text's ends, Tab, Escape) reach these handlers.
+        Field {
             id: search
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: 440
-            icon: "󰍉"
-            placeholderText: "Type to filter windows"
-            focus: true
-            Component.onCompleted: forceActiveFocus()
+            placeholder: "type to filter windows"
+            Component.onCompleted: focusInput()
+            onAccepted: root.activate(root.matches[root.selected])
             Keys.onEscapePressed: root.close()
-            Keys.onReturnPressed: root.activate(root.matches[root.selected])
-            Keys.onEnterPressed: root.activate(root.matches[root.selected])
             Keys.onLeftPressed: root.selected = Math.max(0, root.selected - 1)
             Keys.onRightPressed: root.selected = Math.min(root.matches.length - 1, root.selected + 1)
             Keys.onUpPressed: root.selected = Math.max(0, root.selected - grid.columns)

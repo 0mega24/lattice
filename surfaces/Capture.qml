@@ -516,7 +516,7 @@ Scope {
                 y: parent.height - height - 28
                 width: bar.implicitWidth + 16
                 height: 56
-                radius: 28
+                radius: Theme.radiusPanel
                 color: Colors.ground
                 border.color: Colors.rule
                 opacity: win.dragging ? 0.25 : 1
@@ -533,31 +533,31 @@ Scope {
                     id: bar
                     anchors.centerIn: parent
                     spacing: 4
+                    // Each button shows its key; the keys are handled above.
                     Repeater {
                         model: [
                             {
                                 id: "region",
-                                icon: "󰩭",
-                                tip: "Region · R"
+                                icon: "crop",
+                                key: "r"
                             },
                             {
                                 id: "window",
-                                icon: "󰖲",
-                                tip: "Window · W"
+                                icon: "app-window",
+                                key: "w"
                             },
                             {
                                 id: "screen",
-                                icon: "󰍹",
-                                tip: "Screen · F"
+                                icon: "monitor",
+                                key: "f"
                             }
                         ]
-                        IconButton {
+                        Button {
                             required property var modelData
-                            implicitWidth: 40
                             implicitHeight: 40
                             icon: modelData.icon
-                            checked: root.mode === modelData.id
-                            tooltip: modelData.tip
+                            key: modelData.key
+                            kind: root.mode === modelData.id ? "primary" : "secondary"
                             onClicked: win.setMode(modelData.id)
                         }
                     }
@@ -568,64 +568,60 @@ Scope {
                         Layout.leftMargin: 6
                         Layout.rightMargin: 6
                     }
-                    IconButton {
-                        implicitWidth: 40
+                    Button {
                         implicitHeight: 40
-                        icon: "󰏘"
-                        checked: root.pickMode
-                        tooltip: "Pick a colour · P"
+                        icon: "pipette"
+                        key: "p"
+                        kind: root.pickMode ? "primary" : "secondary"
                         onClicked: root.pickMode = !root.pickMode
                     }
-                    IconButton {
-                        implicitWidth: 40
+                    Button {
                         implicitHeight: 40
-                        icon: "videocam"
-                        checked: root.recordMode
-                        tooltip: root.recordMode ? "Back to screenshot · V" : "Record video · V"
+                        icon: "video"
+                        key: "v"
+                        kind: root.recordMode ? "primary" : "secondary"
                         onClicked: root.recordMode = !root.recordMode
                     }
-                    ActionButton {
+                    Button {
                         visible: root.recordMode
                         implicitHeight: 40
-                        style: "filled"
-                        color: Colors.red
-                        icon: "videocam"
-                        text: "Start recording"
+                        kind: "danger"
+                        icon: "video"
+                        text: "start recording"
+                        key: "↵"
                         enabled: win.sel !== null || win.hover !== null
                         onClicked: win.record()
                     }
-                    IconButton {
+                    Button {
                         visible: !root.recordMode
-                        implicitWidth: 40
                         implicitHeight: 40
-                        icon: "󰆏"
-                        tooltip: "Copy · C"
+                        icon: "copy"
+                        key: "c"
                         enabled: win.sel !== null || win.hover !== null
                         onClicked: win.confirm("copy")
                     }
-                    IconButton {
+                    Button {
                         visible: !root.recordMode
-                        implicitWidth: 40
                         implicitHeight: 40
-                        icon: "󰆓"
-                        tooltip: "Save · S"
+                        icon: "save"
+                        key: "s"
                         enabled: win.sel !== null || win.hover !== null
                         onClicked: win.confirm("save")
                     }
-                    ActionButton {
+                    Button {
                         visible: !root.recordMode
                         implicitHeight: 40
-                        style: "filled"
-                        icon: "󰄄"
-                        text: "Save & copy"
+                        kind: "primary"
+                        icon: "check"
+                        text: "save & copy"
+                        key: "↵"
                         enabled: win.sel !== null || win.hover !== null
                         onClicked: win.confirm("both")
                     }
-                    IconButton {
-                        implicitWidth: 40
+                    Button {
                         implicitHeight: 40
-                        icon: "󰅖"
-                        tooltip: "Cancel · Esc"
+                        icon: "x"
+                        key: "esc"
                         onClicked: root.cancel()
                     }
                 }

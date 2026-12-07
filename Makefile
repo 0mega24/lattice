@@ -27,6 +27,7 @@ shaders: $(FRAG:=.qsb) ## Compile changed .frag files to the .qsb Qt loads
 test: ## Run the unit tests (pure logic only)
 	@node tests/icons.mjs
 	@node tests/frame.mjs
+	@node tests/style.mjs
 
 lint: ## Parse every QML, shell and Python file; fail on a stale .qsb
 	@$(MAKE) -s -q shaders || { echo "stale shader: run make shaders"; exit 1; }

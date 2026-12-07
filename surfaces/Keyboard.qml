@@ -42,7 +42,7 @@ PanelWindow {
         Layout.fillWidth: true
         Layout.preferredWidth: units * 100
         Layout.fillHeight: true
-        radius: height / 2
+        radius: Theme.radiusRow
         color: accent ? Colors.accent : Colors.layer3
         Label {
             anchors.centerIn: parent

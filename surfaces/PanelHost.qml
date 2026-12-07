@@ -46,7 +46,8 @@ Item {
     // The desktop menu opens at the pointer, kept on screen.
     readonly property bool atPointer: shown === "desktop"
     readonly property real wantX: atPointer ? Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, ShellState.origin.x)) : isFloating ? (width - contentW) / 2 : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
-    readonly property real wantY: atPointer ? Math.max(Theme.barHeight + Theme.barInset, Math.min(height - contentH - Theme.barInset, ShellState.origin.y)) : shown === "launcher" ? Math.round(height * 0.16) : isFloating ? (height - contentH) / 2 : Theme.barHeight + Theme.barInset
+    // The launcher keeps a fixed top, so it does not jump as results change; 28% puts a full list near the middle.
+    readonly property real wantY: atPointer ? Math.max(Theme.barHeight + Theme.barInset, Math.min(height - contentH - Theme.barInset, ShellState.origin.y)) : shown === "launcher" ? Math.round(height * 0.28) : isFloating ? (height - contentH) / 2 : Theme.barHeight + Theme.barInset
     property real targetX: wantX
     property real targetY: wantY
     property real targetW: contentW
@@ -228,15 +229,7 @@ Item {
     }
     Component {
         id: authixC
-        Item {
-            implicitWidth: page.width + 2 * Theme.pad
-            implicitHeight: page.implicitHeight + 2 * Theme.pad
-            AuthixPage {
-                id: page
-                x: Theme.pad
-                y: Theme.pad
-            }
-        }
+        AuthixPage {}
     }
     Component {
         id: dashboardC
