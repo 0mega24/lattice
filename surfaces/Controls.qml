@@ -6,56 +6,15 @@ import qs.theme
 import qs.services
 import qs.components
 
+// The hub for what you change often: levels, then connections (pages that
+// open in this frame), then toggles as key chips.
 Panel {
+    id: root
     title: "controls"
     shortcut: "super ."
     implicitWidth: Theme.panelRegular
     keys: [["↑↓", "move"], ["space", "toggle"], ["h l", "adjust"], ["esc", "close"]]
 
-    Entry {
-        key: "w"
-        icon: Network.wired ? "plug" : Network.status.wifi ? "wifi" : "wifi-off"
-        label: "Network"
-        value: Network.label
-        valueColor: Network.primary ? Colors.green : Colors.dim
-        chevron: true
-        onActivated: ShellState.go("wifi")
-    }
-    Entry {
-        key: "b"
-        icon: "bluetooth"
-        label: "Bluetooth"
-        value: Bt.enabled ? (Bt.adapter?.devices.values.filter(d => d.connected).map(d => d.name).join(", ") || "on") : "off"
-        valueColor: Bt.enabled ? Colors.ink : Colors.dim
-        chevron: true
-        onActivated: ShellState.go("bluetooth")
-    }
-    Entry {
-        key: "a"
-        icon: "volume"
-        label: "Sound"
-        value: Audio.sink?.description ?? ""
-        chevron: true
-        onActivated: ShellState.go("audio")
-    }
-    Entry {
-        key: "e"
-        icon: "monitor"
-        label: "Displays"
-        value: Displays.outputs.filter(o => o.enabled).map(o => o.connector).join(", ")
-        chevron: true
-        onActivated: {
-            ShellState.settingsTab = 2;
-            ShellState.go("settings");
-        }
-    }
-    Rectangle {
-        Layout.fillWidth: true
-        Layout.topMargin: 4
-        Layout.bottomMargin: 4
-        implicitHeight: 1
-        color: Colors.rule
-    }
     Entry {
         key: "v"
         icon: Audio.muted ? "volume-x" : "volume"
@@ -124,44 +83,101 @@ Panel {
         color: Colors.rule
     }
     Entry {
-        key: "d"
-        icon: Config.doNotDisturb ? "bell-off" : "bell"
-        label: "Do not disturb"
-        chip: Config.doNotDisturb ? 1 : 0
-        onActivated: Config.doNotDisturb = !Config.doNotDisturb
+        key: "w"
+        icon: Network.wired ? "plug" : Network.status.wifi ? "wifi" : "wifi-off"
+        label: "Network"
+        value: Network.label
+        valueColor: Network.primary ? Colors.green : Colors.dim
+        chevron: true
+        onActivated: ShellState.go("wifi")
     }
     Entry {
-        key: "n"
-        icon: "moon"
-        label: "Night light"
-        value: NightLight.available ? Config.nightLightTemp + " K" : "install wlsunset"
-        chip: Config.nightLight ? 1 : 0
-        enabled: NightLight.available
-        onActivated: Config.nightLight = !Config.nightLight
+        key: "b"
+        icon: "bluetooth"
+        label: "Bluetooth"
+        value: Bt.enabled ? (Bt.adapter?.devices.values.filter(d => d.connected).map(d => d.name).join(", ") || "on") : "off"
+        valueColor: Bt.enabled ? Colors.ink : Colors.dim
+        chevron: true
+        onActivated: ShellState.go("bluetooth")
     }
     Entry {
-        key: "c"
-        icon: "coffee"
-        label: "Keep awake"
-        chip: ShellState.caffeine ? 1 : 0
-        onActivated: ShellState.caffeine = !ShellState.caffeine
+        key: "a"
+        icon: "volume"
+        label: "Sound"
+        value: Audio.sink?.description ?? ""
+        chevron: true
+        onActivated: ShellState.go("audio")
     }
     Entry {
-        key: "t"
-        icon: Config.mode === "light" ? "sun" : "moon"
-        label: "Theme"
-        value: Config.mode + " · from wallpaper"
-        onActivated: Config.mode = Config.mode === "light" ? "dark" : "light"
+        key: "e"
+        icon: "monitor"
+        label: "Displays"
+        value: Displays.outputs.filter(o => o.enabled).map(o => o.connector).join(", ")
+        chevron: true
+        onActivated: {
+            ShellState.settingsTab = 2;
+            ShellState.go("settings");
+        }
     }
-    // power-profiles-daemon: o cycles saver, balanced, performance.
-    Entry {
-        readonly property var order: [PowerProfile.PowerSaver, PowerProfile.Balanced].concat(PowerProfiles.hasPerformanceProfile ? [PowerProfile.Performance] : [])
-        key: "o"
-        icon: "battery"
-        label: "Power"
-        enabled: Extras.hasPowerProfiles
-        value: !Extras.hasPowerProfiles ? "install power-profiles-daemon" : PowerProfiles.profile === PowerProfile.PowerSaver ? "saver" : PowerProfiles.profile === PowerProfile.Performance ? "performance" : "balanced"
-        onActivated: PowerProfiles.profile = order[(order.indexOf(PowerProfiles.profile) + 1) % order.length]
+    Rectangle {
+        Layout.fillWidth: true
+        Layout.topMargin: 4
+        Layout.bottomMargin: 4
+        implicitHeight: 1
+        color: Colors.rule
+    }
+    GridLayout {
+        Layout.fillWidth: true
+        columns: 3
+        rowSpacing: Theme.mini + 2
+        columnSpacing: Theme.mini + 2
+        ToggleChip {
+            key: "d"
+            icon: Config.doNotDisturb ? "bell-off" : "bell"
+            label: "Quiet"
+            checked: Config.doNotDisturb
+            onActivated: Config.doNotDisturb = !Config.doNotDisturb
+        }
+        ToggleChip {
+            key: "n"
+            icon: "moon"
+            label: Config.nightLight ? Config.nightLightTemp + " K" : "Night"
+            checked: Config.nightLight
+            enabled: NightLight.available
+            onActivated: Config.nightLight = !Config.nightLight
+        }
+        ToggleChip {
+            key: "c"
+            icon: "coffee"
+            label: "Awake"
+            checked: ShellState.caffeine
+            onActivated: ShellState.caffeine = !ShellState.caffeine
+        }
+        ToggleChip {
+            key: "t"
+            icon: Config.mode === "light" ? "sun" : "moon"
+            label: Config.mode === "light" ? "Light" : "Dark"
+            checked: false
+            onActivated: Config.mode = Config.mode === "light" ? "dark" : "light"
+        }
+        // power-profiles-daemon: o cycles saver, balanced, performance.
+        ToggleChip {
+            readonly property var order: [PowerProfile.PowerSaver, PowerProfile.Balanced].concat(PowerProfiles.hasPerformanceProfile ? [PowerProfile.Performance] : [])
+            visible: Extras.hasPowerProfiles
+            key: "o"
+            icon: "battery"
+            label: PowerProfiles.profile === PowerProfile.PowerSaver ? "Saver" : PowerProfiles.profile === PowerProfile.Performance ? "Fast" : "Balanced"
+            checked: PowerProfiles.profile !== PowerProfile.Balanced
+            onActivated: PowerProfiles.profile = order[(order.indexOf(PowerProfiles.profile) + 1) % order.length]
+        }
+        ToggleChip {
+            visible: Extras.hasWtype
+            key: "i"
+            icon: "keyboard"
+            label: "Keyboard"
+            checked: Extras.keyboard
+            onActivated: Extras.keyboard = !Extras.keyboard
+        }
     }
     RowLayout {
         Layout.fillWidth: true
