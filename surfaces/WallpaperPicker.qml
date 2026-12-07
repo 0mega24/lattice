@@ -10,13 +10,14 @@ import qs.config
 import qs.theme
 import qs.services
 import qs.components
+import "../components/frame.js" as Frame
 
-// Wallpapers, browsed on the desktop itself: a carousel on a shelf at the
-// bottom, and the desktop behind it changes to the selected wallpaper with its
-// transition (no recolour until applied). It opens on the wallpaper in use. Enter applies and
-// closes, space applies and stays, esc puts back the one in use. t picks the
-// transition for the selected image, m the mode, r a random one, f the
-// folder, / a filter.
+// Wallpapers, picked on the desktop itself: pick, tune, done. The cards float
+// near the middle of the screen with no panel, and the desktop behind them
+// changes to the selected wallpaper with its transition (no recolour until
+// applied). Enter applies and closes, space applies and stays, e tunes where
+// the image sits on screen (enter saves, applies and closes), esc puts back
+// the one in use. f, /, t, m and ? show the folder, filter and details.
 PanelWindow {
     id: root
     anchors {
@@ -44,13 +45,25 @@ PanelWindow {
     readonly property string selectedName: selected.split("/").pop()
     // The selected image's own transition, or "" for the default.
     readonly property string ownShader: (Config.wallpaperTransitions[selectedName] ?? Config.wallpaperTransitions[selected] ?? {}).shader ?? ""
+    readonly property bool outline: (ownShader || Config.wallpaperTransition.shader) === "outline"
+    // The dark edge around text on the wallpaper, as on the desktop widgets.
+    readonly property color edge: Qt.rgba(0, 0, 0, 0.7)
+    // The probe's result for `path`: size and dominant colours.
     property var info: ({
             size: "",
-            colors: []
+            colors: [],
+            w: 0,
+            h: 0,
+            path: ""
         })
     property bool thumbsReady: false
+    // Palette, transition, mode and size under the name (? t m).
+    property bool details: false
+    property bool tuning: false
+    readonly property var frame: Wallpapers.tuning
 
     function close() {
+        Wallpapers.tuning = null;
         Wallpapers.preview = "";
         ShellState.wallpapers = false;
         if (ShellState.wallpapersFrom) {
@@ -77,6 +90,8 @@ PanelWindow {
         else
             delete all[selectedName];
         Config.wallpaperTransitions = all;
+        if (next === "outline")
+            Wallpapers.ensureMap(selected, true);
     }
     function placeOnCurrent() {
         let at = 0;
@@ -86,24 +101,93 @@ PanelWindow {
         carousel.jump(at);
     }
 
+    // Tuning starts from the saved frame and shows each change live on the desktop.
+    function startTune() {
+        if (!selected)
+            return;
+        if (settle.running) {
+            settle.stop();
+            settle.triggered();
+        }
+        const saved = Wallpapers.frameFor(selected) ?? {};
+        Wallpapers.tuning = {
+            path: selected,
+            x: saved.x ?? 0.5,
+            y: saved.y ?? 0.5,
+            zoom: saved.zoom ?? 1
+        };
+        tuning = true;
+    }
+    function setFrame(x, y, zoom) {
+        // Until the probe has the image size, nothing can be kept inside it.
+        if (info.path !== selected)
+            return;
+        const f = Frame.clamp(info.w, info.h, width, height, {
+            x,
+            y,
+            zoom
+        });
+        Wallpapers.tuning = {
+            path: selected,
+            x: f.x,
+            y: f.y,
+            zoom: f.zoom
+        };
+    }
+    // Moves the view by a part of its own size, so a step looks the same at any zoom.
+    function nudge(dx, dy) {
+        if (info.path !== selected)
+            return;
+        const c = Frame.crop(info.w, info.h, width, height, frame);
+        setFrame(frame.x + dx * c[2], frame.y + dy * c[3], frame.zoom);
+    }
+    // Saves the frame (a centred one is just removed), applies and closes.
+    function finishTune() {
+        const all = Object.assign({}, Config.wallpaperFrames);
+        delete all[selected];
+        const f = frame;
+        if (f.zoom === 1 && Math.abs(f.x - 0.5) < 1e-6 && Math.abs(f.y - 0.5) < 1e-6)
+            delete all[selectedName];
+        else
+            all[selectedName] = {
+                x: Math.round(f.x * 1000) / 1000,
+                y: Math.round(f.y * 1000) / 1000,
+                zoom: Math.round(f.zoom * 1000) / 1000
+            };
+        Config.wallpaperFrames = all;
+        apply(false);
+    }
+    function cancelTune() {
+        Wallpapers.tuning = null;
+        tuning = false;
+    }
+
     onSelectedChanged: settle.restart()
     // Closed any way (the bind again, IPC): never leave a preview behind.
-    Component.onDestruction: Wallpapers.preview = ""
+    Component.onDestruction: {
+        Wallpapers.tuning = null;
+        Wallpapers.preview = "";
+    }
     // Browsing fast must not decode every image it passes.
     Timer {
         id: settle
         interval: 300
         onTriggered: {
             Wallpapers.preview = root.selected === Config.wallpaper ? "" : root.selected;
-            if (root.selected) {
-                probe.command = ["magick", root.selected, "-format", "%w %h\n", "-write", "info:-", "-resize", "96x96", "+dither", "-colors", "6", "-format", "%c", "histogram:info:-"];
-                probe.running = true;
-            }
+            if (!root.selected)
+                return;
+            // Its outline map, built now if missing, so the next change to it can use it.
+            if (root.outline)
+                Wallpapers.ensureMap(root.selected, true);
+            probe.path = root.selected;
+            probe.command = ["magick", root.selected, "-format", "%w %h\n", "-write", "info:-", "-resize", "96x96", "+dither", "-colors", "6", "-format", "%c", "histogram:info:-"];
+            probe.running = true;
         }
     }
     // Size and the dominant colours of the selected image.
     Process {
         id: probe
+        property string path: ""
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = text.trim().split("\n");
@@ -117,7 +201,10 @@ PanelWindow {
                 }).filter(c => c).sort((a, b) => b.count - a.count).map(c => c.hex);
                 root.info = {
                     size: w && h ? w + " × " + h : "",
-                    colors
+                    colors,
+                    w: Number(w) || 0,
+                    h: Number(h) || 0,
+                    path: w && h ? probe.path : ""
                 };
             }
         }
@@ -157,22 +244,28 @@ done', "sh", root.thumbDir, Config.wallpaperDirectory]
         }
     }
 
-    // Darkens the bottom so the shelf reads; the rest of the desktop stays as it is.
-    Rectangle {
+    // Picking: a click beside the cards closes. Tuning: drag moves the image, the wheel zooms.
+    MouseArea {
         anchors.fill: parent
-        gradient: Gradient {
-            GradientStop {
-                position: 0.45
-                color: "transparent"
-            }
-            GradientStop {
-                position: 1
-                color: Colors.alpha(Colors.ground, 0.6)
-            }
+        property point last
+        cursorShape: root.tuning ? (pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor) : Qt.ArrowCursor
+        onPressed: m => last = Qt.point(m.x, m.y)
+        onPositionChanged: m => {
+            if (!root.tuning || root.info.path !== root.selected)
+                return;
+            const c = Frame.crop(root.info.w, root.info.h, root.width, root.height, root.frame);
+            // The image follows the pointer, so the view moves the other way.
+            root.setFrame(root.frame.x - (m.x - last.x) / root.width * c[2], root.frame.y - (m.y - last.y) / root.height * c[3], root.frame.zoom);
+            last = Qt.point(m.x, m.y);
         }
-        MouseArea {
-            anchors.fill: parent
-            onClicked: root.close()
+        onClicked: if (!root.tuning)
+            root.close()
+        onWheel: w => {
+            const up = (w.angleDelta.y || w.angleDelta.x) > 0;
+            if (root.tuning)
+                root.setFrame(root.frame.x, root.frame.y, root.frame.zoom * (up ? 1.05 : 1 / 1.05));
+            else
+                carousel.move(up ? -1 : 1);
         }
     }
 
@@ -182,6 +275,31 @@ done', "sh", root.thumbDir, Config.wallpaperDirectory]
         focus: true
         Keys.onPressed: event => {
             const k = event.key, shift = event.modifiers & Qt.ShiftModifier;
+            if (root.tuning) {
+                const step = shift ? 0.25 : 0.05;
+                if (k === Qt.Key_Escape)
+                    root.cancelTune();
+                else if (k === Qt.Key_Left || k === Qt.Key_H)
+                    root.nudge(-step, 0);
+                else if (k === Qt.Key_Right || k === Qt.Key_L)
+                    root.nudge(step, 0);
+                else if (k === Qt.Key_Up || k === Qt.Key_K)
+                    root.nudge(0, -step);
+                else if (k === Qt.Key_Down || k === Qt.Key_J)
+                    root.nudge(0, step);
+                else if (k === Qt.Key_Plus || k === Qt.Key_Equal)
+                    root.setFrame(root.frame.x, root.frame.y, root.frame.zoom * 1.1);
+                else if (k === Qt.Key_Minus)
+                    root.setFrame(root.frame.x, root.frame.y, root.frame.zoom / 1.1);
+                else if (k === Qt.Key_0)
+                    root.setFrame(0.5, 0.5, 1);
+                else if (k === Qt.Key_Return || k === Qt.Key_Enter)
+                    root.finishTune();
+                else
+                    return;
+                event.accepted = true;
+                return;
+            }
             if (k === Qt.Key_Escape)
                 root.close();
             else if (k === Qt.Key_Left || k === Qt.Key_H)
@@ -196,14 +314,20 @@ done', "sh", root.thumbDir, Config.wallpaperDirectory]
                 root.apply(false);
             else if (k === Qt.Key_Space)
                 root.apply(true);
-            else if (k === Qt.Key_T)
+            else if (k === Qt.Key_E)
+                root.startTune();
+            else if (k === Qt.Key_T) {
                 root.cycleShader();
-            else if (k === Qt.Key_M)
+                root.details = true;
+            } else if (k === Qt.Key_M) {
                 Config.mode = Config.mode === "dark" ? "light" : "dark";
-            else if (k === Qt.Key_R && files.count > 1)
+                root.details = true;
+            } else if (k === Qt.Key_R && files.count > 1)
                 carousel.currentIndex = (carousel.currentIndex + 1 + Math.floor(Math.random() * (files.count - 1))) % files.count;
             else if (k === Qt.Key_F)
                 folder.focusInput();
+            else if (event.text === "?")
+                root.details = !root.details;
             else if (event.text === "/")
                 filter.focusInput();
             else
@@ -212,283 +336,288 @@ done', "sh", root.thumbDir, Config.wallpaperDirectory]
         }
     }
 
-    // The shelf, in the panel anatomy.
+    // A faint band behind the cards so they and the text read on any wallpaper.
     Rectangle {
-        id: shelf
+        anchors.verticalCenter: parent.verticalCenter
+        width: parent.width
+        height: root.cardH * 3
+        opacity: root.tuning ? 0 : 1
+        Behavior on opacity {
+            Anim {}
+        }
+        gradient: Gradient {
+            GradientStop {
+                position: 0
+                color: "transparent"
+            }
+            GradientStop {
+                position: 0.5
+                color: Colors.alpha(Colors.ground, 0.35)
+            }
+            GradientStop {
+                position: 1
+                color: "transparent"
+            }
+        }
+    }
+
+    // Folder and filter: only while typing in them, or while a filter is set.
+    RowLayout {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: carousel.top
+        anchors.bottomMargin: Theme.pad
+        spacing: Theme.gap
+        visible: !root.tuning
+        Field {
+            id: folder
+            visible: input.activeFocus
+            Layout.preferredWidth: 420
+            implicitHeight: 32
+            prompt: "f"
+            text: Config.wallpaperDirectory
+            onAccepted: {
+                Config.wallpaperDirectory = text;
+                files.placed = false;
+                Wallpapers.warmMaps();
+                keys.forceActiveFocus();
+            }
+            Keys.onEscapePressed: {
+                text = Config.wallpaperDirectory;
+                keys.forceActiveFocus();
+            }
+        }
+        Field {
+            id: filter
+            visible: input.activeFocus || text !== ""
+            Layout.preferredWidth: 280
+            implicitHeight: 32
+            prompt: "/"
+            placeholder: "filter by name"
+            onAccepted: keys.forceActiveFocus()
+            Keys.onEscapePressed: {
+                text = "";
+                keys.forceActiveFocus();
+            }
+        }
+    }
+
+    // Cards placed by hand around a moving position, so the gaps stay
+    // equal while they grow and shrink.
+    Item {
+        id: carousel
+        anchors.verticalCenter: parent.verticalCenter
+        width: parent.width
+        height: root.cardH + 2 * Theme.pad
+        opacity: root.tuning ? 0 : 1
+        visible: opacity > 0
+        Behavior on opacity {
+            Anim {}
+        }
+        property int currentIndex: 0
+        property real pos: 0
+        property bool animate: false
+        onCurrentIndexChanged: pos = currentIndex
+        Behavior on pos {
+            enabled: carousel.animate
+            NumberAnimation {
+                duration: Motion.moderate2
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Motion.standard
+            }
+        }
+        function move(delta) {
+            if (files.count)
+                currentIndex = Math.max(0, Math.min(files.count - 1, currentIndex + delta));
+        }
+        // Opens on a card without the slide.
+        function jump(i) {
+            animate = false;
+            currentIndex = i;
+            pos = i;
+            animate = true;
+        }
+        // Centre of the card at distance d from the selected one.
+        function offset(d) {
+            const a = root.cardW * (1 + root.small) / 2 + root.cardGap;
+            const ad = Math.abs(d);
+            return ad <= 1 ? d * a : Math.sign(d) * (a + (ad - 1) * (root.cardW * root.small + root.cardGap));
+        }
+        Repeater {
+            model: files
+            Item {
+                id: slot
+                required property int index
+                required property url fileUrl
+                required property string filePath
+                readonly property real d: index - carousel.pos
+                readonly property real ad: Math.abs(d)
+                readonly property bool near: ad < 6
+                readonly property bool current: index === carousel.currentIndex
+                readonly property real k: ad < 1 ? 1 - (1 - root.small) * ad : root.small
+                property bool useThumb: true
+                visible: near && x + width > 0 && x < carousel.width
+                width: root.cardW * k
+                height: root.cardH * k
+                x: carousel.width / 2 + carousel.offset(d) - width / 2
+                y: (carousel.height - height) / 2
+                z: 100 - Math.round(ad * 10)
+                opacity: ad <= 1 ? 1 : Math.max(0, 1 - 0.25 * (ad - 1))
+                Connections {
+                    target: root
+                    function onThumbsReadyChanged() {
+                        slot.useThumb = true;
+                    }
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Theme.radiusPanel
+                    color: "transparent"
+                    // A thin light ring around the selected image, readable on any wallpaper.
+                    border.width: slot.current ? Theme.focusWidth : 0
+                    border.color: Qt.rgba(1, 1, 1, 0.85)
+                    ClippingRectangle {
+                        anchors.fill: parent
+                        anchors.margins: slot.current ? Theme.focusWidth + 3 : 0
+                        radius: Theme.inner(Theme.radiusPanel, anchors.margins)
+                        color: Colors.layer2
+                        Image {
+                            anchors.fill: parent
+                            // Far cards load nothing.
+                            source: !slot.near ? "" : slot.useThumb ? "file://" + root.thumbDir + Qt.md5(slot.filePath) + ".jpg" : slot.fileUrl
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            cache: false
+                            sourceSize: Qt.size(640, 400)
+                            // No thumbnail yet: the original until the thumbnails are built.
+                            onStatusChanged: if (status === Image.Error && slot.useThumb)
+                                slot.useThumb = false
+                        }
+                    }
+                    // Hover lightens a card you can pick.
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: parent.radius
+                        color: "white"
+                        opacity: cardMouse.containsMouse && !slot.current ? 0.08 : 0
+                    }
+                    MouseArea {
+                        id: cardMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: slot.current ? root.apply(false) : carousel.currentIndex = slot.index
+                    }
+                }
+            }
+        }
+    }
+
+    // The name, one line of facts, and the details on ? t m.
+    ColumnLayout {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: carousel.bottom
+        anchors.topMargin: Theme.gap
+        spacing: 4
+        opacity: root.tuning ? 0 : 1
+        visible: opacity > 0
+        Behavior on opacity {
+            Anim {}
+        }
+        Label {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.maximumWidth: root.cardW * 2
+            text: root.selectedName.replace(/\.[^.]+$/, "") || "no images"
+            font.pixelSize: Theme.textTitle
+            font.weight: Font.Bold
+            color: "white"
+            style: Text.Outline
+            styleColor: root.edge
+        }
+        Label {
+            Layout.alignment: Qt.AlignHCenter
+            text: files.count ? [(carousel.currentIndex + 1) + " / " + files.count, Config.wallpaper === root.selected ? "in use" : "", root.ownShader || "auto"].filter(s => s).join(" · ") : "no images in " + Config.wallpaperDirectory
+            mono: true
+            font.pixelSize: Theme.textSmall
+            color: Qt.rgba(1, 1, 1, 0.8)
+            style: Text.Outline
+            styleColor: root.edge
+        }
+        RowLayout {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: Theme.gap
+            visible: root.details
+            spacing: 18
+            Row {
+                spacing: 6
+                Repeater {
+                    model: root.info.colors
+                    Rectangle {
+                        required property string modelData
+                        width: 20
+                        height: 20
+                        radius: Theme.radiusRow
+                        color: modelData
+                    }
+                }
+            }
+            Row {
+                spacing: 6
+                Repeater {
+                    model: root.shaders
+                    Choice {
+                        required property string modelData
+                        text: modelData || "auto"
+                        on: root.ownShader === modelData
+                    }
+                }
+            }
+            Row {
+                spacing: 6
+                Repeater {
+                    model: ["dark", "light"]
+                    Choice {
+                        required property string modelData
+                        text: modelData
+                        on: Config.mode === modelData
+                    }
+                }
+            }
+            Label {
+                text: root.info.size
+                mono: true
+                font.pixelSize: Theme.textSmall
+                color: Qt.rgba(1, 1, 1, 0.8)
+                style: Text.Outline
+                styleColor: root.edge
+            }
+        }
+    }
+
+    // Tuning: only the numbers at the top; the rest of the screen is the wallpaper.
+    Label {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: 48
+        visible: root.tuning && root.frame !== null
+        text: root.frame ? `${root.selectedName}   x ${root.frame.x.toFixed(2)}  y ${root.frame.y.toFixed(2)}  zoom ${root.frame.zoom.toFixed(2)}` : ""
+        mono: true
+        font.pixelSize: Theme.textSmall
+        color: "white"
+        style: Text.Outline
+        styleColor: root.edge
+    }
+
+    // One faint line of keys at the bottom.
+    Label {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 40
-        width: Math.min(1500, parent.width - 80)
-        height: panel.implicitHeight
-        radius: Theme.radiusPanel
-        // Nothing blurs behind the picker (the preview stays sharp), so the shelf is nearly opaque.
-        color: Colors.alpha(Colors.layer1, 0.95)
-        MouseArea {
-            anchors.fill: parent
-            onWheel: w => (w.angleDelta.y || w.angleDelta.x) > 0 ? carousel.move(-1) : carousel.move(1)
-        }
-
-        Panel {
-            id: panel
-            width: parent.width
-            crumb: "lattice"
-            title: "wallpapers"
-            shortcut: "super alt w"
-            showClose: false
-            keys: [["h l", "browse"], ["enter", "apply"], ["space", "apply, stay"], ["t", "transition"], ["m", "mode"], ["r", "random"], ["f", "folder"], ["/", "filter"], ["esc", "back to the one in use"]]
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Theme.gap
-                Field {
-                    id: folder
-                    Layout.preferredWidth: 360
-                    implicitHeight: 32
-                    prompt: "f"
-                    text: Config.wallpaperDirectory
-                    onAccepted: {
-                        Config.wallpaperDirectory = text;
-                        files.placed = false;
-                        keys.forceActiveFocus();
-                    }
-                    Keys.onEscapePressed: {
-                        text = Config.wallpaperDirectory;
-                        keys.forceActiveFocus();
-                    }
-                }
-                Label {
-                    text: files.count + (files.count === 1 ? " image" : " images")
-                    mono: true
-                    font.pixelSize: Theme.textSmall
-                    color: Colors.dim
-                }
-                Item {
-                    Layout.fillWidth: true
-                }
-                Field {
-                    id: filter
-                    Layout.preferredWidth: 240
-                    implicitHeight: 32
-                    prompt: "/"
-                    placeholder: "filter by name"
-                    onAccepted: keys.forceActiveFocus()
-                    Keys.onEscapePressed: {
-                        text = "";
-                        keys.forceActiveFocus();
-                    }
-                }
-            }
-
-            // Cards placed by hand around a moving position, so the gaps stay
-            // equal while they grow and shrink.
-            Item {
-                id: carousel
-                Layout.fillWidth: true
-                Layout.topMargin: Theme.gap
-                Layout.preferredHeight: root.cardH + 2 * Theme.pad
-                clip: true
-                property int currentIndex: 0
-                property real pos: 0
-                property bool animate: false
-                onCurrentIndexChanged: pos = currentIndex
-                Behavior on pos {
-                    enabled: carousel.animate
-                    NumberAnimation {
-                        duration: Motion.moderate2
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Motion.standard
-                    }
-                }
-                function move(delta) {
-                    if (files.count)
-                        currentIndex = Math.max(0, Math.min(files.count - 1, currentIndex + delta));
-                }
-                // Opens on a card without the slide.
-                function jump(i) {
-                    animate = false;
-                    currentIndex = i;
-                    pos = i;
-                    animate = true;
-                }
-                // Centre of the card at distance d from the selected one.
-                function offset(d) {
-                    const a = root.cardW * (1 + root.small) / 2 + root.cardGap;
-                    const ad = Math.abs(d);
-                    return ad <= 1 ? d * a : Math.sign(d) * (a + (ad - 1) * (root.cardW * root.small + root.cardGap));
-                }
-                Repeater {
-                    model: files
-                    Item {
-                        id: slot
-                        required property int index
-                        required property url fileUrl
-                        required property string filePath
-                        readonly property real d: index - carousel.pos
-                        readonly property real ad: Math.abs(d)
-                        readonly property bool near: ad < 6
-                        readonly property bool current: index === carousel.currentIndex
-                        readonly property bool inUse: Config.wallpaper === filePath
-                        readonly property real k: ad < 1 ? 1 - (1 - root.small) * ad : root.small
-                        property bool useThumb: true
-                        visible: near && x + width > 0 && x < carousel.width
-                        width: root.cardW * k
-                        height: root.cardH * k
-                        x: carousel.width / 2 + carousel.offset(d) - width / 2
-                        y: (carousel.height - height) / 2
-                        z: 100 - Math.round(ad * 10)
-                        opacity: ad <= 2 ? 1 : Math.max(0, 1 - 0.3 * (ad - 2))
-                        Connections {
-                            target: root
-                            function onThumbsReadyChanged() {
-                                slot.useThumb = true;
-                            }
-                        }
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: Theme.radiusPanel
-                            color: Colors.layer2
-                            // The focus ring of the shell, around the image.
-                            border.width: slot.current ? 3 : 0
-                            border.color: Colors.accent
-                            ClippingRectangle {
-                                anchors.fill: parent
-                                anchors.margins: slot.current ? 3 : 0
-                                radius: Theme.inner(Theme.radiusPanel, anchors.margins)
-                                color: "transparent"
-                                Image {
-                                    anchors.fill: parent
-                                    // Far cards load nothing.
-                                    source: !slot.near ? "" : slot.useThumb ? "file://" + root.thumbDir + Qt.md5(slot.filePath) + ".jpg" : slot.fileUrl
-                                    fillMode: Image.PreserveAspectCrop
-                                    asynchronous: true
-                                    cache: false
-                                    sourceSize: Qt.size(640, 400)
-                                    // No thumbnail yet: the original until the thumbnails are built.
-                                    onStatusChanged: if (status === Image.Error && slot.useThumb)
-                                        slot.useThumb = false
-                                }
-                            }
-                            Rectangle {
-                                visible: slot.inUse
-                                x: 8
-                                y: 8
-                                implicitWidth: inUseText.implicitWidth + 12
-                                implicitHeight: 20
-                                radius: Theme.radiusChip
-                                color: Colors.alpha(Colors.ground, 0.85)
-                                Label {
-                                    id: inUseText
-                                    anchors.centerIn: parent
-                                    text: "in use"
-                                    mono: true
-                                    font.pixelSize: Theme.textHint
-                                    color: Colors.accent
-                                }
-                            }
-                            // Hover lightens a card you can pick.
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: parent.radius
-                                color: "white"
-                                opacity: cardMouse.containsMouse && !slot.current ? 0.08 : 0
-                            }
-                            MouseArea {
-                                id: cardMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: slot.current ? root.apply(false) : carousel.currentIndex = slot.index
-                            }
-                        }
-                    }
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.leftMargin: Theme.gap
-                Layout.rightMargin: Theme.gap
-                Layout.bottomMargin: Theme.gap
-                spacing: 22
-                ColumnLayout {
-                    Layout.preferredWidth: 300
-                    spacing: 2
-                    Label {
-                        Layout.fillWidth: true
-                        text: root.selectedName.replace(/\.[^.]+$/, "") || "no images"
-                        font.pixelSize: Theme.textTitle
-                        font.weight: Font.Bold
-                        elide: Text.ElideRight
-                    }
-                    Label {
-                        text: files.count ? [(carousel.currentIndex + 1) + " / " + files.count, root.info.size, root.selectedName.split(".").pop()].filter(s => s).join(" · ") : "no images in " + Config.wallpaperDirectory
-                        mono: true
-                        font.pixelSize: Theme.textSmall
-                        color: Colors.dim
-                    }
-                }
-                Row {
-                    spacing: 8
-                    Label {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "palette"
-                        mono: true
-                        font.pixelSize: Theme.textHint
-                        color: Colors.faint
-                    }
-                    Repeater {
-                        model: root.info.colors
-                        Rectangle {
-                            required property string modelData
-                            width: 26
-                            height: 26
-                            radius: Theme.radiusRow
-                            color: modelData
-                        }
-                    }
-                }
-                Item {
-                    Layout.fillWidth: true
-                }
-                Row {
-                    spacing: 6
-                    Label {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "transition"
-                        mono: true
-                        font.pixelSize: Theme.textHint
-                        color: Colors.faint
-                    }
-                    Repeater {
-                        model: root.shaders
-                        Choice {
-                            required property string modelData
-                            text: modelData || "auto"
-                            on: root.ownShader === modelData
-                        }
-                    }
-                    KeyChip {
-                        anchors.verticalCenter: parent.verticalCenter
-                        key: "t"
-                    }
-                }
-                Row {
-                    spacing: 6
-                    Repeater {
-                        model: ["dark", "light"]
-                        Choice {
-                            required property string modelData
-                            text: modelData
-                            on: Config.mode === modelData
-                        }
-                    }
-                    KeyChip {
-                        anchors.verticalCenter: parent.verticalCenter
-                        key: "m"
-                    }
-                }
-            }
-        }
+        anchors.bottomMargin: 32
+        text: root.tuning ? "h j k l move   shift more   + − zoom   0 centre   drag · wheel   enter done   esc back" : "h l pick   enter apply   space apply, stay   e tune   / filter   f folder   t transition   m mode   ? more   esc close"
+        mono: true
+        font.pixelSize: Theme.textHint
+        color: Qt.rgba(1, 1, 1, 0.7)
+        style: Text.Outline
+        styleColor: root.edge
     }
 
     // A value in a row of choices: tonal when chosen.
@@ -496,11 +625,10 @@ done', "sh", root.thumbDir, Config.wallpaperDirectory]
         id: choice
         property string text
         property bool on
-        anchors.verticalCenter: parent?.verticalCenter
         implicitWidth: choiceText.implicitWidth + 14
         implicitHeight: 22
         radius: Theme.radiusChip
-        color: on ? Colors.selected : Colors.layer2
+        color: on ? Colors.selected : Colors.alpha(Colors.ground, 0.6)
         Label {
             id: choiceText
             anchors.centerIn: parent

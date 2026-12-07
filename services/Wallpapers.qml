@@ -12,18 +12,26 @@ Singleton {
     // The wallpaper the picker is browsing: drawn over the real one, with no
     // recolour, until it is applied or the picker closes.
     property string preview: ""
+    // The frame being tuned in the picker ({ path, x, y, zoom }): shown live, saved on enter.
+    property var tuning: null
+    // The saved frame of a wallpaper, by full path or file name, or null for a centred crop.
+    function frameFor(path) {
+        if (tuning && tuning.path === path)
+            return tuning;
+        const all = Config.wallpaperFrames;
+        return all[path] ?? all[path.split("/").pop()] ?? null;
+    }
     // gowall turns the wallpaper into colors: it rewrites Ghostty's palette (reloaded over
     // D-Bus by scripts/ghostty-reload) and writes its candidate colors for the seed below.
-    // The terminal follows the shell's light/dark mode (gowall's own "auto" would pick by
-    // the image's brightness). Light mode has its own config: gowall has no per-mode keys,
-    // and its light white slots need overriding to stay readable.
+    // The terminal follows the shell's light/dark mode (gowall's own "auto" would follow the
+    // desktop portal instead). One config ($HOME/.config/gowall) serves both modes.
     readonly property string ghosttyReload: Qt.resolvedUrl("../scripts/ghostty-reload").toString().replace("file://", "")
     // gowall also writes Neovim's "gowall" colorscheme; this reloads it in running instances.
     readonly property string nvimReload: Qt.resolvedUrl("../scripts/nvim-reload").toString().replace("file://", "")
-    readonly property string gowall: Quickshell.env("HOME") + "/.local/bin/gowall2"
+    readonly property string gowall: "/usr/bin/gowall"
     readonly property string mode: Config.mode
-    readonly property string gowallDir: Quickshell.env("HOME") + "/.config/gowall2/"
-    readonly property string gowallColors: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/gowall/quickshell.json"
+    // Must match the quickshell template's target (gowall targets allow only $HOME there).
+    readonly property string gowallColors: Quickshell.env("HOME") + "/.local/state/gowall/quickshell.json"
 
     function pick(text) {
         let colors;
@@ -88,10 +96,7 @@ Singleton {
             pending = true;
             return;
         }
-        // Chosen here, not in a binding: onModeChanged can run before a binding on `mode`
-        // has updated, which would run the light mode with the dark config.
-        const config = gowallDir + (mode === "light" ? "config-light.toml" : "config.toml");
-        extractor.command = ["sh", "-c", 'GOWALL_CONFIG="$1" "$2" apply --mode "$6" -- "$3" >/dev/null && { "$5"; "$7" >/dev/null 2>&1 & cat "$4"; }', "sh", config, gowall, path, gowallColors, ghosttyReload, mode, nvimReload];
+        extractor.command = ["sh", "-c", '"$1" apply --mode "$5" -- "$2" >/dev/null && { "$4"; "$6" >/dev/null 2>&1 & cat "$3"; }', "sh", gowall, path, gowallColors, ghosttyReload, mode, nvimReload];
         extractor.running = true;
     }
     property Connections ready: Connections {
@@ -110,9 +115,21 @@ Singleton {
     function mapUrl(path) {
         return "file://" + mapDir + Qt.md5(path) + ".png";
     }
-    function ensureMap(path) {
-        if (path && mapQueue.indexOf(path) < 0)
+    // `urgent`: the picker wants this map now, so it goes next in the queue.
+    function ensureMap(path, urgent) {
+        if (urgent && path && mapQueue[0] !== path) {
+            const rest = mapQueue.filter(p => p !== path);
+            mapQueue = rest.length ? [rest[0], path].concat(rest.slice(1)) : [path];
+            // A folder warm-up takes minutes: stop it, and run it again after this map.
+            // It skips the maps it already built, and each map is written whole or not at all.
+            if (mapper.running && rest[0] === Config.wallpaperDirectory) {
+                mapQueue = mapQueue.concat([rest[0]]);
+                mapper.running = false;
+                return;
+            }
+        } else if (path && mapQueue.indexOf(path) < 0) {
             mapQueue = mapQueue.concat([path]);
+        }
         if (!mapper.running && mapQueue.length) {
             mapper.command = ["nice", "-n", "19", wallmap, mapQueue[0]];
             mapper.running = true;

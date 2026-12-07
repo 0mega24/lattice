@@ -39,7 +39,6 @@ Item {
         function onFailed() {
             shake.restart();
             ring.fail();
-            lattice.pulse(true);
         }
     }
 
@@ -130,17 +129,6 @@ Item {
             }
         }
     }
-    LockLattice {
-        id: lattice
-        anchors.fill: parent
-        opacity: clockColumn.shown ? 1 : 0
-        Behavior on opacity {
-            NumberAnimation {
-                duration: 1400
-            }
-        }
-    }
-
     MouseArea {
         anchors.fill: parent
         onClicked: password.forceActiveFocus()
@@ -438,10 +426,9 @@ Item {
                 focus: true
                 property int previousLength: 0
                 onTextChanged: {
-                    if (text.length > previousLength) {
+                    if (text.length > previousLength)
                         ring.hit("key");
-                        lattice.pulse(false);
-                    } else if (text.length < previousLength && text.length > 0)
+                    else if (text.length < previousLength && text.length > 0)
                         ring.hit("back");
                     previousLength = text.length;
                 }

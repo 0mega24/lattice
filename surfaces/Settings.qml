@@ -459,11 +459,13 @@ Item {
                             text: "desktop"
                         }
                         Entry {
+                            readonly property var modes: ["always", "desktop", "off"]
                             key: "d"
                             icon: "command"
-                            label: "Widgets on an empty desktop"
-                            chip: Config.desktopWidgets ? 1 : 0
-                            onActivated: Config.desktopWidgets = !Config.desktopWidgets
+                            label: "Desktop widgets"
+                            value: Config.desktopWidgets === "desktop" ? "empty desktop only" : Config.desktopWidgets
+                            onActivated: adjusted(1)
+                            onAdjusted: d => Config.desktopWidgets = modes[(modes.indexOf(Config.desktopWidgets) + d + modes.length) % modes.length]
                         }
                         Entry {
                             key: "o"

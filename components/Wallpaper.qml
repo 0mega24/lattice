@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import qs.config
 import qs.theme
 import qs.services
+import "frame.js" as Frame
 
 Variants {
     model: Quickshell.screens
@@ -115,19 +116,18 @@ Variants {
             const len = Math.hypot(v[0], v[1]);
             return len > 0 ? Qt.vector2d(v[0] / len, v[1] / len) : Qt.vector2d(0, 0);
         }
-        // The part of an image the screen shows under PreserveAspectCrop, as
+        // The part of an image the screen shows, at the wallpaper's saved frame, as
         // offset and scale in texture coordinates. A shader gets the whole texture.
-        function crop(image) {
-            const ia = image.implicitWidth / Math.max(1, image.implicitHeight);
-            const sa = win.width / Math.max(1, win.height);
-            const sx = ia > sa ? sa / ia : 1, sy = ia > sa ? 1 : ia / sa;
-            return Qt.vector4d((1 - sx) / 2, (1 - sy) / 2, sx, sy);
+        // The map has its own size but the frame of the wallpaper it belongs to: `path`.
+        function crop(image, path) {
+            const c = Frame.crop(image.implicitWidth, image.implicitHeight, win.width, win.height, Wallpapers.frameFor(path ?? image.source.toString().replace("file://", "")));
+            return Qt.vector4d(c[0], c[1], c[2], c[3]);
         }
         function reveal(next) {
             const t = transitionFor(next.source);
             if (t.shader === "outline") {
                 if (mapImg.status === Image.Ready) {
-                    ripple.mapCrop = crop(mapImg);
+                    ripple.mapCrop = crop(mapImg, next.source.toString().replace("file://", ""));
                     ripple.mapScale = win.width / Math.max(1, mapImg.implicitWidth * ripple.mapCrop.z);
                 } else {
                     // No map yet, or no clear subject: build it for next time.
@@ -215,11 +215,13 @@ Variants {
         }
     }
     component Layer: Image {
+        // shortcut: a zoomed wallpaper decodes at twice the screen size, so past zoom 2 it softens; decode at the zoom if that shows.
+        readonly property real decode: (Wallpapers.frameFor(source.toString().replace("file://", ""))?.zoom ?? 1) > 1 ? 2 : 1
         anchors.fill: parent
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        sourceSize.width: win.width
-        sourceSize.height: win.height
+        sourceSize.width: win.width * decode
+        sourceSize.height: win.height * decode
         visible: false
     }
 }

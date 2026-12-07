@@ -18,13 +18,16 @@ PanelWindow {
     id: root
     required property var screen
     readonly property bool empty: !Shale.coveredFor(screen.name)
-    readonly property bool shown: Config.desktopWidgets && empty
-    readonly property color ink: "white"
-    readonly property color soft: Qt.rgba(1, 1, 1, 0.86)
-    // The dark edge around every mark, so white and the accent read on busy wallpapers.
-    readonly property color edge: Qt.rgba(0, 0, 0, 0.7)
+    readonly property bool shown: Config.desktopWidgets === "always" || (Config.desktopWidgets === "desktop" && empty)
+    // Near-white and near-black tinted with the theme's hue, in both modes: the
+    // wallpaper, not the panel ground, sits behind them.
+    readonly property color ink: Colors.shade(Colors.baseSat * 0.6, 0.95)
+    readonly property color soft: Colors.shade(Colors.baseSat * 0.8, 0.86)
+    // The dark edge around every mark, so the ink and the accent read on busy wallpapers.
+    readonly property color edge: Colors.alpha(Colors.shade(Colors.baseSat, 0.06), 0.7)
 
-    visible: empty
+    // Also while empty with the widgets off: the right-click menu lives here.
+    visible: shown || empty
     anchors {
         top: true
         bottom: true
@@ -96,7 +99,7 @@ PanelWindow {
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 fillColor: "transparent"
-                strokeColor: Qt.rgba(0, 0, 0, 0.55)
+                strokeColor: Colors.alpha(Colors.shade(Colors.baseSat, 0.06), 0.55)
                 strokeWidth: 10
                 PathAngleArc {
                     centerX: 42
