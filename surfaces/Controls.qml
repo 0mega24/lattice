@@ -178,40 +178,33 @@ Panel {
             checked: Extras.keyboard
             onActivated: Extras.keyboard = !Extras.keyboard
         }
-    }
-    RowLayout {
-        Layout.fillWidth: true
-        Layout.topMargin: 6
-        Layout.bottomMargin: 2
-        spacing: 6
-        Button {
-            text: "lock"
-            icon: "lock"
+        // Actions follow the toggles in the same grid: with five toggles the grid is a full 3 x 3.
+        ToggleChip {
             key: "L"
-            onClicked: Session.lock()
+            icon: "lock"
+            label: "Lock"
+            onActivated: Session.lock()
         }
-        Button {
-            text: "keys"
-            icon: "keyboard"
+        ToggleChip {
             key: "?"
-            onClicked: ShellState.go("keys")
+            icon: "command"
+            label: "Keys"
+            onActivated: ShellState.go("keys")
         }
-        Button {
-            text: "settings"
-            icon: "settings"
+        ToggleChip {
             key: ","
-            onClicked: {
+            icon: "settings"
+            label: "Settings"
+            onActivated: {
                 ShellState.settingsTab = 0;
                 ShellState.go("settings");
             }
         }
-        Item {
-            Layout.fillWidth: true
-        }
-        Button {
-            icon: "power"
+        ToggleChip {
             key: "p"
-            onClicked: ShellState.go("session")
+            icon: "power"
+            label: "Power"
+            onActivated: ShellState.go("session")
         }
     }
 }
