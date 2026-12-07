@@ -33,12 +33,17 @@ Singleton {
     readonly property int textTitle: 20
     readonly property int textDisplay: 32
 
-    // Chips, rows and buttons, panels.
+    // Chips, rows and buttons, panels. Nested corners are concentric: a shape
+    // inset in another gets the outer radius minus the inset (inner()), so
+    // r6 rows sit in r14 panels at the 8 px gap. Panels match Shale's windows.
     readonly property int radiusChip: 4
     readonly property int radiusRow: 6
-    readonly property int radiusPanel: 12
+    readonly property int radiusPanel: 14
     readonly property int radiusGroup: 12 // bar groups and the resting island; near Shale's 14 px window corners
     readonly property int focusWidth: 2
+    function inner(outer, inset) {
+        return Math.max(radiusChip, outer - inset);
+    }
 
     readonly property int panelNarrow: 360
     readonly property int panelRegular: 480

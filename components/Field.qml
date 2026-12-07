@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 
-// A text field in Carbon's shape: a layer fill with a bottom rule that turns
-// accent while focused. `prompt` is the character before the text.
+// A text field: a layer fill, with the 2 px accent focus ring while typing.
+// `prompt` is the character before the text.
 Rectangle {
     id: root
     property alias text: input.text
@@ -20,17 +20,10 @@ Rectangle {
     implicitWidth: 240
     radius: Theme.radiusRow
     color: Colors.layer2
+    border.width: input.activeFocus ? Theme.focusWidth : 0
+    border.color: Colors.accent
     function focusInput() {
         input.forceActiveFocus();
-    }
-    Rectangle {
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: Theme.radiusRow
-        anchors.rightMargin: Theme.radiusRow
-        height: input.activeFocus ? 2 : 1
-        color: input.activeFocus ? Colors.accent : Colors.rule
     }
     RowLayout {
         anchors.fill: parent

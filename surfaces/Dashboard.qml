@@ -22,7 +22,8 @@ ColumnLayout {
     }
 
     component Card: Rectangle {
-        radius: Theme.radiusPanel
+        // Concentric with the panel around it.
+        radius: Theme.inner(Theme.radiusPanel, Theme.gap)
         color: Colors.layer2
     }
     component Stat: ColumnLayout {

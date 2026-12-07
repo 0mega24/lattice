@@ -182,7 +182,7 @@ Item {
                 width: Math.abs(ws.lead - ws.trail) + ws.cell
                 height: ws.cell - 4
                 anchors.verticalCenter: parent.verticalCenter
-                radius: Theme.radiusChip
+                radius: Theme.inner(Theme.radiusGroup, (Theme.barGroup - height) / 2)
                 color: Colors.accent
             }
             Item {

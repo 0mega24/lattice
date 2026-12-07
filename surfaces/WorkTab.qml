@@ -22,7 +22,8 @@ RowLayout {
     readonly property string notesPath: Config.notesFile.replace(/^~/, Quickshell.env("HOME"))
 
     component Card: Rectangle {
-        radius: Theme.radiusPanel
+        // Concentric with the panel around it.
+        radius: Theme.inner(Theme.radiusPanel, Theme.gap)
         color: Colors.layer2
     }
     component Head: Label {

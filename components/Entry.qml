@@ -20,6 +20,8 @@ Item {
     property bool selected: false
     property bool focused: false
     property bool dimmed: false
+    // Keeps the key column when there is no key, so the row lines up with keyed rows.
+    property bool keySpace: false
     default property alias trailing: trailingSlot.data
     signal activated
     // h / l on a focused row; rows with a meter override this.
@@ -49,15 +51,6 @@ Item {
             }
         }
     }
-    // Carbon's selected edge.
-    Rectangle {
-        visible: root.selected
-        width: 2
-        height: parent.height - 12
-        anchors.verticalCenter: parent.verticalCenter
-        radius: 1
-        color: Colors.accent
-    }
     RowLayout {
         id: layout
         anchors.fill: parent
@@ -67,7 +60,8 @@ Item {
         KeyChip {
             id: keyChip
             key: root.key
-            visible: root.key !== ""
+            visible: root.key !== "" || root.keySpace
+            opacity: root.key !== "" ? 1 : 0
         }
         Image {
             visible: root.image !== ""
