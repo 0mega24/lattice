@@ -89,12 +89,35 @@ Singleton {
         const monitor = output ? monitors.find(m => m.id === output.id) : null;
         return monitor ? monitor.desktops : [];
     }
+    // Monitor IDs whose shown desktop has a tiled or full-screen window. Floating
+    // windows leave the desktop (and its widgets) visible around them.
+    property var coveredIds: []
+    function coveredFor(name) {
+        const output = outputs.find(o => o.connector === name || o.name === name);
+        return output ? coveredIds.includes(output.id) : false;
+    }
     function monocleFor(name) {
         const output = outputs.find(o => o.connector === name || o.name === name);
         return monitors.find(m => m.id === output?.id)?.monocle ?? false;
     }
     function focus(screenName, desktop) {
         Quickshell.execDetached([Qt.resolvedUrl("../scripts/shalec").toString().replace("file://", ""), "desktop", screenName + "/" + desktop, "-f"]);
+    }
+    property Process windowQuery: Process {
+        command: [Qt.resolvedUrl("../scripts/shalec").toString().replace("file://", ""), "query", "--windows", "--json"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const ids = [...new Set(JSON.parse(text).filter(w => w.visible && w.state !== "floating").map(w => w.monitor.id))].sort();
+                    if (ids.join() !== root.coveredIds.join())
+                        root.coveredIds = ids;
+                } catch (e) {}
+            }
+        }
+    }
+    function queryWindows() {
+        if (!windowQuery.running)
+            windowQuery.running = true;
     }
     property Process initial: Process {
         command: [Qt.resolvedUrl("../scripts/shalec").toString().replace("file://", ""), "wm", "-g"]
@@ -107,7 +130,10 @@ Singleton {
         command: [Qt.resolvedUrl("../scripts/shalec").toString().replace("file://", ""), "subscribe", "report"]
         running: true
         stdout: SplitParser {
-            onRead: line => root.parseReport(line)
+            onRead: line => {
+                root.parseReport(line);
+                root.queryWindows();
+            }
         }
         onExited: retry.restart()
     }
@@ -124,8 +150,11 @@ Singleton {
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: if (!outputQuery.running)
-            outputQuery.running = true
+        onTriggered: {
+            if (!outputQuery.running)
+                outputQuery.running = true;
+            root.queryWindows();
+        }
     }
     property Process outputQuery: Process {
         command: [Qt.resolvedUrl("../scripts/shalec").toString().replace("file://", ""), "query", "-M", "--json"]

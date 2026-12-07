@@ -9,18 +9,20 @@ import qs.theme
 import qs.services
 import qs.components
 
-// The empty desktop: widgets on the wallpaper and a right-click menu. Shown
-// only while the screen's focused desktop is empty (Shale marks it "f").
-// Widgets have no tile: their text carries its own contrast (white ink, a
-// crisp 1 px shadow), so they read on any wallpaper. They poll only while shown.
+// The desktop: widgets on the wallpaper and a right-click menu. Shown while
+// no tiled or full-screen window covers the screen; floating windows sit on
+// top of them. Widgets have no tile: their text carries its own contrast
+// (white ink with a dark outline), so they read on any wallpaper. They poll
+// only while shown.
 PanelWindow {
     id: root
     required property var screen
-    readonly property var focusedDesktop: Shale.desktopsFor(screen.name).find(d => d.letter === d.letter.toLowerCase())
-    readonly property bool empty: focusedDesktop?.letter === "f"
+    readonly property bool empty: !Shale.coveredFor(screen.name)
     readonly property bool shown: Config.desktopWidgets && empty
     readonly property color ink: "white"
     readonly property color soft: Qt.rgba(1, 1, 1, 0.86)
+    // The dark edge around every mark, so white and the accent read on busy wallpapers.
+    readonly property color edge: Qt.rgba(0, 0, 0, 0.7)
 
     visible: empty
     anchors {
@@ -60,12 +62,12 @@ PanelWindow {
     component Ink: Label {
         color: root.ink
         font.weight: Font.DemiBold
-        style: Text.Raised
-        styleColor: Qt.rgba(0, 0, 0, 0.6)
+        style: Text.Outline
+        styleColor: root.edge
     }
     component Soft: Label {
-        style: Text.Raised
-        styleColor: Qt.rgba(0, 0, 0, 0.6)
+        style: Text.Outline
+        styleColor: root.edge
         color: root.soft
         mono: true
         font.pixelSize: 13
@@ -94,8 +96,8 @@ PanelWindow {
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 fillColor: "transparent"
-                strokeColor: Qt.rgba(0.04, 0.05, 0.05, 0.4)
-                strokeWidth: 7
+                strokeColor: Qt.rgba(0, 0, 0, 0.55)
+                strokeWidth: 10
                 PathAngleArc {
                     centerX: 42
                     centerY: 42
@@ -157,8 +159,8 @@ PanelWindow {
                 font.pixelSize: Theme.textTitle
                 font.weight: Font.DemiBold
                 color: root.soft
-                style: Text.Raised
-                styleColor: Qt.rgba(0, 0, 0, 0.6)
+                style: Text.Outline
+                styleColor: root.edge
             }
             RowLayout {
                 id: media
@@ -209,6 +211,8 @@ PanelWindow {
                             height: 4 + 44 * level
                             radius: 2
                             color: Colors.accent
+                            border.width: 1
+                            border.color: root.edge
                         }
                     }
                 }
@@ -268,6 +272,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 40
                 values: SystemStats.cpuHistory
+                color: root.ink
             }
             RowLayout {
                 Layout.fillWidth: true
