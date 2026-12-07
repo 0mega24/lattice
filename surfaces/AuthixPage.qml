@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Shapes
 import qs.config
@@ -8,17 +7,20 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Authenticator: codes from the authix vault. Click a row to copy its code.
-// Views: "list" (default), "add", "edit".
-ColumnLayout {
+// Authenticator: codes from the authix vault. Views: "list" (default), "add", "edit".
+// A field always has the keyboard, so row keys are Alt chords (see handleKey).
+Panel {
     id: root
-    width: 440
-    spacing: 10
+    title: view === "add" ? "add account" : view === "edit" ? "edit account" : "authenticator"
+    implicitWidth: Theme.panelRegular
+    keys: !Authix.initialized || Authix.locked ? [["↵", Authix.initialized ? "unlock" : "next"], ["esc", "close"]] : view === "list" ? [["↵", "copy"], ["↑↓", "move"], ["alt 1-9", "copy"], ["esc", "close"]] : [["↵", view === "add" ? "add" : "save"], ["esc", "back"]]
     property string view: "list"
     property var editing: null
     property string confirmRemove: ""
     property string justCopied: ""
+    property int current: 0
     readonly property var shownAccounts: Authix.accounts.filter(a => Authix.matches(a, search.text))
+    readonly property bool open: Authix.available && Authix.initialized && !Authix.locked
 
     Component.onCompleted: {
         Authix.watching = true;
@@ -35,17 +37,42 @@ ColumnLayout {
     }
     function focusInput() {
         if (!Authix.initialized)
-            initPass.forceActiveFocus();
+            initPass.focusInput();
         else if (Authix.locked)
-            unlockPass.forceActiveFocus();
+            unlockPass.focusInput();
         else if (view === "list")
-            search.forceActiveFocus();
+            search.focusInput();
+    }
+    function showList() {
+        view = "list";
+        focusTimer.restart();
+    }
+    function edit(account) {
+        editing = account;
+        confirmRemove = "";
+        view = "edit";
+    }
+    // Alt+letter or Alt+digit activates the row with that key chip; arrows move
+    // the selected account. Backspace in an empty field must not go back a panel.
+    function handleKey(event) {
+        if (event.modifiers & Qt.AltModifier) {
+            const name = "alt " + String.fromCharCode(event.key).toLowerCase();
+            const hit = targets().find(t => t.key === name);
+            if (hit)
+                hit.activate();
+            return hit !== undefined;
+        }
+        if (open && view === "list" && (event.key === Qt.Key_Down || event.key === Qt.Key_Up)) {
+            const n = Math.max(1, shownAccounts.length);
+            current = (current + (event.key === Qt.Key_Down ? 1 : n - 1)) % n;
+            return true;
+        }
+        return event.key === Qt.Key_Backspace;
     }
     Connections {
         target: Authix
         function onLockedChanged() {
-            root.view = "list";
-            focusTimer.restart();
+            root.showList();
         }
         function onInitializedChanged() {
             focusTimer.restart();
@@ -64,40 +91,10 @@ ColumnLayout {
         }
     }
 
-    PageHeader {
-        Layout.fillWidth: true
-        title: root.view === "add" ? "Add account" : root.view === "edit" ? "Edit account" : "Authenticator"
-        IconButton {
-            visible: root.view !== "list"
-            icon: "arrow_back"
-            tooltip: "Back"
-            onClicked: {
-                root.view = "list";
-                focusTimer.restart();
-            }
-        }
-        IconButton {
-            visible: root.view === "list" && Authix.initialized && !Authix.locked
-            icon: "screenshot_region"
-            tooltip: "Scan a QR code on screen"
-            onClicked: Authix.scan()
-        }
-        ActionButton {
-            visible: root.view === "list" && Authix.initialized && !Authix.locked
-            text: "Add"
-            onClicked: root.view = "add"
-        }
-        IconButton {
-            visible: Authix.initialized && !Authix.locked
-            icon: "lock"
-            tooltip: "Lock vault"
-            onClicked: Authix.lock()
-        }
-    }
-
     // Status and errors. Never shows secrets: authix keeps them out of stderr.
     Label {
         Layout.fillWidth: true
+        Layout.leftMargin: 10
         visible: text.length > 0
         text: Authix.error || Authix.message
         color: Authix.error ? Colors.red : Colors.dim
@@ -106,299 +103,320 @@ ColumnLayout {
     }
 
     // Missing CLI.
-    ColumnLayout {
+    Label {
         visible: !Authix.available
         Layout.fillWidth: true
-        spacing: 6
-        Label {
-            Layout.fillWidth: true
-            text: "Install authix (nix profile install ~/projects/authix#authix, or make install PREFIX=~/.local) and reopen this page."
-            wrapMode: Text.WordWrap
-            color: Colors.dim
-        }
+        Layout.margins: 10
+        text: "Install authix (nix profile install ~/projects/authix#authix, or make install PREFIX=~/.local) and reopen this panel."
+        wrapMode: Text.WordWrap
+        color: Colors.dim
     }
 
     // First run: create the vault.
     ColumnLayout {
         visible: Authix.available && !Authix.initialized
         Layout.fillWidth: true
-        spacing: 8
+        Layout.margins: 6
+        spacing: 6
         Label {
             Layout.fillWidth: true
             text: "Create an encrypted vault. The passphrase cannot be recovered."
             wrapMode: Text.WordWrap
             color: Colors.dim
         }
-        TextBox {
+        Field {
             id: initPass
             Layout.fillWidth: true
-            icon: "key"
-            placeholderText: "New passphrase"
-            echoMode: TextInput.Password
-            onAccepted: initConfirm.forceActiveFocus()
+            password: true
+            placeholder: "new passphrase"
+            altKeys: event => root.handleKey(event)
+            onAccepted: initConfirm.focusInput()
         }
-        TextBox {
+        Field {
             id: initConfirm
             Layout.fillWidth: true
-            icon: "key"
-            placeholderText: "Repeat passphrase"
-            echoMode: TextInput.Password
-            onAccepted: createButton.clicked()
+            password: true
+            placeholder: "repeat passphrase"
+            altKeys: event => root.handleKey(event)
+            onAccepted: createButton.activate()
         }
-        ActionButton {
+        Button {
             id: createButton
             Layout.alignment: Qt.AlignRight
-            text: "Create vault"
-            style: "filled"
+            text: "create vault"
+            kind: "primary"
             enabled: initPass.text.length > 0 && Authix.busy === 0
             onClicked: {
-                if (initPass.text !== initConfirm.text) {
+                if (initPass.text !== initConfirm.text)
                     Authix.error = "Passphrases do not match";
-                } else {
+                else
                     Authix.init(initPass.text);
-                }
-                initPass.clear();
-                initConfirm.clear();
-                initPass.forceActiveFocus();
+                initPass.text = "";
+                initConfirm.text = "";
+                initPass.focusInput();
             }
         }
     }
 
     // Locked.
-    ColumnLayout {
+    Field {
+        id: unlockPass
         visible: Authix.available && Authix.initialized && Authix.locked
         Layout.fillWidth: true
-        spacing: 8
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
-            TextBox {
-                id: unlockPass
-                Layout.fillWidth: true
-                icon: "lock"
-                placeholderText: "Vault passphrase"
-                echoMode: TextInput.Password
-                enabled: Authix.busy === 0
-                onAccepted: {
-                    if (text.length === 0)
-                        return;
-                    Authix.unlock(text, timeout.timeouts[timeout.currentIndex]);
-                    clear();
-                }
-                onEnabledChanged: if (enabled && visible)
-                    forceActiveFocus()
-            }
-            SelectField {
-                id: timeout
-                readonly property var timeouts: ["", "15m", "1h", "8h"]
-                Layout.preferredWidth: 88
-                implicitHeight: 44
-                leftPadding: 12
-                rightPadding: 12
-                centered: true
-                indicator: null
-                model: ["Default", "15 min", "1 hour", "8 hours"]
-            }
+        Layout.margins: 6
+        password: true
+        placeholder: "vault passphrase"
+        enabled: Authix.busy === 0
+        altKeys: event => root.handleKey(event)
+        onAccepted: {
+            if (text.length === 0)
+                return;
+            Authix.unlock(text, timeout.timeouts[timeout.index]);
+            text = "";
         }
+        onEnabledChanged: if (enabled && visible)
+            focusInput()
+    }
+    Choice {
+        id: timeout
+        readonly property var timeouts: ["", "15m", "1h", "8h"]
+        visible: unlockPass.visible
+        key: "alt t"
+        icon: "lock"
+        label: "Lock after"
+        options: ["default", "15 min", "1 hour", "8 hours"]
     }
 
     // Unlocked: search and accounts.
-    ColumnLayout {
-        visible: Authix.available && Authix.initialized && !Authix.locked && root.view === "list"
+    Field {
+        id: search
+        visible: root.open && root.view === "list"
         Layout.fillWidth: true
-        spacing: 8
-        TextBox {
-            id: search
-            Layout.fillWidth: true
-            icon: "search"
-            placeholderText: "Search " + Authix.accounts.length + " accounts"
-            onTextChanged: list.currentIndex = 0
-            Keys.onUpPressed: list.currentIndex = (list.currentIndex + list.count - 1) % Math.max(1, list.count)
-            Keys.onDownPressed: list.currentIndex = (list.currentIndex + 1) % Math.max(1, list.count)
-            onAccepted: {
-                const a = root.shownAccounts[list.currentIndex];
-                if (a)
-                    Authix.copy(a.name);
-            }
+        Layout.margins: 6
+        placeholder: "search " + Authix.accounts.length + " accounts"
+        altKeys: event => root.handleKey(event)
+        onTextChanged: root.current = 0
+        onAccepted: {
+            const a = root.shownAccounts[root.current];
+            if (a)
+                Authix.copy(a.name);
         }
-        ListView {
-            id: list
-            Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(420, Math.max(52, contentHeight))
-            clip: true
-            spacing: 2
-            model: root.shownAccounts
-            boundsBehavior: Flickable.StopAtBounds
-            highlightFollowsCurrentItem: false
-            delegate: AccountRow {
-                width: ListView.view.width
-            }
-            Label {
-                anchors.centerIn: parent
-                visible: parent.count === 0
-                text: Authix.accounts.length === 0 ? "No accounts yet. Add one or scan a QR code." : "No matches"
-                color: Colors.dim
+    }
+    Flickable {
+        id: scroller
+        visible: search.visible
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.min(9 * (Theme.rowHeight + Theme.mini), Math.max(Theme.rowHeight, contentHeight))
+        contentHeight: accounts.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        ColumnLayout {
+            id: accounts
+            width: scroller.width
+            spacing: Theme.mini
+            Repeater {
+                model: root.shownAccounts
+                AccountRow {}
             }
         }
         Label {
-            Layout.fillWidth: true
-            text: {
-                const s = Authix.expiresIn;
-                if (s < 0)
-                    return "Unlocked with no timeout · Enter copies the selected code";
-                const t = s >= 3600 ? Math.round(s / 3600) + " h" : s >= 60 ? Math.round(s / 60) + " min" : s + " s";
-                return "Locks in " + t + " · Enter copies the selected code";
-            }
+            anchors.centerIn: parent
+            visible: root.shownAccounts.length === 0
+            text: Authix.accounts.length === 0 ? "No accounts yet. Add one or scan a QR code." : "No matches"
             color: Colors.dim
-            font.pixelSize: Theme.textSmall
         }
+    }
+    Rectangle {
+        visible: search.visible
+        Layout.fillWidth: true
+        Layout.topMargin: 4
+        Layout.bottomMargin: 4
+        implicitHeight: 1
+        color: Colors.rule
+    }
+    Entry {
+        visible: search.visible
+        key: "alt a"
+        icon: "plus"
+        label: "Add account"
+        chevron: true
+        onActivated: root.view = "add"
+    }
+    Entry {
+        visible: search.visible
+        key: "alt s"
+        icon: "crop"
+        label: "Scan a QR code on screen"
+        onActivated: Authix.scan()
+    }
+    Entry {
+        visible: root.open
+        key: "alt l"
+        icon: "lock"
+        label: "Lock vault"
+        value: {
+            const s = Authix.expiresIn;
+            if (s < 0)
+                return "no timeout";
+            return "in " + (s >= 3600 ? Math.round(s / 3600) + " h" : s >= 60 ? Math.round(s / 60) + " min" : s + " s");
+        }
+        onActivated: Authix.lock()
     }
 
     // Add account.
     ColumnLayout {
-        visible: Authix.available && !Authix.locked && root.view === "add"
+        visible: root.open && root.view === "add"
         Layout.fillWidth: true
-        spacing: 8
+        spacing: Theme.mini
+        Keys.onEscapePressed: root.showList()
         onVisibleChanged: if (visible)
-            uriField.forceActiveFocus()
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
-            ActionButton {
-                Layout.fillWidth: true
-                icon: "screenshot_region"
-                text: "Scan screen"
-                onClicked: Authix.scan()
-            }
-            ActionButton {
-                Layout.fillWidth: true
-                icon: "content_copy"
-                text: "From clipboard"
-                onClicked: Authix.add("clipboard")
-            }
+            uriField.focusInput()
+        Entry {
+            key: "alt s"
+            icon: "crop"
+            label: "Scan screen"
+            onActivated: Authix.scan()
         }
-        Label {
-            text: "Setup URI"
-            color: Colors.dim
-            font.pixelSize: Theme.textSmall
+        Entry {
+            key: "alt c"
+            icon: "copy"
+            label: "From clipboard"
+            onActivated: Authix.add("clipboard")
         }
-        TextBox {
+        Field {
             id: uriField
             Layout.fillWidth: true
-            icon: "key"
-            placeholderText: "otpauth://…"
-            echoMode: TextInput.Password
+            Layout.margins: 6
+            password: true
+            placeholder: "setup uri (otpauth://…)"
+            altKeys: event => root.handleKey(event)
             onAccepted: {
                 if (text.length === 0)
                     return;
                 Authix.addUri(text);
-                clear();
-                root.view = "list";
+                text = "";
+                root.showList();
             }
         }
         Label {
+            Layout.leftMargin: 10
             text: "Or enter the setup key"
             color: Colors.dim
             font.pixelSize: Theme.textSmall
         }
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
-            TextBox {
+            Layout.margins: 6
+            spacing: Theme.gap
+            Field {
                 id: issuerField
                 Layout.fillWidth: true
-                placeholderText: "Issuer (GitHub)"
+                placeholder: "issuer (GitHub)"
+                altKeys: event => root.handleKey(event)
             }
-            TextBox {
+            Field {
                 id: accountField
                 Layout.fillWidth: true
-                placeholderText: "Account"
+                placeholder: "account"
+                altKeys: event => root.handleKey(event)
             }
         }
-        TextBox {
+        Field {
             id: secretField
             Layout.fillWidth: true
-            icon: "key"
-            placeholderText: "Setup key (base32)"
-            echoMode: TextInput.Password
-            onAccepted: manualButton.clicked()
+            Layout.leftMargin: 6
+            Layout.rightMargin: 6
+            password: true
+            placeholder: "setup key (base32)"
+            altKeys: event => root.handleKey(event)
+            onAccepted: manualButton.activate()
         }
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
-            SelectField {
-                id: algoField
-                Layout.fillWidth: true
-                model: ["SHA1", "SHA256", "SHA512"]
-            }
-            SelectField {
-                id: digitsField
-                Layout.fillWidth: true
-                model: ["6 digits", "7 digits", "8 digits"]
-            }
-            SelectField {
-                id: periodField
-                readonly property var periods: [30, 60, 15]
-                Layout.fillWidth: true
-                model: ["30 s", "60 s", "15 s"]
-            }
+        Choice {
+            id: algoField
+            key: "alt g"
+            label: "Algorithm"
+            options: ["SHA1", "SHA256", "SHA512"]
         }
-        ActionButton {
+        Choice {
+            id: digitsField
+            key: "alt d"
+            label: "Digits"
+            options: ["6", "7", "8"]
+        }
+        Choice {
+            id: periodField
+            readonly property var periods: [30, 60, 15]
+            key: "alt p"
+            label: "Period"
+            options: ["30 s", "60 s", "15 s"]
+        }
+        Button {
             id: manualButton
             Layout.alignment: Qt.AlignRight
-            text: "Add"
-            style: "filled"
+            Layout.margins: 6
+            text: "add"
+            kind: "primary"
             enabled: accountField.text.length > 0 && secretField.text.length > 0 && Authix.busy === 0
             onClicked: {
-                Authix.addManual(issuerField.text.trim(), accountField.text.trim(), secretField.text, 6 + digitsField.currentIndex, periodField.periods[periodField.currentIndex], algoField.currentText);
-                secretField.clear();
-                issuerField.clear();
-                accountField.clear();
-                root.view = "list";
+                Authix.addManual(issuerField.text.trim(), accountField.text.trim(), secretField.text, 6 + digitsField.index, periodField.periods[periodField.index], algoField.options[algoField.index]);
+                secretField.text = "";
+                issuerField.text = "";
+                accountField.text = "";
+                root.showList();
             }
         }
     }
 
     // Edit name and tags.
     ColumnLayout {
-        visible: Authix.available && !Authix.locked && root.view === "edit" && root.editing !== null
+        visible: root.open && root.view === "edit" && root.editing !== null
         Layout.fillWidth: true
-        spacing: 8
+        spacing: Theme.mini
+        Keys.onEscapePressed: root.showList()
         onVisibleChanged: {
             if (!visible || !root.editing)
                 return;
             nameField.text = root.editing.name;
             tagsField.text = (root.editing.tags ?? []).join(", ");
-            nameField.forceActiveFocus();
+            nameField.focusInput();
         }
         Label {
             Layout.fillWidth: true
+            Layout.leftMargin: 10
             text: [root.editing?.issuer, root.editing?.account].filter(x => x).join(" · ")
             color: Colors.dim
         }
-        TextBox {
+        Field {
             id: nameField
             Layout.fillWidth: true
-            placeholderText: "Name"
-            onAccepted: saveButton.clicked()
+            Layout.margins: 6
+            placeholder: "name"
+            altKeys: event => root.handleKey(event)
+            onAccepted: saveButton.activate()
         }
-        TextBox {
+        Field {
             id: tagsField
             Layout.fillWidth: true
-            placeholderText: "Tags, separated by commas"
-            onAccepted: saveButton.clicked()
+            Layout.leftMargin: 6
+            Layout.rightMargin: 6
+            placeholder: "tags, separated by commas"
+            altKeys: event => root.handleKey(event)
+            onAccepted: saveButton.activate()
         }
         RowLayout {
             Layout.fillWidth: true
-            ActionButton {
-                icon: "delete"
-                text: root.confirmRemove === root.editing?.name ? "Remove permanently" : "Remove"
-                style: root.confirmRemove === root.editing?.name ? "filled" : "text"
+            Layout.margins: 6
+            Button {
+                id: removeButton
+                readonly property bool armed: root.confirmRemove === root.editing?.name
+                icon: "trash"
+                text: armed ? "remove permanently" : "remove"
+                kind: "danger"
                 onClicked: {
-                    if (root.confirmRemove === root.editing.name) {
+                    if (removeButton.armed) {
                         Authix.remove(root.editing.name);
                         root.confirmRemove = "";
-                        root.view = "list";
+                        root.showList();
                     } else {
                         root.confirmRemove = root.editing.name;
                     }
@@ -407,113 +425,81 @@ ColumnLayout {
             Item {
                 Layout.fillWidth: true
             }
-            ActionButton {
+            Button {
                 id: saveButton
-                text: "Save"
-                style: "filled"
+                text: "save"
+                kind: "primary"
                 enabled: nameField.text.trim().length > 0 && Authix.busy === 0
                 onClicked: {
                     const tags = tagsField.text.split(",").map(t => t.trim()).filter(t => t.length > 0);
                     Authix.edit(root.editing.name, nameField.text.trim(), tags);
-                    root.view = "list";
+                    root.showList();
                 }
             }
         }
     }
 
-    component AccountRow: Rectangle {
+    component AccountRow: Entry {
         id: row
         required property var modelData
         required property int index
         readonly property var code: Authix.codeFor(modelData.name)
         readonly property bool hotp: modelData.type === "hotp"
+        readonly property bool copied: root.justCopied === modelData.name
         readonly property real frac: code && code.period ? Math.max(0, Math.min(1, code.remaining / code.period)) : 0
         // 0 → 1 over the last 8 seconds of a code, for a gradual shift to red.
         readonly property real urgency: !hotp && code !== null && code.remaining !== null ? Math.max(0, Math.min(1, (8 - code.remaining) / 7)) : 0
-        readonly property color codeColor: Qt.tint(Colors.ink, Qt.rgba(Colors.red.r, Colors.red.g, Colors.red.b, urgency))
-        readonly property color ringColor: Qt.tint(Colors.accent, Qt.rgba(Colors.red.r, Colors.red.g, Colors.red.b, urgency))
-        implicitHeight: 58
-        radius: height / 2
-        color: index === list.currentIndex ? Colors.layer3 : "transparent"
-        StateLayer {
-            id: layer
-            onClicked: Authix.copy(row.modelData.name)
-        }
+        readonly property color redder: Qt.rgba(Colors.red.r, Colors.red.g, Colors.red.b, urgency)
+        key: index < 9 ? "alt " + (index + 1) : ""
+        keySpace: true
+        label: [modelData.issuer || modelData.name, modelData.account, ...(modelData.tags ?? []).map(t => "#" + t)].filter(x => x).join(" · ")
+        selected: index === root.current
+        onActivated: Authix.copy(modelData.name)
         RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: 16
-            anchors.rightMargin: 8
-            spacing: 12
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 1
-                Label {
-                    Layout.fillWidth: true
-                    text: row.modelData.issuer || row.modelData.name
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
-                }
-                Label {
-                    Layout.fillWidth: true
-                    text: [row.modelData.account, ...(row.modelData.tags ?? []).map(t => "#" + t)].filter(x => x).join("  ")
-                    color: Colors.dim
-                    font.pixelSize: Theme.textSmall
-                    elide: Text.ElideRight
-                }
-            }
+            spacing: 10
             Label {
-                text: root.justCopied === row.modelData.name ? "Copied" : row.code ? Authix.group(row.code.code) : row.hotp ? "Generate" : ""
-                font.family: row.code && root.justCopied !== row.modelData.name ? Theme.mono : Theme.sans
-                font.pixelSize: row.code && root.justCopied !== row.modelData.name ? 20 : Theme.textBody
+                text: row.copied ? "copied" : row.code ? Authix.group(row.code.code) : row.hotp ? "generate" : ""
+                mono: true
+                font.pixelSize: row.code && !row.copied ? Theme.textLarge : Theme.textSmall
                 font.weight: Font.DemiBold
-                color: root.justCopied === row.modelData.name ? Colors.accent : row.code ? row.codeColor : Colors.dim
+                color: row.copied ? Colors.accent : row.code ? Qt.tint(Colors.ink, row.redder) : Colors.dim
                 Behavior on color {
                     ColorAnimation {
-                        duration: 1000
+                        duration: Motion.slow2
                     }
                 }
             }
             // Countdown ring for TOTP codes.
-            Item {
+            Shape {
                 visible: !row.hotp
-                implicitWidth: 22
-                implicitHeight: 22
-                Shape {
-                    anchors.fill: parent
-                    layer.enabled: true
-                    layer.samples: 4
-                    ShapePath {
-                        // Visible on both the plain and the selected row.
-                        strokeColor: Qt.alpha(Colors.ink, 0.15)
-                        strokeWidth: 3
-                        fillColor: "transparent"
-                        PathAngleArc {
-                            centerX: 11
-                            centerY: 11
-                            radiusX: 8
-                            radiusY: 8
-                            startAngle: 0
-                            sweepAngle: 360
-                        }
+                implicitWidth: 18
+                implicitHeight: 18
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    strokeColor: Colors.alpha(Colors.ink, 0.15)
+                    strokeWidth: 2.5
+                    fillColor: "transparent"
+                    PathAngleArc {
+                        centerX: 9
+                        centerY: 9
+                        radiusX: 7
+                        radiusY: 7
+                        startAngle: 0
+                        sweepAngle: 360
                     }
-                    ShapePath {
-                        strokeColor: row.ringColor
-                        strokeWidth: 3
-                        capStyle: ShapePath.FlatCap
-                        Behavior on strokeColor {
-                            ColorAnimation {
-                                duration: 1000
-                            }
-                        }
-                        fillColor: "transparent"
-                        PathAngleArc {
-                            centerX: 11
-                            centerY: 11
-                            radiusX: 8
-                            radiusY: 8
-                            startAngle: -90
-                            sweepAngle: 360 * ring.value
-                        }
+                }
+                ShapePath {
+                    strokeColor: Qt.tint(Colors.accent, row.redder)
+                    strokeWidth: 2.5
+                    capStyle: ShapePath.FlatCap
+                    fillColor: "transparent"
+                    PathAngleArc {
+                        centerX: 9
+                        centerY: 9
+                        radiusX: 7
+                        radiusY: 7
+                        startAngle: -90
+                        sweepAngle: 360 * ring.value
                     }
                 }
                 // Smooth between watch ticks; snap when a new period starts.
@@ -523,22 +509,16 @@ ColumnLayout {
                     Behavior on value {
                         enabled: ring.value > 1.5 / Math.max(1, row.code?.period ?? 30)
                         NumberAnimation {
-                            duration: 1000
+                            duration: Motion.slow2
                         }
                     }
                 }
             }
-            IconButton {
-                implicitWidth: 30
-                implicitHeight: 30
+            Button {
+                implicitWidth: 26
+                implicitHeight: 26
                 icon: "settings"
-                iconSize: 15
-                opacity: layer.containsMouse || hovered ? 1 : 0.4
-                onClicked: {
-                    root.editing = row.modelData;
-                    root.confirmRemove = "";
-                    root.view = "edit";
-                }
+                onClicked: root.edit(row.modelData)
             }
         }
     }

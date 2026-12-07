@@ -228,15 +228,7 @@ Item {
     }
     Component {
         id: authixC
-        Item {
-            implicitWidth: page.width + 2 * Theme.pad
-            implicitHeight: page.implicitHeight + 2 * Theme.pad
-            AuthixPage {
-                id: page
-                x: Theme.pad
-                y: Theme.pad
-            }
-        }
+        AuthixPage {}
     }
     Component {
         id: dashboardC
