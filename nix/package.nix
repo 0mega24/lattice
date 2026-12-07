@@ -57,6 +57,7 @@ stdenv.mkDerivation {
 
   meta = {
     description = "Quickshell desktop shell for the Shale compositor";
+    license = lib.licenses.mit; # capture/ is MIT too, under its own notice (capture/LICENSE)
     platforms = lib.platforms.linux;
     mainProgram = "latticectl";
   };
