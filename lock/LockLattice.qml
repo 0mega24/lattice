@@ -35,12 +35,13 @@ Item {
     }
     // A ring of cells around `origin`, lit from the inside out.
     function pulse(origin, failed) {
-        const count = failed ? 26 : 9;
+        // One quiet cell per key; a wrong password gets a sparse red ring.
+        const count = failed ? 12 : 1;
         const color = failed ? LockTheme.red : accent;
         for (let i = 0; i < count; i++) {
-            const a = Math.random() * Math.PI * 2, r = 110 + Math.random() * (failed ? 420 : 260);
+            const a = Math.random() * Math.PI * 2, r = 160 + Math.random() * (failed ? 360 : 200);
             const col = Math.floor((origin.x + Math.cos(a) * r) / cell), row = Math.floor((origin.y + Math.sin(a) * r) / cell);
-            light(col, row, color, 0.22 + 0.2 * Math.random(), (r - 110) * 1.1);
+            light(col, row, color, failed ? 0.28 : 0.14, (r - 160) * 1.1);
         }
     }
 
@@ -82,7 +83,7 @@ Item {
                     const x = col * root.cell + 0.5, y = row * root.cell + 0.5, e = root.edgeness(x, y);
                     if (e < 0.05)
                         continue;
-                    ctx.strokeStyle = Qt.rgba(l.r, l.g, l.b, 0.2 * e);
+                    ctx.strokeStyle = Qt.rgba(l.r, l.g, l.b, 0.12 * e);
                     ctx.beginPath();
                     ctx.moveTo(x - 3, y);
                     ctx.lineTo(x + 4, y);
@@ -97,13 +98,13 @@ Item {
     Timer {
         running: root.visible && root.opacity > 0
         repeat: true
-        interval: 650
+        interval: 1600
         onTriggered: {
             for (let tries = 0; tries < 20; tries++) {
                 const col = Math.floor(Math.random() * root.cols), row = Math.floor(Math.random() * root.rows);
                 const e = root.edgeness((col + 0.5) * root.cell, (row + 0.5) * root.cell);
                 if (e > 0.35) {
-                    root.light(col, row, root.accent, 0.06 + 0.14 * e, 0);
+                    root.light(col, row, root.accent, 0.05 + 0.08 * e, 0);
                     return;
                 }
             }
