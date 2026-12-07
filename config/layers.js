@@ -21,7 +21,7 @@ function valid(spec, value) {
     case "object":
         return isObject(value);
     case "list":
-        return Array.isArray(value);
+        return Array.isArray(value) && !(value.length < spec.min) && (!spec.choices || value.every(v => spec.choices.some(c => c[0] === v)));
     }
     return false;
 }

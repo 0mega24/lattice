@@ -6,9 +6,9 @@ import qs.config
 // Lattice tokens: Carbon structure (8 px grid, 0xProto, flat layers, 2 px
 // focus), Material colour (Colors.qml) and motion (Motion.qml).
 Singleton {
-    // The terminal's font (ghostty): Propo for words, Mono for keys and numbers.
-    readonly property string sans: "0xProto Nerd Font Propo"
-    readonly property string mono: "0xProto Nerd Font Mono"
+    // Fonts, text size and corners are settings (data/settings.json); the rest is fixed.
+    readonly property string sans: Config.fontSans
+    readonly property string mono: Config.fontMono
 
     readonly property int grid: 8
     readonly property int mini: 2
@@ -26,20 +26,21 @@ Singleton {
     readonly property int pad: 16
     readonly property int gap: 8
 
-    readonly property int textHint: 11
-    readonly property int textSmall: 12
-    readonly property int textBody: 14
-    readonly property int textLarge: 16
-    readonly property int textTitle: 20
-    readonly property int textDisplay: 32
+    readonly property int textHint: Math.round(11 * Config.textScale)
+    readonly property int textSmall: Math.round(12 * Config.textScale)
+    readonly property int textBody: Math.round(14 * Config.textScale)
+    readonly property int textLarge: Math.round(16 * Config.textScale)
+    readonly property int textTitle: Math.round(20 * Config.textScale)
+    readonly property int textDisplay: Math.round(32 * Config.textScale)
 
     // Chips, rows and buttons, panels. Nested corners are concentric: a shape
     // inset in another gets the outer radius minus the inset (inner()), so
-    // r6 rows sit in r14 panels at the 8 px gap. Panels match Shale's windows.
-    readonly property int radiusChip: 4
-    readonly property int radiusRow: 6
-    readonly property int radiusPanel: 14
-    readonly property int radiusGroup: 12 // bar groups and the resting island; near Shale's 14 px window corners
+    // r6 rows sit in r14 panels at the 8 px gap. The panel radius is a setting
+    // (default 14, Shale's windows); the others follow it.
+    readonly property int radiusPanel: Config.radiusPanel
+    readonly property int radiusGroup: radiusPanel - 2 // bar groups and the resting island
+    readonly property int radiusRow: radiusPanel - gap
+    readonly property int radiusChip: Math.max(0, radiusRow - 2)
     readonly property int focusWidth: 2
     // Bar peeks stay short: each part at most 18 characters.
     function clip(text) {

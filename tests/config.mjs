@@ -30,7 +30,7 @@ for (const s of schema) {
         continue;
     assert.ok(s.label && s.group, `${s.key}: a shown setting needs label and group`);
     assert.ok(icons[s.icon], `${s.key}: icon ${s.icon} is not in components/icons.js`);
-    assert.ok(!["object", "list"].includes(s.type), `${s.key}: ${s.type} has no row`);
+    assert.ok(s.type !== "object" && (s.type !== "list" || s.choices), `${s.key}: ${s.type} has no row`);
     if (s.row) {
         rows[s.section] ??= new Set();
         assert.ok(!rows[s.section].has(s.row), `${s.key}: row key ${s.row} is taken in ${s.section}`);
@@ -53,6 +53,13 @@ assert.deepEqual(values, { on: true, n: 7, pick: "a", dir: "/home/u/y", bar: { l
 // config.json keeps only what differs from the base.
 assert.deepEqual(changes(spec, values, base), { on: true, dir: "/home/u/y" });
 assert.deepEqual(changes(spec, base, base), {});
+
+// A list with choices takes only those names, and at least `min` of them; a list without is free.
+const tabs = { key: "tabs", type: "list", default: ["a"], min: 1, choices: [["a", "A"], ["b", "B"]] };
+assert.ok(valid(tabs, ["b", "a"]));
+assert.ok(!valid(tabs, ["a", "typo"]), "an unknown name");
+assert.ok(!valid(tabs, []), "fewer than min");
+assert.ok(valid({ type: "list" }, ["anything"]));
 
 // Config.qml declares each setting with the QML type of the schema and no default of its own.
 const qml = read("config/Config.qml");

@@ -25,7 +25,8 @@ Entry {
         return Math.max(spec.min, Math.min(spec.max, Number((Math.round(v / spec.step) * spec.step).toFixed(4))));
     }
 
-    visible: (!spec.when || Config[spec.when]) && !(missing && spec.when)
+    // SettingGroup hides a list's Setting; `shown` is the rule for the rest.
+    readonly property bool shown: (!spec.when || Config[spec.when]) && !(missing && spec.when)
     enabled: !missing
     key: spec.row ?? ""
     keySpace: true

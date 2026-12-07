@@ -105,7 +105,7 @@ ShellRoot {
         function media(action: string): void {
             Media.command(action);
         }
-        // Open the dashboard on a tab: 0 overview, 1 system, 2 storage, 3 graphics, 4 processes, 5 work.
+        // Open the dashboard on a tab, by its index in Config.dashboardTabs (0 is the first).
         function dashboard(tab: int): void {
             ShellState.dashTab = tab;
             if (ShellState.panel !== "dashboard")

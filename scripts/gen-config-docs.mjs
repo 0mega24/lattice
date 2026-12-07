@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const show = v => "`" + JSON.stringify(v) + "`";
 
 function values(s) {
-    if (s.type === "choice")
+    if (s.choices)
         return s.choices.map(c => show(c[0])).join(", ");
     if (s.type === "number")
         return `${s.min} to ${s.max}`;

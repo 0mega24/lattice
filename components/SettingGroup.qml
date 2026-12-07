@@ -25,9 +25,19 @@ ColumnLayout {
     }
     Repeater {
         model: Config.schema.filter(s => s.section === root.section && s.group === root.group)
-        Setting {
+        // A ColumnLayout, so the unused one of the two takes no height.
+        ColumnLayout {
             required property var modelData
-            spec: modelData
+            Layout.fillWidth: true
+            spacing: Theme.mini
+            Setting {
+                visible: spec.type !== "list" && shown
+                spec: modelData
+            }
+            SettingList {
+                visible: spec.type === "list"
+                spec: modelData
+            }
         }
     }
     ColumnLayout {

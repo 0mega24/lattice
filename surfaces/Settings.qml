@@ -289,6 +289,10 @@ Item {
                             section: "general"
                             group: "desktop widgets"
                         }
+                        SettingGroup {
+                            section: "general"
+                            group: "panels"
+                        }
                     }
 
                     Section {

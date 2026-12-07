@@ -40,33 +40,36 @@ ColumnLayout {
             font.pixelSize: Theme.textSmall
         }
     }
-    readonly property int tab: ShellState.dashTab
-    readonly property var tabs: [
-        {
-            icon: "󰕮",
-            name: "Overview"
-        },
-        {
-            icon: "󰍛",
-            name: "System"
-        },
-        {
-            icon: "󰋊",
-            name: "Storage"
-        },
-        {
-            icon: "󰢮",
-            name: "Graphics"
-        },
-        {
-            icon: "list_alt",
-            name: "Processes"
-        },
-        {
-            icon: "󰃖",
-            name: "Work"
-        }
-    ]
+    // Config.dashboardTabs lists the tabs by name, in order; ShellState.dashTab is an index into it.
+    readonly property var tabInfo: ({
+            overview: {
+                icon: "󰕮",
+                name: "Overview"
+            },
+            system: {
+                icon: "󰍛",
+                name: "System"
+            },
+            storage: {
+                icon: "󰋊",
+                name: "Storage"
+            },
+            graphics: {
+                icon: "󰢮",
+                name: "Graphics"
+            },
+            processes: {
+                icon: "list_alt",
+                name: "Processes"
+            },
+            work: {
+                icon: "󰃖",
+                name: "Work"
+            }
+        })
+    readonly property var tabs: Config.dashboardTabs.map(n => tabInfo[n])
+    readonly property int tab: Math.min(ShellState.dashTab, tabs.length - 1)
+    readonly property string tabName: Config.dashboardTabs[tab] ?? ""
 
     // Tabs: a key chip each; the selection is a tonal highlight that slides
     // between them. Scroll over the row to switch.
@@ -132,7 +135,7 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        visible: root.tab === 0
+        visible: root.tabName === "overview"
         spacing: Theme.gap
 
         // Greeting, time and uptime.
@@ -427,7 +430,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Layout.margins: 6
-        visible: root.tab === 1
+        visible: root.tabName === "system"
         spacing: 14
         BarGauge {
             label: "cpu"
@@ -466,7 +469,7 @@ ColumnLayout {
     // System: CPU and memory history side by side.
     RowLayout {
         Layout.fillWidth: true
-        visible: root.tab === 1
+        visible: root.tabName === "system"
         spacing: 12
         Repeater {
             model: [
@@ -523,7 +526,7 @@ ColumnLayout {
     // Graphics: the GPU, then Shale under it at full width so its stats fit in one row.
     ColumnLayout {
         Layout.fillWidth: true
-        visible: root.tab === 3
+        visible: root.tabName === "graphics"
         spacing: 12
         Card {
             Layout.fillWidth: true
@@ -707,7 +710,7 @@ ColumnLayout {
     // Storage: every real mount, two per row.
     Card {
         Layout.fillWidth: true
-        visible: root.tab === 2 && SystemStats.mounts.length > 0
+        visible: root.tabName === "storage" && SystemStats.mounts.length > 0
         implicitHeight: storage.implicitHeight + 32
         ColumnLayout {
             id: storage
@@ -808,7 +811,7 @@ ColumnLayout {
     Card {
         id: procCard
         Layout.fillWidth: true
-        visible: root.tab === 4
+        visible: root.tabName === "processes"
         implicitHeight: procColumn.implicitHeight + 32
         property bool byMem: false
         readonly property var rows: (byMem ? SystemStats.processes.byMem : SystemStats.processes.byCpu) ?? []
@@ -975,6 +978,6 @@ ColumnLayout {
     WorkTab {
         Layout.fillWidth: true
         Layout.preferredHeight: 320
-        visible: root.tab === 5
+        visible: root.tabName === "work"
     }
 }

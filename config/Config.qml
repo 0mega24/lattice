@@ -41,6 +41,14 @@ Singleton {
     property bool nightLight
     property int nightLightTemp
     property var bar
+    property var controls
+    property var launcherModes
+    property var dashboardTabs
+    property var desktopItems
+    property int radiusPanel
+    property real textScale
+    property string fontSans
+    property string fontMono
 
     property bool ready: false
 

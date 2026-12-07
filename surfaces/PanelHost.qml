@@ -237,7 +237,7 @@ Item {
             title: "dashboard"
             shortcut: "super a"
             implicitWidth: dash.width + 2 * Theme.gap
-            keys: [["1-6", "tab"], ["tab", "next"]].concat(ShellState.dashTab === 0 ? [["space", "play"], ["[ ]", "track"]] : []).concat([["esc", "close"]])
+            keys: [["1-" + dash.tabs.length, "tab"], ["tab", "next"]].concat(dash.tabName === "overview" ? [["space", "play"], ["[ ]", "track"]] : []).concat([["esc", "close"]])
             // Tab / Shift+Tab, Left / Right and 1-6 switch tabs; on the overview, space and [ ] drive the player.
             function handleKey(event) {
                 const last = dash.tabs.length - 1;
@@ -248,11 +248,11 @@ Item {
                     ShellState.dashTab = Math.max(0, ShellState.dashTab - 1);
                 else if (k >= Qt.Key_1 && k <= Qt.Key_1 + last)
                     ShellState.dashTab = k - Qt.Key_1;
-                else if (ShellState.dashTab === 0 && Media.active && k === Qt.Key_Space)
+                else if (dash.tabName === "overview" && Media.active && k === Qt.Key_Space)
                     Media.active.togglePlaying();
-                else if (ShellState.dashTab === 0 && Media.active && k === Qt.Key_BracketLeft)
+                else if (dash.tabName === "overview" && Media.active && k === Qt.Key_BracketLeft)
                     Media.active.previous();
-                else if (ShellState.dashTab === 0 && Media.active && k === Qt.Key_BracketRight)
+                else if (dash.tabName === "overview" && Media.active && k === Qt.Key_BracketRight)
                     Media.active.next();
                 else
                     return false;

@@ -126,11 +126,41 @@ Panel {
         implicitHeight: 1
         color: Colors.rule
     }
+    // Config.controls lists the chips by name, in order (data/settings.json).
+    readonly property var chips: ({
+            quiet: quietC,
+            night: nightC,
+            awake: awakeC,
+            mode: modeC,
+            profile: profileC,
+            keyboard: keyboardC,
+            lock: lockC,
+            keys: keysC,
+            settings: settingsC,
+            power: powerC
+        })
+    // A chip whose tool or service is missing takes no cell.
+    readonly property var available: ({
+            profile: Extras.hasPowerProfiles,
+            keyboard: Extras.hasWtype
+        })
     GridLayout {
         Layout.fillWidth: true
         columns: 3
         rowSpacing: Theme.mini + 2
         columnSpacing: Theme.mini + 2
+        Repeater {
+            model: Config.controls.filter(n => root.available[n] ?? true)
+            Loader {
+                required property string modelData
+                Layout.fillWidth: true
+                sourceComponent: root.chips[modelData]
+            }
+        }
+    }
+
+    Component {
+        id: quietC
         ToggleChip {
             key: "d"
             icon: Config.doNotDisturb ? "bell-off" : "bell"
@@ -138,6 +168,9 @@ Panel {
             checked: Config.doNotDisturb
             onActivated: Config.doNotDisturb = !Config.doNotDisturb
         }
+    }
+    Component {
+        id: nightC
         ToggleChip {
             key: "n"
             icon: "moon"
@@ -146,6 +179,9 @@ Panel {
             enabled: NightLight.available
             onActivated: Config.nightLight = !Config.nightLight
         }
+    }
+    Component {
+        id: awakeC
         ToggleChip {
             key: "c"
             icon: "coffee"
@@ -153,6 +189,9 @@ Panel {
             checked: ShellState.caffeine
             onActivated: ShellState.caffeine = !ShellState.caffeine
         }
+    }
+    Component {
+        id: modeC
         ToggleChip {
             key: "t"
             icon: Config.mode === "light" ? "sun" : "moon"
@@ -160,37 +199,49 @@ Panel {
             checked: false
             onActivated: Config.mode = Config.mode === "light" ? "dark" : "light"
         }
-        // power-profiles-daemon: o cycles saver, balanced, performance.
+    }
+    // power-profiles-daemon: o cycles saver, balanced, performance.
+    Component {
+        id: profileC
         ToggleChip {
             readonly property var order: [PowerProfile.PowerSaver, PowerProfile.Balanced].concat(PowerProfiles.hasPerformanceProfile ? [PowerProfile.Performance] : [])
-            visible: Extras.hasPowerProfiles
             key: "o"
             icon: "battery"
             label: PowerProfiles.profile === PowerProfile.PowerSaver ? "Saver" : PowerProfiles.profile === PowerProfile.Performance ? "Fast" : "Balanced"
             checked: PowerProfiles.profile !== PowerProfile.Balanced
             onActivated: PowerProfiles.profile = order[(order.indexOf(PowerProfiles.profile) + 1) % order.length]
         }
+    }
+    Component {
+        id: keyboardC
         ToggleChip {
-            visible: Extras.hasWtype
             key: "i"
             icon: "keyboard"
             label: "Keyboard"
             checked: Extras.keyboard
             onActivated: Extras.keyboard = !Extras.keyboard
         }
-        // Actions follow the toggles in the same grid: with five toggles the grid is a full 3 x 3.
+    }
+    Component {
+        id: lockC
         ToggleChip {
             key: "L"
             icon: "lock"
             label: "Lock"
             onActivated: Session.lock()
         }
+    }
+    Component {
+        id: keysC
         ToggleChip {
             key: "?"
             icon: "command"
             label: "Keys"
             onActivated: ShellState.go("keys")
         }
+    }
+    Component {
+        id: settingsC
         ToggleChip {
             key: ","
             icon: "settings"
@@ -200,6 +251,9 @@ Panel {
                 ShellState.go("settings");
             }
         }
+    }
+    Component {
+        id: powerC
         ToggleChip {
             key: "p"
             icon: "power"

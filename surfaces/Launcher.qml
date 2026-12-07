@@ -12,11 +12,21 @@ import qs.components
 // One field, many sources. The first character picks the source:
 // apps (none), @ windows, > run, = calc, : symbols, ? keys, # clipboard,
 // ! shell actions (every surface and setting, from the keyboard).
+// Config.launcherModes turns modes on and off; an off mode's prefix is plain text.
 // Enter runs the selected row, alt+1..9 runs a row directly. The pane on the
 // right shows what enter will do.
 Item {
     id: root
-    readonly property var modes: [["@", "windows"], [">", "run"], ["=", "calc"], [":", "symbols"], ["?", "keys"], ["#", "clipboard"], ["!", "shell"]]
+    readonly property var prefixes: ({
+            windows: "@",
+            run: ">",
+            calc: "=",
+            symbols: ":",
+            keys: "?",
+            clipboard: "#",
+            shell: "!"
+        })
+    readonly property var modes: Config.launcherModes.map(n => [prefixes[n], n])
     readonly property string query: field.text
     readonly property string prefix: modes.some(m => m[0] === query[0]) ? query[0] : ""
     readonly property string term: (prefix ? query.slice(1) : query).trim()

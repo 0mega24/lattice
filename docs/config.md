@@ -25,18 +25,26 @@ In a path, `~/` is the home folder.
 | `weatherLocation` | text | `""` | A place name for open-meteo, for example "Berlin". Empty turns weather off. |
 | `notesFile` | path | `"~/notes/lattice.md"` | The notes file of the dashboard work tab. |
 | `terminal` | path | `"~/.config/shale/terminal.sh"` | The command that opens a terminal. |
+| `controls` | `"quiet"`, `"night"`, `"awake"`, `"mode"`, `"profile"`, `"keyboard"`, `"lock"`, `"keys"`, `"settings"`, `"power"` | `["quiet","night","awake","mode","profile","keyboard","lock","keys","settings","power"]` | The toggle and action chips of the controls panel, in order. space turns one on or off, h / l move it. |
+| `launcherModes` | `"windows"`, `"run"`, `"calc"`, `"symbols"`, `"keys"`, `"clipboard"`, `"shell"` | `["windows","run","calc","symbols","keys","clipboard","shell"]` | The prefix modes of the launcher, in the order of its footer. Apps (no prefix) are always on. |
+| `dashboardTabs` | `"overview"`, `"system"`, `"storage"`, `"graphics"`, `"processes"`, `"work"` | `["overview","system","storage","graphics","processes","work"]` | The dashboard tabs, in order; keys 1-9 follow it. At least one. |
 
 ## Appearance
 
 | Key | Values | Default | What it does |
 |---|---|---|---|
 | `mode` | `"dark"`, `"light"` | `"dark"` | Dark or light. The colours always come from the wallpaper. |
+| `radiusPanel` | 8 to 20 | `14` | Panel corners. Bar groups, rows and chips follow it so nested corners stay concentric. Shale's windows use 14. |
+| `textScale` | 0.8 to 1.4 | `1` | Scales every text size of the shell. |
+| `fontSans` | text | `"0xProto Nerd Font Propo"` | The font for words. The default matches the terminal (ghostty). |
+| `fontMono` | text | `"0xProto Nerd Font Mono"` | The font for keys and numbers. |
 | `wallpaperDirectory` | path | `"~/Pictures"` | The folder the wallpaper picker shows. |
 | `panelOpacity` | 0.3 to 1 | `0.82` | Fill of the panels. 30 % is the least that stays readable over a busy wallpaper. |
 | `barOpacity` | 0 to 1 | `0.82` | Fill of the floating bar groups and the island; 0 leaves only the blur. |
 | `barStyle` | `"auto"`, `"float"`, `"band"` | `"auto"` | float: separate groups; band: one full-width bar; auto: band while Shale's gapless monocle layout is on. |
 | `reduceMotion` | bool | `false` | Shorten or skip animations. |
 | `desktopWidgets` | `"always"`, `"desktop"`, `"off"` | `"always"` | Clock, media, system and weather on the wallpaper. |
+| `desktopItems` | `"clock"`, `"media"`, `"system"`, `"weather"` | `["clock","media","system","weather"]` | Which desktop widgets show. Weather also needs a place (settings › general). |
 | `dock` | bool | `false` | Auto-hiding dock on the bottom edge: rest the pointer on the edge to show it. |
 | `dockApps` | 3 to 16 | `8` | How many of the most launched apps the dock shows. |
 | `lyrics` | bool | `false` | The current lyric line in the island. Sends the playing track's name to lrclib.net. |
