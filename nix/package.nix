@@ -1,0 +1,63 @@
+# The shell as one folder in share/lattice, and bin/latticectl with every tool of data/tools.json on its PATH.
+{
+  lib,
+  pkgs,
+  stdenv,
+  makeWrapper,
+  pkg-config,
+  wayland,
+  wayland-scanner,
+  wayland-protocols,
+  src,
+}:
+let
+  # dbus and gi for scripts/sleep-lock; the other helpers use the standard library.
+  python = pkgs.python3.withPackages (ps: [
+    ps.dbus-python
+    ps.pygobject3
+  ]);
+  tools = builtins.filter (t: t.nix != null) (
+    builtins.fromJSON (builtins.readFile ../data/tools.json)
+  );
+  runtime = [ python ] ++ map (t: lib.getAttrFromPath (lib.splitString "." t.nix) pkgs) tools;
+in
+stdenv.mkDerivation {
+  pname = "lattice";
+  version = "0.1.0";
+  inherit src;
+
+  nativeBuildInputs = [
+    makeWrapper
+    pkg-config
+    wayland-scanner
+    wayland-protocols
+  ];
+  buildInputs = [
+    wayland
+    python
+  ];
+
+  # The helpers build on first use in a checkout; the store is read-only, so build them now.
+  buildPhase = ''
+    runHook preBuild
+    patchShebangs scripts bin
+    scripts/build-toplevel-list
+    scripts/build-display-probe
+    runHook postBuild
+  '';
+
+  installPhase = ''
+    runHook preInstall
+    mkdir -p $out/share/lattice $out/bin
+    cp -r . $out/share/lattice
+    makeWrapper $out/share/lattice/bin/latticectl $out/bin/latticectl \
+      --prefix PATH : ${lib.makeBinPath runtime}
+    runHook postInstall
+  '';
+
+  meta = {
+    description = "Quickshell desktop shell for the Shale compositor";
+    platforms = lib.platforms.linux;
+    mainProgram = "latticectl";
+  };
+}

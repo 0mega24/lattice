@@ -7,8 +7,9 @@ Status: in daily use (started by `~/.config/shale/autostart.lua`). Feature state
 
 ## Build and test
 
-QML loads at run time: there is no compile step. The tools come from the system (Qt 6 `qmlformat` and
-`qsb`, `node`, `python3`, Quickshell 0.3.2); there is no dev shell.
+QML loads at run time: there is no compile step. The verbs enter the dev shell (`nix develop`: Qt 6
+`qmlformat` and `qsb`, `node`, `python3`) when you are not in it. Do not install tools globally. The running
+shell uses the system Quickshell (`/usr/bin/qs`) when there is one: see `scripts/qs`.
 
 | Job | Command |
 |---|---|
@@ -20,6 +21,7 @@ QML loads at run time: there is no compile step. The tools come from the system 
 | Lint, format | `make lint`; `make fmt` / `make fmt-check` |
 | Run in the foreground; remove Python caches | `make run`; `make clean` |
 | Call the running shell | `bin/latticectl <ipc function> [args]`, for example `latticectl open controls` |
+| Package (share/lattice, `latticectl` with the tools on PATH); all Nix checks | `nix build .#lattice`; `nix flake check` |
 
 `make check` parses QML but does not load it. A type or property error shows only when Quickshell loads
 the file: after a change, read the live log (`qs -p ~/projects/lattice log`) for "Failed to load".
@@ -39,6 +41,8 @@ the file: after a change, read the live log (`qs -p ~/projects/lattice log`) for
 | `scripts/` | Helpers (stats, capture, lock session, colour sync). |
 | `plugins/` | Scoped plugins (`plugin:<name>` in Config.bar); see `plugins/README.md`. |
 | `tests/` | Node unit tests, run by `make test`. |
+| `data/` | `tools.json`: each external command, its nixpkgs package and the feature it enables (the package and `latticectl doctor` read it). `symbols.json`. |
+| `flake.nix`, `nix/` | Dev shell, package (`nix/package.nix`), checks, home-manager module (`nix/hm-module.nix`). |
 | `spec/decisions/` | Numbered decision records (NNNN-slug.md). |
 | `docs/` | `features.md`, `progress.md`, `known-issues.md`, `model-routing.md`, `briefs/`. |
 
