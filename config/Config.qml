@@ -46,8 +46,9 @@ Singleton {
     // Dashboard work tab: repos whose bd ready list it shows, and the notes file.
     property var workRepos: []
     property string notesFile: "~/notes/lattice.md"
-    // Clock, media and weather on the wallpaper of an empty desktop.
-    property bool desktopWidgets: true
+    // Clock, media and weather on the wallpaper: "always", "desktop" (only while no
+    // window covers the screen) or "off".
+    property string desktopWidgets: "always"
     // Auto-hiding dock on the bottom edge; off by default.
     property bool dock: false
     property int dockApps: 8
