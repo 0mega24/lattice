@@ -67,23 +67,55 @@ ColumnLayout {
         }
     ]
 
-    // Tabs: the selection slides between them and the drawer morphs to each
-    // tab's height. Scroll over the bar to switch.
-    Rectangle {
-        Layout.alignment: Qt.AlignHCenter
-        implicitWidth: tabRow.implicitWidth + 8
-        implicitHeight: 40
-        radius: height / 2
-        color: Colors.layer2
+    // Tabs: a key chip each; the selection is a tonal highlight that slides
+    // between them. Scroll over the row to switch.
+    Item {
+        Layout.alignment: Qt.AlignLeft
+        implicitWidth: tabRow.implicitWidth
+        implicitHeight: 32
+        Rectangle {
+            readonly property Item current: tabRepeater.count > 0 ? tabRepeater.itemAt(root.tab) : null
+            x: current?.x ?? 0
+            width: current?.width ?? 0
+            height: parent.height
+            radius: Theme.radiusRow
+            color: Colors.selected
+            Behavior on x {
+                Anim {
+                    easing.bezierCurve: Motion.standard
+                }
+            }
+            Behavior on width {
+                Anim {}
+            }
+        }
         Row {
             id: tabRow
-            x: 4
-            y: 4
+            spacing: 4
             Repeater {
                 id: tabRepeater
                 model: root.tabs
-                TabLabel {
+                Item {
                     id: tab
+                    required property var modelData
+                    required property int index
+                    width: tabLabel.implicitWidth + 24
+                    height: 32
+                    Row {
+                        id: tabLabel
+                        anchors.centerIn: parent
+                        spacing: 8
+                        KeyChip {
+                            anchors.verticalCenter: parent.verticalCenter
+                            key: String(tab.index + 1)
+                            active: tab.index === root.tab
+                        }
+                        Label {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: tab.modelData.name
+                            color: tab.index === root.tab ? Colors.ink : Colors.dim
+                        }
+                    }
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
@@ -92,64 +124,8 @@ ColumnLayout {
                 }
             }
         }
-        // The selection pill carries its own copy of the labels in the
-        // selected colour, clipped to the pill, so text changes colour exactly
-        // where the pill covers it while it slides.
-        Rectangle {
-            id: pill
-            // count is a dependency so this re-evaluates once the tabs exist.
-            readonly property Item current: tabRepeater.count > 0 ? tabRepeater.itemAt(root.tab) : null
-            x: 4 + (current?.x ?? 0)
-            y: 4
-            width: current?.width ?? 0
-            height: 32
-            radius: height / 2
-            color: Colors.accent
-            clip: true
-            Behavior on x {
-                Anim {
-                    easing.bezierCurve: Motion.expressive
-                }
-            }
-            Behavior on width {
-                Anim {}
-            }
-            Row {
-                x: tabRow.x - pill.x
-                y: tabRow.y - pill.y
-                Repeater {
-                    model: root.tabs
-                    TabLabel {
-                        textColor: Colors.onAccent
-                    }
-                }
-            }
-        }
         WheelHandler {
             onWheel: e => ShellState.dashTab = Math.max(0, Math.min(root.tabs.length - 1, root.tab + (e.angleDelta.y < 0 ? 1 : -1)))
-        }
-    }
-    component TabLabel: Item {
-        id: tabItem
-        required property var modelData
-        required property int index
-        property color textColor: Colors.ink
-        width: label.implicitWidth + 32
-        height: 32
-        Row {
-            id: label
-            anchors.centerIn: parent
-            spacing: 8
-            Glyph {
-                text: tabItem.modelData.icon
-                size: 16
-                color: tabItem.textColor
-            }
-            Label {
-                text: tabItem.modelData.name
-                font.weight: Font.Medium
-                color: tabItem.textColor
-            }
         }
     }
 
