@@ -12,3 +12,4 @@
 - 2026-12-06: controls toggles as flat key chips; wallpaper shaders crop like the map (outline
   lines up, no squashed wallpapers); dashboard in the panel anatomy with bar gauges; desktop
   widgets under floating windows, outlined text; session keys o r p; notifications by app.
+- 2026-12-07: flake + home-manager module, settings schema (data/settings.json), latticectl doctor/setup, panel lists and theme tokens as settings.
