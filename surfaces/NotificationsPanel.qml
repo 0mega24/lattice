@@ -8,10 +8,10 @@ import qs.components
 
 Panel {
     id: root
-    title: "notifications"
+    title: Notifs.count > 0 ? "notifications · " + Notifs.count : "notifications"
     shortcut: "super n"
     implicitWidth: Theme.panelRegular
-    keys: [["1-9", "open"], ["x", "dismiss focused"], ["X", "clear all"], ["d", "dnd"]]
+    keys: [["1-9", "open"], ["X", "clear all"], ["d", "quiet"], ["esc", "close"]]
 
     Entry {
         key: "d"
@@ -42,80 +42,148 @@ Panel {
         color: Colors.faint
         horizontalAlignment: Text.AlignHCenter
     }
+    // Newest first, grouped by app: a heading per app, its notifications under
+    // it. Keys 1-9 number the first nine rows in that order.
+    readonly property var groups: {
+        const out = [];
+        for (const n of Notifs.history.slice(0, 9)) {
+            const app = n.appName || "notification";
+            let g = out.find(x => x.app === app);
+            if (!g)
+                out.push(g = {
+                    app: app,
+                    items: []
+                });
+            g.items.push(n);
+        }
+        let key = 1;
+        for (const g of out)
+            g.items = g.items.map(n => Object.assign({}, n, {
+                    key: key++
+                }));
+        return out;
+    }
     Repeater {
-        model: Notifs.history.slice(0, 9)
-        Item {
-            id: card
+        model: root.groups
+        ColumnLayout {
+            id: group
             required property var modelData
-            required property int index
-            readonly property string key: String(index + 1)
-            property bool focused: false
-            readonly property var live: Notifs.lookup(modelData.id)
-            readonly property bool critical: modelData.urgency === 2
             Layout.fillWidth: true
-            implicitHeight: col.implicitHeight + 16
-            function dismiss() {
-                Notifs.remove(modelData.id);
-            }
-            function activate() {
-                const action = live?.actions?.find(a => a.identifier === "default") ?? live?.actions?.[0];
-                if (action)
-                    action.invoke();
-                Notifs.remove(modelData.id);
-            }
-            Rectangle {
-                anchors.fill: parent
-                radius: Theme.radiusRow
-                color: mouse.containsMouse ? Colors.layer2 : "transparent"
-                border.width: card.focused ? Theme.focusWidth : 0
-                border.color: Colors.accent
-            }
+            spacing: 0
             RowLayout {
-                anchors.fill: parent
-                anchors.margins: 8
-                anchors.leftMargin: 10
-                spacing: 10
-                KeyChip {
-                    key: card.key
-                    Layout.alignment: Qt.AlignTop
-                }
-                ColumnLayout {
-                    id: col
+                Layout.fillWidth: true
+                Layout.leftMargin: 10
+                Layout.rightMargin: 10
+                Layout.topMargin: 6
+                Label {
                     Layout.fillWidth: true
-                    spacing: 2
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Label {
-                            Layout.fillWidth: true
-                            text: (card.modelData.appName || "notification") + (card.modelData.summary ? " · " + card.modelData.summary : "")
-                            font.weight: Font.DemiBold
-                            color: card.critical ? Colors.red : Colors.ink
-                        }
-                        Label {
-                            text: Qt.formatTime(new Date(card.modelData.time), "HH:mm")
-                            mono: true
-                            font.pixelSize: Theme.textHint
-                            color: Colors.faint
-                        }
-                    }
-                    Label {
-                        Layout.fillWidth: true
-                        visible: text !== ""
-                        text: card.modelData.body
-                        color: Colors.dim
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 3
-                        font.pixelSize: Theme.textSmall + 1
-                    }
+                    text: group.modelData.app
+                    color: Colors.dim
+                    font.pixelSize: Theme.textSmall
+                    font.weight: Font.DemiBold
+                }
+                Label {
+                    visible: group.modelData.items.length > 1
+                    text: group.modelData.items.length
+                    mono: true
+                    font.pixelSize: Theme.textHint
+                    color: Colors.faint
                 }
             }
-            MouseArea {
-                id: mouse
-                anchors.fill: parent
-                hoverEnabled: true
-                acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-                cursorShape: Qt.PointingHandCursor
-                onClicked: m => m.button === Qt.MiddleButton ? Notifs.remove(card.modelData.id) : card.activate()
+            Repeater {
+                model: group.modelData.items
+                Item {
+                    id: card
+                    required property var modelData
+                    readonly property string key: String(modelData.key)
+                    property bool focused: false
+                    readonly property var live: Notifs.lookup(modelData.id)
+                    readonly property bool critical: modelData.urgency === 2
+                    Layout.fillWidth: true
+                    implicitHeight: col.implicitHeight + 16
+                    function dismiss() {
+                        Notifs.remove(modelData.id);
+                    }
+                    function activate() {
+                        const action = live?.actions?.find(a => a.identifier === "default") ?? live?.actions?.[0];
+                        if (action)
+                            action.invoke();
+                        Notifs.remove(modelData.id);
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Theme.radiusRow
+                        color: mouse.containsMouse ? Colors.layer2 : "transparent"
+                        border.width: card.focused ? Theme.focusWidth : 0
+                        border.color: Colors.accent
+                    }
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.margins: 8
+                        anchors.leftMargin: 10
+                        spacing: 10
+                        KeyChip {
+                            key: card.key
+                            Layout.alignment: Qt.AlignTop
+                        }
+                        ColumnLayout {
+                            id: col
+                            Layout.fillWidth: true
+                            spacing: 2
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Label {
+                                    Layout.fillWidth: true
+                                    text: card.modelData.summary || card.modelData.appName || "notification"
+                                    font.weight: Font.DemiBold
+                                    color: card.critical ? Colors.red : Colors.ink
+                                }
+                                Label {
+                                    text: Qt.formatTime(new Date(card.modelData.time), "HH:mm")
+                                    mono: true
+                                    font.pixelSize: Theme.textHint
+                                    color: Colors.faint
+                                }
+                            }
+                            Label {
+                                Layout.fillWidth: true
+                                visible: text !== ""
+                                text: card.modelData.body
+                                color: Colors.dim
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 3
+                                font.pixelSize: Theme.textSmall + 1
+                            }
+                            // The app's own actions, besides the default one a click runs.
+                            Flow {
+                                Layout.fillWidth: true
+                                Layout.topMargin: 4
+                                visible: actions.count > 0
+                                spacing: 6
+                                Repeater {
+                                    id: actions
+                                    model: (card.live?.actions ?? []).filter(a => a.identifier !== "default")
+                                    Button {
+                                        required property var modelData
+                                        text: modelData.text
+                                        onClicked: {
+                                            modelData.invoke();
+                                            Notifs.remove(card.modelData.id);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    MouseArea {
+                        id: mouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: m => m.button === Qt.MiddleButton ? Notifs.remove(card.modelData.id) : card.activate()
+                    }
+                }
             }
         }
     }
