@@ -156,7 +156,11 @@ Item {
             readonly property int cell: 26
             // Room for the joined Artix mark and the rule after it.
             readonly property int lead0: root.markJoins ? 34 : 0
-            implicitWidth: lead0 + desktops.length * cell + 8
+            // The pill sits 5 px from the group's edge on every side (3 px
+            // padding + 2 px inside its cell), so its radius is concentric.
+            readonly property int pad: 3
+            readonly property int pillInset: (Theme.barGroup - (cell - 4)) / 2
+            implicitWidth: lead0 + desktops.length * cell + 2 * pad
             // The active mark stretches to the next workspace and then shrinks
             // onto it: its leading edge moves first.
             readonly property real target: Math.max(0, active) * cell
@@ -178,11 +182,11 @@ Item {
             }
             Rectangle {
                 visible: ws.active >= 0
-                x: 4 + ws.lead0 + Math.min(ws.lead, ws.trail)
-                width: Math.abs(ws.lead - ws.trail) + ws.cell
+                x: ws.pad + 2 + ws.lead0 + Math.min(ws.lead, ws.trail)
+                width: Math.abs(ws.lead - ws.trail) + ws.cell - 4
                 height: ws.cell - 4
                 anchors.verticalCenter: parent.verticalCenter
-                radius: Theme.inner(Theme.radiusGroup, (Theme.barGroup - height) / 2)
+                radius: Theme.inner(Theme.radiusGroup, ws.pillInset)
                 color: Colors.accent
             }
             Item {
@@ -208,7 +212,7 @@ Item {
                 }
             }
             Row {
-                x: 4 + ws.lead0
+                x: ws.pad + ws.lead0
                 anchors.verticalCenter: parent.verticalCenter
                 Repeater {
                     model: ws.desktops
@@ -384,10 +388,10 @@ Item {
                     name: Network.wired ? "plug" : Network.status.wifi && Network.primary ? "wifi" : "wifi-off"
                     color: Network.primary ? Colors.ink : Colors.faint
                 }
-                Glyph {
+                // One icon family in the group: a nerd glyph here read as a stray shape.
+                Icon {
                     visible: Network.vpn !== null
-                    text: "󰖂"
-                    size: 16
+                    name: "shield-check"
                     color: Colors.accent
                 }
                 Icon {
@@ -405,6 +409,7 @@ Item {
                         text: Audio.volume
                         mono: true
                         font.pixelSize: Theme.textSmall
+                        reserve: "100"
                     }
                 }
                 Icon {
@@ -417,11 +422,6 @@ Item {
                     name: "bell-off"
                     color: Colors.yellow
                 }
-                Icon {
-                    visible: ShellState.caffeine
-                    name: "coffee"
-                    color: Colors.accent
-                }
                 RowLayout {
                     visible: status.hasBattery
                     spacing: 5
@@ -433,6 +433,7 @@ Item {
                         text: Math.round((status.battery?.percentage ?? 0) * 100)
                         mono: true
                         font.pixelSize: Theme.textSmall
+                        reserve: "100"
                     }
                 }
             }
