@@ -220,7 +220,7 @@ Scope {
                 root.paletteTheme = {
                     accent: p.accent,
                     accentText: p.onAccent,
-                    barBackground: p.background ? p.background + "cc" : undefined,
+                    barBackground: p.surface ? p.surface + "f2" : undefined,
                     barBorder: "#00000000",
                     barText: p.foreground,
                     toggleBackground: p.surface,
@@ -408,8 +408,7 @@ Scope {
                 iconColor: overlay.themeRef.toggleEdit
                 backgroundColor: overlay.themeRef.toggleBackground
                 shadowColor: overlay.themeRef.toggleShadow
-                borderColor: overlay.themeRef.barBorder
-                borderWidth: 1
+                borderWidth: 0
                 targetX: (overlay.width - root.targetMenuWidth) / 2 - 15 - width
                 targetY: segmentedControl.y + segmentedControl.height / 2
                 sourceX: overlay.width / 2 - 204 + 32
@@ -426,8 +425,7 @@ Scope {
                 iconColor: overlay.themeRef.toggleTemp
                 backgroundColor: overlay.themeRef.toggleBackground
                 shadowColor: overlay.themeRef.toggleShadow
-                borderColor: overlay.themeRef.barBorder
-                borderWidth: 1
+                borderWidth: 0
                 targetX: (overlay.width + root.targetMenuWidth) / 2 + 15
                 targetY: segmentedControl.y + segmentedControl.height / 2
                 sourceX: overlay.width / 2 - 204 + 332
@@ -452,8 +450,7 @@ Scope {
                 }
                 backgroundColor: root.connectivityStatus === 2 ? overlay.themeRef.shareErrorBackground : overlay.themeRef.toggleBackground
                 shadowColor: overlay.themeRef.toggleShadow
-                borderColor: overlay.themeRef.barBorder
-                borderWidth: 1
+                borderWidth: 0
                 pulse: root.connectivityStatus === 0
                 targetX: (overlay.width + root.targetMenuWidth) / 2 + 15 + (root.tempActive ? 44 + 10 : 0)
                 targetY: segmentedControl.y + segmentedControl.height / 2

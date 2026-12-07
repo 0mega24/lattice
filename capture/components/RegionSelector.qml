@@ -264,7 +264,7 @@ Item {
         }
         width: labelText.implicitWidth + 16
         height: labelText.implicitHeight + 8
-        radius: 6
+        radius: 4
         color: Qt.rgba(0, 0, 0, 0.7)
 
         Text {
@@ -274,7 +274,7 @@ Item {
             text: `${Math.round(root.selectionWidth)} × ${Math.round(root.selectionHeight)}`
             color: "white"
             font.pixelSize: 12
-            font.family: "monospace"
+            font.family: "0xProto Nerd Font Mono" // Lattice
         }
     }
 
