@@ -423,77 +423,44 @@ ColumnLayout {
         }
     }
 
-    Card {
+    // System: six levels as bars, label left and value right.
+    RowLayout {
         Layout.fillWidth: true
+        Layout.margins: 6
         visible: root.tab === 1
-        implicitHeight: 128
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: 14
-            Item {
-                Layout.fillWidth: true
-            }
-            Gauge {
-                value: SystemStats.cpu / 100
-                icon: "󰍛"
-                label: Math.round(SystemStats.cpu) + "%"
-                caption: "CPU"
-            }
-            Item {
-                Layout.fillWidth: true
-            }
-            Gauge {
-                value: SystemStats.gpu / 100
-                icon: "󰢮"
-                label: Math.round(SystemStats.gpu) + "%"
-                caption: "GPU"
-            }
-            Item {
-                Layout.fillWidth: true
-            }
-            Gauge {
-                value: SystemStats.memPercent
-                icon: "󰘚"
-                label: SystemStats.memUsed.toFixed(1) + "G"
-                caption: "Memory"
-            }
-            Item {
-                Layout.fillWidth: true
-            }
-            Gauge {
-                value: SystemStats.temp / 100
-                icon: "󰔏"
-                label: Math.round(SystemStats.temp) + "°"
-                caption: "Temp"
-            }
-            Item {
-                Layout.fillWidth: true
-            }
-            Gauge {
-                value: SystemStats.diskPercent
-                icon: "󰋊"
-                label: Math.round(SystemStats.diskPercent * 100) + "%"
-                caption: "Disk"
-            }
-            Item {
-                Layout.fillWidth: true
-            }
-            Gauge {
-                visible: UPower.displayDevice.isPresent
-                value: UPower.displayDevice.percentage
-                icon: UPower.displayDevice.state === UPowerDeviceState.Charging ? "󰂄" : "󰁹"
-                label: Math.round(UPower.displayDevice.percentage * 100) + "%"
-                caption: {
-                    const d = UPower.displayDevice;
-                    const secs = d.state === UPowerDeviceState.Charging ? d.timeToFull : d.timeToEmpty;
-                    if (!secs)
-                        return "Battery";
-                    return Math.floor(secs / 3600) + "h " + Math.floor(secs % 3600 / 60) + "m";
-                }
-            }
-            Item {
-                Layout.fillWidth: true
-            }
+        spacing: 14
+        BarGauge {
+            label: "cpu"
+            value: Math.round(SystemStats.cpu) + " %"
+            level: SystemStats.cpu / 100
+        }
+        BarGauge {
+            label: "gpu"
+            value: Math.round(SystemStats.gpu) + " %"
+            level: SystemStats.gpu / 100
+        }
+        BarGauge {
+            label: "ram"
+            value: SystemStats.memUsed.toFixed(1) + " GB"
+            level: SystemStats.memPercent
+        }
+        BarGauge {
+            label: "temp"
+            value: Math.round(SystemStats.temp) + " °C"
+            level: SystemStats.temp / 100
+            fill: SystemStats.temp >= 80 ? Colors.red : Colors.accent
+        }
+        BarGauge {
+            label: "disk"
+            value: Math.round(SystemStats.diskPercent * 100) + " %"
+            level: SystemStats.diskPercent
+        }
+        BarGauge {
+            visible: UPower.displayDevice.isPresent
+            label: UPower.displayDevice.state === UPowerDeviceState.Charging ? "bat ↑" : "bat"
+            value: Math.round(UPower.displayDevice.percentage * 100) + " %"
+            level: UPower.displayDevice.percentage
+            fill: UPower.displayDevice.percentage < 0.15 ? Colors.red : Colors.green
         }
     }
     // System: CPU and memory history side by side.
