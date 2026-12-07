@@ -5,7 +5,7 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
 mkdir -p "$root/.runtime"
 scratch=$(mktemp -d "$root/.runtime/toplevel-list-build.XXXXXX")
 trap 'rm -rf "$scratch"' EXIT HUP INT TERM
-protocol=/usr/share/wayland-protocols/staging/ext-foreign-toplevel-list/ext-foreign-toplevel-list-v1.xml
+protocol=$(pkg-config --variable=pkgdatadir wayland-protocols)/staging/ext-foreign-toplevel-list/ext-foreign-toplevel-list-v1.xml
 wayland-scanner client-header "$protocol" "$scratch/ext-foreign-toplevel-list-v1.h"
 wayland-scanner private-code "$protocol" "$scratch/ext-foreign-toplevel-list-v1.c"
 cc -O2 -Wall -Wextra -I"$scratch" "$root/scripts/toplevel-list.c" \

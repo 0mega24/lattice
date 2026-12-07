@@ -1,0 +1,75 @@
+# Configuration
+
+Generated from `data/settings.json` by `make docs`. Do not edit by hand.
+
+Lattice reads three layers, each over the one before:
+
+1. The defaults below.
+2. `~/.config/lattice/defaults.json`: your own defaults, or the `settings` of the home-manager module.
+   The shell never writes it.
+3. `~/.config/lattice/config.json`: what you change in the settings panel (super alt v). The shell writes
+   only the settings that differ from layers 1 and 2.
+
+Both files reload while the shell runs. A value of the wrong type is skipped, and the layer below shows.
+In a path, `~/` is the home folder.
+
+## General
+
+| Key | Values | Default | What it does |
+|---|---|---|---|
+| `use24Hour` | bool | `true` | Show the clock as 13:05 instead of 1:05 pm. |
+| `nightLight` | bool | `false` | Warm the screen colour with wlsunset. |
+| `nightLightTemp` | 2500 to 5500 | `3800` | Colour temperature of the night light; lower is warmer. |
+| `doNotDisturb` | bool | `false` | Keep notifications in the list without showing them. |
+| `weatherUnits` | `"celsius"`, `"fahrenheit"` | `"celsius"` | Units for the weather in the bar, dashboard and desktop widgets. |
+| `weatherLocation` | text | `""` | A place name for open-meteo, for example "Berlin". Empty turns weather off. |
+| `notesFile` | path | `"~/notes/lattice.md"` | The notes file of the dashboard work tab. |
+| `terminal` | path | `"~/.config/shale/terminal.sh"` | The command that opens a terminal. |
+| `controls` | `"quiet"`, `"night"`, `"awake"`, `"mode"`, `"profile"`, `"keyboard"`, `"lock"`, `"keys"`, `"settings"`, `"power"` | `["quiet","night","awake","mode","profile","keyboard","lock","keys","settings","power"]` | The toggle and action chips of the controls panel, in order. space turns one on or off, h / l move it. |
+| `launcherModes` | `"windows"`, `"run"`, `"calc"`, `"symbols"`, `"keys"`, `"clipboard"`, `"shell"` | `["windows","run","calc","symbols","keys","clipboard","shell"]` | The prefix modes of the launcher, in the order of its footer. Apps (no prefix) are always on. |
+| `dashboardTabs` | `"overview"`, `"system"`, `"storage"`, `"graphics"`, `"processes"`, `"work"` | `["overview","system","storage","graphics","processes","work"]` | The dashboard tabs, in order; keys 1-9 follow it. At least one. |
+
+## Appearance
+
+| Key | Values | Default | What it does |
+|---|---|---|---|
+| `mode` | `"dark"`, `"light"` | `"dark"` | Dark or light. The colours always come from the wallpaper. |
+| `radiusPanel` | 8 to 20 | `14` | Panel corners. Bar groups, rows and chips follow it so nested corners stay concentric. Shale's windows use 14. |
+| `textScale` | 0.8 to 1.4 | `1` | Scales every text size of the shell. |
+| `fontSans` | text | `"0xProto Nerd Font Propo"` | The font for words. The default matches the terminal (ghostty). |
+| `fontMono` | text | `"0xProto Nerd Font Mono"` | The font for keys and numbers. |
+| `wallpaperDirectory` | path | `"~/Pictures"` | The folder the wallpaper picker shows. |
+| `panelOpacity` | 0.3 to 1 | `0.82` | Fill of the panels. 30 % is the least that stays readable over a busy wallpaper. |
+| `barOpacity` | 0 to 1 | `0.82` | Fill of the floating bar groups and the island; 0 leaves only the blur. |
+| `barStyle` | `"auto"`, `"float"`, `"band"` | `"auto"` | float: separate groups; band: one full-width bar; auto: band while Shale's gapless monocle layout is on. |
+| `reduceMotion` | bool | `false` | Shorten or skip animations. |
+| `desktopWidgets` | `"always"`, `"desktop"`, `"off"` | `"always"` | Clock, media, system and weather on the wallpaper. |
+| `desktopItems` | `"clock"`, `"media"`, `"system"`, `"weather"` | `["clock","media","system","weather"]` | Which desktop widgets show. Weather also needs a place (settings › general). |
+| `dock` | bool | `false` | Auto-hiding dock on the bottom edge: rest the pointer on the edge to show it. |
+| `dockApps` | 3 to 16 | `8` | How many of the most launched apps the dock shows. |
+| `lyrics` | bool | `false` | The current lyric line in the island. Sends the playing track's name to lrclib.net. |
+
+## Bar
+
+| Key | Values | Default | What it does |
+|---|---|---|---|
+| `showStats` | bool | `false` | The stats module: CPU and memory readout. |
+
+## Lock
+
+| Key | Values | Default | What it does |
+|---|---|---|---|
+| `idleLock` | bool | `true` | Lock the session after a time without input. |
+| `lockTimeout` | `60`, `120`, `300`, `600`, `900`, `1800` | `300` | Seconds without input before the session locks. |
+| `suspendCommand` | text | `"loginctl suspend"` | The command that suspends the machine. |
+
+## Only in the file
+
+| Key | Values | Default | What it does |
+|---|---|---|---|
+| `wallpaper` | path | `""` | The current wallpaper. Set by the wallpaper picker. |
+| `wallpaperTransition` | object | `{"shader":"outline","duration":2000,"fallback":"colonies","fallbackDuration":1800}` | The transition to a new wallpaper: shader and duration in ms. Outline needs a subject map (scripts/wallmap); fallback is used without one. |
+| `wallpaperTransitions` | object | `{}` | A transition per wallpaper file name, for example { "city.jpg": { "shader": "liquid" } }. |
+| `wallpaperFrames` | object | `{}` | Where each wallpaper sits on screen, by file name: { x, y, zoom }. Set in the wallpaper picker. |
+| `workRepos` | list | `[]` | Repos whose bd ready list the dashboard work tab shows. |
+| `bar` | object | `{"left":["mark","workspaces","window"],"center":["island"],"right":["privacy","stats","recording","tray","authix","status","notifications","power"]}` | Bar modules per group, in order. Unknown names are skipped; plugin:<name> loads plugins/<name>/Bar.qml. Edit in settings › bar. |

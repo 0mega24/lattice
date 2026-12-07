@@ -1,3 +1,5 @@
 #!/bin/sh
-# One entry point for Quickshell, so scripts never depend on PATH order.
-exec /usr/bin/qs "$@"
+# One entry point for Quickshell, so scripts never depend on PATH order. The system qs wins:
+# a Nix-built Quickshell needs nixGL for the GPU on a system that is not NixOS.
+[ -x /usr/bin/qs ] && exec /usr/bin/qs "$@"
+exec qs "$@"

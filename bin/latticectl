@@ -1,6 +1,6 @@
 #!/bin/sh
 # Entry point for compositor shortcuts and scripts.
-# Usage: latticectl start|restart|stop|lock|suspend|sleep-lock
+# Usage: latticectl start|restart|stop|lock|suspend|sleep-lock|doctor|setup [--yes]
 #        latticectl open PANEL | launcher [QUERY] | screenshot [region|window|screen|record|full|pick] | record
 #        | authix [SUB] | close | media ACTION | <ipc function> [ARGS]
 set -eu
@@ -61,6 +61,8 @@ case "$action" in
         exec env QS_SUSPEND_AFTER_LOCK=1 "$repo/scripts/lock-session"
         ;;
     sleep-lock) sleep_lock ;;
+    # doctor: missing tools and config problems; setup: config folder and Shale autostart, then doctor.
+    doctor | setup) exec "$repo/scripts/setup" "$action" "$@" ;;
     launcher) ipc launcher "${1:-}" ;;
     # wallpaper PATH [SHADER]: SHADER is used for this change only.
     wallpaper) ipc wallpaper "$(realpath "$1")" "${2:-}" ;;

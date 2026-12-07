@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""latticectl doctor: which tools are missing and what that turns off; are the config files valid.
+latticectl setup [--yes]: create the config folder, add the autostart lines to Shale, then doctor."""
+import json
+import os
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CONFIG = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config')
+LATTICE = CONFIG / 'lattice'
+AUTOSTART = CONFIG / 'shale' / 'autostart.lua'
+DATA = os.environ.get('XDG_DATA_HOME') or str(Path.home() / '.local/share')
+
+
+def found(tool):
+    """On PATH, or at the tool's own `path` (a venv), where $XDG_DATA_HOME has its default."""
+    if shutil.which(tool['command']):
+        return True
+    path = tool.get('path')
+    return path is not None and Path(path.replace('$XDG_DATA_HOME', DATA)).exists()
+
+
+def doctor():
+    """Prints one line per tool and per config problem. Fails when a required tool is missing."""
+    failed = False
+    for tool in json.loads((ROOT / 'data/tools.json').read_text()):
+        ok = found(tool)
+        note = ' (required)' if tool['required'] else ''
+        print(f"{'ok' if ok else 'missing':8} {tool['command']:15} {tool['feature']}{note}")
+        failed |= tool['required'] and not ok
+    # Values are checked by the shell (config/layers.js): a wrong one falls back to the layer below.
+    keys = {s['key'] for s in json.loads((ROOT / 'data/settings.json').read_text())}
+    for name in ('defaults.json', 'config.json'):
+        path = LATTICE / name
+        if not path.exists():
+            continue
+        try:
+            data = json.loads(path.read_text())
+        except json.JSONDecodeError as e:
+            print(f'{name}: not valid JSON ({e}); the shell keeps its last settings')
+            continue
+        for key in sorted(set(data) - keys):
+            print(f'{name}: unknown setting "{key}" (see docs/config.md)')
+    return 1 if failed else 0
+
+
+def autostart_lines():
+    # The installed latticectl when there is one (the Nix package), else this checkout's.
+    ctl = shutil.which('latticectl') or str(ROOT / 'bin/latticectl')
+    return [
+        ('latticectl', f"""autostart('"{ctl}" start')"""),
+        ('cliphist store', """autostart("pgrep -f '[w]l-paste --watch cliphist' >/dev/null || wl-paste --watch cliphist store")"""),
+    ]
+
+
+def add_autostart(yes):
+    """Adds the missing lines at the end of Shale's M.setup(). Returns False when it can not."""
+    if not AUTOSTART.exists():
+        print(f'{AUTOSTART} not found. Start Lattice from your compositor with:')
+        for _, line in autostart_lines():
+            print('   ', line)
+        return False
+    text = AUTOSTART.read_text()
+    missing = [line for marker, line in autostart_lines() if marker not in text]
+    if not missing:
+        print(f'{AUTOSTART}: lattice already starts from here')
+        return True
+    lines = text.split('\n')
+    try:
+        start = lines.index('function M.setup()')
+        end = lines.index('end', start)
+    except ValueError:
+        print(f'{AUTOSTART}: no "function M.setup()" block. Add these lines to it:')
+        for line in missing:
+            print('   ', line)
+        return False
+    print(f'{AUTOSTART}: add at the end of M.setup():')
+    for line in missing:
+        print('   ', line)
+    if not yes and input('Write it? [y/N] ').strip().lower() != 'y':
+        return False
+    lines[end:end] = ['    ' + line for line in missing]
+    AUTOSTART.write_text('\n'.join(lines))
+    return True
+
+
+def setup(yes):
+    LATTICE.mkdir(parents=True, exist_ok=True)
+    add_autostart(yes)
+    print()
+    return doctor()
+
+
+if __name__ == '__main__':
+    command = sys.argv[1] if len(sys.argv) > 1 else 'doctor'
+    if command == 'doctor':
+        sys.exit(doctor())
+    if command == 'setup':
+        sys.exit(setup('--yes' in sys.argv[2:]))
+    print(__doc__)
+    sys.exit(2)

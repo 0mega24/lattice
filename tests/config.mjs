@@ -1,0 +1,75 @@
+// Checks data/settings.json (the one source of every setting), config/layers.js (defaults, then
+// defaults.json, then config.json), Config.qml against the schema, and docs/config.md.
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+import { render } from "../scripts/gen-config-docs.mjs";
+
+const root = new URL("../", import.meta.url);
+const read = f => readFileSync(new URL(f, root), "utf8");
+const load = (f, names) => new Function(`${read(f).replace(/^\.pragma.*$/m, "")}; return { ${names} };`)();
+
+const schema = JSON.parse(read("data/settings.json"));
+const tools = JSON.parse(read("data/tools.json")).map(t => t.command);
+const { icons } = load("components/icons.js", "icons");
+const { layer, changes, valid } = load("config/layers.js", "layer, changes, valid");
+
+// The schema.
+const types = ["bool", "number", "choice", "text", "path", "object", "list"];
+const byKey = Object.fromEntries(schema.map(s => [s.key, s]));
+assert.equal(Object.keys(byKey).length, schema.length, "duplicate key");
+const rows = {};
+for (const s of schema) {
+    assert.ok(types.includes(s.type), `${s.key}: type ${s.type}`);
+    assert.ok(s.help, `${s.key}: help`);
+    assert.ok(valid(s, s.default), `${s.key}: default ${JSON.stringify(s.default)} is not a valid ${s.type}`);
+    if (s.when)
+        assert.equal(byKey[s.when]?.type, "bool", `${s.key}: when ${s.when} is not a bool setting`);
+    if (s.needs)
+        assert.ok(tools.includes(s.needs), `${s.key}: needs ${s.needs} is not in data/tools.json`);
+    if (!s.section)
+        continue;
+    assert.ok(s.label && s.group, `${s.key}: a shown setting needs label and group`);
+    assert.ok(icons[s.icon], `${s.key}: icon ${s.icon} is not in components/icons.js`);
+    assert.ok(s.type !== "object" && (s.type !== "list" || s.choices), `${s.key}: ${s.type} has no row`);
+    if (s.row) {
+        rows[s.section] ??= new Set();
+        assert.ok(!rows[s.section].has(s.row), `${s.key}: row key ${s.row} is taken in ${s.section}`);
+        rows[s.section].add(s.row);
+    }
+}
+
+// Layers: defaults, then defaults.json, then config.json; wrong types are skipped.
+const spec = [
+    { key: "on", type: "bool", default: false },
+    { key: "n", type: "number", default: 5, min: 1, max: 9 },
+    { key: "pick", type: "choice", default: "a", choices: [["a", "A"], ["b", "B"]] },
+    { key: "dir", type: "path", default: "~/x" },
+    { key: "bar", type: "object", default: { left: [] } }
+];
+const base = layer(spec, "/home/u", { n: 7 });
+assert.deepEqual(base, { on: false, n: 7, pick: "a", dir: "/home/u/x", bar: { left: [] } });
+const values = layer(spec, "/home/u", { n: 7 }, { on: true, n: 42, pick: "c", dir: "~/y", bar: [], junk: 1 });
+assert.deepEqual(values, { on: true, n: 7, pick: "a", dir: "/home/u/y", bar: { left: [] } });
+// config.json keeps only what differs from the base.
+assert.deepEqual(changes(spec, values, base), { on: true, dir: "/home/u/y" });
+assert.deepEqual(changes(spec, base, base), {});
+
+// A list with choices takes only those names, and at least `min` of them; a list without is free.
+const tabs = { key: "tabs", type: "list", default: ["a"], min: 1, choices: [["a", "A"], ["b", "B"]] };
+assert.ok(valid(tabs, ["b", "a"]));
+assert.ok(!valid(tabs, ["a", "typo"]), "an unknown name");
+assert.ok(!valid(tabs, []), "fewer than min");
+assert.ok(valid({ type: "list" }, ["anything"]));
+
+// Config.qml declares each setting with the QML type of the schema and no default of its own.
+const qml = read("config/Config.qml");
+const qmlType = s => s.type === "bool" ? "bool" : ["text", "path"].includes(s.type) ? "string" : ["object", "list"].includes(s.type) ? "var" : typeof s.default === "string" ? "string" : Number.isInteger(s.default) && Number.isInteger(s.step ?? 1) ? "int" : "real";
+for (const s of schema) {
+    const m = qml.match(new RegExp(`^\\s*property (\\w+) ${s.key}(:.*)?$`, "m"));
+    assert.ok(m, `Config.qml: no property ${s.key}`);
+    assert.equal(m[1], qmlType(s), `Config.qml: ${s.key} is ${m[1]}, the schema says ${qmlType(s)}`);
+    assert.equal(m[2], undefined, `Config.qml: ${s.key} has a default; it belongs in data/settings.json`);
+}
+
+assert.equal(read("docs/config.md"), render(schema), "docs/config.md is stale: run make docs");
+console.log(`config: ${schema.length} settings ok`);

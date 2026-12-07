@@ -47,6 +47,10 @@ PanelWindow {
         onClicked: m => ShellState.open("desktop", root.screen, Qt.rect(m.x, m.y, 0, 0))
     }
 
+    // Config.desktopItems: which widgets show.
+    function has(name) {
+        return Config.desktopItems.includes(name);
+    }
     SystemClock {
         id: clock
         precision: SystemClock.Minutes
@@ -151,12 +155,14 @@ PanelWindow {
             id: left
             spacing: 6
             Ink {
+                visible: root.has("clock")
                 text: Qt.formatTime(clock.date, Config.use24Hour ? "HH:mm" : "h:mm")
                 mono: true
                 font.pixelSize: 96
                 font.weight: Font.Bold
             }
             Label {
+                visible: root.has("clock")
                 text: Qt.formatDate(clock.date, "dddd d MMMM").toLowerCase()
                 mono: true
                 font.pixelSize: Theme.textTitle
@@ -168,7 +174,7 @@ PanelWindow {
             RowLayout {
                 id: media
                 Layout.topMargin: Theme.pad
-                visible: Media.active !== null && Media.title !== ""
+                visible: root.has("media") && Media.active !== null && Media.title !== ""
                 spacing: 14
                 Image {
                     Layout.alignment: Qt.AlignTop
@@ -240,63 +246,69 @@ PanelWindow {
             id: right
             width: 320
             spacing: 10
-            RowLayout {
+            ColumnLayout {
+                id: system
                 Layout.fillWidth: true
-                Ink {
+                visible: root.has("system")
+                spacing: 10
+                RowLayout {
                     Layout.fillWidth: true
-                    text: "System"
-                    font.pixelSize: 17
+                    Ink {
+                        Layout.fillWidth: true
+                        text: "System"
+                        font.pixelSize: 17
+                    }
+                    Soft {
+                        text: "live"
+                    }
                 }
-                Soft {
-                    text: "live"
-                }
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                Ring {
-                    value: SystemStats.cpu / 100
-                    text: Math.round(SystemStats.cpu)
-                    caption: "cpu %"
-                }
-                Item {
+                RowLayout {
                     Layout.fillWidth: true
+                    Ring {
+                        value: SystemStats.cpu / 100
+                        text: Math.round(SystemStats.cpu)
+                        caption: "cpu %"
+                    }
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                    // Disk, not the GPU: the GPU needs the full sample, which costs more than a widget is worth.
+                    Ring {
+                        value: SystemStats.diskPercent
+                        text: Math.round(SystemStats.diskPercent * 100)
+                        caption: "disk %"
+                    }
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                    Ring {
+                        value: SystemStats.memPercent
+                        text: SystemStats.memUsed.toFixed(1)
+                        caption: "mem gb"
+                    }
                 }
-                // Disk, not the GPU: the GPU needs the full sample, which costs more than a widget is worth.
-                Ring {
-                    value: SystemStats.diskPercent
-                    text: Math.round(SystemStats.diskPercent * 100)
-                    caption: "disk %"
-                }
-                Item {
+                Sparkline {
                     Layout.fillWidth: true
+                    Layout.preferredHeight: 40
+                    values: SystemStats.cpuHistory
+                    color: root.ink
                 }
-                Ring {
-                    value: SystemStats.memPercent
-                    text: SystemStats.memUsed.toFixed(1)
-                    caption: "mem gb"
-                }
-            }
-            Sparkline {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 40
-                values: SystemStats.cpuHistory
-                color: root.ink
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                Soft {
+                RowLayout {
                     Layout.fillWidth: true
-                    text: SystemStats.temp > 0 ? Math.round(SystemStats.temp) + " °C" : ""
-                }
-                Soft {
-                    text: "up " + Math.floor(SystemStats.uptime / 3600) + " h"
+                    Soft {
+                        Layout.fillWidth: true
+                        text: SystemStats.temp > 0 ? Math.round(SystemStats.temp) + " °C" : ""
+                    }
+                    Soft {
+                        text: "up " + Math.floor(SystemStats.uptime / 3600) + " h"
+                    }
                 }
             }
 
             // Weather, when a place is set (settings › general).
             RowLayout {
-                Layout.topMargin: 40
-                visible: Weather.ready
+                Layout.topMargin: system.visible ? 40 : 0
+                visible: root.has("weather") && Weather.ready
                 spacing: 14
                 Glyph {
                     text: Weather.glyph
