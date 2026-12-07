@@ -167,13 +167,6 @@ PanelWindow {
                 Layout.topMargin: Theme.pad
                 visible: Media.active !== null && Media.title !== ""
                 spacing: 14
-                property var history: []
-                Connections {
-                    target: Audio
-                    function onLevelsChanged() {
-                        media.history = media.history.concat([Audio.levels[0] ?? 0]).slice(-28);
-                    }
-                }
                 Image {
                     Layout.preferredWidth: 56
                     Layout.preferredHeight: 56
@@ -196,16 +189,18 @@ PanelWindow {
                         elide: Text.ElideRight
                     }
                 }
-                // The live level, newest on the right.
+                // The live level as a bar: the newest level in the middle,
+                // older ones ripple outwards. It pulses in place, no scroll.
                 Row {
                     Layout.preferredHeight: 48
                     spacing: 3
                     visible: Media.playing
                     Repeater {
-                        model: 28
+                        model: 9
                         Rectangle {
                             required property int index
-                            readonly property real level: media.history[media.history.length - 28 + index] ?? 0
+                            readonly property int far: Math.abs(index - 4)
+                            readonly property real level: (Audio.levels[far] ?? 0) * (1 - far * 0.1)
                             anchors.bottom: parent.bottom
                             width: 5
                             height: 4 + 44 * level
@@ -213,6 +208,11 @@ PanelWindow {
                             color: Colors.accent
                             border.width: 1
                             border.color: root.edge
+                            Behavior on height {
+                                NumberAnimation {
+                                    duration: 90
+                                }
+                            }
                         }
                     }
                 }
