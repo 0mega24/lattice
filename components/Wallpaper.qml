@@ -121,8 +121,18 @@ Variants {
             const sx = ia > sa ? sa / ia : 1, sy = ia > sa ? 1 : ia / sa;
             return Qt.vector4d((1 - sx) / 2, (1 - sy) / 2, sx, sy);
         }
+        // True when the picker's preview already shows this image.
+        function previewed(image) {
+            return Wallpapers.preview !== "" && image.source.toString() === "file://" + Wallpapers.preview;
+        }
         function reveal(next) {
             const t = transitionFor(next.source);
+            // Applied from the picker: the preview shows it already, so swap
+            // under the preview at once; playing a transition would first jump back.
+            if (previewed(next)) {
+                t.shader = "crossfade";
+                t.duration = 1;
+            }
             if (t.shader === "outline") {
                 if (mapImg.status === Image.Ready) {
                     ripple.mapCrop = crop(mapImg);
@@ -225,6 +235,9 @@ Variants {
             easing.type: Easing.OutCubic
             onFinished: {
                 Wallpapers.once = "";
+                // The real wallpaper now matches the preview: drop the preview.
+                if (win.previewed(ripple.to))
+                    Wallpapers.preview = "";
                 win.front = ripple.to;
                 ripple.from = win.front;
                 Qt.callLater(win.sync);
