@@ -22,6 +22,8 @@ Singleton {
             fallbackDuration: 1800
         })
     property var wallpaperTransitions: ({})
+    // Where each wallpaper sits on screen, by file name: { x, y, zoom } (see components/frame.js).
+    property var wallpaperFrames: ({})
     property string terminal: Quickshell.env("HOME") + "/.config/shale/terminal.sh"
     property bool use24Hour: true
     property bool doNotDisturb: false
@@ -61,7 +63,7 @@ Singleton {
 
     property bool ready: false
 
-    readonly property var keys: ["mode", "wallpaper", "wallpaperDirectory", "wallpaperTransition", "wallpaperTransitions", "terminal", "use24Hour", "doNotDisturb", "idleLock", "lockTimeout", "suspendCommand", "panelOpacity", "barOpacity", "barStyle", "showStats", "weatherLocation", "weatherUnits", "lyrics", "workRepos", "notesFile", "desktopWidgets", "dock", "dockApps", "reduceMotion", "nightLight", "nightLightTemp", "bar"]
+    readonly property var keys: ["mode", "wallpaper", "wallpaperDirectory", "wallpaperTransition", "wallpaperTransitions", "wallpaperFrames", "terminal", "use24Hour", "doNotDisturb", "idleLock", "lockTimeout", "suspendCommand", "panelOpacity", "barOpacity", "barStyle", "showStats", "weatherLocation", "weatherUnits", "lyrics", "workRepos", "notesFile", "desktopWidgets", "dock", "dockApps", "reduceMotion", "nightLight", "nightLightTemp", "bar"]
     readonly property string dir: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/lattice"
     // The old shell's settings, read once when Lattice has no config yet.
     readonly property string legacyPath: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/quickshell/settings.json"
