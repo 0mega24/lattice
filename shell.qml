@@ -117,6 +117,13 @@ ShellRoot {
             if (ShellState.panel !== "settings")
                 ShellState.open("settings");
         }
+        // Sets the wallpaper; a non-empty shader (liquid, wipe, glitch,
+        // crossfade, outline, colonies) is used for this change only.
+        function wallpaper(path: string, shader: string): string {
+            Wallpapers.once = shader;
+            Config.wallpaper = path;
+            return "ok";
+        }
         function wallpapers(): void {
             ShellState.close();
             ShellState.wallpapers = !ShellState.wallpapers;

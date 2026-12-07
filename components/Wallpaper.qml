@@ -94,7 +94,9 @@ Variants {
                 duration: 1800,
                 softness: 0.15,
                 push: 0
-            }, Config.wallpaperTransition, own);
+            }, Config.wallpaperTransition, own, Wallpapers.once ? {
+                shader: Wallpapers.once
+            } : {});
         }
         // Unit travel direction in screen space (y down), or (0, 0) if unset.
         function directionVector(direction) {
@@ -138,8 +140,8 @@ Variants {
             ripple.softness = t.softness;
             ripple.push = t.push;
             sweep.duration = t.duration;
-            // The outline shader eases its own phases.
-            sweep.easing.type = t.shader === "outline" ? Easing.Linear : Easing.OutCubic;
+            // These shaders ease their own phases.
+            sweep.easing.type = ["outline", "colonies"].includes(t.shader) ? Easing.Linear : Easing.OutCubic;
             ripple.from = front;
             ripple.to = next;
             ripple.seed = Math.floor(Math.random() * 1000);
@@ -167,6 +169,27 @@ Variants {
             property color accent: Colors.accent
             fragmentShader: Qt.resolvedUrl("shaders/glitch.frag.qsb")
         }
+        // Frame times of each transition, in the log: a change that stutters is
+        // worse than none, so it is measured on the real screen.
+        FrameAnimation {
+            property int frames: 0
+            property real worst: 0
+            running: sweep.running
+            onRunningChanged: {
+                if (running) {
+                    frames = 0;
+                    worst = 0;
+                } else if (frames > 0) {
+                    console.info(`wallpaper: ${ripple.fragmentShader.toString().split("/").pop()} ${frames} frames in ${sweep.duration} ms, worst ${Math.round(worst * 1000)} ms`);
+                }
+            }
+            onTriggered: {
+                frames++;
+                // The first frames include the upload of the new image.
+                if (frames > 2)
+                    worst = Math.max(worst, frameTime);
+            }
+        }
         NumberAnimation {
             id: sweep
             target: ripple
@@ -176,6 +199,7 @@ Variants {
             duration: 1400
             easing.type: Easing.OutCubic
             onFinished: {
+                Wallpapers.once = "";
                 win.front = ripple.to;
                 ripple.from = win.front;
                 Qt.callLater(win.sync);

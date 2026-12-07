@@ -7,6 +7,8 @@ import qs.config
 Singleton {
     id: root
     readonly property string path: Config.wallpaper
+    // A transition for the next change only (IPC `wallpaper PATH SHADER`).
+    property string once: ""
     // gowall turns the wallpaper into colors: it rewrites Ghostty's palette (reloaded over
     // D-Bus by scripts/ghostty-reload) and writes its candidate colors for the seed below.
     // The terminal follows the shell's light/dark mode (gowall's own "auto" would pick by

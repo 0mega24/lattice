@@ -62,6 +62,8 @@ case "$action" in
         ;;
     sleep-lock) sleep_lock ;;
     launcher) ipc launcher "${1:-}" ;;
+    # wallpaper PATH [SHADER]: SHADER is used for this change only.
+    wallpaper) ipc wallpaper "$(realpath "$1")" "${2:-}" ;;
     # region|window: the HyprQuickFrame picker in capture/ (one capture, then it exits).
     # full, screen, record and pick stay in the shell.
     screenshot)
