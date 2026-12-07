@@ -4,6 +4,13 @@ SHELL := bash
 .DEFAULT_GOAL := help
 MAKEFLAGS += --warn-undefined-variables --no-builtin-rules
 
+# Every build and test runs at low CPU and IO priority, so the desktop stays usable while
+# worktrees build. LOWPRIO=0 turns it off (benchmarks).
+LOWPRIO ?= 1
+ifeq ($(LOWPRIO),1)
+$(shell renice -n 19 -p $$PPID >/dev/null 2>&1; ionice -c 3 -p $$PPID >/dev/null 2>&1)
+endif
+
 QMLFORMAT ?= /usr/lib/qt6/bin/qmlformat
 QSB ?= /usr/lib/qt6/bin/qsb
 FRAG := $(wildcard components/shaders/*.frag)
