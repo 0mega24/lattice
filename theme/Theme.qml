@@ -41,6 +41,10 @@ Singleton {
     readonly property int radiusPanel: 14
     readonly property int radiusGroup: 12 // bar groups and the resting island; near Shale's 14 px window corners
     readonly property int focusWidth: 2
+    // Bar peeks stay short: each part at most 18 characters.
+    function clip(text) {
+        return text.length > 18 ? text.slice(0, 17).replace(/\s+$/, "") + "…" : text;
+    }
     function inner(outer, inset) {
         return Math.max(radiusChip, outer - inset);
     }

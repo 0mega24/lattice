@@ -21,10 +21,6 @@ Item {
     property bool trackOn: false
     property var toast: null
 
-    // A peek stays short: each part at most 18 characters.
-    function clip(text) {
-        return text.length > 18 ? text.slice(0, 17).trimEnd() + "…" : text;
-    }
     readonly property string mode: levelOn && show ? "level" : toast && show ? "notification" : trackOn && show ? "track" : hover.hovered && Media.active ? "media" : Lyrics.line && Media.playing && show ? "lyrics" : "clock"
     // The bar keeps this much room clear, so an expanded island never moves the groups.
     readonly property real restWidth: clockRow.implicitWidth + 28
@@ -264,7 +260,7 @@ Item {
                 Label {
                     Layout.fillWidth: true
                     Layout.maximumWidth: 440
-                    text: root.clip(Media.title.replace(/\s*[([].*$/, "").replace(/\s+-\s+.*$/, "") || Media.title) + (Media.artist ? "  ·  " + root.clip(Media.artist) : "")
+                    text: Theme.clip(Media.title.replace(/\s*[([].*$/, "").replace(/\s+-\s+.*$/, "") || Media.title) + (Media.artist ? "  ·  " + Theme.clip(Media.artist) : "")
                     font.pixelSize: Theme.textSmall + 1
                 }
             }

@@ -274,7 +274,7 @@ Item {
                 }
                 Label {
                     Layout.fillWidth: true
-                    text: win.title
+                    text: Theme.clip(win.title)
                     color: Colors.dim
                     font.pixelSize: Theme.textSmall + 1
                 }
