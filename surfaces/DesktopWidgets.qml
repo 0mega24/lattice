@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import QtQuick.Shapes
 import Quickshell
@@ -13,7 +12,7 @@ import qs.components
 // The empty desktop: widgets on the wallpaper and a right-click menu. Shown
 // only while the screen's focused desktop is empty (Shale marks it "f").
 // Widgets have no tile: their text carries its own contrast (white ink, a
-// dark halo), so they read on any wallpaper. They poll only while shown.
+// crisp 1 px shadow), so they read on any wallpaper. They poll only while shown.
 PanelWindow {
     id: root
     required property var screen
@@ -61,14 +60,18 @@ PanelWindow {
     component Ink: Label {
         color: root.ink
         font.weight: Font.DemiBold
+        style: Text.Raised
+        styleColor: Qt.rgba(0, 0, 0, 0.6)
     }
     component Soft: Label {
+        style: Text.Raised
+        styleColor: Qt.rgba(0, 0, 0, 0.6)
         color: root.soft
         mono: true
         font.pixelSize: 13
         font.weight: Font.DemiBold
     }
-    // A widget: fades with the desktop, and a tight dark halo under its ink.
+    // A widget: fades with the desktop.
     component Widget: Item {
         opacity: root.shown ? 1 : 0
         visible: opacity > 0
@@ -76,17 +79,6 @@ PanelWindow {
             NumberAnimation {
                 duration: Motion.slow1
             }
-        }
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: "black"
-            shadowOpacity: 0.7
-            // Tight: a halo of a few pixels, not a smudge.
-            blurMax: 12
-            shadowBlur: 0.4
-            shadowHorizontalOffset: 0
-            shadowVerticalOffset: 1
         }
     }
     component Ring: Item {
@@ -165,6 +157,8 @@ PanelWindow {
                 font.pixelSize: Theme.textTitle
                 font.weight: Font.DemiBold
                 color: root.soft
+                style: Text.Raised
+                styleColor: Qt.rgba(0, 0, 0, 0.6)
             }
             RowLayout {
                 id: media
