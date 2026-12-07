@@ -73,6 +73,7 @@ Panel {
             text: Audio.muted ? "off" : Audio.volume
             mono: true
             height: 12
+            reserve: "100"
         }
     }
     Entry {
@@ -92,6 +93,7 @@ Panel {
             text: Brightness.percent
             mono: true
             height: 12
+            reserve: "100"
         }
     }
     Entry {
@@ -111,6 +113,7 @@ Panel {
             text: Audio.micMuted ? "off" : Audio.micVolume
             mono: true
             height: 12
+            reserve: "100"
         }
     }
     Rectangle {

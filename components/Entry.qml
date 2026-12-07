@@ -14,6 +14,8 @@ Item {
     property string label: ""
     property string value: ""
     property color valueColor: Colors.dim
+    // The widest value, for values that change next to a meter (see Label.reserve).
+    property string valueReserve: ""
     // -1 shows no chip, 0 shows [off], 1 shows [on].
     property int chip: -1
     property bool chevron: false
@@ -92,6 +94,7 @@ Item {
             mono: true
             font.pixelSize: Theme.textSmall + 1
             color: root.valueColor
+            reserve: root.valueReserve
             Layout.maximumWidth: 200
         }
         Chip {

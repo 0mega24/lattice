@@ -283,6 +283,7 @@ Item {
                             icon: "sun"
                             label: "Night light warmth"
                             value: Config.nightLightTemp + " K"
+                            valueReserve: "5500 K"
                             visible: Config.nightLight && Extras.hasWlsunset
                             // 2500 K is very warm, 5500 K barely warm.
                             onActivated: Config.nightLightTemp = Config.nightLightTemp >= 5500 ? 2500 : Config.nightLightTemp + 500
@@ -416,6 +417,7 @@ Item {
                             icon: "app-window"
                             label: "Panel opacity"
                             value: Math.round(Config.panelOpacity * 100) + " %"
+                            valueReserve: "100 %"
                             // 30 % is the least that stays readable over a busy wallpaper.
                             onActivated: Config.panelOpacity = Config.panelOpacity >= 1 ? 0.3 : Math.min(1, Math.round((Config.panelOpacity + 0.1) * 10) / 10)
                             onAdjusted: d => Config.panelOpacity = Math.max(0.3, Math.min(1, Math.round((Config.panelOpacity + 0.05 * d) * 100) / 100))
@@ -429,6 +431,7 @@ Item {
                             icon: "maximize"
                             label: "Bar opacity"
                             value: Math.round(Config.barOpacity * 100) + " %"
+                            valueReserve: "100 %"
                             onActivated: Config.barOpacity = Config.barOpacity >= 1 ? 0 : Math.min(1, Math.round((Config.barOpacity + 0.1) * 10) / 10)
                             onAdjusted: d => Config.barOpacity = Math.max(0, Math.min(1, Math.round((Config.barOpacity + 0.05 * d) * 100) / 100))
                             Level {
