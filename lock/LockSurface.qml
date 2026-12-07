@@ -26,6 +26,9 @@ Item {
     readonly property var player: Mpris.players.values.find(p => p.isPlaying) ?? Mpris.players.values[0] ?? null
     readonly property var battery: UPower.displayDevice
 
+    function ringCentre() {
+        return ringBox.mapToItem(root, ringBox.width / 2, ringBox.height / 2);
+    }
     function submit() {
         if (password.text.length === 0 && !root.preview)
             return;
@@ -39,6 +42,7 @@ Item {
         function onFailed() {
             shake.restart();
             ring.fail();
+            lattice.pulse(root.ringCentre(), true);
         }
     }
 
@@ -129,8 +133,8 @@ Item {
             }
         }
     }
-    LockHoneycomb {
-        id: honeycomb
+    LockLattice {
+        id: lattice
         anchors.fill: parent
         opacity: clockColumn.shown ? 1 : 0
         Behavior on opacity {
@@ -439,7 +443,7 @@ Item {
                 onTextChanged: {
                     if (text.length > previousLength) {
                         ring.hit("key");
-                        honeycomb.flash();
+                        lattice.pulse(root.ringCentre(), false);
                     } else if (text.length < previousLength && text.length > 0)
                         ring.hit("back");
                     previousLength = text.length;

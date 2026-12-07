@@ -4,5 +4,4 @@ LockBackdrop 1.0 LockBackdrop.qml
 singleton LockTheme 1.0 LockTheme.qml
 LockIcon 1.0 LockIcon.qml
 LockRing 1.0 LockRing.qml
-LockHex 1.0 LockHex.qml
-LockHoneycomb 1.0 LockHoneycomb.qml
+LockLattice 1.0 LockLattice.qml
