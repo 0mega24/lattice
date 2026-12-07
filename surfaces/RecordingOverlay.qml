@@ -21,24 +21,6 @@ Item {
         }
     }
 
-    // Four disjoint rectangles leave the captured pixels untouched. Clamping
-    // also dims the whole screen when the capture is on another monitor.
-    readonly property real captureLeft: Math.max(0, Math.min(width, capture.x))
-    readonly property real captureRight: Math.max(0, Math.min(width, capture.x + capture.width))
-    readonly property real captureTop: Math.max(0, Math.min(height, capture.y))
-    readonly property real captureBottom: Math.max(0, Math.min(height, capture.y + capture.height))
-    Repeater {
-        model: [Qt.rect(0, 0, root.width, root.captureTop), Qt.rect(0, root.captureBottom, root.width, root.height - root.captureBottom), Qt.rect(0, root.captureTop, root.captureLeft, root.captureBottom - root.captureTop), Qt.rect(root.captureRight, root.captureTop, root.width - root.captureRight, root.captureBottom - root.captureTop)]
-        Rectangle {
-            required property rect modelData
-            x: modelData.x
-            y: modelData.y
-            width: modelData.width
-            height: modelData.height
-            color: Qt.rgba(0, 0, 0, 0.1)
-        }
-    }
-
     Item {
         anchors.fill: parent
         visible: root.intersectsScreen
