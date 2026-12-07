@@ -22,11 +22,9 @@ ColumnLayout {
     }
     RowLayout {
         Layout.fillWidth: true
-        IconButton {
+        Button {
             visible: root.stack.length > 1
-            icon: "󰁍"
-            implicitWidth: 30
-            implicitHeight: 30
+            icon: "chevron-left"
             onClicked: root.stack = root.stack.slice(0, -1)
         }
         Label {
@@ -54,7 +52,7 @@ ColumnLayout {
             Rectangle {
                 visible: !entry.modelData.isSeparator
                 anchors.fill: parent
-                radius: height / 2
+                radius: Theme.radiusRow
                 color: "transparent"
                 opacity: entry.modelData.enabled ? 1 : 0.5
                 StateLayer {
@@ -73,10 +71,10 @@ ColumnLayout {
                     anchors.leftMargin: 10
                     anchors.rightMargin: 10
                     spacing: 10
-                    Glyph {
+                    // A tick when checked; the empty slot keeps the labels in line.
+                    Icon {
                         visible: entry.modelData.buttonType !== QsMenuButtonType.None
-                        text: entry.modelData.checkState === Qt.Checked ? (entry.modelData.buttonType === QsMenuButtonType.RadioButton ? "󰐾" : "󰄵") : (entry.modelData.buttonType === QsMenuButtonType.RadioButton ? "󰄯" : "󰄱")
-                        size: 16
+                        name: entry.modelData.checkState === Qt.Checked ? "check" : ""
                         color: Colors.accent
                     }
                     Image {
@@ -89,10 +87,9 @@ ColumnLayout {
                         Layout.fillWidth: true
                         text: entry.modelData.text.replace(/_(?!_)/g, "")
                     }
-                    Glyph {
+                    Icon {
                         visible: entry.modelData.hasChildren
-                        text: "󰅂"
-                        size: 16
+                        name: "chevron-right"
                         color: Colors.dim
                     }
                 }

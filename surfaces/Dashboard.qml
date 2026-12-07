@@ -215,20 +215,22 @@ ColumnLayout {
                         text: Qt.formatDate(calendar.month, "MMMM yyyy")
                         font.weight: Font.DemiBold
                     }
-                    IconButton {
+                    Button {
                         implicitWidth: 24
                         implicitHeight: 24
-                        icon: "󰅁"
-                        iconSize: 14
+                        icon: "chevron-left"
                         onClicked: calendar.offset--
                     }
-                    IconButton {
+                    Button {
                         implicitWidth: 24
                         implicitHeight: 24
-                        icon: "󰅂"
-                        iconSize: 14
+                        icon: "chevron-right"
                         onClicked: calendar.offset++
-                        onRightClicked: calendar.offset = 0
+                        // Right-click returns to this month.
+                        TapHandler {
+                            acceptedButtons: Qt.RightButton
+                            onTapped: calendar.offset = 0
+                        }
                     }
                 }
                 GridLayout {
@@ -285,7 +287,7 @@ ColumnLayout {
             implicitHeight: 236
             readonly property var player: Media.active
             // Switches between players, out of the text's way.
-            IconButton {
+            Button {
                 z: 1
                 anchors.top: parent.top
                 anchors.right: parent.right
@@ -293,9 +295,7 @@ ColumnLayout {
                 implicitWidth: 24
                 implicitHeight: 24
                 visible: Media.players.length > 1
-                icon: "󰒝"
-                iconSize: 14
-                tooltip: "Next player"
+                icon: "arrow-right-left"
                 onClicked: {
                     const list = Media.players;
                     Media.manual = list[(list.indexOf(Media.active) + 1) % list.length];
@@ -845,12 +845,11 @@ ColumnLayout {
                 }
                 Repeater {
                     model: [["CPU", false], ["Memory", true]]
-                    ActionButton {
+                    Button {
                         required property var modelData
                         implicitHeight: 28
-                        fontSize: Theme.textSmall
                         text: modelData[0]
-                        selected: procCard.byMem === modelData[1]
+                        kind: procCard.byMem === modelData[1] ? "primary" : "secondary"
                         onClicked: procCard.byMem = modelData[1]
                     }
                 }
@@ -900,7 +899,7 @@ ColumnLayout {
                     readonly property var row: procCard.rows[index] ?? null
                     Layout.fillWidth: true
                     implicitHeight: 30
-                    radius: height / 2
+                    radius: Theme.radiusRow
                     color: index % 2 ? "transparent" : Colors.alpha(Colors.layer3, 0.5)
                     visible: row !== null
                     RowLayout {
