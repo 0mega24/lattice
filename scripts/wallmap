@@ -34,8 +34,14 @@ _session = None
 def session():
     global _session
     if _session is None:
+        import onnxruntime as ort
         from rembg import new_session
-        _session = new_session(MODEL, providers=["CPUExecutionProvider"])
+        # Two threads: the model must not starve the compositor and the
+        # builds while it warms maps in the background.
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = 2
+        opts.inter_op_num_threads = 1
+        _session = new_session(MODEL, providers=["CPUExecutionProvider"], sess_opts=opts)
     return _session
 
 
