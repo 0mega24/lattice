@@ -9,8 +9,8 @@ import qs.components
 
 // The one living object in the bar. A single shape morphs between states;
 // width, height and radius animate together and the old content fades out
-// before the new one fades in. Priority: recording, level, notification,
-// track, media (hover), clock.
+// before the new one fades in. Priority: level, notification,
+// track, media (hover), lyrics, clock. Recording shows in the bar, not here.
 Item {
     id: root
     required property var screen
@@ -21,7 +21,7 @@ Item {
     property bool trackOn: false
     property var toast: null
 
-    readonly property string mode: Recorder.recording ? "recording" : levelOn && show ? "level" : toast && show ? "notification" : trackOn && show ? "track" : hover.hovered && Media.active ? "media" : Lyrics.line && Media.playing && show ? "lyrics" : "clock"
+    readonly property string mode: levelOn && show ? "level" : toast && show ? "notification" : trackOn && show ? "track" : hover.hovered && Media.active ? "media" : Lyrics.line && Media.playing && show ? "lyrics" : "clock"
     // The bar keeps this much room clear, so an expanded island never moves the groups.
     readonly property real restWidth: clockRow.implicitWidth + 28
     // Only hovering (the user's own action) makes the island taller; a new
@@ -41,8 +41,6 @@ Item {
         case "lyrics":
             // One width for every line, so the island does not jump between lines.
             return Qt.size(440, Theme.barGroup);
-        case "recording":
-            return Qt.size(clockRow.implicitWidth + 120, Theme.barGroup);
         default:
             return Qt.size(restWidth, Theme.barGroup);
         }
@@ -121,7 +119,7 @@ Item {
         id: shape
         anchors.fill: parent
         radius: root.expanded ? Theme.radiusPanel + 4 : Theme.radiusGroup
-        color: root.mode === "recording" ? Colors.alpha(Colors.red, 0.16) : root.expanded ? Colors.panel : root.band ? "transparent" : Colors.bar
+        color: root.expanded ? Colors.panel : root.band ? "transparent" : Colors.bar
         clip: true
         Behavior on color {
             ColorAnimation {
@@ -162,32 +160,6 @@ Item {
                 }
                 Label {
                     text: Qt.formatDate(clock.date, "ddd d MMM").toLowerCase()
-                    mono: true
-                    font.pixelSize: Theme.textSmall
-                    color: Colors.dim
-                }
-            }
-        }
-
-        Face {
-            name: "recording"
-            RowLayout {
-                anchors.centerIn: parent
-                spacing: 10
-                Rectangle {
-                    implicitWidth: 8
-                    implicitHeight: 8
-                    radius: 4
-                    color: Colors.red
-                }
-                Label {
-                    text: "rec " + Recorder.format(Recorder.elapsed)
-                    mono: true
-                    font.weight: Font.DemiBold
-                    color: Colors.red
-                }
-                Label {
-                    text: Recorder.stopping ? "stopping" : "click to stop"
                     mono: true
                     font.pixelSize: Theme.textSmall
                     color: Colors.dim
@@ -399,9 +371,7 @@ Item {
         // Buttons in the media face take their own clicks.
         enabled: root.mode !== "media"
         onClicked: m => {
-            if (root.mode === "recording")
-                Recorder.stop();
-            else if (m.button === Qt.RightButton)
+            if (m.button === Qt.RightButton)
                 Media.command("play-pause");
             else if (root.mode === "notification" || root.mode === "clock") {
                 const p = root.mapToItem(null, 0, 0);
