@@ -20,6 +20,7 @@ shell uses the system Quickshell (`/usr/bin/qs`) when there is one: see `scripts
 | Test (pure logic, and the shape and icon rules in `tests/style.mjs`) | `make test` |
 | Lint, format | `make lint`; `make fmt` / `make fmt-check` |
 | Run in the foreground; remove Python caches | `make run`; `make clean` |
+| Regenerate `docs/config.md` from `data/settings.json` | `make docs` |
 | Call the running shell | `bin/latticectl <ipc function> [args]`, for example `latticectl open controls` |
 | Package (share/lattice, `latticectl` with the tools on PATH); all Nix checks | `nix build .#lattice`; `nix flake check` |
 
@@ -32,7 +33,7 @@ the file: after a change, read the live log (`qs -p ~/projects/lattice log`) for
 |---|---|
 | `shell.qml` | Root. Starts services, IPC target `lattice`, idle lock, palette sync. |
 | `theme/` | Theme (8 px grid, sizes), Motion (Carbon durations and curves), Colors (wallpaper roles). |
-| `config/` | Config (`~/.config/lattice/config.json`, live reload), Store (`~/.local/state/lattice/state.json`), ShellState (open panel, origin rect, levels). |
+| `config/` | Config (layers in `layers.js`: schema defaults, `defaults.json`, `config.json`; live reload), Store (`~/.local/state/lattice/state.json`), ShellState (open panel, origin rect, levels). |
 | `services/` | One singleton for each system (Audio, Network, Bt, Media, Notifs, Shale, Keybinds, ...). |
 | `components/` | Shared parts. Every surface is a `Panel` of `Entry` rows with key chips. `icons.js` is the one Lucide icon set. |
 | `surfaces/` | Bar, Island, PanelHost (container transform) and the panels it hosts. |
@@ -41,7 +42,7 @@ the file: after a change, read the live log (`qs -p ~/projects/lattice log`) for
 | `scripts/` | Helpers (stats, capture, lock session, colour sync). |
 | `plugins/` | Scoped plugins (`plugin:<name>` in Config.bar); see `plugins/README.md`. |
 | `tests/` | Node unit tests, run by `make test`. |
-| `data/` | `tools.json`: each external command, its nixpkgs package and the feature it enables (the package and `latticectl doctor` read it). `symbols.json`. |
+| `data/` | `settings.json`: every setting (type, default, label, row key, help); the settings panel rows and `docs/config.md` come from it. `tools.json`: each external command, its nixpkgs package and the feature it enables (the package and `latticectl doctor` read it). `symbols.json`. |
 | `flake.nix`, `nix/` | Dev shell, package (`nix/package.nix`), checks, home-manager module (`nix/hm-module.nix`). |
 | `spec/decisions/` | Numbered decision records (NNNN-slug.md). |
 | `docs/` | `features.md`, `progress.md`, `known-issues.md`, `model-routing.md`, `briefs/`. |
@@ -56,6 +57,9 @@ the file: after a change, read the live log (`qs -p ~/projects/lattice log`) for
 - Colours: only red, green and yellow are fixed. All other roles come from Colors.qml.
 - Shapes: rows r6, chips r4, groups r12, panels r14, nested corners concentric (`Theme.inner`). No pills;
   focus is a 2 px accent ring. Icons are Lucide names from `components/icons.js`. `tests/style.mjs` checks this.
+- A new setting goes in `data/settings.json` and as a typed property with no default in `Config.qml`
+  (`tests/config.mjs` checks both), then `make docs`. A setting with a section gets its settings row from the
+  schema; hand-made rows are only for actions (keep awake, screens off) and editors (bar, displays).
 - Every new row has a key and works with the mouse too. Panels list their keys in the footer.
 - Motion uses the Motion tokens only. No literal durations.
 - Never stop a shell with `pkill -f <path>`. Use `bin/latticectl stop` (it stops by PID).

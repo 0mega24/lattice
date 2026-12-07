@@ -121,11 +121,6 @@ Item {
         visible: !root.searching && root.section === index
         spacing: Theme.mini
     }
-    // A value stepped by its key (wrapping) and by h l.
-    component Level: Meter {
-        implicitWidth: 120
-        steps: 10
-    }
 
     Panel {
         id: panel
@@ -259,99 +254,40 @@ Item {
                     Section {
                         id: general
                         index: 0
-                        Heading {
-                            text: "time and screen"
-                        }
-                        Entry {
-                            key: "c"
-                            icon: "command"
-                            label: "24-hour clock"
-                            chip: Config.use24Hour ? 1 : 0
-                            onActivated: Config.use24Hour = !Config.use24Hour
-                        }
-                        Entry {
-                            key: "n"
-                            icon: "moon"
-                            label: "Night light"
-                            value: Extras.hasWlsunset ? "" : "needs wlsunset"
-                            chip: Config.nightLight ? 1 : 0
-                            enabled: Extras.hasWlsunset
-                            onActivated: Config.nightLight = !Config.nightLight
-                        }
-                        Entry {
-                            key: "t"
-                            icon: "sun"
-                            label: "Night light warmth"
-                            value: Config.nightLightTemp + " K"
-                            valueReserve: "5500 K"
-                            visible: Config.nightLight && Extras.hasWlsunset
-                            // 2500 K is very warm, 5500 K barely warm.
-                            onActivated: Config.nightLightTemp = Config.nightLightTemp >= 5500 ? 2500 : Config.nightLightTemp + 500
-                            onAdjusted: d => Config.nightLightTemp = Math.max(2500, Math.min(5500, Config.nightLightTemp + 100 * d))
-                        }
-                        Entry {
-                            key: "a"
-                            icon: "coffee"
-                            label: "Keep awake"
-                            chip: ShellState.caffeine ? 1 : 0
-                            onActivated: ShellState.caffeine = !ShellState.caffeine
-                        }
-                        Entry {
-                            key: "d"
-                            icon: "bell-off"
-                            label: "Do not disturb"
-                            chip: Config.doNotDisturb ? 1 : 0
-                            onActivated: Config.doNotDisturb = !Config.doNotDisturb
-                        }
-                        Entry {
-                            key: "i"
-                            icon: "keyboard"
-                            label: "On-screen keyboard"
-                            value: Extras.hasWtype ? "" : "needs wtype"
-                            chip: Extras.keyboard ? 1 : 0
-                            enabled: Extras.hasWtype
-                            onActivated: Extras.keyboard = !Extras.keyboard
-                        }
-                        Entry {
-                            key: "x"
-                            icon: "monitor"
-                            label: "Turn screens off"
-                            value: Extras.hasWlopm ? "" : "needs wlopm"
-                            enabled: Extras.hasWlopm
-                            onActivated: {
-                                ShellState.close();
-                                Extras.screenOff();
+                        SettingGroup {
+                            section: "general"
+                            group: "time and screen"
+                            Entry {
+                                key: "a"
+                                icon: "coffee"
+                                label: "Keep awake"
+                                chip: ShellState.caffeine ? 1 : 0
+                                onActivated: ShellState.caffeine = !ShellState.caffeine
+                            }
+                            Entry {
+                                key: "i"
+                                icon: "keyboard"
+                                label: "On-screen keyboard"
+                                value: Extras.hasWtype ? "" : "needs wtype"
+                                chip: Extras.keyboard ? 1 : 0
+                                enabled: Extras.hasWtype
+                                onActivated: Extras.keyboard = !Extras.keyboard
+                            }
+                            Entry {
+                                key: "x"
+                                icon: "monitor"
+                                label: "Turn screens off"
+                                value: Extras.hasWlopm ? "" : "needs wlopm"
+                                enabled: Extras.hasWlopm
+                                onActivated: {
+                                    ShellState.close();
+                                    Extras.screenOff();
+                                }
                             }
                         }
-                        Heading {
-                            text: "desktop widgets"
-                        }
-                        Entry {
-                            key: "u"
-                            icon: "sun"
-                            label: "Weather units"
-                            value: Config.weatherUnits
-                            onActivated: Config.weatherUnits = Config.weatherUnits === "celsius" ? "fahrenheit" : "celsius"
-                            onAdjusted: activated()
-                        }
-                        SettingField {
-                            icon: "search"
-                            label: "Weather place"
-                            value: Config.weatherLocation
-                            placeholder: "city · enter saves"
-                            onSaved: t => Config.weatherLocation = t
-                        }
-                        SettingField {
-                            icon: "clipboard"
-                            label: "Notes file"
-                            value: Config.notesFile
-                            onSaved: t => Config.notesFile = t
-                        }
-                        SettingField {
-                            icon: "terminal"
-                            label: "Terminal"
-                            value: Config.terminal
-                            onSaved: t => Config.terminal = t
+                        SettingGroup {
+                            section: "general"
+                            group: "desktop widgets"
                         }
                     }
 
@@ -395,93 +331,17 @@ Item {
                                 ShellState.wallpapers = true;
                             }
                         }
-                        Entry {
-                            key: "m"
-                            icon: Config.mode === "dark" ? "moon" : "sun"
-                            label: "Mode"
-                            value: Config.mode
-                            onActivated: Config.mode = Config.mode === "dark" ? "light" : "dark"
-                            onAdjusted: activated()
+                        SettingGroup {
+                            section: "appearance"
+                            group: "look"
                         }
-                        SettingField {
-                            icon: "grid"
-                            label: "Wallpaper folder"
-                            value: Config.wallpaperDirectory
-                            onSaved: t => Config.wallpaperDirectory = t
+                        SettingGroup {
+                            section: "appearance"
+                            group: "surfaces"
                         }
-                        Heading {
-                            text: "surfaces"
-                        }
-                        Entry {
-                            key: "p"
-                            icon: "app-window"
-                            label: "Panel opacity"
-                            value: Math.round(Config.panelOpacity * 100) + " %"
-                            valueReserve: "100 %"
-                            // 30 % is the least that stays readable over a busy wallpaper.
-                            onActivated: Config.panelOpacity = Config.panelOpacity >= 1 ? 0.3 : Math.min(1, Math.round((Config.panelOpacity + 0.1) * 10) / 10)
-                            onAdjusted: d => Config.panelOpacity = Math.max(0.3, Math.min(1, Math.round((Config.panelOpacity + 0.05 * d) * 100) / 100))
-                            Level {
-                                value: (Config.panelOpacity - 0.3) / 0.7
-                                onMoved: v => Config.panelOpacity = Math.round((0.3 + v * 0.7) * 100) / 100
-                            }
-                        }
-                        Entry {
-                            key: "b"
-                            icon: "maximize"
-                            label: "Bar opacity"
-                            value: Math.round(Config.barOpacity * 100) + " %"
-                            valueReserve: "100 %"
-                            onActivated: Config.barOpacity = Config.barOpacity >= 1 ? 0 : Math.min(1, Math.round((Config.barOpacity + 0.1) * 10) / 10)
-                            onAdjusted: d => Config.barOpacity = Math.max(0, Math.min(1, Math.round((Config.barOpacity + 0.05 * d) * 100) / 100))
-                            Level {
-                                value: Config.barOpacity
-                                onMoved: v => Config.barOpacity = Math.round(v * 100) / 100
-                            }
-                        }
-                        Entry {
-                            readonly property var styles: ["auto", "float", "band"]
-                            key: "y"
-                            icon: "grid"
-                            label: "Bar style"
-                            value: Config.barStyle === "auto" ? "auto · band in monocle" : Config.barStyle === "float" ? "floating" : "band"
-                            onActivated: adjusted(1)
-                            onAdjusted: d => Config.barStyle = styles[(styles.indexOf(Config.barStyle) + d + styles.length) % styles.length]
-                        }
-                        Entry {
-                            key: "r"
-                            icon: "activity"
-                            label: "Reduce motion"
-                            chip: Config.reduceMotion ? 1 : 0
-                            onActivated: Config.reduceMotion = !Config.reduceMotion
-                        }
-                        Heading {
-                            text: "desktop"
-                        }
-                        Entry {
-                            readonly property var modes: ["always", "desktop", "off"]
-                            key: "d"
-                            icon: "command"
-                            label: "Desktop widgets"
-                            value: Config.desktopWidgets === "desktop" ? "empty desktop only" : Config.desktopWidgets
-                            onActivated: adjusted(1)
-                            onAdjusted: d => Config.desktopWidgets = modes[(modes.indexOf(Config.desktopWidgets) + d + modes.length) % modes.length]
-                        }
-                        Entry {
-                            key: "o"
-                            icon: "app-window"
-                            label: "Dock"
-                            value: Config.dockApps + " apps"
-                            chip: Config.dock ? 1 : 0
-                            onActivated: Config.dock = !Config.dock
-                            onAdjusted: d => Config.dockApps = Math.max(3, Math.min(16, Config.dockApps + d))
-                        }
-                        Entry {
-                            key: "i"
-                            icon: "music"
-                            label: "Lyrics in the island"
-                            chip: Config.lyrics ? 1 : 0
-                            onActivated: Config.lyrics = !Config.lyrics
+                        SettingGroup {
+                            section: "appearance"
+                            group: "desktop"
                         }
                     }
 
@@ -536,12 +396,9 @@ Item {
                             setGroups(left, right, t.module);
                             return true;
                         }
-                        Entry {
-                            key: "s"
-                            icon: "cpu"
-                            label: "CPU and memory in the bar"
-                            chip: Config.showStats ? 1 : 0
-                            onActivated: Config.showStats = !Config.showStats
+                        SettingGroup {
+                            section: "bar"
+                            group: "modules"
                         }
                         Repeater {
                             model: [["left", Config.bar.left ?? []], ["right", Config.bar.right ?? []], ["hidden", bar.hidden]]
@@ -615,31 +472,9 @@ Item {
                     Section {
                         id: lock
                         index: 5
-                        readonly property var timeouts: [60, 120, 300, 600, 900, 1800]
-                        Entry {
-                            key: "a"
-                            icon: "lock"
-                            label: "Lock automatically"
-                            chip: Config.idleLock ? 1 : 0
-                            onActivated: Config.idleLock = !Config.idleLock
-                        }
-                        Entry {
-                            key: "t"
-                            icon: "coffee"
-                            label: "Lock after"
-                            value: Math.round(Config.lockTimeout / 60) + " min idle"
-                            enabled: Config.idleLock
-                            onActivated: adjusted(1)
-                            onAdjusted: d => {
-                                const i = lock.timeouts.indexOf(Config.lockTimeout);
-                                Config.lockTimeout = lock.timeouts[(Math.max(0, i) + d + lock.timeouts.length) % lock.timeouts.length];
-                            }
-                        }
-                        SettingField {
-                            icon: "power"
-                            label: "Suspend command"
-                            value: Config.suspendCommand
-                            onSaved: t => Config.suspendCommand = t
+                        SettingGroup {
+                            section: "lock"
+                            group: "lock"
                         }
                     }
                 }

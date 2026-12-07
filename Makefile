@@ -26,7 +26,7 @@ SHELL := nix
 .SHELLFLAGS := develop --quiet -c bash -euo pipefail -c
 endif
 
-.PHONY: help build shaders test lint fmt fmt-check check quick run symbols clean
+.PHONY: help build shaders test lint fmt fmt-check check quick run symbols docs clean
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -43,6 +43,7 @@ test: ## Run the unit tests (pure logic only)
 	@node tests/icons.mjs
 	node tests/frame.mjs
 	node tests/style.mjs
+	node tests/config.mjs
 
 lint: ## Parse every QML, shell and Python file; fail on a stale .qsb
 	@$(MAKE) -s -q shaders || { echo "stale shader: run make shaders"; exit 1; }
@@ -62,6 +63,9 @@ check: fmt-check lint test ## Merge gate
 
 run: ## Run Lattice in the foreground
 	scripts/qs -p "$(CURDIR)"
+
+docs: ## Regenerate docs/config.md from data/settings.json
+	@node scripts/gen-config-docs.mjs
 
 symbols: ## Regenerate data/symbols.json
 	python3 scripts/gen-symbols.py

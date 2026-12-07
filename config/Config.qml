@@ -3,87 +3,75 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "layers.js" as Layers
 
-// User settings. ~/.config/lattice/config.json holds what a person would write
-// by hand and reloads live when edited. Derived values (wallpaper colours,
-// launch counts) go to the state file instead, see Store.qml.
+// User settings. data/settings.json is the one source of every setting: its type, default, label
+// and help (docs/config.md). Values come in layers: those defaults, then defaults.json, then
+// config.json; the last two reload live. Derived values (wallpaper colours, launch counts) go to
+// the state file instead, see Store.qml.
 Singleton {
     id: root
 
-    property string mode: "dark" // dark | light; colours always come from the wallpaper
-    property string wallpaper: ""
-    property string wallpaperDirectory: Quickshell.env("HOME") + "/Pictures"
-    // Outline when the new wallpaper has a clear subject (its map is built
-    // in the background by scripts/wallmap), colonies otherwise.
-    property var wallpaperTransition: ({
-            shader: "outline",
-            duration: 2000,
-            fallback: "colonies",
-            fallbackDuration: 1800
-        })
-    property var wallpaperTransitions: ({})
-    // Where each wallpaper sits on screen, by file name: { x, y, zoom } (see components/frame.js).
-    property var wallpaperFrames: ({})
-    property string terminal: Quickshell.env("HOME") + "/.config/shale/terminal.sh"
-    property bool use24Hour: true
-    property bool doNotDisturb: false
-    property bool idleLock: true
-    property int lockTimeout: 300
-    property string suspendCommand: "loginctl suspend"
-    property real panelOpacity: 0.82
-    // Fill of the floating bar groups and the island; 0 leaves only the blur.
-    property real barOpacity: 0.82
-    // "float": separate groups; "band": one full-width bar; "auto": band while
-    // the desktop uses Shale's gapless monocle layout, float otherwise.
-    property string barStyle: "auto"
-    // CPU and memory readout in the bar (the "stats" module).
-    property bool showStats: false
-    // A place name for open-meteo (for example "Berlin"); empty turns weather off.
-    property string weatherLocation: ""
-    property string weatherUnits: "celsius" // or "fahrenheit"
-    // The current lyric line in the island; sends the playing track's name to lrclib.net.
-    property bool lyrics: false
-    // Dashboard work tab: repos whose bd ready list it shows, and the notes file.
-    property var workRepos: []
-    property string notesFile: "~/notes/lattice.md"
-    // Clock, media and weather on the wallpaper: "always", "desktop" (only while no
-    // window covers the screen) or "off".
-    property string desktopWidgets: "always"
-    // Auto-hiding dock on the bottom edge; off by default.
-    property bool dock: false
-    property int dockApps: 8
-    property bool reduceMotion: false
-    property bool nightLight: false
-    property int nightLightTemp: 3800
-    // Bar modules per group, in order. Unknown names are skipped.
-    property var bar: ({
-            left: ["mark", "workspaces", "window"],
-            center: ["island"],
-            right: ["privacy", "stats", "recording", "tray", "authix", "status", "notifications", "power"]
-        })
+    // One property per setting of data/settings.json, with no default here (tests/config.mjs).
+    property string mode
+    property string wallpaper
+    property string wallpaperDirectory
+    property var wallpaperTransition
+    property var wallpaperTransitions
+    property var wallpaperFrames
+    property string terminal
+    property bool use24Hour
+    property bool doNotDisturb
+    property bool idleLock
+    property int lockTimeout
+    property string suspendCommand
+    property real panelOpacity
+    property real barOpacity
+    property string barStyle
+    property bool showStats
+    property string weatherLocation
+    property string weatherUnits
+    property bool lyrics
+    property var workRepos
+    property string notesFile
+    property string desktopWidgets
+    property bool dock
+    property int dockApps
+    property bool reduceMotion
+    property bool nightLight
+    property int nightLightTemp
+    property var bar
 
     property bool ready: false
 
-    readonly property var keys: ["mode", "wallpaper", "wallpaperDirectory", "wallpaperTransition", "wallpaperTransitions", "wallpaperFrames", "terminal", "use24Hour", "doNotDisturb", "idleLock", "lockTimeout", "suspendCommand", "panelOpacity", "barOpacity", "barStyle", "showStats", "weatherLocation", "weatherUnits", "lyrics", "workRepos", "notesFile", "desktopWidgets", "dock", "dockApps", "reduceMotion", "nightLight", "nightLightTemp", "bar"]
-    readonly property string dir: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/lattice"
+    readonly property var schema: JSON.parse(schemaFile.text())
+    readonly property var keys: schema.map(s => s.key)
+    readonly property string home: Quickshell.env("HOME")
+    readonly property string dir: (Quickshell.env("XDG_CONFIG_HOME") || home + "/.config") + "/lattice"
     // The old shell's settings, read once when Lattice has no config yet.
-    readonly property string legacyPath: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/quickshell/settings.json"
+    readonly property string legacyPath: (Quickshell.env("XDG_CONFIG_HOME") || home + "/.config") + "/quickshell/settings.json"
 
-    // Set while applying the file, so loading does not write the file back.
+    // The parsed defaults.json and config.json; the base is what config.json is saved against.
+    property var defaultsData: ({})
+    property var userData: ({})
+    readonly property var base: Layers.layer(schema, home, defaultsData)
+
+    // Set while applying the files, so loading does not write config.json back.
     property bool applying: false
 
-    function apply(data) {
+    function apply() {
         applying = true;
+        const values = Layers.layer(schema, home, defaultsData, userData);
         for (const key of keys)
-            if (data[key] !== undefined && data[key] !== null && typeof data[key] === typeof root[key])
-                root[key] = data[key];
+            root[key] = values[key];
         applying = false;
     }
     function save() {
-        const data = {};
+        const values = {};
         for (const key of keys)
-            data[key] = root[key];
-        store.setText(JSON.stringify(data, null, 2) + "\n");
+            values[key] = root[key];
+        userData = Layers.changes(schema, values, base);
+        store.setText(JSON.stringify(userData, null, 2) + "\n");
     }
     property Timer saveTimer: Timer {
         interval: 300
@@ -93,22 +81,43 @@ Singleton {
         if (ready && !applying)
             saveTimer.restart();
     }
+    function parse(file, name) {
+        try {
+            return JSON.parse(file.text());
+        } catch (e) {
+            console.warn("lattice:", name, "is not valid JSON, keeping current settings:", e);
+            return null;
+        }
+    }
+    // The schema defaults first, so nothing reads an empty setting before the files load.
     Component.onCompleted: {
+        apply();
         for (const key of keys)
             root[key + "Changed"].connect(queueSave);
     }
 
+    property FileView schemaFile: FileView {
+        path: Qt.resolvedUrl("../data/settings.json").toString().replace("file://", "")
+        blockLoading: true
+    }
+    property FileView defaultsFile: FileView {
+        path: root.dir + "/defaults.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            root.defaultsData = root.parse(this, "defaults.json") ?? root.defaultsData;
+            root.apply();
+        }
+    }
     property FileView store: FileView {
         path: root.dir + "/config.json"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
         onLoaded: {
-            try {
-                root.apply(JSON.parse(text()));
-            } catch (e) {
-                console.warn("lattice: config.json is not valid JSON, keeping current settings:", e);
-            }
+            root.userData = root.parse(this, "config.json") ?? root.userData;
+            root.apply();
             root.ready = true;
         }
         onLoadFailed: root.importLegacy()
@@ -123,7 +132,7 @@ Singleton {
     function importLegacy() {
         try {
             const old = JSON.parse(legacy.text());
-            apply({
+            userData = {
                 mode: old.theme === "dynamic-light" || old.theme === "dawn" ? "light" : "dark",
                 wallpaper: old.wallpaper,
                 wallpaperDirectory: old.wallpaperDirectory,
@@ -138,7 +147,8 @@ Singleton {
                 panelOpacity: old.panelOpacity,
                 nightLight: old.nightLight,
                 nightLightTemp: old.nightLightTemp
-            });
+            };
+            apply();
         } catch (e) {
             console.warn("lattice: no old settings to import, using defaults:", e);
         }
