@@ -9,3 +9,6 @@
 - 2026-12-06: settings window with sections (displays is one), concentric corners and no accent
   edges, lock lattice grid, colonies transition and `make shaders`; outline + colonies are the
   default wallpaper transitions (both 60 fps on an idle machine).
+- 2026-12-06: controls toggles as flat key chips; wallpaper shaders crop like the map (outline
+  lines up, no squashed wallpapers); dashboard in the panel anatomy with bar gauges; desktop
+  widgets under floating windows, outlined text; session keys o r p; notifications by app.
