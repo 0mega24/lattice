@@ -37,7 +37,9 @@ PanelWindow {
     readonly property var shaders: ["", "outline", "colonies", "liquid", "wipe", "glitch", "crossfade"]
     readonly property real cardW: Math.min(420, width * 0.2)
     readonly property real cardH: cardW * 10 / 16
-    readonly property real slotW: cardW * 0.62
+    // Neighbours are this size of the selected card, at one gap from each other.
+    readonly property real small: 0.6
+    readonly property real cardGap: 16
     readonly property string selected: carousel.currentIndex >= 0 && carousel.currentIndex < files.count ? files.get(carousel.currentIndex, "filePath") : ""
     readonly property string selectedName: selected.split("/").pop()
     // The selected image's own transition, or "" for the default.
@@ -79,12 +81,11 @@ PanelWindow {
         Config.wallpaperTransitions = all;
     }
     function placeOnCurrent() {
+        let at = 0;
         for (let i = 0; i < files.count; i++)
-            if (files.get(i, "filePath") === Config.wallpaper) {
-                carousel.currentIndex = i;
-                break;
-            }
-        carousel.positionViewAtIndex(carousel.currentIndex, ListView.Center);
+            if (files.get(i, "filePath") === Config.wallpaper)
+                at = i;
+        carousel.jump(at);
     }
 
     onSelectedChanged: settle.restart()
@@ -144,9 +145,17 @@ done', "sh", root.thumbDir, Config.wallpaperDirectory]
         showDirs: false
         sortField: FolderListModel.Name
         property bool placed: false
-        onStatusChanged: if (status === FolderListModel.Ready && !placed) {
-            placed = true;
-            Qt.callLater(root.placeOnCurrent);
+        // The listing arrives in steps: place once it has stopped growing.
+        onCountChanged: if (!placed)
+            placeTimer.restart()
+    }
+
+    Timer {
+        id: placeTimer
+        interval: 60
+        onTriggered: {
+            files.placed = true;
+            root.placeOnCurrent();
         }
     }
 
@@ -178,9 +187,9 @@ done', "sh", root.thumbDir, Config.wallpaperDirectory]
             if (k === Qt.Key_Escape)
                 root.close();
             else if (k === Qt.Key_Left || k === Qt.Key_H)
-                carousel.decrementCurrentIndex();
+                carousel.move(-1);
             else if (k === Qt.Key_Right || k === Qt.Key_L)
-                carousel.incrementCurrentIndex();
+                carousel.move(1);
             else if (k === Qt.Key_Home || k === Qt.Key_G && !shift)
                 carousel.currentIndex = 0;
             else if (k === Qt.Key_End || k === Qt.Key_G)
@@ -218,7 +227,7 @@ done', "sh", root.thumbDir, Config.wallpaperDirectory]
         color: Colors.alpha(Colors.layer1, 0.95)
         MouseArea {
             anchors.fill: parent
-            onWheel: w => (w.angleDelta.y || w.angleDelta.x) > 0 ? carousel.decrementCurrentIndex() : carousel.incrementCurrentIndex()
+            onWheel: w => (w.angleDelta.y || w.angleDelta.x) > 0 ? carousel.move(-1) : carousel.move(1)
         }
 
         Panel {
@@ -272,88 +281,126 @@ done', "sh", root.thumbDir, Config.wallpaperDirectory]
                 }
             }
 
-            ListView {
+            // Cards placed by hand around a moving position, so the gaps stay
+            // equal while they grow and shrink.
+            Item {
                 id: carousel
                 Layout.fillWidth: true
-                Layout.preferredHeight: root.cardH + 32
-                orientation: ListView.Horizontal
-                model: files
+                Layout.topMargin: Theme.gap
+                Layout.preferredHeight: root.cardH + 2 * Theme.pad
                 clip: true
-                interactive: false
-                highlightRangeMode: ListView.StrictlyEnforceRange
-                preferredHighlightBegin: (width - root.slotW) / 2
-                preferredHighlightEnd: (width + root.slotW) / 2
-                highlightMoveDuration: Motion.moderate2
-                delegate: Item {
-                    id: slot
-                    required property int index
-                    required property url fileUrl
-                    required property string filePath
-                    readonly property real d: (x + width / 2 - carousel.contentX - carousel.width / 2) / root.slotW
-                    readonly property real ad: Math.abs(d)
-                    readonly property bool current: ListView.isCurrentItem
-                    readonly property bool inUse: Config.wallpaper === filePath
-                    property bool useThumb: true
-                    width: root.slotW
-                    height: carousel.height
-                    // The selected card in front, neighbours behind it, shrinking and fading.
-                    z: 100 - Math.round(ad * 10)
-                    opacity: Math.max(0, 1 - 0.22 * Math.max(0, ad - 0.6))
-                    Connections {
-                        target: root
-                        function onThumbsReadyChanged() {
-                            slot.useThumb = true;
-                        }
+                property int currentIndex: 0
+                property real pos: 0
+                property bool animate: false
+                onCurrentIndexChanged: pos = currentIndex
+                Behavior on pos {
+                    enabled: carousel.animate
+                    NumberAnimation {
+                        duration: Motion.moderate2
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Motion.standard
                     }
-                    Rectangle {
-                        id: card
-                        anchors.centerIn: parent
-                        width: root.cardW
-                        height: root.cardH
-                        scale: slot.ad < 1 ? 1 - 0.38 * slot.ad : 0.62 * Math.pow(0.9, slot.ad - 1)
-                        radius: Theme.radiusPanel
-                        color: Colors.layer2
-                        // The focus ring of the shell, outside the image.
-                        border.width: slot.current ? 3 : 0
-                        border.color: Colors.accent
-                        ClippingRectangle {
-                            anchors.fill: parent
-                            anchors.margins: slot.current ? 3 : 0
-                            radius: Theme.inner(Theme.radiusPanel, anchors.margins)
-                            color: "transparent"
-                            Image {
-                                anchors.fill: parent
-                                source: slot.useThumb ? "file://" + root.thumbDir + Qt.md5(slot.filePath) + ".jpg" : slot.fileUrl
-                                fillMode: Image.PreserveAspectCrop
-                                asynchronous: true
-                                cache: false
-                                sourceSize: Qt.size(640, 400)
-                                // No thumbnail yet: the original until the thumbnails are built.
-                                onStatusChanged: if (status === Image.Error && slot.useThumb)
-                                    slot.useThumb = false
+                }
+                function move(delta) {
+                    if (files.count)
+                        currentIndex = Math.max(0, Math.min(files.count - 1, currentIndex + delta));
+                }
+                // Opens on a card without the slide.
+                function jump(i) {
+                    animate = false;
+                    currentIndex = i;
+                    pos = i;
+                    animate = true;
+                }
+                // Centre of the card at distance d from the selected one.
+                function offset(d) {
+                    const a = root.cardW * (1 + root.small) / 2 + root.cardGap;
+                    const ad = Math.abs(d);
+                    return ad <= 1 ? d * a : Math.sign(d) * (a + (ad - 1) * (root.cardW * root.small + root.cardGap));
+                }
+                Repeater {
+                    model: files
+                    Item {
+                        id: slot
+                        required property int index
+                        required property url fileUrl
+                        required property string filePath
+                        readonly property real d: index - carousel.pos
+                        readonly property real ad: Math.abs(d)
+                        readonly property bool near: ad < 6
+                        readonly property bool current: index === carousel.currentIndex
+                        readonly property bool inUse: Config.wallpaper === filePath
+                        readonly property real k: ad < 1 ? 1 - (1 - root.small) * ad : root.small
+                        property bool useThumb: true
+                        visible: near && x + width > 0 && x < carousel.width
+                        width: root.cardW * k
+                        height: root.cardH * k
+                        x: carousel.width / 2 + carousel.offset(d) - width / 2
+                        y: (carousel.height - height) / 2
+                        z: 100 - Math.round(ad * 10)
+                        opacity: ad <= 2 ? 1 : Math.max(0, 1 - 0.3 * (ad - 2))
+                        Connections {
+                            target: root
+                            function onThumbsReadyChanged() {
+                                slot.useThumb = true;
                             }
                         }
                         Rectangle {
-                            visible: slot.inUse
-                            x: 10
-                            y: 10
-                            implicitWidth: inUseText.implicitWidth + 12
-                            implicitHeight: 20
-                            radius: Theme.radiusChip
-                            color: Colors.alpha(Colors.ground, 0.85)
-                            Label {
-                                id: inUseText
-                                anchors.centerIn: parent
-                                text: "in use"
-                                mono: true
-                                font.pixelSize: Theme.textHint
-                                color: Colors.accent
-                            }
-                        }
-                        MouseArea {
                             anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: slot.current ? root.apply(false) : carousel.currentIndex = slot.index
+                            radius: Theme.radiusPanel
+                            color: Colors.layer2
+                            // The focus ring of the shell, around the image.
+                            border.width: slot.current ? 3 : 0
+                            border.color: Colors.accent
+                            ClippingRectangle {
+                                anchors.fill: parent
+                                anchors.margins: slot.current ? 3 : 0
+                                radius: Theme.inner(Theme.radiusPanel, anchors.margins)
+                                color: "transparent"
+                                Image {
+                                    anchors.fill: parent
+                                    // Far cards load nothing.
+                                    source: !slot.near ? "" : slot.useThumb ? "file://" + root.thumbDir + Qt.md5(slot.filePath) + ".jpg" : slot.fileUrl
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                    cache: false
+                                    sourceSize: Qt.size(640, 400)
+                                    // No thumbnail yet: the original until the thumbnails are built.
+                                    onStatusChanged: if (status === Image.Error && slot.useThumb)
+                                        slot.useThumb = false
+                                }
+                            }
+                            Rectangle {
+                                visible: slot.inUse
+                                x: 8
+                                y: 8
+                                implicitWidth: inUseText.implicitWidth + 12
+                                implicitHeight: 20
+                                radius: Theme.radiusChip
+                                color: Colors.alpha(Colors.ground, 0.85)
+                                Label {
+                                    id: inUseText
+                                    anchors.centerIn: parent
+                                    text: "in use"
+                                    mono: true
+                                    font.pixelSize: Theme.textHint
+                                    color: Colors.accent
+                                }
+                            }
+                            // Hover lightens a card you can pick.
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: parent.radius
+                                color: "white"
+                                opacity: cardMouse.containsMouse && !slot.current ? 0.08 : 0
+                            }
+                            MouseArea {
+                                id: cardMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: slot.current ? root.apply(false) : carousel.currentIndex = slot.index
+                            }
                         }
                     }
                 }
