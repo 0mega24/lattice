@@ -50,14 +50,8 @@ PanelWindow {
         })
     property bool thumbsReady: false
 
-    // A preview of the applied wallpaper stays until the wallpaper layer has
-    // swapped under it (Wallpaper.qml clears it); any other preview goes now.
-    function dropPreview() {
-        if (Wallpapers.preview !== Config.wallpaper)
-            Wallpapers.preview = "";
-    }
     function close() {
-        dropPreview();
+        Wallpapers.preview = "";
         ShellState.wallpapers = false;
         if (ShellState.wallpapersFrom) {
             ShellState.open(ShellState.wallpapersFrom);
@@ -67,6 +61,9 @@ PanelWindow {
     function apply(stay) {
         if (!selected)
             return;
+        // Closing: the preview fades while the real wallpaper plays its transition under it.
+        if (!stay)
+            Wallpapers.preview = "";
         Config.wallpaper = selected;
         if (!stay)
             close();
@@ -93,7 +90,7 @@ PanelWindow {
 
     onSelectedChanged: settle.restart()
     // Closed any way (the bind again, IPC): never leave a preview behind.
-    Component.onDestruction: dropPreview()
+    Component.onDestruction: Wallpapers.preview = ""
     // Browsing fast must not decode every image it passes.
     Timer {
         id: settle
