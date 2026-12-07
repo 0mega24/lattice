@@ -24,7 +24,8 @@ Scope {
     property string mode: ["region", "window", "screen"].indexOf(Quickshell.env("HQF_MODE")) !== -1 ? Quickshell.env("HQF_MODE") : "region"
     // Lattice: record turns the capture into a screen recording, run by the shell.
     property bool recording: Quickshell.env("HQF_KIND") === "record"
-    readonly property string latticectl: Qt.resolvedUrl("../bin/latticectl").toString().replace("file://", "")
+    // Not Qt.resolvedUrl: Quickshell blanks URLs outside the config folder.
+    readonly property string latticectl: Quickshell.shellDir.toString().replace(/^file:\/\//, "") + "/../bin/latticectl"
     property bool tempActive: Quickshell.env("HQF_ACTION") === "temp"
     property bool editActive: Quickshell.env("HQF_ACTION") === "edit"
     property bool shareActive: Quickshell.env("HQF_ACTION") === "share"
