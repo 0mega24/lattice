@@ -22,6 +22,7 @@ shell uses the system Quickshell (`/usr/bin/qs`) when there is one: see `scripts
 | Run in the foreground; remove Python caches | `make run`; `make clean` |
 | Regenerate `docs/config.md` from `data/settings.json` | `make docs` |
 | Call the running shell | `bin/latticectl <ipc function> [args]`, for example `latticectl open controls` |
+| Check the tools and config files; first setup (config folder, Shale autostart lines) | `bin/latticectl doctor`; `bin/latticectl setup [--yes]` |
 | Package (share/lattice, `latticectl` with the tools on PATH); all Nix checks | `nix build .#lattice`; `nix flake check` |
 
 `make check` parses QML but does not load it. A type or property error shows only when Quickshell loads

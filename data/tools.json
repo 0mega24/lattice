@@ -25,5 +25,5 @@
   { "command": "kdeconnect-cli", "nix": null, "required": false, "feature": "send a capture to a phone" },
   { "command": "bd", "nix": null, "required": false, "feature": "dashboard work tab (ready tasks)" },
   { "command": "hc", "nix": null, "required": false, "feature": "dashboard work tab (agent terminals)" },
-  { "command": "rembg", "nix": null, "required": false, "feature": "outline wallpaper transition maps (venv in ~/.local/share/wallmap)" }
+  { "command": "rembg", "nix": null, "required": false, "path": "$XDG_DATA_HOME/wallmap/venv/bin/rembg", "feature": "outline wallpaper transition maps (install: scripts/wallmap install)" }
 ]
