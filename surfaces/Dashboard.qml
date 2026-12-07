@@ -11,8 +11,8 @@ import qs.components
 
 ColumnLayout {
     id: root
-    spacing: 12
-    width: 780
+    spacing: Theme.gap
+    width: 744
     Component.onCompleted: SystemStats.detailUsers++
     Component.onDestruction: SystemStats.detailUsers--
 
@@ -133,97 +133,51 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         visible: root.tab === 0
-        spacing: 12
+        spacing: Theme.gap
 
+        // Greeting, time and uptime.
         Card {
-            Layout.preferredWidth: 220
+            Layout.preferredWidth: 184
             Layout.fillHeight: true
-            implicitHeight: 250
+            implicitHeight: 236
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 18
-                spacing: 2
+                anchors.margins: 14
+                spacing: 4
                 Label {
                     text: {
                         const h = clock.hours;
-                        return h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+                        return h < 5 ? "good night" : h < 12 ? "good morning" : h < 18 ? "good afternoon" : "good evening";
                     }
                     color: Colors.dim
-                }
-                Label {
-                    text: Quickshell.env("USER")
-                    color: Colors.accent
-                    font.pixelSize: Theme.textLarge
-                    font.weight: Font.DemiBold
-                }
-                Item {
-                    Layout.fillHeight: true
                 }
                 Label {
                     text: Qt.formatDateTime(clock.date, Config.use24Hour ? "HH:mm" : "h:mm")
-                    font.pixelSize: 58
+                    mono: true
+                    font.pixelSize: 40
                     font.weight: Font.Bold
-                    font.letterSpacing: -1
                 }
                 Label {
-                    text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
+                    text: Qt.formatDateTime(clock.date, "dddd d MMMM").toLowerCase()
                     color: Colors.dim
                 }
                 Item {
                     Layout.fillHeight: true
                 }
-                // Weather, when Config.weatherLocation is set: now, then the next 6 hours.
-                RowLayout {
-                    visible: Weather.enabled
-                    spacing: 6
-                    Glyph {
-                        text: Weather.glyph
-                        size: 16
-                        color: Colors.accent
-                    }
-                    Label {
-                        text: Weather.ready ? Math.round(Weather.temperature) + Weather.unit + " " + Weather.summary : Weather.error || "weather…"
-                        font.pixelSize: Theme.textSmall
-                    }
-                    Row {
-                        spacing: 2
-                        Layout.alignment: Qt.AlignBottom
-                        Repeater {
-                            model: Weather.next
-                            Rectangle {
-                                required property real modelData
-                                readonly property real low: Math.min(...Weather.next)
-                                readonly property real high: Math.max(...Weather.next)
-                                width: 4
-                                height: 3 + 9 * (modelData - low) / Math.max(1, high - low)
-                                anchors.bottom: parent.bottom
-                                radius: 1
-                                color: Colors.dim
-                            }
-                        }
-                    }
-                }
-                RowLayout {
-                    spacing: 6
-                    Glyph {
-                        text: "󰔟"
-                        size: 14
-                        color: Colors.dim
-                    }
-                    Label {
-                        text: "Up " + SystemStats.formatUptime()
-                        color: Colors.dim
-                        font.pixelSize: Theme.textSmall
-                    }
+                Label {
+                    text: "up " + SystemStats.formatUptime()
+                    mono: true
+                    font.pixelSize: Theme.textSmall
+                    color: Colors.dim
                 }
             }
         }
 
         Card {
             id: calendar
-            Layout.preferredWidth: 270
+            Layout.preferredWidth: 256
             Layout.fillHeight: true
-            implicitHeight: 250
+            implicitHeight: 236
             property int offset: 0
             // A string only signals when the day changes, so the grid is not
             // rebuilt on every clock tick.
@@ -251,28 +205,28 @@ ColumnLayout {
             }
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 12
-                spacing: 4
+                anchors.margins: 14
+                spacing: 6
                 RowLayout {
                     Layout.fillWidth: true
+                    spacing: 4
                     Label {
                         Layout.fillWidth: true
-                        Layout.leftMargin: 6
                         text: Qt.formatDate(calendar.month, "MMMM yyyy")
                         font.weight: Font.DemiBold
                     }
                     IconButton {
-                        implicitWidth: 28
-                        implicitHeight: 28
+                        implicitWidth: 24
+                        implicitHeight: 24
                         icon: "󰅁"
-                        iconSize: 16
+                        iconSize: 14
                         onClicked: calendar.offset--
                     }
                     IconButton {
-                        implicitWidth: 28
-                        implicitHeight: 28
+                        implicitWidth: 24
+                        implicitHeight: 24
                         icon: "󰅂"
-                        iconSize: 16
+                        iconSize: 14
                         onClicked: calendar.offset++
                         onRightClicked: calendar.offset = 0
                     }
@@ -281,42 +235,37 @@ ColumnLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     columns: 7
-                    rowSpacing: 0
-                    columnSpacing: 0
+                    rowSpacing: 2
+                    columnSpacing: 2
                     Repeater {
-                        model: ["M", "T", "W", "T", "F", "S", "S"]
+                        model: ["m", "t", "w", "t", "f", "s", "s"]
                         Label {
                             required property string modelData
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
                             text: modelData
-                            color: Colors.dim
+                            mono: true
+                            color: Colors.faint
                             font.pixelSize: Theme.textSmall
-                            font.weight: Font.DemiBold
                         }
                     }
                     Repeater {
                         model: calendar.days
-                        Item {
+                        Rectangle {
                             id: dayCell
                             required property var modelData
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            implicitHeight: 26
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: 26
-                                height: 26
-                                radius: 13
-                                color: dayCell.modelData.today ? Colors.accent : "transparent"
-                            }
+                            implicitHeight: 22
+                            radius: Theme.radiusChip
+                            color: modelData.today ? Colors.accent : "transparent"
                             Label {
                                 anchors.centerIn: parent
                                 text: dayCell.modelData.day
-                                font.pixelSize: Theme.textSmall + 1
+                                mono: true
+                                font.pixelSize: Theme.textSmall
                                 font.weight: dayCell.modelData.today ? Font.Bold : Font.Normal
-                                color: dayCell.modelData.today ? Colors.onAccent : dayCell.modelData.inMonth ? Colors.ink : Colors.dim
-                                opacity: dayCell.modelData.inMonth ? 1 : 0.5
+                                color: dayCell.modelData.today ? Colors.onAccent : dayCell.modelData.inMonth ? Colors.ink : Colors.faint
                             }
                         }
                     }
@@ -327,53 +276,75 @@ ColumnLayout {
             }
         }
 
+        // Now playing, then the weather.
         Card {
             id: media
             Layout.fillWidth: true
+            Layout.preferredWidth: 1
             Layout.fillHeight: true
-            implicitHeight: 250
+            implicitHeight: 236
             readonly property var player: Media.active
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 14
-                spacing: 8
-                visible: media.player !== null
-                ClippingRectangle {
-                    Layout.alignment: Qt.AlignHCenter
-                    implicitWidth: 104
-                    implicitHeight: 104
-                    radius: Theme.radiusRow
-                    color: Colors.layer3
-                    Glyph {
-                        anchors.centerIn: parent
-                        visible: art.status !== Image.Ready
-                        text: "󰎆"
-                        size: 40
-                        color: Colors.dim
-                    }
-                    Image {
-                        id: art
-                        anchors.fill: parent
-                        source: Media.art
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        sourceSize.width: 208
-                        sourceSize.height: 208
-                    }
-                }
-                Label {
+                spacing: 10
+                RowLayout {
                     Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignHCenter
-                    text: Media.title || "Unknown title"
-                    font.weight: Font.DemiBold
-                }
-                Label {
-                    Layout.fillWidth: true
-                    Layout.topMargin: -6
-                    horizontalAlignment: Text.AlignHCenter
-                    text: Media.artist || media.player?.identity || ""
-                    color: Colors.dim
-                    font.pixelSize: Theme.textSmall + 1
+                    spacing: 12
+                    ClippingRectangle {
+                        implicitWidth: 64
+                        implicitHeight: 64
+                        radius: Theme.radiusChip
+                        color: Colors.layer3
+                        Icon {
+                            anchors.centerIn: parent
+                            visible: art.status !== Image.Ready
+                            name: "music"
+                            size: 22
+                            color: Colors.dim
+                        }
+                        Image {
+                            id: art
+                            anchors.fill: parent
+                            source: Media.art
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            sourceSize.width: 128
+                            sourceSize.height: 128
+                        }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        spacing: 2
+                        Label {
+                            Layout.fillWidth: true
+                            text: media.player ? Media.title || "unknown title" : "nothing playing"
+                            color: media.player ? Colors.ink : Colors.dim
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            visible: media.player !== null
+                            text: Media.artist || media.player?.identity || ""
+                            color: Colors.dim
+                            elide: Text.ElideRight
+                        }
+                    }
+                    IconButton {
+                        Layout.alignment: Qt.AlignTop
+                        implicitWidth: 24
+                        implicitHeight: 24
+                        visible: Media.players.length > 1
+                        icon: "󰒝"
+                        iconSize: 14
+                        tooltip: "Next player"
+                        onClicked: {
+                            const list = Media.players;
+                            Media.manual = list[(list.indexOf(Media.active) + 1) % list.length];
+                        }
+                    }
                 }
                 Rectangle {
                     Layout.fillWidth: true
@@ -396,54 +367,50 @@ ColumnLayout {
                 }
                 RowLayout {
                     Layout.alignment: Qt.AlignHCenter
-                    spacing: 8
-                    IconButton {
-                        icon: "󰒮"
+                    visible: media.player !== null
+                    spacing: 6
+                    Button {
+                        icon: "skip-back"
                         enabled: media.player?.canGoPrevious ?? false
                         onClicked: media.player.previous()
                     }
-                    IconButton {
-                        implicitWidth: 52
-                        icon: Media.playing ? "󰏤" : "󰐊"
-                        iconSize: 22
-                        checked: true
+                    Button {
+                        icon: Media.playing ? "pause" : "play"
+                        kind: "primary"
                         enabled: media.player?.canTogglePlaying ?? false
                         onClicked: media.player.togglePlaying()
                     }
-                    IconButton {
-                        icon: "󰒭"
+                    Button {
+                        icon: "skip-forward"
                         enabled: media.player?.canGoNext ?? false
                         onClicked: media.player.next()
                     }
                 }
-            }
-            ColumnLayout {
-                anchors.centerIn: parent
-                visible: media.player === null
-                Glyph {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: "󰝛"
-                    size: 40
-                    color: Colors.dim
+                Item {
+                    Layout.fillHeight: true
                 }
-                Label {
-                    text: "Nothing playing"
-                    color: Colors.dim
-                }
-            }
-            IconButton {
-                anchors.top: parent.top
-                anchors.right: parent.right
-                anchors.margins: 6
-                implicitWidth: 28
-                implicitHeight: 28
-                visible: Media.players.length > 1
-                icon: "󰒝"
-                iconSize: 14
-                tooltip: "Next player"
-                onClicked: {
-                    const list = Media.players;
-                    Media.manual = list[(list.indexOf(Media.active) + 1) % list.length];
+                // Weather, when a place is set in settings › general.
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: Weather.enabled
+                    spacing: 8
+                    Glyph {
+                        text: Weather.glyph
+                        size: 16
+                        color: Colors.yellow
+                    }
+                    Label {
+                        visible: Weather.ready
+                        text: Math.round(Weather.temperature) + "°"
+                        mono: true
+                        font.weight: Font.DemiBold
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        text: Weather.ready ? [Weather.place, Weather.summary].filter(s => s).join(" · ") : Weather.error || "weather…"
+                        color: Colors.dim
+                        elide: Text.ElideRight
+                    }
                 }
             }
         }
