@@ -17,7 +17,12 @@ layout(std140, binding = 0) uniform buf {
     vec2 res;        // size in pixels
     float reveal;    // 1: `to` is transparent, so the glitch eats `from` away
     float seed;      // new random value per transition, so no two look alike
+    vec4 fromCrop;    // xy = offset, zw = scale of the screen inside the texture
+    vec4 toCrop;
 };
+// The textures hold the whole image; sample the part the screen shows.
+#define FROM(p) texture(from, fromCrop.xy + clamp(p, 0.0, 1.0) * fromCrop.zw)
+#define TO(p) texture(to, toCrop.xy + clamp(p, 0.0, 1.0) * toCrop.zw)
 layout(binding = 1) uniform sampler2D from;
 layout(binding = 2) uniform sampler2D to;
 
@@ -40,13 +45,13 @@ void main() {
     float sel = step(hash(bid * 0.37 + floor(time * 8.0) + seed), progress);
     sel = mix(step(0.5, progress), sel, k);
     float s = 0.012 * k;  // channel split
-    vec4 fa = texture(from, u);
-    vec4 tb = reveal > 0.5 ? vec4(0.0) : texture(to, u);
-    fa.r = texture(from, u + vec2(s, 0.0)).r;
-    fa.b = texture(from, u - vec2(s, 0.0)).b;
+    vec4 fa = FROM(u);
+    vec4 tb = reveal > 0.5 ? vec4(0.0) : TO(u);
+    fa.r = FROM(u + vec2(s, 0.0)).r;
+    fa.b = FROM(u - vec2(s, 0.0)).b;
     if (reveal < 0.5) {
-        tb.r = texture(to, u + vec2(s, 0.0)).r;
-        tb.b = texture(to, u - vec2(s, 0.0)).b;
+        tb.r = TO(u + vec2(s, 0.0)).r;
+        tb.b = TO(u - vec2(s, 0.0)).b;
     }
     vec4 c = mix(fa, tb, sel);
     c.rgb = min(c.rgb, vec3(c.a));

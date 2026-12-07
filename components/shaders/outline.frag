@@ -14,7 +14,12 @@ layout(std140, binding = 0) uniform buf {
     vec4 mapCrop;     // xy = offset, zw = scale of the screen inside the map
     float mapScale;   // screen pixels per map pixel
     vec4 accent;
+    vec4 fromCrop;    // xy = offset, zw = scale of the screen inside the texture
+    vec4 toCrop;
 };
+// The textures hold the whole image; sample the part the screen shows.
+#define FROM(p) texture(from, fromCrop.xy + clamp(p, 0.0, 1.0) * fromCrop.zw)
+#define TO(p) texture(to, toCrop.xy + clamp(p, 0.0, 1.0) * toCrop.zw)
 layout(binding = 1) uniform sampler2D from;
 layout(binding = 2) uniform sampler2D to;
 layout(binding = 3) uniform sampler2D map;
@@ -50,8 +55,8 @@ void main() {
     float fIn = ease((t - 0.28) / 0.34) * 1.04 - 0.02;
     float fOut = ease((t - 0.50) / 0.50) * 1.04 - 0.02;
 
-    vec3 a = texture(from, uv).rgb;
-    vec3 b = texture(to, uv).rgb;
+    vec3 a = FROM(uv).rgb;
+    vec3 b = TO(uv).rgb;
     // The old wallpaper steps back a little while the line is drawn.
     float back = sin(PI * clamp(t / 0.9, 0.0, 1.0));
     a = mix(a, vec3(dot(a, vec3(0.2126, 0.7152, 0.0722))), 0.25 * back) * (1.0 - 0.18 * back);

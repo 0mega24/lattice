@@ -14,7 +14,12 @@ layout(std140, binding = 0) uniform buf {
     vec2 res;        // screen size in pixels
     float seed;
     vec4 accent;
+    vec4 fromCrop;    // xy = offset, zw = scale of the screen inside the texture
+    vec4 toCrop;
 };
+// The textures hold the whole image; sample the part the screen shows.
+#define FROM(p) texture(from, fromCrop.xy + clamp(p, 0.0, 1.0) * fromCrop.zw)
+#define TO(p) texture(to, toCrop.xy + clamp(p, 0.0, 1.0) * toCrop.zw)
 layout(binding = 1) uniform sampler2D from;
 layout(binding = 2) uniform sampler2D to;
 
@@ -57,7 +62,7 @@ void main() {
     float t = progress;
     float k = step(when, t);
     float ember = k * (1.0 - smoothstep(0.0, EMBER, t - when)) * (1.0 - smoothstep(0.95, 1.0, t));
-    vec3 c = mix(texture(from, uv).rgb, texture(to, uv).rgb, k);
+    vec3 c = mix(FROM(uv).rgb, TO(uv).rgb, k);
     c = mix(c, mix(accent.rgb, vec3(1.0), 0.15), 0.75 * ember);
     fragColor = vec4(c, 1.0) * qt_Opacity;
 }

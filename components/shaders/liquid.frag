@@ -14,7 +14,12 @@ layout(std140, binding = 0) uniform buf {
     float time;      // seconds, drives the drift
     float seed;      // new random value per transition
     vec2 dir;        // overall flow direction
+    vec4 fromCrop;    // xy = offset, zw = scale of the screen inside the texture
+    vec4 toCrop;
 };
+// The textures hold the whole image; sample the part the screen shows.
+#define FROM(p) texture(from, fromCrop.xy + clamp(p, 0.0, 1.0) * fromCrop.zw)
+#define TO(p) texture(to, toCrop.xy + clamp(p, 0.0, 1.0) * toCrop.zw)
 layout(binding = 1) uniform sampler2D from;
 layout(binding = 2) uniform sampler2D to;
 
@@ -70,8 +75,8 @@ void main() {
     vec2 flow = (w - 0.5) * vec2(1.0, aspect) / aspect;
     vec2 off = flow * (0.025 * k + 0.035 * line * k);
 
-    vec4 a = texture(from, clamp(uv + off * (1.0 - m * 0.4), 0.0, 1.0));
-    vec4 b = texture(to, clamp(uv - off * 0.7, 0.0, 1.0));
+    vec4 a = FROM(clamp(uv + off * (1.0 - m * 0.4), 0.0, 1.0));
+    vec4 b = TO(clamp(uv - off * 0.7, 0.0, 1.0));
     vec4 c = mix(b, a, m);
 
     // Faint sheen where the water meets the old image.

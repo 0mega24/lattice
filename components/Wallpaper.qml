@@ -113,16 +113,20 @@ Variants {
             const len = Math.hypot(v[0], v[1]);
             return len > 0 ? Qt.vector2d(v[0] / len, v[1] / len) : Qt.vector2d(0, 0);
         }
+        // The part of an image the screen shows under PreserveAspectCrop, as
+        // offset and scale in texture coordinates. A shader gets the whole texture.
+        function crop(image) {
+            const ia = image.implicitWidth / Math.max(1, image.implicitHeight);
+            const sa = win.width / Math.max(1, win.height);
+            const sx = ia > sa ? sa / ia : 1, sy = ia > sa ? 1 : ia / sa;
+            return Qt.vector4d((1 - sx) / 2, (1 - sy) / 2, sx, sy);
+        }
         function reveal(next) {
             const t = transitionFor(next.source);
             if (t.shader === "outline") {
                 if (mapImg.status === Image.Ready) {
-                    // Crop the map like PreserveAspectCrop crops the wallpaper.
-                    const ia = mapImg.implicitWidth / Math.max(1, mapImg.implicitHeight);
-                    const sa = win.width / Math.max(1, win.height);
-                    const sx = ia > sa ? sa / ia : 1, sy = ia > sa ? 1 : ia / sa;
-                    ripple.mapCrop = Qt.vector4d((1 - sx) / 2, (1 - sy) / 2, sx, sy);
-                    ripple.mapScale = win.width / Math.max(1, mapImg.implicitWidth * sx);
+                    ripple.mapCrop = crop(mapImg);
+                    ripple.mapScale = win.width / Math.max(1, mapImg.implicitWidth * ripple.mapCrop.z);
                 } else {
                     // No map yet, or no clear subject: build it for next time.
                     Wallpapers.ensureMap(next.source.toString().replace("file://", ""));
@@ -166,6 +170,8 @@ Variants {
             property Item map: mapImg
             property vector4d mapCrop: Qt.vector4d(0, 0, 1, 1)
             property real mapScale: 1
+            property vector4d fromCrop: win.crop(from)
+            property vector4d toCrop: win.crop(to)
             property color accent: Colors.accent
             fragmentShader: Qt.resolvedUrl("shaders/glitch.frag.qsb")
         }
