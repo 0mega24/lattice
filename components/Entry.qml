@@ -108,8 +108,10 @@ Item {
             color: Colors.faint
         }
     }
+    // Under the row's contents, so a meter or field in the trailing slot gets its own clicks.
     MouseArea {
         id: mouse
+        z: -1
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: root.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
