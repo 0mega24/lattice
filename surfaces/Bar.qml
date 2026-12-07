@@ -398,7 +398,8 @@ Item {
                     visible: Bt.enabled
                     name: "bluetooth"
                 }
-                // A value sits close to its icon; the gaps fall between items.
+                // A value sits close to its icon and takes only its own width, so every gap
+                // in the group is the same; the group grows by a digit only at 10 and 100.
                 RowLayout {
                     spacing: 5
                     Icon {
@@ -409,7 +410,7 @@ Item {
                         text: Audio.volume
                         mono: true
                         font.pixelSize: Theme.textSmall
-                        reserve: "100"
+                        color: Audio.muted ? Colors.faint : Colors.ink
                     }
                 }
                 Icon {
@@ -425,15 +426,15 @@ Item {
                 RowLayout {
                     visible: status.hasBattery
                     spacing: 5
+                    // One battery shape; charging shows in green. The split charging icon read as "(5)" at 16 px.
                     Icon {
-                        name: status.charging ? "battery-charging" : "battery"
-                        color: !status.charging && status.battery.percentage < 0.15 ? Colors.red : Colors.ink
+                        name: "battery"
+                        color: status.charging ? Colors.green : status.battery.percentage < 0.15 ? Colors.red : Colors.ink
                     }
                     Label {
                         text: Math.round((status.battery?.percentage ?? 0) * 100)
                         mono: true
                         font.pixelSize: Theme.textSmall
-                        reserve: "100"
                     }
                 }
             }
@@ -582,10 +583,10 @@ Item {
             band: root.band
             implicitWidth: implicitHeight
             color: bellMouse.containsMouse ? Colors.barHover : root.band ? "transparent" : Colors.bar
-            Glyph {
+            // Unread notifications tint the bell with the accent.
+            Icon {
                 anchors.centerIn: parent
-                text: Config.doNotDisturb ? "󰂛" : Notifs.count > 0 ? "󰂞" : "󰂚"
-                size: 17
+                name: Config.doNotDisturb ? "bell-off" : "bell"
                 color: Notifs.count > 0 && !Config.doNotDisturb ? Colors.accent : Colors.ink
             }
             MouseArea {
