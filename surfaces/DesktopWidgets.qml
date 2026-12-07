@@ -190,24 +190,26 @@ PanelWindow {
                     }
                 }
                 // The live level as a bar: the newest level in the middle,
-                // older ones ripple outwards. It pulses in place, no scroll.
+                // older ones ripple outwards; each bar has its own fixed
+                // share, so the shape varies. It pulses in place, no scroll.
                 Row {
                     Layout.preferredHeight: 48
                     spacing: 3
                     visible: Media.playing
                     Repeater {
-                        model: 9
+                        model: 24
                         Rectangle {
                             required property int index
-                            readonly property int far: Math.abs(index - 4)
-                            readonly property real level: (Audio.levels[far] ?? 0) * (1 - far * 0.1)
+                            readonly property real far: Math.abs(index - 11.5) / 2.6
+                            readonly property real inner: Audio.levels[Math.min(4, Math.floor(far))] ?? 0
+                            readonly property real outer: Audio.levels[Math.min(4, Math.ceil(far))] ?? 0
+                            readonly property real share: 0.55 + 0.45 * Math.abs(Math.sin(index * 2.3))
+                            readonly property real level: (inner + (outer - inner) * (far % 1)) * share * (1 - far * 0.12)
                             anchors.bottom: parent.bottom
-                            width: 5
-                            height: 4 + 44 * level
+                            width: 7
+                            height: 6 + 42 * level
                             radius: 2
                             color: Colors.accent
-                            border.width: 1
-                            border.color: root.edge
                             Behavior on height {
                                 NumberAnimation {
                                     duration: 90
