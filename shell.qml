@@ -135,12 +135,16 @@ ShellRoot {
         function screenshot(mode: string): void {
             ShellState.screenshot(mode);
         }
-        // Stop a running recording, or open the capture picker in record mode.
+        // Stop a running recording, or open the capture tool with record on.
         function record(): void {
             if (Recorder.recording)
                 Recorder.stop();
             else
-                ShellState.screenshot("record");
+                Quickshell.execDetached([Qt.resolvedUrl("bin/latticectl").toString().replace("file://", ""), "screenshot", "record"]);
+        }
+        // The capture tool's recording: an area in global logical pixels.
+        function recordRect(x: int, y: int, w: int, h: int): void {
+            Recorder.start(x, y, w, h);
         }
         function lock(): void {
             Session.lock();

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Entry point for compositor shortcuts and scripts.
 # Usage: latticectl start|restart|stop|lock|suspend|sleep-lock
-#        latticectl open PANEL | launcher [QUERY] | screenshot [region|window|screen|full] | record
+#        latticectl open PANEL | launcher [QUERY] | screenshot [region|window|screen|record|full|pick] | record
 #        | authix [SUB] | close | media ACTION | <ipc function> [ARGS]
 set -eu
 repo=$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "$0")")/.." && pwd -P)
@@ -64,22 +64,26 @@ case "$action" in
     launcher) ipc launcher "${1:-}" ;;
     # wallpaper PATH [SHADER]: SHADER is used for this change only.
     wallpaper) ipc wallpaper "$(realpath "$1")" "${2:-}" ;;
-    # region|window: the HyprQuickFrame picker in capture/ (one capture, then it exits).
-    # full, screen, record and pick stay in the shell.
+    # region|window|screen|record: the capture tool in capture/ (one capture, then
+    # it exits; record starts it with record on). full and pick stay in the shell.
     screenshot)
         mode=${1:-region}
+        kind=shot
+        [ "$mode" = record ] && mode=region kind=record
         case "$mode" in
-            region | window)
+            region | window | screen)
                 "$qs" list --all 2>/dev/null | grep -q "Config path: $repo/capture/shell.qml" && exit 0
                 # Quickshell names screens by connector, Shale by its own name.
                 focused=$("$repo/scripts/shalec" query -M -m focused --json 2>/dev/null |
                     sed -n 's/.*"connector": *"\([^"]*\)".*/\1/p' | head -n 1) || true
-                HQF_MODE=$mode HQF_SCREEN=${focused:-} \
+                HQF_MODE=$mode HQF_KIND=$kind HQF_SCREEN=${focused:-} \
                     setsid -f "$qs" -n -p "$repo/capture" </dev/null >/dev/null 2>&1
                 ;;
             *) ipc screenshot "$mode" ;;
         esac
         ;;
+    # record-rect X Y W H: start recording that area (sent by the capture tool).
+    record-rect) ipc recordRect "$@" ;;
     # authix [toggle|open|close|lock|status|accounts|copy NAME|add clipboard|screen|search QUERY]
     authix | totp)
         sub=${1:-toggle}

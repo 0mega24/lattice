@@ -1,26 +1,27 @@
 import QtQuick
 import QtQuick.Effects
 
+// Lattice: the capture bar. Left, what to capture (region, window, screen);
+// then record, which turns the capture into a screen recording; then the
+// options of a screenshot (edit it, copy only), which hide while recording.
 Rectangle {
     id: root
 
-    property var modes: []
     property string mode: "region"
-    property bool tempActive: false
+    property bool recording: false
     property bool editActive: false
+    property bool tempActive: false
     property var theme: null
-    property real tabItemSize: 116
-    // Lattice: room after the tabs for the keys that have no tab.
-    readonly property real hintWidth: hints.implicitWidth + 24
-    property real targetMenuWidth: (modes.length - (editActive ? 1 : 0) - (tempActive ? 1 : 0)) * tabItemSize + 8 + hintWidth
+    readonly property color text: theme ? theme.barText : "white"
+    readonly property color red: "#ffa0b6"
 
     signal modeSelected(string mode)
-    signal tempToggled
+    signal recordToggled
     signal editToggled
+    signal tempToggled
 
-    // Lattice: a panel of the shell (r12, no outline, a soft shadow).
     height: 44
-    width: targetMenuWidth
+    width: row.implicitWidth + 8
     radius: 12
     color: theme ? theme.barBackground : "transparent"
     layer.enabled: true
@@ -30,152 +31,126 @@ Rectangle {
         shadowBlur: 0.8
         shadowVerticalOffset: 4
     }
-
-    Rectangle {
-        id: highlight
-
-        width: root.tabItemSize
-        height: parent.height - 8
-        y: 4
-        radius: 8 // concentric: the bar's 12 minus the 4 px inset
-        color: theme ? theme.accent : "transparent"
-        x: 4 + (root.modes.slice(0, root.modes.indexOf(root.mode)).filter(m => {
-                if (m === "edit")
-                    return !root.editActive;
-
-                if (m === "temp")
-                    return !root.tempActive;
-
-                return true;
-            }).length * root.tabItemSize)
-
-        Behavior on x {
-            SpringAnimation {
-                spring: 4
-                damping: 0.25
-                mass: 1
-            }
-        }
-    }
-
-    Row {
-        anchors.fill: parent
-        anchors.margins: 4
-
-        Repeater {
-            model: root.modes
-
-            Item {
-                id: tabItem
-
-                property bool isTemp: modelData === "temp"
-                property bool isEdit: modelData === "edit"
-                property bool collapsed: (isTemp && root.tempActive) || (isEdit && root.editActive)
-
-                width: collapsed ? 0 : root.tabItemSize
-                height: root.height - 8
-                visible: width > 0
-
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (modelData === "temp")
-                            root.tempToggled();
-                        else if (modelData === "edit")
-                            root.editToggled();
-                        else
-                            root.modeSelected(modelData);
-                    }
-                }
-
-                Row {
-                    anchors.centerIn: parent
-                    spacing: 8
-                    opacity: tabItem.collapsed ? 0 : 1
-                    Behavior on opacity {
-                        NumberAnimation {
-                            duration: 150
-                        }
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: {
-                            const icons = {
-                                "region": "󰒉",
-                                "window": "󱂬",
-                                "temp": "󰅇",
-                                "edit": "󰏫"
-                            };
-                            const labels = {
-                                "region": "Region",
-                                "window": "Window",
-                                "temp": "Temp",
-                                "edit": "Edit"
-                            };
-                            return icons[modelData] + "  " + labels[modelData];
-                        }
-                        color: (modelData === "temp" || modelData === "edit") ? (theme ? theme.barText : "white") : (root.mode === modelData ? (theme ? theme.accentText : "black") : (theme ? theme.barText : "white"))
-                        font.weight: (modelData === "temp" || modelData === "edit") ? Font.Medium : (root.mode === modelData ? Font.Bold : Font.Medium)
-                        font.pixelSize: 14
-                        font.family: "0xProto Nerd Font Propo"
-                    }
-                    // Lattice: the key for this tab, as a chip.
-                    KeyChip {
-                        anchors.verticalCenter: parent.verticalCenter
-                        key: ({
-                                region: "r",
-                                window: "w",
-                                temp: "t",
-                                edit: "e"
-                            })[modelData] ?? ""
-                        active: root.mode === modelData
-                        theme: root.theme
-                    }
-                }
-
-                Behavior on width {
-                    SpringAnimation {
-                        spring: 4
-                        damping: 0.25
-                        mass: 1
-                    }
-                }
-            }
-        }
-    }
-
-    // Lattice: the keys without a tab.
-    Row {
-        id: hints
-        anchors.right: parent.right
-        anchors.rightMargin: 12
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 6
-        KeyChip {
-            key: "s"
-            theme: root.theme
-        }
-        Text {
-            text: "screen"
-            color: root.theme ? root.theme.barText : "white"
-            opacity: 0.7
-            font.family: "0xProto Nerd Font Mono"
-            font.pixelSize: 11
-            anchors.verticalCenter: parent.verticalCenter
-        }
-        KeyChip {
-            key: "esc"
-            theme: root.theme
-        }
-    }
-
     Behavior on width {
-        SpringAnimation {
-            spring: 4
-            damping: 0.25
-            mass: 1
+        NumberAnimation {
+            duration: 180
+            easing.type: Easing.OutCubic
+        }
+    }
+
+    // One segment: an icon, a label and its key. `on` fills it.
+    component Segment: Rectangle {
+        id: seg
+        property string icon
+        property string label
+        property string key
+        property bool on: false
+        property color fill: root.theme ? root.theme.accent : "white"
+        property color onText: root.theme ? root.theme.accentText : "black"
+        signal clicked
+        width: content.implicitWidth + 24
+        height: 36
+        radius: 8 // concentric: the bar's 12 minus the 4 px inset
+        color: on ? fill : hover.hovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+        Behavior on color {
+            ColorAnimation {
+                duration: 140
+            }
+        }
+        HoverHandler {
+            id: hover
+            cursorShape: Qt.PointingHandCursor
+        }
+        TapHandler {
+            onTapped: seg.clicked()
+        }
+        Row {
+            id: content
+            anchors.centerIn: parent
+            spacing: 8
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: seg.icon + "  " + seg.label
+                color: seg.on ? seg.onText : root.text
+                font.weight: seg.on ? Font.Bold : Font.Medium
+                font.pixelSize: 14
+                font.family: "0xProto Nerd Font Propo"
+            }
+            KeyChip {
+                anchors.verticalCenter: parent.verticalCenter
+                key: seg.key
+                active: seg.on
+                theme: root.theme
+            }
+        }
+    }
+    // A thin rule between groups, with room on both sides.
+    component Gap: Item {
+        width: 17
+        height: 36
+        Rectangle {
+            anchors.centerIn: parent
+            width: 1
+            height: 20
+            color: root.text
+            opacity: 0.15
+        }
+    }
+
+    Row {
+        id: row
+        x: 4
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 2
+        Segment {
+            icon: "󰒉"
+            label: "Region"
+            key: "r"
+            on: root.mode === "region"
+            onClicked: root.modeSelected("region")
+        }
+        Segment {
+            icon: "󱂬"
+            label: "Window"
+            key: "w"
+            on: root.mode === "window"
+            onClicked: root.modeSelected("window")
+        }
+        Segment {
+            icon: "󰍹"
+            label: "Screen"
+            key: "s"
+            on: root.mode === "screen"
+            onClicked: root.modeSelected("screen")
+        }
+        Gap {}
+        Segment {
+            icon: "󰑊"
+            label: "Record"
+            key: "v"
+            on: root.recording
+            fill: root.red
+            onText: "#3a0d18"
+            onClicked: root.recordToggled()
+        }
+        Gap {
+            visible: !root.recording
+        }
+        Segment {
+            visible: !root.recording
+            icon: "󰏫"
+            label: "Edit"
+            key: "e"
+            on: root.editActive
+            onClicked: root.editToggled()
+        }
+        Segment {
+            visible: !root.recording
+            icon: "󰅇"
+            label: "Copy only"
+            key: "c"
+            on: root.tempActive
+            onClicked: root.tempToggled()
         }
     }
 }

@@ -21,15 +21,16 @@ Scope {
     id: root
 
     property string activeScreenName: Quickshell.env("HQF_SCREEN") || (Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "")
-    property string mode: ["region", "window"].indexOf(Quickshell.env("HQF_MODE")) !== -1 ? Quickshell.env("HQF_MODE") : "region"
-    property var modes: ["edit", "region", "window", "temp"]
+    property string mode: ["region", "window", "screen"].indexOf(Quickshell.env("HQF_MODE")) !== -1 ? Quickshell.env("HQF_MODE") : "region"
+    // Lattice: record turns the capture into a screen recording, run by the shell.
+    property bool recording: Quickshell.env("HQF_KIND") === "record"
+    readonly property string latticectl: Qt.resolvedUrl("../bin/latticectl").toString().replace("file://", "")
     property bool tempActive: Quickshell.env("HQF_ACTION") === "temp"
     property bool editActive: Quickshell.env("HQF_ACTION") === "edit"
     property bool shareActive: Quickshell.env("HQF_ACTION") === "share"
     property int connectivityStatus: 0
     property string lastSavedPath: ""
     property string lastTimestamp: ""
-    readonly property real targetMenuWidth: (modes.length - (editActive ? 1 : 0) - (tempActive ? 1 : 0)) * 100 + 8
     property var theme: themeObj
     property bool capturing: false
     property bool overlaysVisible: true
@@ -101,6 +102,21 @@ Scope {
         cmd = cmd.replace(/%d/g, shellEscape(dirPath));
         cmd = cmd.replace(/%t/g, shellEscape(root.lastTimestamp));
         Quickshell.execDetached(["sh", "-c", cmd]);
+    }
+
+    // Lattice: the end of every selection. A recording hands the area (global
+    // logical pixels) to the shell's recorder once this overlay is gone.
+    function finish(x, y, width, height, screenName) {
+        if (!root.recording)
+            return saveScreenshot(x, y, width, height, screenName);
+        const target = Quickshell.screens.find(s => s.name === screenName) ?? Quickshell.screens[0];
+        const area = [x + target.x, y + target.y, width, height].map(v => String(Math.round(v)));
+        Quickshell.execDetached(["sh", "-c", 'sleep 0.3; exec "$0" record-rect "$@"', root.latticectl].concat(area));
+        Qt.quit();
+    }
+    function screenOf(overlay) {
+        const name = root.activeScreenName || overlay.modelData.name;
+        return Quickshell.screens.find(s => s.name === name) ?? overlay.modelData;
     }
 
     function saveScreenshot(x, y, width, height, screenName) {
@@ -302,19 +318,22 @@ Scope {
 
             Shortcut {
                 sequence: "s"
+                onActivated: root.mode = "screen"
+            }
+
+            // Screen mode: Enter (or a click, below) takes the screen under the pointer.
+            Shortcut {
+                sequences: ["Return", "Enter"]
+                enabled: root.mode === "screen"
                 onActivated: {
-                    let targetMon = overlay.modelData;
-                    if (root.activeScreenName && root.activeScreenName !== targetMon.name) {
-                        const screens = Quickshell.screens;
-                        for (let i = 0; i < screens.length; i++) {
-                            if (screens[i].name === root.activeScreenName) {
-                                targetMon = screens[i];
-                                break;
-                            }
-                        }
-                    }
-                    root.saveScreenshot(0, 0, targetMon.width, targetMon.height, targetMon.name);
+                    const mon = root.screenOf(overlay);
+                    root.finish(0, 0, mon.width, mon.height, mon.name);
                 }
+            }
+
+            Shortcut {
+                sequence: "v"
+                onActivated: root.recording = !root.recording
             }
 
             Shortcut {
@@ -327,7 +346,7 @@ Scope {
             }
 
             Shortcut {
-                sequence: "t"
+                sequences: ["c", "t"]
                 onActivated: {
                     root.tempActive = !root.tempActive;
                     if (root.tempActive)
@@ -354,7 +373,7 @@ Scope {
                 outlineThickness: overlay.themeRef.outlineThickness
                 globalAnimations: overlay.themeRef.animations
                 onRegionSelected: (x, y, width, height) => {
-                    root.saveScreenshot(x, y, width, height, overlay.modelData.name);
+                    root.finish(x, y, width, height, overlay.modelData.name);
                 }
             }
 
@@ -369,7 +388,21 @@ Scope {
                 outlineThickness: overlay.themeRef.outlineThickness
                 animateSelection: overlay.themeRef.animations
                 onRegionSelected: (x, y, width, height) => {
-                    root.saveScreenshot(x, y, width, height, overlay.modelData.name);
+                    root.finish(x, y, width, height, overlay.modelData.name);
+                }
+            }
+
+            // Screen mode: the whole screen is the selection; a click takes it.
+            Rectangle {
+                visible: root.mode === "screen" && overlay.isReady && !root.capturing
+                anchors.fill: parent
+                color: "transparent"
+                border.width: overlay.isFocused ? 3 : 0
+                border.color: overlay.themeRef ? overlay.themeRef.accent : "white"
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.finish(0, 0, overlay.width, overlay.height, overlay.modelData.name)
                 }
             }
 
@@ -377,65 +410,32 @@ Scope {
                 id: segmentedControl
 
                 visible: overlay.isFocused && overlay.isReady && !root.capturing
-                modes: root.modes
                 mode: root.mode
+                recording: root.recording
                 tempActive: root.tempActive
                 editActive: root.editActive
                 theme: overlay.themeRef
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: overlay.themeRef ? overlay.themeRef.bottomMargin : 60
-                onModeSelected: m => {
-                    return root.mode = m;
-                }
+                onModeSelected: m => root.mode = m
+                onRecordToggled: root.recording = !root.recording
                 onTempToggled: {
-                    root.tempActive = true;
-                    root.editActive = false;
+                    root.tempActive = !root.tempActive;
+                    if (root.tempActive)
+                        root.editActive = false;
                 }
                 onEditToggled: {
-                    root.editActive = true;
-                    root.tempActive = false;
+                    root.editActive = !root.editActive;
+                    if (root.editActive)
+                        root.tempActive = false;
                 }
-            }
-
-            QuickToggle {
-                id: editToggleButton
-
-                visible: overlay.isFocused && !root.capturing
-                active: root.editActive
-                icon: "" // "󰏫"
-                imageSource: Qt.resolvedUrl("assets/icons/edit.svg")
-                iconColor: overlay.themeRef.toggleEdit
-                backgroundColor: overlay.themeRef.toggleBackground
-                shadowColor: overlay.themeRef.toggleShadow
-                borderWidth: 0
-                targetX: (overlay.width - root.targetMenuWidth) / 2 - 15 - width
-                targetY: segmentedControl.y + segmentedControl.height / 2
-                sourceX: overlay.width / 2 - 204 + 32
-                onClicked: root.editActive = false
-            }
-
-            QuickToggle {
-                id: tempToggleButton
-
-                visible: overlay.isFocused && !root.capturing
-                active: root.tempActive
-                icon: "" // "󰏫"
-                imageSource: Qt.resolvedUrl("assets/icons/temp.svg")
-                iconColor: overlay.themeRef.toggleTemp
-                backgroundColor: overlay.themeRef.toggleBackground
-                shadowColor: overlay.themeRef.toggleShadow
-                borderWidth: 0
-                targetX: (overlay.width + root.targetMenuWidth) / 2 + 15
-                targetY: segmentedControl.y + segmentedControl.height / 2
-                sourceX: overlay.width / 2 - 204 + 332
-                onClicked: root.tempActive = false
             }
 
             QuickToggle {
                 id: shareToggleButton
 
-                visible: overlay.isFocused && !root.capturing
+                visible: overlay.isFocused && !root.capturing && root.shareActive
                 active: root.shareActive
                 icon: ""
                 imageSource: root.connectivityStatus === 2 ? Qt.resolvedUrl("assets/icons/share-error.svg") : Qt.resolvedUrl("assets/icons/share.svg")
@@ -452,9 +452,9 @@ Scope {
                 shadowColor: overlay.themeRef.toggleShadow
                 borderWidth: 0
                 pulse: root.connectivityStatus === 0
-                targetX: (overlay.width + root.targetMenuWidth) / 2 + 15 + (root.tempActive ? 44 + 10 : 0)
+                targetX: (overlay.width + segmentedControl.width) / 2 + 15
                 targetY: segmentedControl.y + segmentedControl.height / 2
-                sourceX: overlay.width / 2 + (root.targetMenuWidth / 2) - 22
+                sourceX: overlay.width / 2 + segmentedControl.width / 2 - 22
                 onClicked: root.shareActive = false
             }
 
