@@ -12,8 +12,8 @@ import qs.services
 import qs.components
 
 // Wallpapers, browsed on the desktop itself: a carousel on a shelf at the
-// bottom, and the desktop behind it shows the selected wallpaper (a preview
-// with no recolour). It opens on the wallpaper in use. Enter applies and
+// bottom, and the desktop behind it changes to the selected wallpaper with its
+// transition (no recolour until applied). It opens on the wallpaper in use. Enter applies and
 // closes, space applies and stays, esc puts back the one in use. t picks the
 // transition for the selected image, m the mode, r a random one, f the
 // folder, / a filter.
@@ -61,9 +61,7 @@ PanelWindow {
     function apply(stay) {
         if (!selected)
             return;
-        // Closing: the preview fades while the real wallpaper plays its transition under it.
-        if (!stay)
-            Wallpapers.preview = "";
+        // The preview is already on screen with its transition: this only makes it stick.
         Config.wallpaper = selected;
         if (!stay)
             close();
@@ -94,7 +92,7 @@ PanelWindow {
     // Browsing fast must not decode every image it passes.
     Timer {
         id: settle
-        interval: 140
+        interval: 300
         onTriggered: {
             Wallpapers.preview = root.selected === Config.wallpaper ? "" : root.selected;
             if (root.selected) {

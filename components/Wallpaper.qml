@@ -23,7 +23,9 @@ Variants {
         WlrLayershell.namespace: "quickshell-wallpaper"
         color: Colors.ground
         // Empty until settings.json loads, so the built-in default never shows.
-        readonly property string source: Config.ready && Config.wallpaper ? "file://" + Config.wallpaper : ""
+        // The picker's preview plays like a real change, with its transition;
+        // applying it then changes nothing on screen.
+        readonly property string source: Wallpapers.preview ? "file://" + Wallpapers.preview : Config.ready && Config.wallpaper ? "file://" + Config.wallpaper : ""
         // Two image slots: `front` is on screen, the other loads the next
         // wallpaper. A shader transition, chosen per wallpaper, then switches
         // to it. Picks made mid-transition wait for it to finish, then jump
@@ -194,25 +196,6 @@ Variants {
                 // The first frames include the upload of the new image.
                 if (frames > 2)
                     worst = Math.max(worst, frameTime);
-            }
-        }
-        // The picker's preview, over the real wallpaper. On apply it fades out
-        // while the real wallpaper plays its transition underneath.
-        Image {
-            anchors.fill: parent
-            source: Wallpapers.preview ? "file://" + Wallpapers.preview : ""
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            // Shows the last preview until the next one is decoded: no flash of the real wallpaper.
-            retainWhileLoading: true
-            sourceSize.width: win.width
-            sourceSize.height: win.height
-            opacity: Wallpapers.preview && status !== Image.Null ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Motion.fast2
-                }
             }
         }
         NumberAnimation {
