@@ -205,12 +205,12 @@ PanelWindow {
                         implicitHeight: Math.round(200 * root.height / Math.max(1, root.width))
                         radius: Theme.radiusRow
                         color: Colors.layer2
-                        border.width: deskCard.isCurrent ? 2 : 1
+                        border.width: deskCard.isCurrent ? Theme.focusWidth : 0
                         border.color: deskCard.isCurrent ? Colors.accent : Colors.rule
                         ClippingRectangle {
                             anchors.fill: parent
-                            anchors.margins: deskCard.isCurrent ? 2 : 1
-                            radius: Theme.radiusRow - 1
+                            anchors.margins: deskCard.isCurrent ? Theme.focusWidth : 0
+                            radius: Theme.inner(Theme.radiusRow, anchors.margins)
                             color: "transparent"
                             Image {
                                 anchors.fill: parent
@@ -284,12 +284,12 @@ PanelWindow {
                             implicitHeight: Math.round(Math.max(grid.cardWidth * 0.45, Math.min(grid.cardWidth * 0.7, grid.cardWidth * card.modelData.h / Math.max(1, card.modelData.w))))
                             radius: Theme.radiusPanel
                             color: Colors.layer2
-                            border.width: card.isSelected ? 2 : 1
+                            border.width: card.isSelected ? Theme.focusWidth : 0
                             border.color: card.isSelected ? Colors.accent : Colors.rule
                             ClippingRectangle {
                                 anchors.fill: parent
-                                anchors.margins: card.isSelected ? 2 : 1
-                                radius: Theme.radiusPanel - 1
+                                anchors.margins: card.isSelected ? Theme.focusWidth : 0
+                                radius: Theme.inner(Theme.radiusPanel, anchors.margins)
                                 color: "transparent"
                                 Image {
                                     anchors.fill: parent
