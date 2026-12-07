@@ -34,6 +34,10 @@ PanelWindow {
 
     function close() {
         ShellState.wallpapers = false;
+        if (ShellState.wallpapersFrom) {
+            ShellState.open(ShellState.wallpapersFrom);
+            ShellState.wallpapersFrom = "";
+        }
     }
     function apply(keepOpen) {
         if (carousel.currentIndex < 0 || carousel.currentIndex >= images.count)

@@ -44,7 +44,10 @@ Panel {
         label: "Displays"
         value: Displays.outputs.filter(o => o.enabled).map(o => o.connector).join(", ")
         chevron: true
-        onActivated: ShellState.go("displays")
+        onActivated: {
+            ShellState.settingsTab = 2;
+            ShellState.go("settings");
+        }
     }
     Rectangle {
         Layout.fillWidth: true
@@ -178,7 +181,10 @@ Panel {
             text: "settings"
             icon: "settings"
             key: ","
-            onClicked: ShellState.go("settings")
+            onClicked: {
+                ShellState.settingsTab = 0;
+                ShellState.go("settings");
+            }
         }
         Item {
             Layout.fillWidth: true

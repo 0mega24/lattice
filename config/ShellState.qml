@@ -35,6 +35,8 @@ Singleton {
     property bool overview: false
     // Full-screen wallpaper coverflow.
     property bool wallpapers: false
+    // The panel that handed off to the wallpaper picker; closing the picker reopens it.
+    property string wallpapersFrom: ""
     // Capture: "region", "window", "screen", "record", or "full" (instant).
     property string shotMode: "region"
     property int shotSerial: 0
@@ -46,7 +48,6 @@ Singleton {
     // Pages one level down; Backspace goes back to the parent.
     readonly property var parents: ({
             wifi: "controls",
-            displays: "controls",
             bluetooth: "controls",
             audio: "controls"
         })

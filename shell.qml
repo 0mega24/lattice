@@ -111,13 +111,8 @@ ShellRoot {
             if (ShellState.panel !== "dashboard")
                 ShellState.open("dashboard");
         }
-        // Open the settings hub on a tab: 0 general, 1 appearance. 2 (the old
-        // displays tab) opens the displays panel.
+        // Open settings on a section: 0 general, 1 appearance, 2 displays, 3 bar, 4 keys, 5 lock.
         function settings(tab: int): void {
-            if (tab === 2) {
-                ShellState.open("displays");
-                return;
-            }
             ShellState.settingsTab = tab;
             if (ShellState.panel !== "settings")
                 ShellState.open("settings");

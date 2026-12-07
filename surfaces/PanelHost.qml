@@ -30,8 +30,7 @@ Item {
             dashboard: dashboardC,
             authix: authixC,
             settings: settingsC,
-            tray: trayC,
-            displays: displaysC
+            tray: trayC
         })
     readonly property var floating: ["launcher", "polkit", "keys", "authix", "settings"]
 
@@ -205,11 +204,7 @@ Item {
     }
     Component {
         id: settingsC
-        SettingsHub {}
-    }
-    Component {
-        id: displaysC
-        DisplaysPage {}
+        Settings {}
     }
     Component {
         id: trayC
