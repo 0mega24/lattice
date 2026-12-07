@@ -8,3 +8,5 @@
   but the binds open the old shell's panels until they point at `bin/latticectl`.
 - Moving an output (a display layout restore) does not move Shale's windows on desktops that are not
   focused. Lattice restores a saved layout only when the connected screens change, never at start.
+
+- 2026-12-06: a new inline `component X: ...` added to an existing file can fail on hot reload with "X is not a type" and take the whole shell down. Put new reusable parts in their own file under components/.

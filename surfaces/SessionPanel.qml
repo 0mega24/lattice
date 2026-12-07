@@ -5,14 +5,14 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Leaving the session. Reboot and shut down need a second press of the same
-// key, so a stray key never powers the machine off.
+// Leaving the session. Log out, restart and shut down need a second press of
+// the same key within 3 s, so a stray key never powers the machine off.
 Panel {
     id: root
     title: "session"
     shortcut: "super ,"
     implicitWidth: Theme.panelNarrow
-    keys: [["l", "lock"], ["s", "suspend"], ["⇧ key", "twice to confirm"]]
+    keys: [["↑↓", "move"], ["↵", "run"], ["esc", "close"]]
     property string armed: ""
     Timer {
         id: disarm
@@ -41,24 +41,29 @@ Panel {
         onActivated: Session.suspend()
     }
     Entry {
-        key: "O"
+        key: "o"
         icon: "log-out"
-        label: root.armed === "logout" ? "Press again to log out" : "Log out"
-        valueColor: Colors.yellow
+        label: "Log out"
+        value: root.armed === "logout" ? "press o again · 3 s" : ""
+        valueColor: Colors.red
         selected: root.armed === "logout"
         onActivated: root.confirm("logout", Session.logout)
     }
     Entry {
-        key: "R"
+        key: "r"
         icon: "rotate"
-        label: root.armed === "reboot" ? "Press again to reboot" : "Reboot"
+        label: "Restart"
+        value: root.armed === "reboot" ? "press r again · 3 s" : ""
+        valueColor: Colors.red
         selected: root.armed === "reboot"
         onActivated: root.confirm("reboot", Session.reboot)
     }
     Entry {
-        key: "S"
+        key: "p"
         icon: "power"
-        label: root.armed === "poweroff" ? "Press again to shut down" : "Shut down"
+        label: "Shut down"
+        value: root.armed === "poweroff" ? "press p again · 3 s" : ""
+        valueColor: Colors.red
         selected: root.armed === "poweroff"
         onActivated: root.confirm("poweroff", Session.poweroff)
     }
