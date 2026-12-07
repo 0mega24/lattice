@@ -168,6 +168,7 @@ PanelWindow {
                 visible: Media.active !== null && Media.title !== ""
                 spacing: 14
                 Image {
+                    Layout.alignment: Qt.AlignTop
                     Layout.preferredWidth: 56
                     Layout.preferredHeight: 56
                     source: Media.art
@@ -176,6 +177,7 @@ PanelWindow {
                     visible: source.toString() !== ""
                 }
                 ColumnLayout {
+                    Layout.alignment: Qt.AlignTop
                     spacing: 2
                     Ink {
                         Layout.maximumWidth: 280
@@ -188,31 +190,32 @@ PanelWindow {
                         text: Media.artist
                         elide: Text.ElideRight
                     }
-                }
-                // The live level as a bar: the newest level in the middle,
-                // older ones ripple outwards; each bar has its own fixed
-                // share, so the shape varies. It pulses in place, no scroll.
-                Row {
-                    Layout.preferredHeight: 48
-                    spacing: 3
-                    visible: Media.playing
-                    Repeater {
-                        model: 24
-                        Rectangle {
-                            required property int index
-                            readonly property real far: Math.abs(index - 11.5) / 2.6
-                            readonly property real inner: Audio.levels[Math.min(4, Math.floor(far))] ?? 0
-                            readonly property real outer: Audio.levels[Math.min(4, Math.ceil(far))] ?? 0
-                            readonly property real share: 0.55 + 0.45 * Math.abs(Math.sin(index * 2.3))
-                            readonly property real level: (inner + (outer - inner) * (far % 1)) * share * (1 - far * 0.12)
-                            anchors.bottom: parent.bottom
-                            width: 7
-                            height: 6 + 42 * level
-                            radius: 2
-                            color: Colors.accent
-                            Behavior on height {
-                                NumberAnimation {
-                                    duration: 90
+                    // The live level, under the song and hanging down from it: the
+                    // newest level in the middle, older ones ripple outwards; each
+                    // bar has its own fixed share, so the shape varies. No scroll.
+                    Row {
+                        Layout.topMargin: 6
+                        Layout.preferredHeight: 48
+                        spacing: 3
+                        visible: Media.playing
+                        Repeater {
+                            model: 24
+                            Rectangle {
+                                required property int index
+                                readonly property real far: Math.abs(index - 11.5) / 2.6
+                                readonly property real inner: Audio.levels[Math.min(4, Math.floor(far))] ?? 0
+                                readonly property real outer: Audio.levels[Math.min(4, Math.ceil(far))] ?? 0
+                                readonly property real share: 0.55 + 0.45 * Math.abs(Math.sin(index * 2.3))
+                                readonly property real level: (inner + (outer - inner) * (far % 1)) * share * (1 - far * 0.12)
+                                anchors.top: parent.top
+                                width: 7
+                                height: 6 + 42 * level
+                                radius: 2
+                                color: Colors.accent
+                                Behavior on height {
+                                    NumberAnimation {
+                                        duration: 90
+                                    }
                                 }
                             }
                         }
