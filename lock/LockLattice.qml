@@ -1,11 +1,10 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Effects
 
 // The shell's 24 px lattice grid behind the lock, strongest toward the edges.
-// It stays alive: cells light and fade on their own, a light sweep crosses
-// the grid now and then, and pulse() sends a wave of cells out from a point
-// (the ring) on each key, in red when the password was wrong.
+// It stays alive: cells light and fade on their own, and pulse() sends a wave
+// of cells out from a point (the ring) on each key, in red when the password
+// was wrong.
 Item {
     id: root
     readonly property int cell: 24
@@ -53,7 +52,6 @@ Item {
         id: grid
         anchors.fill: parent
         renderStrategy: Canvas.Cooperative
-        layer.enabled: true
         onPaint: {
             const ctx = getContext("2d");
             ctx.reset();
@@ -93,56 +91,6 @@ Item {
                     ctx.stroke();
                 }
         }
-    }
-
-    // The sweep: an accent band that only shows where the grid lines are.
-    Item {
-        id: sweepSource
-        anchors.fill: parent
-        visible: false
-        layer.enabled: true
-        Rectangle {
-            id: band
-            width: root.width * 0.35
-            height: root.height * 2.2
-            y: -root.height * 0.6
-            rotation: 24
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop {
-                    position: 0
-                    color: "transparent"
-                }
-                GradientStop {
-                    position: 0.5
-                    color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.45)
-                }
-                GradientStop {
-                    position: 1
-                    color: "transparent"
-                }
-            }
-            SequentialAnimation on x {
-                loops: Animation.Infinite
-                NumberAnimation {
-                    from: -root.width * 0.6
-                    to: root.width * 1.25
-                    duration: 6000
-                    easing.type: Easing.InOutSine
-                }
-                PauseAnimation {
-                    duration: 9000
-                }
-            }
-        }
-    }
-    MultiEffect {
-        anchors.fill: parent
-        source: sweepSource
-        maskEnabled: true
-        maskSource: grid
-        maskThresholdMin: 0.0
-        maskSpreadAtMin: 0.0
     }
 
     // Ambient life: now and then a cell near the edge lights and fades.
