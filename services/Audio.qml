@@ -46,7 +46,8 @@ Singleton {
             silence.restart();
             root.meterFloor = root.meterFloor * 0.92 + peak * 0.08;
             const level = Math.max(0, Math.min(1, (peak - root.meterFloor * 0.85) / (root.meterFloor * 0.3 + 0.02)));
-            root.levels = [level].concat(root.levels.slice(0, 4));
+            // Rise at once, fall gradually: raw peaks flicker between near 0 and 1.
+            root.levels = [Math.max(level, root.levels[0] * 0.8)].concat(root.levels.slice(0, 4));
         }
     }
     Timer {

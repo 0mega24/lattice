@@ -134,9 +134,12 @@ Item {
                 anchors.centerIn: parent
                 spacing: 10
                 // Level bars that move with the music while something plays.
+                // A fixed height, so the bars grow from a still baseline instead of the row re-centring.
                 Row {
                     visible: Media.playing && Audio.audible
                     spacing: 2
+                    height: 14
+                    Layout.preferredHeight: 14
                     Layout.alignment: Qt.AlignVCenter
                     Component.onCompleted: Audio.meterUsers++
                     Component.onDestruction: Audio.meterUsers--
@@ -149,6 +152,11 @@ Item {
                             anchors.bottom: parent.bottom
                             radius: 1
                             color: Colors.accent
+                            Behavior on height {
+                                NumberAnimation {
+                                    duration: Motion.fast2
+                                }
+                            }
                         }
                     }
                 }
