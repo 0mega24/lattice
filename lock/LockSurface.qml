@@ -218,7 +218,7 @@ Item {
                         required property int modelData
                         width: colon.dot
                         height: colon.dot
-                        radius: width / 2
+                        radius: width / 2 // round: colon
                         x: colon.centre - width / 2
                         y: colon.middle + modelData * time.size * 0.17 - height / 2
                         color: LockTheme.accent
@@ -295,7 +295,7 @@ Item {
                 anchors.centerIn: parent
                 width: 112
                 height: 112
-                radius: 56
+                radius: 56 // round: avatar
                 color: LockTheme.surface
                 LockText {
                     anchors.centerIn: parent
@@ -416,9 +416,9 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 visible: password.echoMode === TextInput.Normal
-                radius: 24
+                radius: 6
                 color: Qt.rgba(LockTheme.surface.r, LockTheme.surface.g, LockTheme.surface.b, 0.72)
-                border.width: 1
+                border.width: password.activeFocus ? 2 : 0
                 border.color: LockTheme.accent
             }
             Controls.TextField {
@@ -500,13 +500,13 @@ Item {
             ClippingRectangle {
                 implicitWidth: 52
                 implicitHeight: 52
-                radius: 8
+                radius: 4 // concentric in the 12 px card at a 10 px inset
                 color: LockTheme.surface
                 LockIcon {
                     anchors.centerIn: parent
                     visible: art.status !== Image.Ready
-                    name: "music_note"
-                    size: 26
+                    name: "music"
+                    size: 22
                     color: LockTheme.muted
                 }
                 Image {
@@ -537,7 +537,7 @@ Item {
                 }
             }
             Repeater {
-                model: [["skip_previous", "previous"], [root.player?.isPlaying ? "pause" : "play_arrow", "togglePlaying"], ["skip_next", "next"]]
+                model: [["skip-back", "previous"], [root.player?.isPlaying ? "pause" : "play", "togglePlaying"], ["skip-forward", "next"]]
                 Item {
                     id: mediaButton
                     required property var modelData
@@ -551,7 +551,7 @@ Item {
                     LockIcon {
                         anchors.centerIn: parent
                         name: mediaButton.modelData[0]
-                        size: 22
+                        size: 18
                     }
                     MouseArea {
                         id: mediaArea
@@ -576,8 +576,8 @@ Item {
             spacing: 10
             LockIcon {
                 visible: root.battery.isPresent
-                name: root.battery.state === UPowerDeviceState.Charging ? "battery_charging_full" : root.battery.percentage > 0.9 ? "battery_full" : root.battery.percentage > 0.6 ? "battery_5_bar" : root.battery.percentage > 0.3 ? "battery_3_bar" : "battery_1_bar"
-                size: 20
+                name: root.battery.state === UPowerDeviceState.Charging ? "battery-charging" : "battery"
+                size: 18
                 color: root.battery.percentage < 0.15 ? LockTheme.red : LockTheme.foreground
             }
             LockText {
