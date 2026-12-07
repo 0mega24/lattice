@@ -20,7 +20,7 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: Theme.rowHeight + 4
     radius: Theme.radiusRow
-    color: checked ? Colors.selected : chipMouse.containsMouse ? Colors.layer3 : Colors.layer2
+    color: checked ? Colors.selected : chipMouse.containsMouse ? Colors.layer2 : "transparent"
     border.width: focused ? Theme.focusWidth : 0
     border.color: Colors.accent
     opacity: enabled ? 1 : 0.45
