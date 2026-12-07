@@ -35,8 +35,10 @@ Singleton {
     // Carbon layers: the ground, then flat steps of the same tone.
     readonly property color ground: light ? shade(baseSat * 1.3, 0.955) : shade(baseSat * 1.1, 0.085)
     readonly property color layer1: light ? shade(baseSat, 0.99) : shade(baseSat, 0.12)
-    readonly property color layer2: light ? shade(baseSat * 1.1, 0.93) : shade(baseSat * 0.95, 0.16)
-    readonly property color layer3: light ? shade(baseSat * 1.1, 0.88) : shade(baseSat * 0.95, 0.21)
+    // Layers 2 and 3 are tints, not paint: cards, fields and chips let the
+    // panel's blur show through, like the panel lets the wallpaper through.
+    readonly property color layer2: light ? alpha(shade(baseSat * 1.1, 0.86), 0.5) : alpha(shade(baseSat * 0.95, 0.22), 0.5)
+    readonly property color layer3: light ? alpha(shade(baseSat * 1.1, 0.8), 0.6) : alpha(shade(baseSat * 0.95, 0.28), 0.6)
     readonly property color rule: light ? shade(baseSat * 0.8, 0.84) : shade(baseSat * 0.9, 0.2)
     readonly property color ink: light ? shade(baseSat, 0.14) : shade(baseSat * 0.6, 0.92)
     readonly property color dim: light ? shade(baseSat * 0.6, 0.42) : shade(baseSat * 0.8, 0.7)
@@ -44,7 +46,7 @@ Singleton {
     readonly property color accent: accentFor(seed)
     readonly property color onAccent: light ? "#ffffff" : Qt.hsla(Math.max(0, seed.hslHue), 0.5, 0.15, 1)
     // Selected rows: a tonal fill between the layer and the accent.
-    readonly property color selected: mix(layer2, accent, light ? 0.16 : 0.18)
+    readonly property color selected: alpha(mix(layer2, accent, light ? 0.3 : 0.32), 0.6)
 
     readonly property color red: light ? "#a52c50" : "#ffa0b6"
     readonly property color green: light ? "#416c51" : "#b4c6a7"
