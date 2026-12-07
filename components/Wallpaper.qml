@@ -190,6 +190,25 @@ Variants {
                     worst = Math.max(worst, frameTime);
             }
         }
+        // The picker's preview, over the real wallpaper. On apply it fades out
+        // while the real wallpaper plays its transition underneath.
+        Image {
+            anchors.fill: parent
+            source: Wallpapers.preview ? "file://" + Wallpapers.preview : ""
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            // Shows the last preview until the next one is decoded: no flash of the real wallpaper.
+            retainWhileLoading: true
+            sourceSize.width: win.width
+            sourceSize.height: win.height
+            opacity: Wallpapers.preview && status !== Image.Null ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Motion.fast2
+                }
+            }
+        }
         NumberAnimation {
             id: sweep
             target: ripple

@@ -9,6 +9,9 @@ Singleton {
     readonly property string path: Config.wallpaper
     // A transition for the next change only (IPC `wallpaper PATH SHADER`).
     property string once: ""
+    // The wallpaper the picker is browsing: drawn over the real one, with no
+    // recolour, until it is applied or the picker closes.
+    property string preview: ""
     // gowall turns the wallpaper into colors: it rewrites Ghostty's palette (reloaded over
     // D-Bus by scripts/ghostty-reload) and writes its candidate colors for the seed below.
     // The terminal follows the shell's light/dark mode (gowall's own "auto" would pick by
