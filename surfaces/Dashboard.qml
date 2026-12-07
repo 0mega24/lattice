@@ -137,7 +137,7 @@ ColumnLayout {
 
         // Greeting, time and uptime.
         Card {
-            Layout.preferredWidth: 184
+            Layout.preferredWidth: 168
             Layout.fillHeight: true
             implicitHeight: 236
             ColumnLayout {
@@ -175,7 +175,7 @@ ColumnLayout {
 
         Card {
             id: calendar
-            Layout.preferredWidth: 256
+            Layout.preferredWidth: 236
             Layout.fillHeight: true
             implicitHeight: 236
             property int offset: 0
@@ -284,6 +284,23 @@ ColumnLayout {
             Layout.fillHeight: true
             implicitHeight: 236
             readonly property var player: Media.active
+            // Switches between players, out of the text's way.
+            IconButton {
+                z: 1
+                anchors.top: parent.top
+                anchors.right: parent.right
+                anchors.margins: 6
+                implicitWidth: 24
+                implicitHeight: 24
+                visible: Media.players.length > 1
+                icon: "󰒝"
+                iconSize: 14
+                tooltip: "Next player"
+                onClicked: {
+                    const list = Media.players;
+                    Media.manual = list[(list.indexOf(Media.active) + 1) % list.length];
+                }
+            }
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 14
@@ -292,8 +309,8 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 12
                     ClippingRectangle {
-                        implicitWidth: 64
-                        implicitHeight: 64
+                        implicitWidth: 120
+                        implicitHeight: 120
                         radius: Theme.radiusChip
                         color: Colors.layer3
                         Icon {
@@ -309,13 +326,14 @@ ColumnLayout {
                             source: Media.art
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
-                            sourceSize.width: 128
-                            sourceSize.height: 128
+                            sourceSize.width: 240
+                            sourceSize.height: 240
                         }
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
+                        Layout.alignment: Qt.AlignBottom
                         spacing: 2
                         Label {
                             Layout.fillWidth: true
@@ -323,6 +341,8 @@ ColumnLayout {
                             color: media.player ? Colors.ink : Colors.dim
                             font.weight: Font.DemiBold
                             elide: Text.ElideRight
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: 2
                         }
                         Label {
                             Layout.fillWidth: true
@@ -330,19 +350,6 @@ ColumnLayout {
                             text: Media.artist || media.player?.identity || ""
                             color: Colors.dim
                             elide: Text.ElideRight
-                        }
-                    }
-                    IconButton {
-                        Layout.alignment: Qt.AlignTop
-                        implicitWidth: 24
-                        implicitHeight: 24
-                        visible: Media.players.length > 1
-                        icon: "󰒝"
-                        iconSize: 14
-                        tooltip: "Next player"
-                        onClicked: {
-                            const list = Media.players;
-                            Media.manual = list[(list.indexOf(Media.active) + 1) % list.length];
                         }
                     }
                 }

@@ -185,13 +185,17 @@ RowLayout {
     }
     Card {
         Layout.fillWidth: true
+        Layout.preferredWidth: 1
         Layout.fillHeight: true
+        clip: true
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 16
             spacing: 6
             Head {
-                text: "notes · " + Config.notesFile
+                Layout.fillWidth: true
+                text: "notes · " + Config.notesFile.split("/").pop()
+                elide: Text.ElideRight
             }
             ScrollView {
                 Layout.fillWidth: true
@@ -204,7 +208,7 @@ RowLayout {
                     wrapMode: TextEdit.Wrap
                     selectionColor: Colors.selected
                     background: null
-                    placeholderText: "- [ ] something to do"
+                    placeholderText: "- [ ] to do"
                     placeholderTextColor: Colors.faint
                     onTextChanged: if (activeFocus)
                         saveDelay.restart()
