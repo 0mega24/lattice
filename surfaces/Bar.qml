@@ -266,10 +266,8 @@ Item {
                 anchors.leftMargin: Theme.gap + 2
                 anchors.rightMargin: Theme.gap + 2
                 spacing: Theme.gap
-                Image {
-                    Layout.preferredWidth: 16
-                    Layout.preferredHeight: 16
-                    sourceSize: Qt.size(32, 32)
+                AppIcon {
+                    size: 16
                     source: Quickshell.iconPath(DesktopEntries.heuristicLookup(win.appId)?.icon ?? "", true) || Quickshell.iconPath("application-x-executable", true)
                 }
                 Label {
@@ -344,11 +342,10 @@ Item {
                         required property var modelData
                         width: 18
                         height: 18
-                        Image {
+                        AppIcon {
                             anchors.fill: parent
                             source: trayItem.modelData.icon
-                            sourceSize: Qt.size(36, 36)
-                            smooth: true
+                            size: 18
                         }
                         MouseArea {
                             anchors.fill: parent

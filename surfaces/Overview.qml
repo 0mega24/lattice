@@ -297,10 +297,10 @@ PanelWindow {
                                     asynchronous: true
                                     fillMode: Image.PreserveAspectCrop
                                 }
-                                IconImage {
+                                AppIcon {
                                     anchors.centerIn: parent
                                     visible: card.shot === ""
-                                    implicitSize: 48
+                                    size: 48
                                     source: Quickshell.iconPath(DesktopEntries.heuristicLookup(card.modelData.appId)?.icon ?? "", true) || Quickshell.iconPath("application-x-executable", true)
                                 }
                             }
@@ -313,8 +313,8 @@ PanelWindow {
                         RowLayout {
                             Layout.preferredWidth: grid.cardWidth
                             spacing: 8
-                            IconImage {
-                                implicitSize: 18
+                            AppIcon {
+                                size: 18
                                 source: Quickshell.iconPath(DesktopEntries.heuristicLookup(card.modelData.appId)?.icon ?? "", true) || Quickshell.iconPath("application-x-executable", true)
                             }
                             Label {
