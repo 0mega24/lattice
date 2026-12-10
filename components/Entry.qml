@@ -65,12 +65,9 @@ Item {
             visible: root.key !== "" || root.keySpace
             opacity: root.key !== "" ? 1 : 0
         }
-        Image {
+        AppIcon {
             visible: root.image !== ""
             source: root.image
-            sourceSize: Qt.size(40, 40)
-            Layout.preferredWidth: 20
-            Layout.preferredHeight: 20
         }
         Icon {
             visible: root.icon !== "" && root.image === ""

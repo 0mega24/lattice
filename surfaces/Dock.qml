@@ -104,11 +104,9 @@ PanelWindow {
                         radius: Theme.radiusRow
                         color: cellMouse.containsMouse ? Colors.barHover : "transparent"
                     }
-                    Image {
+                    AppIcon {
                         anchors.centerIn: parent
-                        width: 30
-                        height: 30
-                        sourceSize: Qt.size(60, 60)
+                        size: 30
                         source: Quickshell.iconPath(cell.modelData.entry?.icon ?? "", true) || Quickshell.iconPath("application-x-executable", true)
                     }
                     Rectangle {

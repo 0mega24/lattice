@@ -352,12 +352,10 @@ Item {
                     anchors.fill: parent
                     anchors.margins: Theme.pad
                     spacing: Theme.gap
-                    Image {
+                    AppIcon {
                         visible: (root.selectedResult?.image ?? "") !== ""
                         source: root.selectedResult?.image ?? ""
-                        sourceSize: Qt.size(96, 96)
-                        Layout.preferredWidth: 48
-                        Layout.preferredHeight: 48
+                        size: 48
                     }
                     Icon {
                         visible: (root.selectedResult?.image ?? "") === "" && (root.selectedResult?.icon ?? "") !== ""

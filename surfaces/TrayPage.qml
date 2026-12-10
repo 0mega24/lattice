@@ -77,11 +77,10 @@ ColumnLayout {
                         name: entry.modelData.checkState === Qt.Checked ? "check" : ""
                         color: Colors.accent
                     }
-                    Image {
+                    AppIcon {
                         visible: entry.modelData.icon.length > 0
                         source: entry.modelData.icon
-                        sourceSize.width: 16
-                        sourceSize.height: 16
+                        size: 16
                     }
                     Label {
                         Layout.fillWidth: true

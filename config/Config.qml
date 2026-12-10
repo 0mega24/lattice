@@ -46,6 +46,7 @@ Singleton {
     property var dashboardTabs
     property var desktopItems
     property int radiusPanel
+    property bool iconDuotone
     property real textScale
     property string fontSans
     property string fontMono
