@@ -144,12 +144,15 @@ Item {
         return (name && Quickshell.iconPath(name, true)) || Quickshell.iconPath("application-x-executable", true);
     }
     function windowResults() {
-        return ToplevelManager.toplevels.values.filter(t => !term || matches(`${t.title} ${t.appId}`)).map(t => ({
-                    label: t.title || t.appId,
-                    value: t.appId,
-                    image: root.iconFor(DesktopEntries.heuristicLookup(t.appId)?.icon ?? ""),
-                    run: () => t.activate()
-                }));
+        return ToplevelManager.toplevels.values.filter(t => !term || matches(`${t.title} ${t.appId}`)).map(t => {
+            const entry = DesktopEntries.heuristicLookup(t.appId);
+            return {
+                label: t.title || t.appId,
+                value: entry?.name ?? t.appId,
+                image: root.iconFor(entry?.icon ?? ""),
+                run: () => t.activate()
+            };
+        });
     }
     function symbolResults() {
         if (!term)
