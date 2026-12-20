@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """latticectl doctor: which tools are missing and what that turns off; are the config files valid.
 latticectl setup [--yes]: create the config folder, add the autostart lines to Shale, then doctor."""
+import importlib.machinery
+import importlib.util
 import json
 import os
 import shutil
@@ -22,6 +24,18 @@ def found(tool):
     return path is not None and Path(path.replace('$XDG_DATA_HOME', DATA)).exists()
 
 
+def pam_line():
+    """Which PAM service the lock will use (scripts/lock-session decides it)."""
+    loader = importlib.machinery.SourceFileLoader('lock_session', str(ROOT / 'scripts/lock-session'))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    loader.exec_module(module)
+    service, directory = module.pam_service(ROOT)
+    line = f"{'ok':8} {'pam':15} the lock checks passwords with {directory}/{service}"
+    if service == 'login':
+        line += ' (on NixOS, add security.pam.services.lattice = {}; to your system config)'
+    return line
+
+
 def doctor():
     """Prints one line per tool and per config problem. Fails when a required tool is missing."""
     failed = False
@@ -30,6 +44,7 @@ def doctor():
         note = ' (required)' if tool['required'] else ''
         print(f"{'ok' if ok else 'missing':8} {tool['command']:15} {tool['feature']}{note}")
         failed |= tool['required'] and not ok
+    print(pam_line())
     # Values are checked by the shell (config/layers.js): a wrong one falls back to the layer below.
     keys = {s['key'] for s in json.loads((ROOT / 'data/settings.json').read_text())}
     for name in ('defaults.json', 'config.json'):

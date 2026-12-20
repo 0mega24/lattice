@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Services.Pam
 
 QtObject {
@@ -37,8 +38,9 @@ QtObject {
         status = "Enter your password to unlock";
     }
     property PamContext pam: PamContext {
-        config: "quickshell"
-        configDirectory: Qt.resolvedUrl("pam").toString().replace("file://", "")
+        // scripts/lock-session picks the service (see its pam_service); without it, the shipped one.
+        config: Quickshell.env("QS_LOCK_PAM_SERVICE") || "quickshell"
+        configDirectory: Quickshell.env("QS_LOCK_PAM_DIR") || Qt.resolvedUrl("pam").toString().replace("file://", "")
         // PamContext uses the current process user by default.
         onCompleted: result => {
             root.pendingResponse = "";
