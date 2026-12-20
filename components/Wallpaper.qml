@@ -26,7 +26,9 @@ Variants {
         // Empty until settings.json loads, so the built-in default never shows.
         // The picker's preview plays like a real change, with its transition;
         // applying it then changes nothing on screen.
-        readonly property string source: Wallpapers.preview ? "file://" + Wallpapers.preview : Config.ready && Config.wallpaper ? "file://" + Config.wallpaper : ""
+        // With screens spanned, neither the picker preview nor the saved wallpaper shows: the
+        // screen keeps its picture until the new span is ready, then plays straight to it.
+        readonly property string source: Wallpapers.multi ? (Wallpapers.spans[screen.name] ? "file://" + Wallpapers.spans[screen.name] : "") : Wallpapers.preview ? "file://" + Wallpapers.preview : Config.ready && Config.wallpaper ? "file://" + Config.wallpaper : ""
         // Two image slots: `front` is on screen, the other loads the next
         // wallpaper. A shader transition, chosen per wallpaper, then switches
         // to it. Picks made mid-transition wait for it to finish, then jump
@@ -90,9 +92,9 @@ Variants {
         // Settings for the incoming wallpaper: its own entry by full path or
         // file name, over the default.
         function transitionFor(url) {
-            const path = url.toString().replace("file://", "");
+            const path = Wallpapers.baseOf(url.toString().replace("file://", ""));
             const own = Config.wallpaperTransitions[path] || Config.wallpaperTransitions[path.split("/").pop()] || {};
-            return Object.assign({
+            const t = Object.assign({
                 shader: "liquid",
                 duration: 1800,
                 softness: 0.15,
@@ -100,6 +102,10 @@ Variants {
             }, Config.wallpaperTransition, own, Wallpapers.once ? {
                 shader: Wallpapers.once
             } : {});
+            // A span has no subject for the outline map.
+            if (path !== url.toString().replace("file://", "") && t.shader === "outline")
+                t.shader = t.fallback || "liquid";
+            return t;
         }
         // Unit travel direction in screen space (y down), or (0, 0) if unset.
         function directionVector(direction) {

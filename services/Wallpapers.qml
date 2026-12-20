@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.config
+import "../components/span.js" as Span
 
 Singleton {
     id: root
@@ -84,6 +85,77 @@ Singleton {
         }
         return best;
     }
+    // With two or more screens on, one wallforge picture spans them in the Shale layout,
+    // in the colours of the saved wallpaper: screen name -> file. Empty with one screen,
+    // so the saved wallpaper shows again. A new layout or new colours pick a new style
+    // (Span.style); each picture is cached.
+    property var spans: ({})
+    readonly property bool multi: Span.monitors(Displays.outputs) !== null
+    // The saved wallpaper the shown span was made from: its transition plays the span in.
+    property string spanBase: ""
+    function baseOf(path) {
+        return path.startsWith(spanDir) ? spanBase : path;
+    }
+    property var candidates: []
+    property var spanning: null
+    property bool spanPending: false
+    readonly property string spanDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/lattice/span/"
+    onCandidatesChanged: span()
+    property Connections layout: Connections {
+        target: Displays
+        function onOutputsChanged() {
+            root.span();
+        }
+    }
+    function span() {
+        const m = Span.monitors(Displays.outputs);
+        const hex = Span.colours(candidates, 8);
+        if (!m || !hex.length) {
+            spans = {};
+            spanning = null;
+            return;
+        }
+        const key = m.specs.join(" ") + hex.join(" ");
+        if (spanning && spanning.key === key)
+            return;
+        if (spanner.running) {
+            spanPending = true;
+            return;
+        }
+        const look = Span.style(Math.random());
+        const dir = spanDir + Qt.md5(key + look.join(" "));
+        spanning = {
+            key,
+            names: m.names,
+            dir,
+            base: path
+        };
+        // Written in a temporary folder, then moved: a folder that exists is complete.
+        spanner.command = ["sh", "-c", 'd=$1; shift; test -d "$d" || { mkdir -p "${d%/*}" && t=$(mktemp -d "$d.XXXXXX") && wallforge "$@" -o "$t/wall.png" >/dev/null && mv "$t" "$d"; }', "sh", dir, "--sort"].concat(look, hex, ["-m"], m.specs);
+        spanner.running = true;
+    }
+    Process {
+        id: spanner
+        onExited: code => {
+            const done = root.spanning;
+            if (code === 0 && done) { // null: the screens went down to one meanwhile
+                const next = {};
+                done.names.forEach((n, i) => next[n] = done.dir + "/wall-" + (i + 1) + ".png");
+                root.spanBase = done.base;
+                root.spans = next;
+            } else {
+                root.spanning = null; // try again on the next change
+            }
+            if (root.spanPending) {
+                root.spanPending = false;
+                root.span();
+            }
+        }
+        stderr: StdioCollector {
+            onStreamFinished: if (text)
+                console.warn("wallforge:", text)
+        }
+    }
     onPathChanged: extract()
     onModeChanged: extract()
     // A pick made while gowall is still running would otherwise be dropped (setting
@@ -163,6 +235,9 @@ Singleton {
         }
         stdout: StdioCollector {
             onStreamFinished: {
+                try {
+                    root.candidates = JSON.parse(text).candidates || [];
+                } catch (e) {}
                 const seed = root.pick(text);
                 if (seed)
                     Store.seedColor = seed;

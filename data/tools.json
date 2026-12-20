@@ -20,6 +20,7 @@
   { "command": "curl", "nix": "curl", "required": false, "feature": "weather and lyrics" },
   { "command": "xdg-open", "nix": "xdg-utils", "required": false, "feature": "open saved screenshots and recordings" },
   { "command": "gowall", "nix": "gowall", "required": false, "feature": "wallpaper colours for the theme" },
+  { "command": "wallforge", "nix": null, "required": false, "feature": "one lowpoly wallpaper across all screens when two or more are on" },
   { "command": "shalec", "nix": null, "required": false, "feature": "Shale control: windows, displays, keybinds (comes with Shale)" },
   { "command": "authix", "nix": null, "required": false, "feature": "authenticator panel" },
   { "command": "kdeconnect-cli", "nix": null, "required": false, "feature": "send a capture to a phone" },
