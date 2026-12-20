@@ -1,4 +1,5 @@
 #%PAM-1.0
+# Used only where /etc/pam.d/system-auth exists (Arch); see pam_service in scripts/lock-session.
 # Absolute includes are needed because this service uses pam_start_confdir.
 auth include /etc/pam.d/system-auth
 account include /etc/pam.d/system-auth

@@ -7,6 +7,8 @@ import subprocess
 import sys
 import tempfile
 
+PAM_D = Path('/etc/pam.d')
+
 
 def capture(output, destination):
     try:
@@ -35,17 +37,34 @@ def primary_screen(config):
         return ''
 
 
+def pam_service(config, pam_d=PAM_D):
+    """(service, directory) for the lock's PamContext, the first of:
+    1. a `lattice` service of the system: NixOS writes it for `security.pam.services.lattice = {};`;
+    2. lock/pam/quickshell, which includes system-auth (Arch and the other distros that have it);
+    3. the system `login` service (NixOS without the line above: it has no system-auth)."""
+    if (pam_d / 'lattice').is_file():
+        return 'lattice', str(pam_d)
+    if (pam_d / 'system-auth').is_file():
+        return 'quickshell', str(config / 'lock' / 'pam')
+    return 'login', str(pam_d)
+
+
 def main():
     if len(sys.argv) == 4 and sys.argv[1] == '--capture':
         return capture(sys.argv[2], sys.argv[3])
     config = Path(__file__).resolve().parent.parent
+    service, pam_dir = pam_service(config)
+    if sys.argv[1:] == ['--pam']:
+        print(f'{service} {pam_dir}')
+        return 0
     preview = '--preview' in sys.argv[1:]
     entry = config / 'lock' / 'preview.qml' if preview else config / 'lock'
     runtime = os.environ.get('XDG_RUNTIME_DIR') or None
     with tempfile.TemporaryDirectory(prefix='quickshell-lock-', dir=runtime) as directory:
         env = dict(os.environ, QS_LOCK_CAPTURE_DIR=directory,
                    QS_LOCK_CAPTURE_HELPER=str(config / 'scripts/lock-session'),
-                   QS_LOCK_PRIMARY=primary_screen(config))
+                   QS_LOCK_PRIMARY=primary_screen(config),
+                   QS_LOCK_PAM_SERVICE=service, QS_LOCK_PAM_DIR=pam_dir)
         return subprocess.call([str(config / 'scripts/qs'), '-n', '-p', str(entry)], env=env)
 
 

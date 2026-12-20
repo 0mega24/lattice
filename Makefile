@@ -46,6 +46,7 @@ test: ## Run the unit tests (pure logic only)
 	node tests/style.mjs
 	node tests/config.mjs
 	node tests/setup.mjs
+	node tests/pam.mjs
 
 lint: ## Parse every QML, shell and Python file; fail on a stale .qsb
 	@$(MAKE) -s -q shaders || { echo "stale shader: run make shaders"; exit 1; }
