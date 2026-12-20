@@ -16,7 +16,6 @@ import qs.components
 // only while shown.
 PanelWindow {
     id: root
-    required property var screen
     readonly property bool empty: !Shale.coveredFor(screen.name)
     readonly property bool shown: Config.desktopWidgets === "always" || (Config.desktopWidgets === "desktop" && empty)
     // Near-white and near-black tinted with the theme's hue, in both modes: the
