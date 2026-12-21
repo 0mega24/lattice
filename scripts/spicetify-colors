@@ -8,7 +8,6 @@ set -eu
 [ $# -eq 10 ] || { echo "usage: spicetify-colors BACKGROUND SURFACE RAISED FOREGROUND MUTED ACCENT ON_ACCENT CONTAINER BORDER RED" >&2; exit 2; }
 spice=${XDG_CONFIG_HOME:-$HOME/.config}/spicetify
 theme=$spice/Themes/Quickshell
-[ -d "$theme" ] || exit 0
 hex() { printf '%s' "${1#\#}" | tail -c 6; }   # Qt may give #aarrggbb
 bg=$(hex "$1") surface=$(hex "$2") raised=$(hex "$3") fg=$(hex "$4") muted=$(hex "$5")
 accent=$(hex "$6") on_accent=$(hex "$7") container=$(hex "$8") border=$(hex "$9") red=$(hex "${10}")
@@ -37,15 +36,23 @@ container=$container
 border=$border
 on-accent=$on_accent"
 
-tmp=$(mktemp "$theme/.color.ini.XXXXXX")
-{ echo "[Base]"; printf '%s\n' "$pairs" | sed 's/=/ = /'; } >"$tmp"
-mv "$tmp" "$theme/color.ini"
+if [ -d "$theme" ]; then
+    tmp=$(mktemp "$theme/.color.ini.XXXXXX")
+    { echo "[Base]"; printf '%s\n' "$pairs" | sed 's/=/ = /'; } >"$tmp"
+    mv "$tmp" "$theme/color.ini"
+fi
 
-xpui=$(sed -n 's/^spotify_path *= *//p' "$spice/config-xpui.ini" 2>/dev/null)
+xpui=$(sed -n 's/^spotify_path *= *//p' "$spice/config-xpui.ini" 2>/dev/null) || true
 xpui=${xpui%/}/Apps/xpui
-[ -w "$xpui" ] && grep -q '^current_theme *= *Quickshell' "$spice/config-xpui.ini" || exit 0
+if [ -w "$xpui" ] && grep -q '^current_theme *= *Quickshell' "$spice/config-xpui.ini"; then
+    out=$xpui
+else
+    # A read-only Spotify (Nix) links its xpui/colors.css here; the folder is made by the install, not by this script.
+    out=${XDG_CACHE_HOME:-$HOME/.cache}/spicetify
+    [ -d "$out" ] || exit 0
+fi
 rgb() { printf '%d,%d,%d' "0x$(echo "$1" | cut -c1-2)" "0x$(echo "$1" | cut -c3-4)" "0x$(echo "$1" | cut -c5-6)"; }
-tmp=$(mktemp "$xpui/.colors.css.XXXXXX")
+tmp=$(mktemp "$out/.colors.css.XXXXXX")
 {
     echo ":root {"
     printf '%s\n' "$pairs" | while IFS== read -r k v; do echo "    --spice-$k: #$v;"; done
@@ -54,4 +61,4 @@ tmp=$(mktemp "$xpui/.colors.css.XXXXXX")
     echo "}"
 } >"$tmp"
 chmod 644 "$tmp"
-mv "$tmp" "$xpui/colors.css"
+mv "$tmp" "$out/colors.css"
