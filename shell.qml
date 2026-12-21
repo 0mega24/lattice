@@ -93,6 +93,10 @@ ShellRoot {
         function mode(): void {
             Config.mode = Config.mode === "light" ? "dark" : "light";
         }
+        function setMode(mode: string): void {
+            if (mode === "light" || mode === "dark")
+                Config.mode = mode;
+        }
         function dnd(): void {
             Config.doNotDisturb = !Config.doNotDisturb;
         }

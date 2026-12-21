@@ -8,8 +8,8 @@
 set -eu
 mode=${1:?dark or light}
 case "$mode" in
-    dark) scheme=prefer-dark; theme=Arc-Dark; prefer=1 ;;
-    light) scheme=prefer-light; theme=Arc; prefer=0 ;;
+    dark) scheme=prefer-dark; theme=adw-gtk3-dark; prefer=1 ;;
+    light) scheme=prefer-light; theme=adw-gtk3; prefer=0 ;;
     *) echo "usage: color-scheme dark|light" >&2; exit 2 ;;
 esac
 # Only write what changed, so apps aren't told to re-theme needlessly.
