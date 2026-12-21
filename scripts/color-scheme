@@ -30,3 +30,8 @@ for version in 3.0 4.0; do
         fi
     done
 done
+# GTK rereads gtk.css (written by gowall) only when the theme changes: flip it away and back.
+other=adw-gtk3
+[ "$theme" = adw-gtk3 ] && other=adw-gtk3-dark
+gsettings set org.gnome.desktop.interface gtk-theme "$other"
+gsettings set org.gnome.desktop.interface gtk-theme "$theme"
