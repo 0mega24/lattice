@@ -8,18 +8,12 @@ Status: in daily use (started by `~/.config/shale/autostart.lua`). Feature state
 ## Build and test
 
 QML loads at run time: there is no compile step. The verbs enter the dev shell (`nix develop`: Qt 6
-`qmlformat` and `qsb`, `node`, `python3`) when you are not in it. Do not install tools globally. The running
+`qmlformat` and `qsb`, `node`, `python3`) when you are not in it. The running
 shell uses the system Quickshell (`/usr/bin/qs`) when there is one: see `scripts/qs`.
 
 | Job | Command |
 |---|---|
-| All targets | `make help` |
-| Merge check: format check, parse lint, unit tests | `make check` |
-| Format check and parse lint only | `make quick` |
 | Compile changed shaders (`.frag` to `.qsb`) | `make build` |
-| Test (pure logic, and the shape and icon rules in `tests/style.mjs`) | `make test` |
-| Lint, format | `make lint`; `make fmt` / `make fmt-check` |
-| Run in the foreground; remove Python caches | `make run`; `make clean` |
 | Regenerate `docs/config.md` from `data/settings.json` | `make docs` |
 | Call the running shell | `bin/latticectl <ipc function> [args]`, for example `latticectl open controls` |
 | Check the tools and config files; first setup (config folder, Shale autostart lines) | `bin/latticectl doctor`; `bin/latticectl setup [--yes]` |
@@ -32,21 +26,14 @@ the file: after a change, read the live log (`qs -p ~/projects/lattice log`) for
 
 | Path | Content |
 |---|---|
-| `shell.qml` | Root. Starts services, IPC target `lattice`, idle lock, palette sync. |
-| `theme/` | Theme (8 px grid, sizes), Motion (Carbon durations and curves), Colors (wallpaper roles). |
 | `config/` | Config (layers in `layers.js`: schema defaults, `defaults.json`, `config.json`; live reload), Store (`~/.local/state/lattice/state.json`), ShellState (open panel, origin rect, levels). |
-| `services/` | One singleton for each system (Audio, Network, Bt, Media, Notifs, Shale, Keybinds, ...). |
 | `components/` | Shared parts. Every surface is a `Panel` of `Entry` rows with key chips. `icons.js` is the one Lucide icon set. |
 | `surfaces/` | Bar, Island, PanelHost (container transform) and the panels it hosts. |
 | `lock/` | Separate Quickshell process for the session lock, started by `scripts/lock-session`. Its own config root: `lock/icons.js` links to `components/icons.js`. PAM service: `pam_service` in `scripts/lock-session` (decision 0002). |
 | `bin/latticectl` | Entry point for Shale binds and scripts. |
 | `scripts/` | Helpers (stats, capture, lock session, colour sync). |
 | `plugins/` | Scoped plugins (`plugin:<name>` in Config.bar); see `plugins/README.md`. |
-| `tests/` | Node unit tests, run by `make test`. |
 | `data/` | `settings.json`: every setting (type, default, label, row key, help); the settings panel rows and `docs/config.md` come from it. `tools.json`: each external command, its nixpkgs package and the feature it enables (the package and `latticectl doctor` read it). `symbols.json`. |
-| `flake.nix`, `nix/` | Dev shell, package (`nix/package.nix`), checks, home-manager module (`nix/hm-module.nix`). |
-| `spec/decisions/` | Numbered decision records (NNNN-slug.md). |
-| `docs/` | `features.md`, `progress.md`, `known-issues.md`, `model-routing.md`, `briefs/`. |
 
 ## Rules for this repo
 
@@ -68,17 +55,12 @@ the file: after a change, read the live log (`qs -p ~/projects/lattice log`) for
 - Never stop a shell with `pkill -f <path>`. Use `bin/latticectl stop` (it stops by PID).
 - A live test takes the keyboard. Do not run one while the user types; ask first.
 
-A decision record is necessary before you change the config file format (`config.json` keys and types),
+Decision record for: a change to the config file format (`config.json` keys and types),
 the IPC functions that Shale binds call, or the lock process.
 
-## Orchestration (project part)
+## Orchestration
 
-- Worktrees: one `tdm` space per topic (`tdm new <id> lattice`), branch `<id>`. No compile: work and the
-  merge check run on the laptop.
+- No compile: work and the merge check run on the laptop.
 - Merge check: `make check`, then a load of the shell with no "Failed to load" in its log.
 - The running shell is `~/projects/lattice` on `main`. To test a branch live, bring it to `main` or restart
   the shell from the worktree (`bin/latticectl stop`, then `qs -n -d -p <worktree>`), and return to `main` after.
-
-## Session start and end
-
-Default.
