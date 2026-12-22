@@ -2,9 +2,11 @@
 # Reload every running Ghostty's config through its GTK "reload-config" D-Bus action.
 # SIGUSR2 cannot be used: Shale blocks it, and the block is inherited by the apps it launches.
 # Match by command line, not process name: terminal.sh may start Ghostty through ld-linux,
-# which names the process "ld-linux-x86-64".
+# which names the process "ld-linux-x86-64". Nix wraps it: the command line is only "ghostty",
+# and the path is in the exe link, as bin/.ghostty-wrapped.
 busctl --user list --no-legend 2>/dev/null | awk '$1 ~ /^:/ && $2 ~ /^[0-9]+$/ { print $1, $2 }' | while read -r name pid; do
-    tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null | grep -q 'bin/ghostty' || continue
+    { tr '\0' ' ' <"/proc/$pid/cmdline"; readlink "/proc/$pid/exe"; } 2>/dev/null |
+        grep -qE 'bin/(\.)?ghostty' || continue
     path=$(busctl --user tree --list "$name" 2>/dev/null | grep -m1 -E '^/com/mitchellh/[^/]+$')
     [ -n "$path" ] || continue
     gdbus call --session --dest "$name" --object-path "$path" \

@@ -16,6 +16,14 @@ let
     ps.dbus-python
     ps.pygobject3
   ]);
+  # For scripts/wallmap (outline transition); kept off PATH. It downloads its model on first use.
+  wallmapPython = pkgs.python3.withPackages (ps: [
+    ps.rembg
+    ps.onnxruntime
+    ps.opencv4
+    ps.numpy
+    ps.pillow
+  ]);
   tools = builtins.filter (t: t.nix != null) (
     builtins.fromJSON (builtins.readFile ../data/tools.json)
   );
@@ -51,6 +59,7 @@ stdenv.mkDerivation {
     mkdir -p $out/share/lattice $out/bin
     cp -r . $out/share/lattice
     makeWrapper $out/share/lattice/bin/latticectl $out/bin/latticectl \
+      --set WALLMAP_PYTHON ${wallmapPython}/bin/python3 \
       --prefix PATH : ${lib.makeBinPath runtime} \
       --prefix QT_PLUGIN_PATH : ${pkgs.qt6.qtimageformats}/${pkgs.qt6.qtbase.qtPluginPrefix}
     runHook postInstall
