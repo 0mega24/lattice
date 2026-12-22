@@ -4,7 +4,7 @@
   { "command": "grim", "nix": "grim", "required": false, "feature": "screenshots, window previews, the lock background" },
   { "command": "slurp", "nix": "slurp", "required": false, "feature": "authix: scan a QR code in a region" },
   { "command": "satty", "nix": "satty", "required": false, "feature": "edit a capture" },
-  { "command": "magick", "nix": "imagemagick", "required": false, "feature": "the colour picker, the blurred lock background" },
+  { "command": "magick", "nix": "imagemagick", "required": false, "feature": "the colour picker" },
   { "command": "wl-copy", "nix": "wl-clipboard", "required": false, "feature": "copy from capture, the launcher and the colour picker" },
   { "command": "cliphist", "nix": "cliphist", "required": false, "feature": "clipboard history in the launcher (# mode); needs `wl-paste --watch cliphist store` running" },
   { "command": "wf-recorder", "nix": "wf-recorder", "required": false, "feature": "screen recording" },

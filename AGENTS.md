@@ -29,7 +29,7 @@ the file: after a change, read the live log (`qs -p ~/projects/lattice log`) for
 | `config/` | Config (layers in `layers.js`: schema defaults, `defaults.json`, `config.json`; live reload), Store (`~/.local/state/lattice/state.json`), ShellState (open panel, origin rect, levels). |
 | `components/` | Shared parts. Every surface is a `Panel` of `Entry` rows with key chips. `icons.js` is the one Lucide icon set. |
 | `surfaces/` | Bar, Island, PanelHost (container transform) and the panels it hosts. |
-| `lock/` | Separate Quickshell process for the session lock, started by `scripts/lock-session`. Its own config root: `lock/icons.js` links to `components/icons.js`. PAM service: `pam_service` in `scripts/lock-session` (decision 0002). |
+| `lock/` | Separate Quickshell process for the session lock, started by `scripts/lock-session`; `greeter.qml` is the login screen (decision 0003). Its own config root: `lock/icons.js` links to `components/icons.js`. PAM service: `pam_service` in `scripts/lock-session` (decision 0002). |
 | `bin/latticectl` | Entry point for Shale binds and scripts. |
 | `scripts/` | Helpers (stats, capture, lock session, colour sync). |
 | `plugins/` | Scoped plugins (`plugin:<name>` in Config.bar); see `plugins/README.md`. |

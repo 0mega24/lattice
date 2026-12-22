@@ -20,6 +20,11 @@ Item {
     }
     required property var context
     property bool preview: false
+    // The login screen (greeter.qml): other words, and `prompt: false` leaves only the wallpaper.
+    property bool greeter: false
+    property bool prompt: true
+    onPromptChanged: if (prompt)
+        password.forceActiveFocus()
     property url snapshot: ""
     readonly property bool busy: context.busy && !context.responseRequired
     readonly property bool failed: context.status.startsWith("Authentication failed") || context.status.startsWith("Authentication error")
@@ -76,14 +81,28 @@ Item {
                 blurMax: 48
             }
         }
-        // Snapshots arrive pre-blurred from scripts/lock-session.
+        // Snapshots arrive raw from scripts/lock-session and are blurred here, on the GPU (on the CPU
+        // it held up the lock and spun the fans). Drawn at a quarter size and scaled up, so that the
+        // blur is wide enough to hide text.
         Image {
             id: desktop
-            anchors.fill: parent
+            width: parent.width / 4
+            height: parent.height / 4
+            scale: 4
+            transformOrigin: Item.TopLeft
             source: root.snapshot
             fillMode: Image.PreserveAspectCrop
-            asynchronous: true
+            // Loaded before the first frame (about 0.1 s for 4K), so the wallpaper does not flash first.
+            asynchronous: false
             cache: false
+            mipmap: true
+            layer.enabled: status === Image.Ready
+            layer.effect: MultiEffect {
+                autoPaddingEnabled: false
+                blurEnabled: true
+                blur: 1
+                blurMax: 48
+            }
         }
     }
     Rectangle {
@@ -136,6 +155,7 @@ Item {
 
     Column {
         id: clockColumn
+        visible: root.prompt
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.height * 0.16 + (shown ? 0 : -24)
         opacity: shown ? 1 : 0
@@ -233,6 +253,7 @@ Item {
 
     ColumnLayout {
         id: login
+        visible: root.prompt
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.height * 0.52 + (shown ? 0 : 40)
         opacity: shown ? 1 : 0
@@ -365,7 +386,7 @@ Item {
             visible: !root.busy && password.text.length > 0
             spacing: 14
             Repeater {
-                model: [["enter", "unlock"], ["esc", "clear"]]
+                model: [["enter", root.greeter ? "log in" : "unlock"], ["esc", "clear"]]
                 Row {
                     id: hint
                     required property var modelData
@@ -463,7 +484,7 @@ Item {
             shadowEnabled: true
             shadowColor: Qt.rgba(0, 0, 0, 0.45)
             shadowBlur: 0.8
-            blurMax: 32
+            blurMax: 48
             shadowVerticalOffset: 4
         }
         Rectangle {
@@ -474,7 +495,7 @@ Item {
     }
     GlassCard {
         id: media
-        visible: root.player !== null && (root.player.trackTitle || "").length > 0
+        visible: root.prompt && root.player !== null && (root.player.trackTitle || "").length > 0
         anchors.left: parent.left
         anchors.bottom: parent.bottom
         anchors.margins: 28
@@ -552,6 +573,7 @@ Item {
         }
     }
     GlassCard {
+        visible: root.prompt
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: 28
@@ -585,7 +607,7 @@ Item {
                 color: LockTheme.accent
             }
             LockText {
-                text: root.preview ? "preview · not locked" : "locked"
+                text: root.greeter ? "f1 · text login" : root.preview ? "preview · not locked" : "locked"
                 color: LockTheme.muted
                 font.family: LockTheme.monoFont
                 font.pixelSize: 12
