@@ -29,10 +29,6 @@ Scope {
     function has(name) {
         return Config.desktopItems.includes(name);
     }
-    SystemClock {
-        id: clock
-        precision: SystemClock.Minutes
-    }
     // The stats run only while the widgets show.
     function track(on) {
         SystemStats.users += on ? 1 : -1;
@@ -149,14 +145,14 @@ Scope {
                 readonly property bool clockShown: root.has("clock") && Shale.isPrimary(root.screen.name)
                 Ink {
                     visible: left.clockShown
-                    text: Qt.formatTime(clock.date, Config.use24Hour ? "HH:mm" : "h:mm")
+                    text: Qt.formatTime(Clock.date, Config.use24Hour ? "HH:mm" : "h:mm")
                     mono: true
                     font.pixelSize: 96
                     font.weight: Font.Bold
                 }
                 Label {
                     visible: left.clockShown
-                    text: Qt.formatDate(clock.date, "dddd d MMMM").toLowerCase()
+                    text: Qt.formatDate(Clock.date, "dddd d MMMM").toLowerCase()
                     mono: true
                     font.pixelSize: Theme.textTitle
                     font.weight: Font.DemiBold

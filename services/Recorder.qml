@@ -5,13 +5,13 @@ import Quickshell.Io
 
 // Screen recording state. The recording itself runs in scripts/record,
 // detached from the shell, so reloading or restarting the shell never cuts a
-// recording short. This service only starts/stops it and polls its state.
+// recording short. This service only starts/stops it and watches its state file.
 Singleton {
     id: root
     property bool recording: false
     property real startedAt: 0
     property string file: ""
-    property int elapsed: 0
+    readonly property int elapsed: recording && startedAt > 0 ? Math.max(0, Math.floor((Clock.date.getTime() - startedAt) / 1000)) : 0
     property rect region: Qt.rect(0, 0, 0, 0)
     property string error: ""
     readonly property bool stopping: stopper.running
@@ -33,8 +33,6 @@ Singleton {
         Quickshell.execDetached([script, "start", region.x + "," + region.y + " " + w + "x" + h]);
         recording = true;
         startedAt = Date.now();
-        elapsed = 0;
-        poll.restart();
     }
     function stop() {
         if (!stopper.running) {
@@ -63,10 +61,12 @@ Singleton {
                 const rect = (lines[3] || "").match(/^(-?\d+),(-?\d+) (\d+)x(\d+)$/);
                 if (rect)
                     root.region = Qt.rect(Number(rect[1]), Number(rect[2]), Number(rect[3]), Number(rect[4]));
-                root.elapsed = Math.max(0, Math.floor((Date.now() - root.startedAt) / 1000));
             }
         }
-        onLoadFailed: root.recording = false
+        onLoadFailed: {
+            root.recording = false;
+            root.startedAt = 0;
+        }
     }
     Process {
         id: stopper
@@ -77,16 +77,5 @@ Singleton {
             state.reload();
         }
     }
-    // Poll every second; this also picks up a recording that was started
-    // before the shell restarted.
-    Timer {
-        id: poll
-        interval: 1000
-        repeat: true
-        running: true
-        triggeredOnStart: true
-        onTriggered: {
-            state.reload();
-        }
-    }
+    onRecordingChanged: Clock.secondUsers += recording ? 1 : -1
 }

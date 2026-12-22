@@ -153,6 +153,10 @@ ShellRoot {
         function lock(): void {
             Session.lock();
         }
+        // The machine woke from sleep (scripts/sleep-lock).
+        function wake(): void {
+            Clock.wake();
+        }
         function state(): string {
             return JSON.stringify({
                 panel: ShellState.panel,

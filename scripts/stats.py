@@ -222,7 +222,14 @@ def prime():
 
 if full:
     prime()
-deadline = time.monotonic() + 2
+
+
+def next_even():
+    """Readings land on even seconds, in step with the shell's clock."""
+    return time.monotonic() + 2 - time.time() % 2
+
+
+deadline = next_even()
 while True:
     wait = deadline - time.monotonic()
     if wait > 0:
@@ -238,7 +245,7 @@ while True:
                 deadline = time.monotonic() + 0.5
             full = want
             continue
-    deadline = time.monotonic() + 2
+    deadline = next_even()
     c = cpu_times()
     m = {l.split(":")[0]: int(l.split()[1]) for l in open("/proc/meminfo")}
     s = os.statvfs("/")

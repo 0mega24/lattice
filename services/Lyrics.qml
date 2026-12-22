@@ -11,16 +11,38 @@ Singleton {
     readonly property bool enabled: Config.lyrics
     property var lines: [] // [{t: seconds, text}]
     property string key: ""
-    // Position ticks once a second (Media), so the line can lag by up to a second.
-    readonly property real position: Media.active?.position ?? 0
-    readonly property string line: {
-        let current = "";
-        for (const l of lines) {
-            if (l.t > position)
-                break;
-            current = l.text;
+    property string line: ""
+    // Shows the line for now, then sleeps until the next one starts.
+    function step() {
+        next.stop();
+        const now = Media.active?.position ?? 0;
+        const at = lines.findIndex(l => l.t > now + 0.02);
+        line = lines[(at < 0 ? lines.length : at) - 1]?.text ?? "";
+        if (at >= 0 && Media.playing) {
+            next.interval = Math.max(20, (lines[at].t - now) * 1000 / Math.max(0.1, Media.active.rate || 1));
+            next.start();
         }
-        return current;
+    }
+    onLinesChanged: step()
+    Timer {
+        id: next
+        onTriggered: root.step()
+    }
+    Connections {
+        target: Media.active
+        enabled: root.lines.length > 0
+        function onPositionChanged() {
+            root.step();
+        }
+        function onPlaybackStateChanged() {
+            root.step();
+        }
+    }
+    Connections {
+        target: Clock
+        function onWoke() {
+            root.step();
+        }
     }
 
     readonly property string wanted: enabled && Media.title && Media.artist ? `${Media.artist}\n${Media.title}` : ""

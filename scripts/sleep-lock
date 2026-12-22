@@ -50,6 +50,9 @@ class SleepLock:
     def prepare(self, sleeping):
         if not sleeping:
             self.inhibit()
+            # Timers stood still during sleep: the shell sets its clock now.
+            subprocess.Popen([str(CONFIG / 'bin/latticectl'), 'wake'], start_new_session=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return
         if lock_status() != 'locked':
             subprocess.Popen([str(CONFIG / 'scripts/lock-session')], start_new_session=True,
