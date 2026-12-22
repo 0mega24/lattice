@@ -39,30 +39,6 @@ Scope {
         WlrLayershell.layer: WlrLayer.Bottom
     }
 
-    // A click anywhere outside the open panel closes it.
-    PanelWindow {
-        screen: scope.screen
-        anchors {
-            top: true
-            bottom: true
-            left: true
-            right: true
-        }
-        visible: scope.interactive
-        color: "transparent"
-        exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Top
-        WlrLayershell.namespace: "quickshell-input-catcher"
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-        MouseArea {
-            anchors.fill: parent
-            onClicked: {
-                if (!scope.polkitHere)
-                    ShellState.close();
-            }
-        }
-    }
-
     // Marks the recorded region while wf-recorder runs; takes no input.
     PanelWindow {
         screen: scope.screen
