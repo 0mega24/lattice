@@ -248,7 +248,7 @@ PanelWindow {
             ColumnLayout {
                 id: system
                 Layout.fillWidth: true
-                visible: root.has("system")
+                visible: root.has("system") && Shale.isPrimary(root.screen.name)
                 spacing: 10
                 RowLayout {
                     Layout.fillWidth: true

@@ -85,12 +85,13 @@ Singleton {
         }
         return best;
     }
-    // With two or more screens on, one wallforge picture spans them in the Shale layout,
-    // in the colours of the saved wallpaper: screen name -> file. Empty with one screen,
-    // so the saved wallpaper shows again. A new layout or new colours pick a new style
+    // With two or more screens on, one wallforge picture spans all but Shale's primary,
+    // in the colours of the saved wallpaper: screen name -> file. Empty with one screen;
+    // the primary always shows the saved wallpaper. A new layout or new colours pick a new style
     // (Span.style); each picture is cached.
     property var spans: ({})
-    readonly property bool multi: Span.monitors(Displays.outputs) !== null
+    readonly property var layoutSpecs: Shale.primaryOutput ? Span.monitors(Displays.outputs, Shale.primaryOutput) : null
+    readonly property bool multi: layoutSpecs !== null
     // The saved wallpaper the shown span was made from: its transition plays the span in.
     property string spanBase: ""
     function baseOf(path) {
@@ -101,21 +102,16 @@ Singleton {
     property bool spanPending: false
     readonly property string spanDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/lattice/span/"
     onCandidatesChanged: span()
-    property Connections layout: Connections {
-        target: Displays
-        function onOutputsChanged() {
-            root.span();
-        }
-    }
+    onLayoutSpecsChanged: span()
     function span() {
-        const m = Span.monitors(Displays.outputs);
+        const m = layoutSpecs;
         const hex = Span.colours(candidates, 8);
         if (!m || !hex.length) {
             spans = {};
             spanning = null;
             return;
         }
-        const key = m.specs.join(" ") + hex.join(" ");
+        const key = m.names.join(" ") + m.specs.join(" ") + hex.join(" ");
         if (spanning && spanning.key === key)
             return;
         if (spanner.running) {

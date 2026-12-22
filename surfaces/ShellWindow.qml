@@ -226,7 +226,8 @@ Scope {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: Theme.barInset
                 band: scope.band
-                show: scope.primary
+                show: Shale.isPrimary(scope.screen.name)
+                visible: show
                 screen: scope.screen
             }
             PanelHost {

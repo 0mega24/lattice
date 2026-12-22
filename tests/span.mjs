@@ -10,6 +10,12 @@ const out = (connector, x, y, width, height, scale, extra) => Object.assign({ co
 assert.equal(lib.monitors([out("eDP-1", 0, 0, 1920, 1200, 1)]), null);
 assert.equal(lib.monitors([out("eDP-1", 0, 0, 1920, 1200, 1), out("DP-3", 1920, 0, 2560, 1440, 1, { enabled: false })]), null);
 
+// The primary keeps the real wallpaper, so it is left out; the rest are laid out on their own.
+const three = [out("DP-1", 0, 0, 1920, 1080, 1), out("DP-2", 1920, 0, 2560, 1440, 1, { primary: true }), out("DP-3", 4480, 0, 1920, 1080, 1)];
+assert.deepEqual(lib.monitors(three, "DP-2"), { names: ["DP-1", "DP-3"], specs: ["1920x1080+0+0", "1920x1080+4480+0"] });
+assert.deepEqual(lib.monitors(three.slice(0, 2), "DP-2").names, ["DP-1"]);
+assert.equal(lib.monitors(three.slice(1, 2), "DP-2"), null);
+
 // The saved BOE layout: 2560x1600 at 1.25 (2048 logical wide) left of the laptop.
 // Laid out at scale 1.25, so the BOE keeps its pixels and the laptop is drawn at 2400x1500.
 assert.deepEqual(lib.monitors([out("DP-3", -2048, 0, 2560, 1600, 1.25), out("eDP-1", 0, 0, 1920, 1200, 1)]), {

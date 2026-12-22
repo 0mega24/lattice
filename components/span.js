@@ -3,14 +3,15 @@
 // One wallforge picture across all enabled screens. Shale positions are logical, so
 // the picture is laid out in logical space times the largest scale: the densest
 // screen gets its native pixels and a shape keeps one size across screens.
+// The primary screen keeps the real wallpaper, so it is left out.
 // Returns { names, specs } in the same order (wallforge writes wall-1, wall-2, ...),
 // or null when fewer than two screens are on.
-function monitors(outputs) {
+function monitors(outputs, primary) {
     const on = (outputs || []).filter(o => o.enabled && o.width > 0 && o.height > 0);
     if (on.length < 2)
         return null;
     const s = Math.max(...on.map(o => o.scale || 1));
-    const boxes = on.map(o => {
+    const boxes = on.filter(o => o.connector !== primary).map(o => {
         const turned = o.transform % 2 === 1; // 90 and 270 (also flipped) swap the sides
         const w = (turned ? o.height : o.width) / (o.scale || 1);
         const h = (turned ? o.width : o.height) / (o.scale || 1);

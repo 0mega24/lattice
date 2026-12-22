@@ -26,16 +26,21 @@ Variants {
         // Empty until settings.json loads, so the built-in default never shows.
         // The picker's preview plays like a real change, with its transition;
         // applying it then changes nothing on screen.
-        // With screens spanned, neither the picker preview nor the saved wallpaper shows: the
+        // On a spanned screen, neither the picker preview nor the saved wallpaper shows: the
         // screen keeps its picture until the new span is ready, then plays straight to it.
-        readonly property string source: Wallpapers.multi ? (Wallpapers.spans[screen.name] ? "file://" + Wallpapers.spans[screen.name] : "") : Wallpapers.preview ? "file://" + Wallpapers.preview : Config.ready && Config.wallpaper ? "file://" + Config.wallpaper : ""
+        readonly property string source: Wallpapers.multi && !Shale.isPrimary(screen.name) ? (Wallpapers.spans[screen.name] ? "file://" + Wallpapers.spans[screen.name] : "") : Wallpapers.preview ? "file://" + Wallpapers.preview : Config.ready && Config.wallpaper ? "file://" + Config.wallpaper : ""
         // Two image slots: `front` is on screen, the other loads the next
         // wallpaper. A shader transition, chosen per wallpaper, then switches
         // to it. Picks made mid-transition wait for it to finish, then jump
         // straight to the latest one.
         property Image front: a
         readonly property Image back: front === a ? b : a
-        onSourceChanged: sync()
+        onSourceChanged: {
+            // A missing map may have been built since: try it again for this change only.
+            if (mapImg.status === Image.Error)
+                mapImg.source = "";
+            sync();
+        }
         Component.onCompleted: sync()
         function sync() {
             if (!source || sweep.running || front.source.toString() === source)
@@ -55,7 +60,7 @@ Variants {
         // The "outline" shader needs the incoming wallpaper's flip map.
         function loadMap(url) {
             const want = transitionFor(url).shader === "outline" ? Wallpapers.mapUrl(url.toString().replace("file://", "")) : "";
-            if (mapImg.source.toString() === want && mapImg.status !== Image.Error)
+            if (mapImg.source.toString() === want)
                 return;
             mapImg.source = "";
             mapImg.source = want;
