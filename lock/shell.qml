@@ -13,6 +13,7 @@ ShellRoot {
     Component.onCompleted: Quickshell.watchFiles = false
     LockBackdrop {
         id: backdrop
+        screens: Quickshell.screens.filter(s => !root.primaryScreen || s.name === root.primaryScreen)
     }
     LockContext {
         id: lockContext

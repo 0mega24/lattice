@@ -81,14 +81,28 @@ Item {
                 blurMax: 48
             }
         }
-        // Snapshots arrive pre-blurred from scripts/lock-session.
+        // Snapshots arrive raw from scripts/lock-session and are blurred here, on the GPU (on the CPU
+        // it held up the lock and spun the fans). Drawn at a quarter size and scaled up, so that the
+        // blur is wide enough to hide text.
         Image {
             id: desktop
-            anchors.fill: parent
+            width: parent.width / 4
+            height: parent.height / 4
+            scale: 4
+            transformOrigin: Item.TopLeft
             source: root.snapshot
             fillMode: Image.PreserveAspectCrop
-            asynchronous: true
+            // Loaded before the first frame (about 0.1 s for 4K), so the wallpaper does not flash first.
+            asynchronous: false
             cache: false
+            mipmap: true
+            layer.enabled: status === Image.Ready
+            layer.effect: MultiEffect {
+                autoPaddingEnabled: false
+                blurEnabled: true
+                blur: 1
+                blurMax: 48
+            }
         }
     }
     Rectangle {
@@ -470,7 +484,7 @@ Item {
             shadowEnabled: true
             shadowColor: Qt.rgba(0, 0, 0, 0.45)
             shadowBlur: 0.8
-            blurMax: 32
+            blurMax: 48
             shadowVerticalOffset: 4
         }
         Rectangle {

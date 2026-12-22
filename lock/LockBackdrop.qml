@@ -7,7 +7,9 @@ Item {
     id: root
     readonly property string directory: Quickshell.env("QS_LOCK_CAPTURE_DIR")
     property var snapshots: ({})
-    property int pending: Quickshell.screens.length
+    // The screens whose surface shows its snapshot: no capture for the others.
+    property var screens: Quickshell.screens
+    property int pending: screens.length
     property bool ready: directory === "" || pending === 0
 
     function finished(name, path, success) {
@@ -30,11 +32,11 @@ Item {
         onTriggered: root.ready = true
     }
     Variants {
-        model: root.directory ? Quickshell.screens : []
+        model: root.directory ? root.screens : []
         Process {
             id: capture
             required property var modelData
-            readonly property string destination: root.directory + "/" + Quickshell.screens.indexOf(modelData) + ".png"
+            readonly property string destination: root.directory + "/" + Quickshell.screens.indexOf(modelData) + ".ppm"
             command: [Quickshell.env("QS_LOCK_CAPTURE_HELPER"), "--capture", modelData.name, destination]
             running: true
             onExited: (exitCode, exitStatus) => root.finished(modelData.name, destination, exitCode === 0)
