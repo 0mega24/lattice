@@ -87,8 +87,8 @@ Singleton {
     }
     // With two or more screens on, one wallforge picture spans all but Shale's primary,
     // in the colours of the saved wallpaper: screen name -> file. Empty with one screen;
-    // the primary always shows the saved wallpaper. A new layout or new colours pick a new style
-    // (Span.style); each picture is cached.
+    // the primary always shows the saved wallpaper. A new layout or new colours draw a new
+    // picture in the same look (Span.look).
     property var spans: ({})
     readonly property var layoutSpecs: Shale.primaryOutput ? Span.monitors(Displays.outputs, Shale.primaryOutput) : null
     readonly property bool multi: layoutSpecs !== null
@@ -118,8 +118,8 @@ Singleton {
             spanPending = true;
             return;
         }
-        const look = Span.style(Math.random());
-        const dir = spanDir + Qt.md5(key + look.join(" "));
+        const seed = String(Math.floor(Math.random() * 1000000));
+        const dir = spanDir + Qt.md5(key + seed);
         spanning = {
             key,
             names: m.names,
@@ -127,7 +127,9 @@ Singleton {
             base: path
         };
         // Written in a temporary folder, then moved: a folder that exists is complete.
-        spanner.command = ["sh", "-c", 'd=$1; shift; test -d "$d" || { mkdir -p "${d%/*}" && t=$(mktemp -d "$d.XXXXXX") && wallforge "$@" -o "$t/wall.png" >/dev/null && mv "$t" "$d"; }', "sh", dir, "--sort"].concat(look, hex, ["-m"], m.specs);
+        // The second run is for a wallforge without --gradient. Only the new picture and the
+        // one before it are kept.
+        spanner.command = ["sh", "-c", 'd=$1; shift; r=${d%/*}; mkdir -p "$r" && t=$(mktemp -d "$d.XXXXXX") || exit 1; { wallforge --gradient radial "$@" -o "$t/wall.png" >/dev/null || wallforge "$@" -o "$t/wall.png" >/dev/null; } && mv "$t" "$d" || { rm -rf -- "$t"; exit 1; }; ls -1dt "$r"/*/ | tail -n +3 | while IFS= read -r old; do rm -rf -- "$old"; done', "sh", dir, "--sort", "--seed", seed].concat(Span.look(m.width, m.height), hex, ["-m"], m.specs);
         spanner.running = true;
     }
     Process {
