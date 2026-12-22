@@ -174,7 +174,7 @@ PanelWindow {
             RowLayout {
                 id: media
                 Layout.topMargin: Theme.pad
-                visible: root.has("media") && Media.active !== null && Media.title !== ""
+                visible: root.has("media") && Shale.isPrimary(root.screen.name) && Media.active !== null && Media.title !== ""
                 spacing: 14
                 Image {
                     Layout.alignment: Qt.AlignTop

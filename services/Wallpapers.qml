@@ -87,8 +87,8 @@ Singleton {
     }
     // With two or more screens on, one wallforge picture spans them all, in the colours of
     // the saved wallpaper: screen name -> file. Empty with one screen. Shale's primary shows
-    // the saved wallpaper, which fades into the picture at `edges`. A new layout or new colours draw a new
-    // picture in the same look (Span.look).
+    // the saved wallpaper, which fades into the picture at `edges`. scripts/spans draws the
+    // pictures: the saved wallpaper's first, then the rest of the picker's folder.
     property var spans: ({})
     readonly property var layoutSpecs: Shale.primaryOutput ? Span.monitors(Displays.outputs, Shale.primaryOutput) : null
     readonly property bool multi: layoutSpecs !== null
@@ -98,64 +98,94 @@ Singleton {
     function baseOf(path) {
         return path.startsWith(spanDir) ? spanBase : path;
     }
-    property var candidates: []
-    property var spanning: null
-    property bool spanPending: false
     readonly property string spanDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/lattice/span/"
-    onCandidatesChanged: span()
-    onLayoutSpecsChanged: span()
-    function span() {
+    readonly property string spansScript: Qt.resolvedUrl("../scripts/spans").toString().replace("file://", "")
+    // What the pictures of this layout depend on: a changed layout or look gets its own folder.
+    readonly property var spanArgs: {
         const m = layoutSpecs;
-        const hex = Span.colours(candidates, 8);
-        if (!m || !hex.length) {
+        if (!m)
+            return null;
+        const args = [m.center, Span.look(m.width, m.height).join(" "), m.specs.join(" ")];
+        return [spanDir + Qt.md5(args.join(" "))].concat(args);
+    }
+    // Compared as text: a refresh of the same layout draws nothing.
+    readonly property string spanKey: multi ? JSON.stringify([layoutSpecs.names, spanArgs]) : ""
+    property bool spanPending: false
+    onSpanKeyChanged: span()
+    function span() {
+        if (!multi) {
             spans = {};
-            spanning = null;
             return;
         }
-        const key = m.names.join(" ") + m.specs.join(" ") + hex.join(" ");
-        if (spanning && spanning.key === key)
+        if (!path || !Config.ready)
             return;
         if (spanner.running) {
             spanPending = true;
             return;
         }
-        const seed = String(Math.floor(Math.random() * 1000000));
-        const dir = spanDir + Qt.md5(key + seed);
-        spanning = {
-            key,
-            names: m.names,
-            dir,
-            base: path
-        };
-        // Written in a temporary folder, then moved: a folder that exists is complete.
-        // The second run is for a wallforge without --gradient. Only the new picture and the
-        // one before it are kept.
-        spanner.command = ["sh", "-c", 'd=$1; c=$2; shift 2; r=${d%/*}; mkdir -p "$r" && t=$(mktemp -d "$d.XXXXXX") || exit 1; { wallforge --gradient radial --center "$c" "$@" -o "$t/wall.png" >/dev/null || wallforge "$@" -o "$t/wall.png" >/dev/null; } && mv "$t" "$d" || { rm -rf -- "$t"; exit 1; }; ls -1dt "$r"/*/ | tail -n +3 | while IFS= read -r old; do rm -rf -- "$old"; done', "sh", dir, m.center, "--sort", "--seed", seed].concat(Span.look(m.width, m.height), hex, ["-m"], m.specs);
+        spanner.names = layoutSpecs.names;
+        spanner.base = path;
+        spanner.command = [spansScript].concat(spanArgs, [path]);
         spanner.running = true;
+    }
+    function warmSpans() {
+        if (!multi || !Config.wallpaperDirectory || warmer.running)
+            return;
+        warmer.command = ["nice", "-n", "19", spansScript].concat(spanArgs, [Config.wallpaperDirectory]);
+        warmer.running = true;
     }
     Process {
         id: spanner
+        property var names: []
+        property string base: ""
         onExited: code => {
-            const done = root.spanning;
-            if (code === 0 && done) { // null: the screens went down to one meanwhile
+            if (code === 0 && root.multi) { // the screens can go down to one meanwhile
+                const dir = command[1] + "/" + Qt.md5(base);
                 const next = {};
-                done.names.forEach((n, i) => next[n] = done.dir + "/wall-" + (i + 1) + ".png");
-                root.spanBase = done.base;
+                names.forEach((n, i) => next[n] = dir + "/wall-" + (i + 1) + ".png");
+                root.spanBase = base;
                 root.spans = next;
-            } else {
-                root.spanning = null; // try again on the next change
             }
             if (root.spanPending) {
                 root.spanPending = false;
                 root.span();
+            } else {
+                root.warmSpans();
             }
         }
         stderr: StdioCollector {
             onStreamFinished: if (text)
-                console.warn("wallforge:", text)
+                console.warn(text)
         }
     }
-    onPathChanged: extract()
+    Process {
+        id: warmer
+        // The folder or the layout changed during the run: do it again for the new one.
+        onExited: if (root.multi && (command[4] !== root.spanArgs[0] || command[8] !== Config.wallpaperDirectory))
+            root.warmSpans()
+        stderr: StdioCollector {
+            onStreamFinished: if (text)
+                console.warn(text)
+        }
+    }
+    Connections {
+        target: Config
+        function onWallpaperDirectoryChanged() {
+            root.warmSpans();
+        }
+    }
+    // New files in the folder get their picture when the picker opens.
+    Connections {
+        target: ShellState
+        function onWallpapersChanged() {
+            if (ShellState.wallpapers)
+                root.warmSpans();
+        }
+    }
+    onPathChanged: {
+        span();
+        extract();
+    }
     onModeChanged: extract()
     // A pick made while gowall is still running would otherwise be dropped (setting
     // `running` on a running Process does nothing), leaving the colors one wallpaper behind.
@@ -173,6 +203,7 @@ Singleton {
     property Connections ready: Connections {
         target: Config
         function onReadyChanged() {
+            root.span();
             root.extract();
             root.warmMaps();
         }
@@ -234,9 +265,6 @@ Singleton {
         }
         stdout: StdioCollector {
             onStreamFinished: {
-                try {
-                    root.candidates = JSON.parse(text).candidates || [];
-                } catch (e) {}
                 const seed = root.pick(text);
                 if (seed)
                     Store.seedColor = seed;
