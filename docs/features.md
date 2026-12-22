@@ -35,6 +35,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 26 | Desktop widgets | done | clock, media, weather on the wallpaper; Config.desktopWidgets: always, desktop (empty desktop only) or off |
 | 27 | Lab | dropped | the user dropped the variant system |
 | 28 | Authenticator | done | old page and service ported; bar shield; latticectl authix |
+| 29 | Login screen | done | `lock/greeter.qml`: the lock screen as a greetd greeter; the host runs it in a bare compositor and keeps a text login as the fallback (spec/decisions/0003) |
 
 Old shell parity: tray menus (done), on-screen keyboard (done), recording overlay (done),
 notification and authix buttons in the bar (done).

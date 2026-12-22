@@ -20,6 +20,11 @@ Item {
     }
     required property var context
     property bool preview: false
+    // The login screen (greeter.qml): other words, and `prompt: false` leaves only the wallpaper.
+    property bool greeter: false
+    property bool prompt: true
+    onPromptChanged: if (prompt)
+        password.forceActiveFocus()
     property url snapshot: ""
     readonly property bool busy: context.busy && !context.responseRequired
     readonly property bool failed: context.status.startsWith("Authentication failed") || context.status.startsWith("Authentication error")
@@ -136,6 +141,7 @@ Item {
 
     Column {
         id: clockColumn
+        visible: root.prompt
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.height * 0.16 + (shown ? 0 : -24)
         opacity: shown ? 1 : 0
@@ -233,6 +239,7 @@ Item {
 
     ColumnLayout {
         id: login
+        visible: root.prompt
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.height * 0.52 + (shown ? 0 : 40)
         opacity: shown ? 1 : 0
@@ -365,7 +372,7 @@ Item {
             visible: !root.busy && password.text.length > 0
             spacing: 14
             Repeater {
-                model: [["enter", "unlock"], ["esc", "clear"]]
+                model: [["enter", root.greeter ? "log in" : "unlock"], ["esc", "clear"]]
                 Row {
                     id: hint
                     required property var modelData
@@ -474,7 +481,7 @@ Item {
     }
     GlassCard {
         id: media
-        visible: root.player !== null && (root.player.trackTitle || "").length > 0
+        visible: root.prompt && root.player !== null && (root.player.trackTitle || "").length > 0
         anchors.left: parent.left
         anchors.bottom: parent.bottom
         anchors.margins: 28
@@ -552,6 +559,7 @@ Item {
         }
     }
     GlassCard {
+        visible: root.prompt
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: 28
@@ -585,7 +593,7 @@ Item {
                 color: LockTheme.accent
             }
             LockText {
-                text: root.preview ? "preview · not locked" : "locked"
+                text: root.greeter ? "f1 · text login" : root.preview ? "preview · not locked" : "locked"
                 color: LockTheme.muted
                 font.family: LockTheme.monoFont
                 font.pixelSize: 12
