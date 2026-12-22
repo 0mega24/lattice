@@ -47,6 +47,8 @@
           };
           checks = {
             inherit lattice;
+            # The home-manager options: types from data/settings.json, and the files they write.
+            module = import ./nix/test.nix { inherit pkgs self; };
             # The merge check, in the sandbox: format, parse lint, unit tests.
             make-check = pkgs.runCommand "lattice-make-check" {
               nativeBuildInputs = devTools;

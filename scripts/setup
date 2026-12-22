@@ -47,7 +47,7 @@ def doctor():
     print(pam_line())
     # Values are checked by the shell (config/layers.js): a wrong one falls back to the layer below.
     keys = {s['key'] for s in json.loads((ROOT / 'data/settings.json').read_text())}
-    for name in ('defaults.json', 'config.json'):
+    for name in ('defaults.json', 'config.json', 'fixed.json'):
         path = LATTICE / name
         if not path.exists():
             continue

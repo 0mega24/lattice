@@ -1,6 +1,6 @@
 .pragma library
 // Setting values in layers: the defaults of data/settings.json, then defaults.json (home-manager
-// or by hand), then config.json (what the shell saves). Pure functions, tested by tests/config.mjs.
+// or by hand), then config.json (what the shell saves), then fixed.json (home-manager: final). Pure functions, tested by tests/config.mjs.
 
 function isObject(v) {
     return v !== null && typeof v === "object" && !Array.isArray(v);
@@ -31,24 +31,34 @@ function expand(spec, value, home) {
     return spec.type === "path" && value.startsWith("~/") ? home + value.slice(1) : value;
 }
 
-// The values of every setting: the schema default, then each source in order.
+// The values of every setting: the schema default, then each source in order. An object keeps the
+// default of each key a source leaves out.
 function layer(schema, home, ...sources) {
     const out = {};
     for (const spec of schema) {
         let value = spec.default;
         for (const source of sources)
             if (source && valid(spec, source[spec.key]))
-                value = source[spec.key];
+                value = spec.type === "object" ? Object.assign({}, spec.default, source[spec.key]) : source[spec.key];
         out[spec.key] = expand(spec, value, home);
     }
     return out;
 }
 
-// What config.json holds: only the settings that differ from the base.
-function changes(schema, values, base) {
+// The settings fixed.json sets to a valid value.
+function fixedKeys(schema, fixed) {
+    return schema.filter(s => valid(s, fixed[s.key])).map(s => s.key);
+}
+
+// What config.json holds: only the settings that differ from the base. For a fixed setting it
+// keeps what it held (`user`), so the user's own value is back once the setting is free.
+function changes(schema, values, base, fixed = [], user = {}) {
     const out = {};
     for (const spec of schema)
-        if (JSON.stringify(values[spec.key]) !== JSON.stringify(base[spec.key]))
+        if (fixed.includes(spec.key)) {
+            if (spec.key in user)
+                out[spec.key] = user[spec.key];
+        } else if (JSON.stringify(values[spec.key]) !== JSON.stringify(base[spec.key]))
             out[spec.key] = values[spec.key];
     return out;
 }

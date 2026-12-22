@@ -13,6 +13,9 @@ Entry {
     // A setting that needs a tool says so instead of showing a value.
     readonly property bool missing: spec.needs ? !(Extras["has" + spec.needs[0].toUpperCase() + spec.needs.slice(1)] ?? true) : false
 
+    // Set in Nix as final (Config.fixed): shown, but not changed here.
+    readonly property bool fixed: Config.fixed.includes(spec.key)
+
     function set(v) {
         Config[spec.key] = v;
     }
@@ -27,11 +30,11 @@ Entry {
 
     // SettingGroup hides a list's Setting; `shown` is the rule for the rest.
     readonly property bool shown: (!spec.when || Config[spec.when]) && !(missing && spec.when)
-    enabled: !missing
+    enabled: !missing && !fixed
     key: spec.row ?? ""
     keySpace: true
     icon: spec.icon
-    label: spec.label
+    label: spec.label + (fixed ? " · set in nix" : "")
     chip: spec.type === "bool" ? (current ? 1 : 0) : -1
     valueReserve: spec.percent ? "100 %" : ""
     value: {
