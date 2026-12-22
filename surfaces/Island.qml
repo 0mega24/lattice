@@ -196,8 +196,8 @@ Item {
                     text: ShellState.levelMuted ? "off" : Math.round(ShellState.levelValue * 100)
                     mono: true
                     font.weight: Font.DemiBold
-                    Layout.preferredWidth: 28
-                    horizontalAlignment: Text.AlignRight
+                    // The row's height, not the taller text line's, so the icon and meter stay centred.
+                    Layout.fillHeight: true
                 }
             }
         }
