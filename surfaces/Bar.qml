@@ -544,6 +544,7 @@ Item {
                     font.pixelSize: Theme.textSmall
                 }
                 Glyph {
+                    Layout.leftMargin: 6 // sets the pair apart from the CPU value
                     text: "󰘚"
                     size: 16
                     color: Colors.accent

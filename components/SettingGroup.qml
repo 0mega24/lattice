@@ -28,9 +28,12 @@ ColumnLayout {
         // A ColumnLayout, so the unused one of the two takes no height.
         ColumnLayout {
             required property var modelData
+            // A hidden row takes no spacing either.
+            visible: modelData.type === "list" || row.shown
             Layout.fillWidth: true
             spacing: Theme.mini
             Setting {
+                id: row
                 visible: spec.type !== "list" && shown
                 spec: modelData
             }

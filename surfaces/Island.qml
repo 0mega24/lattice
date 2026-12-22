@@ -196,8 +196,8 @@ Item {
                     text: ShellState.levelMuted ? "off" : Math.round(ShellState.levelValue * 100)
                     mono: true
                     font.weight: Font.DemiBold
-                    Layout.preferredWidth: 28
-                    horizontalAlignment: Text.AlignRight
+                    // The row's height, not the taller text line's, so the icon and meter stay centred.
+                    Layout.fillHeight: true
                 }
             }
         }
@@ -238,12 +238,15 @@ Item {
                 anchors.fill: parent
                 spacing: 8
                 Glyph {
+                    id: note
                     text: "󰎈"
                     size: 14
                     color: Colors.accent
                 }
                 Label {
                     Layout.fillWidth: true
+                    // The note's room on the right as well, so the line is centred in the island.
+                    Layout.rightMargin: note.width + parent.spacing
                     horizontalAlignment: Text.AlignHCenter
                     text: Lyrics.line
                     font.pixelSize: Theme.textSmall + 1
@@ -278,6 +281,9 @@ Item {
             name: "media"
             RowLayout {
                 anchors.fill: parent
+                // The art is 20 px shorter than the face: the same 10 px at the sides.
+                anchors.leftMargin: 10
+                anchors.rightMargin: 10
                 spacing: 14
                 Image {
                     Layout.preferredWidth: 104
