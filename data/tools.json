@@ -19,7 +19,7 @@
   { "command": "qalc", "nix": "libqalculate", "required": false, "feature": "calculator in the launcher (= mode)" },
   { "command": "curl", "nix": "curl", "required": false, "feature": "weather and lyrics" },
   { "command": "xdg-open", "nix": "xdg-utils", "required": false, "feature": "open saved screenshots and recordings" },
-  { "command": "gowall", "nix": "gowall", "required": false, "feature": "wallpaper colours for the theme" },
+  { "command": "gowall", "nix": null, "required": false, "feature": "wallpaper colours for the theme (the 0mega24/gowall fork; nixpkgs gowall is another program)" },
   { "command": "wallforge", "nix": null, "required": false, "feature": "one lowpoly wallpaper across all screens when two or more are on" },
   { "command": "shalec", "nix": null, "required": false, "feature": "Shale control: windows, displays, keybinds (comes with Shale)" },
   { "command": "authix", "nix": null, "required": false, "feature": "authenticator panel" },

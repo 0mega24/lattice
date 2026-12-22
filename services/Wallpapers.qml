@@ -29,7 +29,7 @@ Singleton {
     readonly property string ghosttyReload: Qt.resolvedUrl("../scripts/ghostty-reload").toString().replace("file://", "")
     // gowall also writes Neovim's "gowall" colorscheme; this reloads it in running instances.
     readonly property string nvimReload: Qt.resolvedUrl("../scripts/nvim-reload").toString().replace("file://", "")
-    readonly property string gowall: "/usr/bin/gowall"
+    readonly property string gowall: "gowall" // from PATH: the AUR package on Artix, the gowall flake on NixOS
     readonly property string mode: Config.mode
     // Must match the quickshell template's target (gowall targets allow only $HOME there).
     readonly property string gowallColors: Quickshell.env("HOME") + "/.local/state/gowall/quickshell.json"
