@@ -18,6 +18,15 @@ Singleton {
         const output = focused ? outputs.find(o => o.id === focused.id) : null;
         return output ? output.connector || output.name : "";
     }
+    // Shale's primary monitor, not the focused one. Empty until the first query.
+    readonly property string primaryOutput: {
+        const output = outputs.find(o => o.primary && o.enabled);
+        return output ? output.connector || output.name : "";
+    }
+    // Every screen counts as primary with one screen, or when no primary is known.
+    function isPrimary(name) {
+        return Quickshell.screens.length < 2 || !primaryOutput || name === primaryOutput;
+    }
     function parseReport(raw) {
         const line = raw.startsWith("report ") ? raw.slice(7) : raw;
         if (!line.startsWith("W"))

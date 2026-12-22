@@ -42,10 +42,13 @@ Item {
         ShellState.open(name, root.screen, Qt.rect(p.x, p.y, item.width, item.height));
     }
 
+    // Only Shale's primary has the full bar; the others show the workspaces, centred.
+    readonly property bool primary: Shale.isPrimary(screen.name)
+
     // The mark right before the workspaces joins their group as its first cell,
     // so it is not a lone square at the edge.
     readonly property bool markJoins: {
-        const l = Config.bar.left ?? [];
+        const l = primary ? Config.bar.left ?? [] : [];
         const i = l.indexOf("mark");
         return i >= 0 && l[i + 1] === "workspaces";
     }
@@ -87,7 +90,7 @@ Item {
         anchors.right: centreGap.left
         spacing: Theme.barInset
         Repeater {
-            model: Config.bar.left ?? []
+            model: root.primary ? Config.bar.left ?? [] : []
             Loader {
                 required property string modelData
                 sourceComponent: root.modules[modelData] ?? null
@@ -116,7 +119,7 @@ Item {
         anchors.topMargin: root.groupY
         spacing: Theme.barInset
         Repeater {
-            model: Config.bar.right ?? []
+            model: root.primary ? Config.bar.right ?? [] : []
             Loader {
                 required property string modelData
                 sourceComponent: root.modules[modelData] ?? null
@@ -126,6 +129,13 @@ Item {
                 visible: item?.shown ?? item?.visible ?? false
             }
         }
+    }
+
+    Loader {
+        active: !root.primary
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: root.groupY
+        sourceComponent: workspacesC
     }
 
     Component {

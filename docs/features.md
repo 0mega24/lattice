@@ -24,7 +24,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 17 | Which-key | blocked | Shale has no key chord event; needs a Shale change first |
 | 18 | Wallpaper picker | done | coverflow after pocket-dots (super+alt+w, `latticectl wallpapers`); settings button opens it; palette preview todo |
 | 18b | Wallpaper transitions | done | own shaders; default: outline when the image has a subject (map from `scripts/wallmap`, cached), colonies otherwise; `latticectl wallpaper PATH [SHADER]` plays one; frame times in the log |
-| 18c | Spanned wallpaper | done | two or more screens on: one wallforge picture (random: voronoi, hexagons, cubes, halftone with a random dot, lowpoly) across the Shale layout in the saved wallpaper's colours, played in with that wallpaper's transition; no picker preview while spanned (cache `~/.cache/lattice/span/`); one screen: the saved wallpaper again |
+| 18c | Spanned wallpaper | done | two or more screens on: Shale's primary keeps the full shell and the saved wallpaper (the others: workspaces only in the bar, no System widget), and one wallforge picture (random: voronoi, hexagons, cubes, halftone with a random dot, lowpoly) across the Shale layout in the saved wallpaper's colours, played in with that wallpaper's transition; no picker preview on a spanned screen (cache `~/.cache/lattice/span/`); one screen: the full shell on it |
 | 19 | Privacy | done | pipewire capture streams; own meter ignored |
 | 20 | Weather | done | open-meteo; set weatherLocation in config.json; dashboard card, optional bar module |
 | 21 | Power profiles | done | controls row; greyed without power-profiles-daemon |
