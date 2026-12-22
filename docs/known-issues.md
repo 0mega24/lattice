@@ -14,3 +14,5 @@
   first click counts only after the pointer moved.
 - On an output with no hardware cursor (a headless Shale) the pointer is part of every frame, so the capture
   tool's cursor option can not hide it.
+- 2026-12-22: Quickshell can crash in `QWindow::setScreen` on a hot reload after a screen was unplugged and plugged in
+  again. It happens with and without the small widget surfaces; restart the shell after replugging before editing QML.
