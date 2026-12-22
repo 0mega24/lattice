@@ -23,6 +23,12 @@ Variants {
         WlrLayershell.layer: WlrLayer.Background
         WlrLayershell.namespace: "quickshell-wallpaper"
         color: Colors.ground
+        // Right-click on the empty desktop opens the desktop menu at the pointer.
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.RightButton
+            onClicked: m => ShellState.open("desktop", win.screen, Qt.rect(m.x, m.y, 0, 0))
+        }
         // Empty until settings.json loads, so the built-in default never shows.
         // The picker's preview plays like a real change, with its transition;
         // applying it then changes nothing on screen.
@@ -229,6 +235,9 @@ Variants {
                 Wallpapers.once = "";
                 win.front = ripple.to;
                 ripple.from = win.front;
+                // The old picture and the map are screen-sized textures: free them.
+                win.back.source = "";
+                mapImg.source = "";
                 Qt.callLater(win.sync);
             }
         }
