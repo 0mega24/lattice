@@ -18,10 +18,10 @@ import cv2
 import numpy as np
 from PIL import Image
 
-VERSION = 1    # raise it when the picture changes, so old files are drawn again
+VERSION = 2    # raise it when the picture changes, so old files are drawn again
 CELL = 80      # triangle size, in logical pixels
 BAND = 0.28    # the part of the wallpaper that horizon stretches outwards
-FADE = 700     # facets: distance from the primary to all low poly, in logical pixels
+FADE = 200     # facets: distance from the primary to all low poly, in logical pixels
 EXTS = (".png", ".jpg", ".jpeg", ".webp", ".avif")
 
 
