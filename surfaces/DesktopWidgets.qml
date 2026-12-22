@@ -203,6 +203,7 @@ PanelWindow {
                     // newest level in the middle, older ones ripple outwards; each
                     // bar has its own fixed share, so the shape varies. No scroll.
                     Row {
+                        id: meter
                         Layout.topMargin: 6
                         Layout.preferredHeight: 48
                         spacing: 3
@@ -218,7 +219,8 @@ PanelWindow {
                                 readonly property real level: (inner + (outer - inner) * (far % 1)) * share * (1 - far * 0.12)
                                 anchors.top: parent.top
                                 width: 7
-                                height: 6 + 42 * level
+                                // Still while hidden: an unseen change of size also draws a frame.
+                                height: 6 + 42 * (meter.visible ? level : 0)
                                 radius: 2
                                 color: Colors.accent
                                 Behavior on height {
@@ -291,6 +293,8 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 40
                     values: SystemStats.cpuHistory
+                    // No glide: it would redraw this screen-sized surface every frame, all day.
+                    interval: 0
                     color: root.ink
                 }
                 RowLayout {

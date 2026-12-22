@@ -136,6 +136,7 @@ Item {
                 // Level bars that move with the music while something plays.
                 // A fixed height, so the bars grow from a still baseline instead of the row re-centring.
                 Row {
+                    id: meter
                     visible: Media.playing && Audio.audible
                     spacing: 2
                     height: 14
@@ -148,7 +149,8 @@ Item {
                         Rectangle {
                             required property int index
                             width: 3
-                            height: 3 + 11 * (Audio.levels[index] ?? 0)
+                            // Still while hidden: an unseen change of size also draws a frame.
+                            height: 3 + 11 * (meter.visible ? Audio.levels[index] ?? 0 : 0)
                             anchors.bottom: parent.bottom
                             radius: 1
                             color: Colors.accent

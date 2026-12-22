@@ -1,5 +1,6 @@
 .pragma library
-// The selection rectangle { x, y, width, height } and how the pointer grabs it.
+// The selection rectangle { x, y, width, height } and how the pointer grabs it. An `area` is the
+// rectangle it must stay in: all screens for a picture, one screen for a recording.
 
 // The part of r under (x, y): "move" inside, the edges ("l", "r", "t", "b", or a corner such
 // as "tl") within `near` px of them, "" outside.
@@ -13,26 +14,53 @@ function grabAt(r, x, y, near) {
     return g || "move";
 }
 
-// The rectangle between two points, inside a w x h screen.
-function between(x1, y1, x2, y2, w, h) {
-    x1 = Math.max(0, Math.min(w, x1));
-    x2 = Math.max(0, Math.min(w, x2));
-    y1 = Math.max(0, Math.min(h, y1));
-    y2 = Math.max(0, Math.min(h, y2));
+// The smallest rectangle around all the given ones.
+function around(rects) {
+    var x = Math.min.apply(null, rects.map(function (r) { return r.x; }));
+    var y = Math.min.apply(null, rects.map(function (r) { return r.y; }));
+    return {
+        x: x,
+        y: y,
+        width: Math.max.apply(null, rects.map(function (r) { return r.x + r.width; })) - x,
+        height: Math.max.apply(null, rects.map(function (r) { return r.y + r.height; })) - y
+    };
+}
+
+// The part of r inside the area, or null.
+function clip(r, area) {
+    var x = Math.max(r.x, area.x), y = Math.max(r.y, area.y);
+    var width = Math.min(r.x + r.width, area.x + area.width) - x;
+    var height = Math.min(r.y + r.height, area.y + area.height) - y;
+    return width > 0 && height > 0 ? { x: x, y: y, width: width, height: height } : null;
+}
+
+// r cut down to the screen that holds most of it, or null when no screen has any of it.
+function oneScreen(r, screens) {
+    return screens.map(function (s) { return clip(r, s); }).reduce(function (best, part) {
+        return part && (!best || part.width * part.height > best.width * best.height) ? part : best;
+    }, null);
+}
+
+// The rectangle between two points, inside the area.
+function between(x1, y1, x2, y2, area) {
+    x1 = Math.max(area.x, Math.min(area.x + area.width, x1));
+    x2 = Math.max(area.x, Math.min(area.x + area.width, x2));
+    y1 = Math.max(area.y, Math.min(area.y + area.height, y1));
+    y2 = Math.max(area.y, Math.min(area.y + area.height, y2));
     return { x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1) };
 }
 
-// r after the grabbed part moved by (dx, dy). A move keeps the size and stops at the screen
+// r after the grabbed part moved by (dx, dy). A move keeps the size and stops at the area's
 // edges; an edge dragged past the opposite one turns the rectangle over.
-function drag(r, grab, dx, dy, w, h) {
+function drag(r, grab, dx, dy, area) {
     if (grab === "move")
         return {
-            x: Math.max(0, Math.min(w - r.width, r.x + dx)),
-            y: Math.max(0, Math.min(h - r.height, r.y + dy)),
+            x: Math.max(area.x, Math.min(area.x + area.width - r.width, r.x + dx)),
+            y: Math.max(area.y, Math.min(area.y + area.height - r.height, r.y + dy)),
             width: r.width,
             height: r.height
         };
     var has = function (edge) { return grab.indexOf(edge) !== -1; };
     return between(r.x + (has("l") ? dx : 0), r.y + (has("t") ? dy : 0),
-        r.x + r.width + (has("r") ? dx : 0), r.y + r.height + (has("b") ? dy : 0), w, h);
+        r.x + r.width + (has("r") ? dx : 0), r.y + r.height + (has("b") ? dy : 0), area);
 }

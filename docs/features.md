@@ -14,7 +14,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 7 | Dashboard | done | old tabs + work tab (agents, machines, bd ready, notes); weather in overview |
 | 8 | Notifications | done | |
 | 9 | Levels | done | island, edge drawer, controls |
-| 10 | Capture | done | capture/ (from HyprQuickFrame, MIT) on Shale: freeze, region, window, screen; the selection stays (dots resize, a drag inside moves it), ↵ or a double click takes it, esc clears it, then quits; p shows the pointer (remembered), edit (satty), copy only, share, record; `latticectl screenshot region, window`. full and pick stay in the shell |
+| 10 | Capture | done | capture/ (from HyprQuickFrame, MIT) on Shale: freeze, region, window, screen; the selection stays (dots resize, a drag inside moves it) and can cover more than one screen, saved at the largest scale it touches (a recording keeps to one screen), ↵ or a double click takes it, esc clears it, then quits; p shows the pointer (remembered), edit (satty), copy only, share, record; `latticectl screenshot region, window`. full and pick stay in the shell |
 | 11 | Overview | done | old overview ported with window shots; super Tab |
 | 12 | Lock | partial | copied; restyle todo |
 | 13 | Clipboard | partial | launcher # mode; needs cliphist installed |

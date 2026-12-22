@@ -16,6 +16,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
 import "components"
+import "components/select.js" as Select
 
 Scope {
     id: root
@@ -35,7 +36,8 @@ Scope {
     property string lastTimestamp: ""
     property var theme: themeObj
     property bool capturing: false
-    // The selection: { screen, x, y, width, height }, on that screen. It stays until it is taken.
+    // The selection: { x, y, width, height } in global logical pixels, over one or more screens.
+    // It stays until it is taken.
     property var selection: null
     property var windows: []   // global rectangles, the topmost last
     property bool overlaysVisible: true
@@ -86,13 +88,6 @@ Scope {
         return "'" + s.replace(/'/g, "'\\''") + "'";
     }
 
-    function grimGeometry(x, y, width, height, screenName) {
-        const target = Quickshell.screens.find(s => s.name === screenName) ?? Quickshell.screens[0];
-        const mx = target.x;
-        const my = target.y;
-        return `${Math.round(x + mx)},${Math.round(y + my)} ${Math.round(width)}x${Math.round(height)}`;
-    }
-
     function runPostSaveHook() {
         const hook = theme.postSaveHook;
         if (!hook || !root.lastSavedPath)
@@ -114,50 +109,42 @@ Scope {
             root.selection = null;
         root.mode = m;
     }
-    function select(screenName, rect, adjusted) {
+    // The recorder takes one output, so a recording keeps to the screen with most of the rectangle.
+    function fit(rect) {
+        return rect && root.recording ? Select.oneScreen(rect, Quickshell.screens) : rect;
+    }
+    onRecordingChanged: root.selection = fit(root.selection)
+    function select(rect, adjusted) {
         if (root.capturing)
             return;
         // A moved or resized window is a region.
         if (adjusted)
             root.mode = "region";
-        root.selection = rect ? {
-            screen: screenName,
-            x: rect.x,
-            y: rect.y,
-            width: rect.width,
-            height: rect.height
-        } : null;
+        // A drag is held in its screen already, and starts with a rectangle of no size.
+        root.selection = adjusted ? rect : fit(rect);
     }
     // Take the selection; with none, the window under the pointer or the screen, by mode.
     function take() {
         if (root.capturing)
             return;
         const overlay = overlayVariants.instances.find(o => o.modelData.name === root.activeScreenName) ?? overlayVariants.instances[0];
-        const full = {
-            x: 0,
-            y: 0,
-            width: overlay.width,
-            height: overlay.height
-        };
-        const r = root.selection ?? (root.mode === "screen" ? full : overlay.hovered);
+        const r = root.selection ?? (root.mode === "screen" ? overlay.modelData : fit(overlay.hovered));
         const least = root.recording ? 8 : 2;
         if (r && r.width >= least && r.height >= least)
-            finish(r.x, r.y, r.width, r.height, r.screen ?? overlay.modelData.name);
+            finish(r);
     }
 
-    // Lattice: the end of every selection. A recording hands the area (global
-    // logical pixels) to the shell's recorder once this overlay is gone.
-    function finish(x, y, width, height, screenName) {
+    // Lattice: the end of every selection (global logical pixels). A recording hands the
+    // area to the shell's recorder once this overlay is gone.
+    function finish(rect) {
+        const area = [rect.x, rect.y, rect.width, rect.height].map(v => String(Math.round(v)));
         if (!root.recording)
-            return saveScreenshot(x, y, width, height, screenName);
-        const target = Quickshell.screens.find(s => s.name === screenName) ?? Quickshell.screens[0];
-        const area = [x + target.x, y + target.y, width, height].map(v => String(Math.round(v)));
+            return saveScreenshot(`${area[0]},${area[1]} ${area[2]}x${area[3]}`, Quickshell.screens.filter(s => Select.clip(rect, s)).length > 1);
         Quickshell.execDetached(["sh", "-c", 'sleep 0.3; exec "$0" record-rect "$@"', root.latticectl].concat(area));
         Qt.quit();
     }
 
-    function saveScreenshot(x, y, width, height, screenName) {
-        const geom = grimGeometry(x, y, width, height, screenName);
+    function saveScreenshot(geom, seam) {
         const picturesBase = Quickshell.env("XDG_PICTURES_DIR") || (Quickshell.env("HOME") + "/Pictures");
         const picturesDir = picturesBase + "/Screenshots";
         const timestamp = Qt.formatDateTime(new Date(), "yyyy-MM-dd_hh-mm-ss");
@@ -168,7 +155,11 @@ Scope {
         const eOutputPath = shellEscape(outputPath);
         const eGeom = shellEscape(geom);
 
-        const grimRegion = `timeout 5 grim -l 1 -g ${eGeom}`;
+        // With no -s, grim uses the largest scale of the screens it touches: one screen keeps its
+        // own pixels, and over a seam the sharpest screen does while the others are scaled up.
+        // A scaled edge is half transparent: magick closes that line and leaves the parts with no
+        // screen clear.
+        const grimRegion = `timeout 5 grim -l 1 -g ${eGeom}` + (seam ? " - | magick - -channel A -threshold 50% -define png:compression-level=1" : "");
 
         const shareCmd = "kdeconnect-cli -l | grep 'reachable' | grep -oP '[a-f0-9-]{8,}'" + " | head -1 | xargs -I{} sh -c" + " 'kdeconnect-cli -d {} --share \"$1\" && sleep 0.2" + " && kdeconnect-cli -d {} --send-clipboard' --";
         const maybeShare = escapedPath => root.shareActive ? ` && ${shareCmd} ${escapedPath}` : "";
@@ -364,7 +355,22 @@ Scope {
             property bool isFocused: modelData.name === root.activeScreenName
             property var themeRef: root.theme
             targetScreen: modelData
-            readonly property var hovered: selector.hover
+            readonly property var hovered: selector.hover ? toGlobal(selector.hover) : null
+            readonly property bool dragging: selector.dragging
+            function shift(r, dx, dy) {
+                return {
+                    x: r.x + dx,
+                    y: r.y + dy,
+                    width: r.width,
+                    height: r.height
+                };
+            }
+            function toLocal(r) {
+                return shift(r, -modelData.x, -modelData.y);
+            }
+            function toGlobal(r) {
+                return shift(r, modelData.x, modelData.y);
+            }
             visible: root.overlaysVisible
             cursor: saved.cursor
             Shortcut {
@@ -440,19 +446,16 @@ Scope {
                 visible: root.mode !== "screen" && overlay.isReady && !root.capturing
                 anchors.fill: parent
                 mode: root.mode
-                windows: root.windows.map(w => ({
-                            x: w.x - overlay.modelData.x,
-                            y: w.y - overlay.modelData.y,
-                            width: w.width,
-                            height: w.height
-                        })).filter(w => w.x + w.width / 2 >= 0 && w.x + w.width / 2 < width && w.y + w.height / 2 >= 0 && w.y + w.height / 2 < height)
-                sel: root.selection?.screen === overlay.modelData.name ? root.selection : null
+                windows: root.windows.map(overlay.toLocal).filter(w => w.x + w.width / 2 >= 0 && w.x + w.width / 2 < width && w.y + w.height / 2 >= 0 && w.y + w.height / 2 < height)
+                sel: root.selection ? overlay.toLocal(root.selection) : null
+                area: overlay.toLocal(root.recording ? overlay.modelData : Select.around(Quickshell.screens))
+                guiding: overlayVariants.instances.some(o => o?.dragging)
                 dimOpacity: overlay.themeRef.dimOpacity
                 borderRadius: overlay.themeRef.borderRadius
                 outlineThickness: overlay.themeRef.outlineThickness
                 animations: overlay.themeRef.animations
                 accent: overlay.themeRef.accent
-                onSelected: rect => root.select(overlay.modelData.name, rect, grab !== "")
+                onSelected: rect => root.select(rect ? overlay.toGlobal(rect) : null, grab !== "")
                 onTaken: root.take()
             }
 
@@ -466,7 +469,7 @@ Scope {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.finish(0, 0, overlay.width, overlay.height, overlay.modelData.name)
+                    onClicked: root.finish(overlay.modelData)
                 }
             }
 
@@ -505,7 +508,7 @@ Scope {
                 anchors.top: segmentedControl.bottom
                 anchors.topMargin: 12
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: "↵ " + (root.recording ? "record" : "take") + "    esc " + (root.selection ? "clear, then quit" : "quit")
+                text: "↵ " + (root.recording ? "record (one screen)" : "take") + "    esc " + (root.selection ? "clear, then quit" : "quit")
                 color: "white"
                 style: Text.Outline
                 styleColor: Qt.rgba(0, 0, 0, 0.6)
