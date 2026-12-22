@@ -121,6 +121,7 @@ Panel {
                         anchors.fill: parent
                         anchors.margins: 8
                         anchors.leftMargin: 10
+                        anchors.rightMargin: 10
                         spacing: 10
                         KeyChip {
                             key: card.key

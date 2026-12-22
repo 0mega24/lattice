@@ -208,6 +208,8 @@ RowLayout {
                     wrapMode: TextEdit.Wrap
                     selectionColor: Colors.selected
                     background: null
+                    leftPadding: 0 // in line with the heading
+                    rightPadding: 0
                     placeholderText: "- [ ] to do"
                     placeholderTextColor: Colors.faint
                     onTextChanged: if (activeFocus)

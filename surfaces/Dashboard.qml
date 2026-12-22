@@ -161,7 +161,7 @@ ColumnLayout {
                     font.weight: Font.Bold
                 }
                 Label {
-                    text: Qt.formatDateTime(clock.date, "dddd d MMMM").toLowerCase()
+                    text: Qt.formatDateTime(clock.date, "dddd\nd MMMM").toLowerCase()
                     color: Colors.dim
                 }
                 Item {
@@ -626,7 +626,7 @@ ColumnLayout {
         }
         Card {
             Layout.fillWidth: true
-            implicitHeight: 210
+            implicitHeight: 250
             readonly property var s: SystemStats.shale
             ColumnLayout {
                 anchors.fill: parent
@@ -655,7 +655,8 @@ ColumnLayout {
                     id: shaleGrid
                     readonly property var s: SystemStats.shale
                     Layout.fillWidth: true
-                    columns: 8
+                    columns: 4
+                    uniformCellWidths: true
                     columnSpacing: 22
                     rowSpacing: 8
                     Stat {
@@ -842,6 +843,7 @@ ColumnLayout {
                     font.weight: Font.DemiBold
                 }
                 Label {
+                    Layout.rightMargin: 5
                     text: (SystemStats.processes.count ?? 0) + " running · CPU % of one core"
                     color: Colors.dim
                     font.pixelSize: Theme.textSmall
