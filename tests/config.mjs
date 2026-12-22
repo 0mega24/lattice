@@ -1,5 +1,5 @@
 // Checks data/settings.json (the one source of every setting), config/layers.js (defaults, then
-// defaults.json, then config.json), Config.qml against the schema, and docs/config.md.
+// defaults.json, then config.json, then fixed.json), Config.qml against the schema, and docs/config.md.
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { render } from "../scripts/gen-config-docs.mjs";
@@ -11,7 +11,7 @@ const load = (f, names) => new Function(`${read(f).replace(/^\.pragma.*$/m, "")}
 const schema = JSON.parse(read("data/settings.json"));
 const tools = JSON.parse(read("data/tools.json")).map(t => t.command);
 const { icons } = load("components/icons.js", "icons");
-const { layer, changes, valid } = load("config/layers.js", "layer, changes, valid");
+const { layer, changes, valid, fixedKeys } = load("config/layers.js", "layer, changes, valid, fixedKeys");
 
 // The schema.
 const types = ["bool", "number", "choice", "text", "path", "object", "list"];
@@ -54,6 +54,14 @@ assert.deepEqual(values, { on: true, n: 7, pick: "a", dir: "/home/u/y", bar: { l
 assert.deepEqual(changes(spec, values, base), { on: true, dir: "/home/u/y" });
 assert.deepEqual(changes(spec, base, base), {});
 
+// fixed.json wins over config.json. Saving keeps what config.json held for a fixed setting, so the
+// user's own value is back when the setting is no longer fixed.
+const fixed = { n: 3, pick: "typo" };
+assert.equal(layer(spec, "/home/u", {}, { n: 7 }, fixed).n, 3);
+assert.deepEqual(fixedKeys(spec, fixed), ["n"], "a wrong value fixes nothing");
+assert.deepEqual(changes(spec, { ...base, on: true, n: 3 }, base, ["n"], { n: 7.5 }), { on: true, n: 7.5 });
+assert.deepEqual(changes(spec, { ...base, n: 3 }, base, ["n"], {}), {});
+
 // A list with choices takes only those names, and at least `min` of them; a list without is free.
 const tabs = { key: "tabs", type: "list", default: ["a"], min: 1, choices: [["a", "A"], ["b", "B"]] };
 assert.ok(valid(tabs, ["b", "a"]));
@@ -70,6 +78,10 @@ for (const s of schema) {
     assert.equal(m[1], qmlType(s), `Config.qml: ${s.key} is ${m[1]}, the schema says ${qmlType(s)}`);
     assert.equal(m[2], undefined, `Config.qml: ${s.key} has a default; it belongs in data/settings.json`);
 }
+
+// An object setting keeps the default of each key it does not set: `bar.left` alone leaves the right side.
+const bar = [{ key: "bar", type: "object", default: { left: ["a"], right: ["b"] } }];
+assert.deepEqual(layer(bar, "/home/u", { bar: { left: ["c"] } }).bar, { left: ["c"], right: ["b"] });
 
 assert.equal(read("docs/config.md"), render(schema), "docs/config.md is stale: run make docs");
 console.log(`config: ${schema.length} settings ok`);

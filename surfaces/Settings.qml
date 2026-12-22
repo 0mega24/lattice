@@ -325,7 +325,9 @@ Item {
                         Entry {
                             key: "w"
                             icon: "image"
-                            label: "Wallpaper"
+                            readonly property bool fixed: Config.fixed.includes("wallpaper")
+                            enabled: !fixed
+                            label: "Wallpaper" + (fixed ? " · set in nix" : "")
                             value: Config.wallpaper.split("/").pop()
                             chevron: true
                             // A hand-off: settings closes, and closing the picker comes back here.

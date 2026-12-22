@@ -26,7 +26,7 @@ the file: after a change, read the live log (`qs -p ~/projects/lattice log`) for
 
 | Path | Content |
 |---|---|
-| `config/` | Config (layers in `layers.js`: schema defaults, `defaults.json`, `config.json`; live reload), Store (`~/.local/state/lattice/state.json`), ShellState (open panel, origin rect, levels). |
+| `config/` | Config (layers in `layers.js`: schema defaults, `defaults.json`, `config.json`, `fixed.json`; live reload), Store (`~/.local/state/lattice/state.json`), ShellState (open panel, origin rect, levels). |
 | `components/` | Shared parts. Every surface is a `Panel` of `Entry` rows with key chips. `icons.js` is the one Lucide icon set. |
 | `surfaces/` | Bar, Island, PanelHost (container transform) and the panels it hosts. |
 | `lock/` | Separate Quickshell process for the session lock, started by `scripts/lock-session`; `greeter.qml` is the login screen (decision 0003). Its own config root: `lock/icons.js` links to `components/icons.js`. PAM service: `pam_service` in `scripts/lock-session` (decision 0002). |
@@ -46,7 +46,7 @@ the file: after a change, read the live log (`qs -p ~/projects/lattice log`) for
 - Shapes: rows r6, chips r4, groups r12, panels r14 by default (`radiusPanel` sets all four), nested corners concentric (`Theme.inner`). No pills;
   focus is a 2 px accent ring. Icons are Lucide names from `components/icons.js`. `tests/style.mjs` checks this.
 - A new setting goes in `data/settings.json` and as a typed property with no default in `Config.qml`
-  (`tests/config.mjs` checks both), then `make docs`. A setting with a section gets its settings row from the
+  (`tests/config.mjs` checks both), then `make docs`. The home-manager option comes from the schema too (`nix/hm-module.nix`). A setting with a section gets its settings row from the
   schema; hand-made rows are only for actions (keep awake, screens off) and editors (bar, displays).
 - A list of parts (controls chips, launcher modes, dashboard tabs, desktop items) is a `list` setting with
   `choices`; the surface keeps a name-to-part map, as `Bar.modules` does. A new part: add it to both.

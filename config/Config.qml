@@ -7,7 +7,7 @@ import "layers.js" as Layers
 
 // User settings. data/settings.json is the one source of every setting: its type, default, label
 // and help (docs/config.md). Values come in layers: those defaults, then defaults.json, then
-// config.json; the last two reload live. Derived values (wallpaper colours, launch counts) go to
+// config.json, then fixed.json; the files reload live. Derived values (wallpaper colours, launch counts) go to
 // the state file instead, see Store.qml.
 Singleton {
     id: root
@@ -64,31 +64,47 @@ Singleton {
     // The parsed defaults.json and config.json; the base is what config.json is saved against.
     property var defaultsData: ({})
     property var userData: ({})
+    // fixed.json: settings that nothing in the shell can change (home-manager, mutableSettings = false).
+    property var fixedData: ({})
+    readonly property var fixed: Layers.fixedKeys(schema, fixedData)
     readonly property var base: Layers.layer(schema, home, defaultsData)
 
+    // config.json has a typo: keep it for the user to repair.
+    property bool broken: false
     // Set while applying the files, so loading does not write config.json back.
     property bool applying: false
 
     function apply() {
         applying = true;
-        const values = Layers.layer(schema, home, defaultsData, userData);
+        const values = Layers.layer(schema, home, defaultsData, userData, fixedData);
         for (const key of keys)
             root[key] = values[key];
         applying = false;
     }
     function save() {
+        if (broken) {
+            console.warn("lattice: config.json is not valid JSON, not saving over it");
+            return;
+        }
         const values = {};
         for (const key of keys)
             values[key] = root[key];
-        userData = Layers.changes(schema, values, base);
+        userData = Layers.changes(schema, values, base, fixed, userData);
         store.setText(JSON.stringify(userData, null, 2) + "\n");
     }
     property Timer saveTimer: Timer {
         interval: 300
         onTriggered: root.save()
     }
-    function queueSave() {
-        if (ready && !applying)
+    function changed(key) {
+        if (applying)
+            return;
+        if (fixed.includes(key)) {
+            console.warn("lattice:", key, "is set in fixed.json (Nix) and can not be changed here");
+            applying = true;
+            root[key] = Layers.layer(schema, home, fixedData)[key];
+            applying = false;
+        } else if (ready)
             saveTimer.restart();
     }
     function parse(file, name) {
@@ -103,21 +119,45 @@ Singleton {
     Component.onCompleted: {
         apply();
         for (const key of keys)
-            root[key + "Changed"].connect(queueSave);
+            root[key + "Changed"].connect(() => changed(key));
     }
 
     property FileView schemaFile: FileView {
         path: Qt.resolvedUrl("../data/settings.json").toString().replace("file://", "")
         blockLoading: true
     }
+    // A new layer value: applied only when it differs, so a reload does not undo an unsaved change.
+    function take(name, data) {
+        if (!data || JSON.stringify(data) === JSON.stringify(root[name]))
+            return;
+        root[name] = data;
+        apply();
+    }
     property FileView defaultsFile: FileView {
         path: root.dir + "/defaults.json"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: {
-            root.defaultsData = root.parse(this, "defaults.json") ?? root.defaultsData;
-            root.apply();
+        onLoaded: root.take("defaultsData", root.parse(this, "defaults.json"))
+        onLoadFailed: root.take("defaultsData", {})
+    }
+    property FileView fixedFile: FileView {
+        path: root.dir + "/fixed.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.take("fixedData", root.parse(this, "fixed.json"))
+        onLoadFailed: root.take("fixedData", {})
+    }
+    // home-manager swaps links: a file watch follows the old link's target and sees nothing.
+    property FileView folder: FileView {
+        path: root.dir
+        preload: false
+        watchChanges: true
+        printErrors: false
+        onFileChanged: {
+            root.defaultsFile.reload();
+            root.fixedFile.reload();
         }
     }
     property FileView store: FileView {
@@ -126,7 +166,9 @@ Singleton {
         printErrors: false
         onFileChanged: reload()
         onLoaded: {
-            root.userData = root.parse(this, "config.json") ?? root.userData;
+            const data = root.parse(this, "config.json");
+            root.broken = !data;
+            root.userData = data ?? root.userData;
             root.apply();
             root.ready = true;
         }

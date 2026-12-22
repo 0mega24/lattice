@@ -8,7 +8,8 @@ import Quickshell.Io
 // data, with fixed fallbacks when the shell never ran.
 QtObject {
     id: root
-    property var settings: ({})
+    // The files of config/Config.qml, in its order; the lock runs on its own, so it reads them itself.
+    readonly property var settings: Object.assign({}, defaultsFile.values, userFile.values, fixedFile.values)
     property var state: ({})
     readonly property bool light: settings.mode === "light"
     readonly property var palette: state.palette || ({})
@@ -23,21 +24,32 @@ QtObject {
     readonly property string font: "0xProto Nerd Font Propo"
     readonly property string monoFont: "0xProto Nerd Font Mono"
     readonly property bool use24Hour: settings.use24Hour !== false
-    readonly property string wallpaper: settings.wallpaper || ""
+    readonly property string wallpaper: (settings.wallpaper || "").replace(/^~\//, Quickshell.env("HOME") + "/")
     readonly property string suspendCommand: settings.suspendCommand || "loginctl suspend"
     readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"
     readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"
     // Plain paths: a URL outside the lock's config root resolves to qs-blackhole.
-    property FileView preferences: FileView {
-        path: root.configHome + "/lattice/config.json"
+    component Layer: FileView {
+        required property string name
+        property var values: ({})
+        path: root.configHome + "/lattice/" + name
         printErrors: false
         onLoaded: {
             try {
-                root.settings = JSON.parse(text());
+                values = JSON.parse(text());
             } catch (e) {
-                console.warn("lock: config.json unreadable:", e);
+                console.warn("lock:", name, "unreadable:", e);
             }
         }
+    }
+    property Layer defaultsFile: Layer {
+        name: "defaults.json"
+    }
+    property Layer userFile: Layer {
+        name: "config.json"
+    }
+    property Layer fixedFile: Layer {
+        name: "fixed.json"
     }
     property FileView stateFile: FileView {
         path: root.stateHome + "/lattice/state.json"

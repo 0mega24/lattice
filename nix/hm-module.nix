@@ -12,35 +12,89 @@ self:
 }:
 let
   cfg = config.programs.lattice;
-  json = pkgs.formats.json { };
+  inherit (lib) types;
+  json = (pkgs.formats.json { }).type;
+
+  # One option per setting of data/settings.json, so a typo or a wrong value fails the build.
+  schema = builtins.fromJSON (builtins.readFile ../data/settings.json);
+  typeOf =
+    s:
+    if s.type == "bool" then
+      types.bool
+    else if s.type == "number" then
+      if
+        lib.all lib.isInt [
+          s.default
+          s.min
+          s.max
+          s.step
+        ]
+      then
+        types.ints.between s.min s.max
+      else
+        types.numbers.between s.min s.max
+    else if s.type == "choice" then
+      types.enum (map lib.head s.choices)
+    else if s.type == "path" then
+      # A path literal is copied to the store; "~/x" is the home folder, which the shell expands.
+      types.coercedTo types.path (p: "${p}") types.str
+    else if s.type == "list" then
+      (if s.min or 0 > 0 then types.nonEmptyListOf else types.listOf) (
+        if s ? choices then types.enum (map lib.head s.choices) else json
+      )
+    else if s.type == "object" then
+      types.attrsOf json
+    else
+      types.str;
+  options = lib.listToAttrs (
+    map (
+      s:
+      lib.nameValuePair s.key (
+        lib.mkOption {
+          type = types.nullOr (typeOf s);
+          default = null;
+          defaultText = lib.literalMD "not set; the shell uses `${builtins.toJSON s.default}`";
+          description = s.help;
+        }
+      )
+    ) schema
+  );
+  set = lib.filterAttrs (_: v: v != null) cfg.settings;
 in
 {
   options.programs.lattice = {
     enable = lib.mkEnableOption "Lattice, a Quickshell desktop shell for Shale";
     package = lib.mkOption {
-      type = lib.types.package;
+      type = types.package;
       default = self.packages.${pkgs.stdenv.hostPlatform.system}.lattice;
       defaultText = lib.literalExpression "lattice.packages.\${system}.lattice";
       description = "The lattice package.";
     };
     settings = lib.mkOption {
-      type = json.type;
+      type = types.submodule { inherit options; };
       default = { };
       example = {
         barStyle = "band";
         weatherLocation = "Berlin";
       };
+      description = "The settings of docs/config.md. A setting left out keeps the shell's default.";
+    };
+    mutableSettings = lib.mkOption {
+      type = types.bool;
+      default = true;
       description = ''
-        Defaults for the settings in docs/config.md, written to `$XDG_CONFIG_HOME/lattice/defaults.json`.
-        What you change in the settings panel goes to `config.json` and wins over these.
+        Whether the settings panel may change what `settings` sets. When true, `settings` are
+        defaults (`defaults.json`) and a change in the panel wins over them. When false, they are
+        final (`fixed.json`): the panel shows them as fixed. Settings not set here can be changed
+        in the panel either way.
       '';
     };
   };
 
   config = lib.mkIf cfg.enable {
     home.packages = [ cfg.package ];
-    xdg.configFile."lattice/defaults.json" = lib.mkIf (cfg.settings != { }) {
-      source = json.generate "lattice-defaults.json" cfg.settings;
+    xdg.configFile = lib.mkIf (set != { }) {
+      "lattice/${if cfg.mutableSettings then "defaults" else "fixed"}.json".text = builtins.toJSON set;
     };
   };
 }

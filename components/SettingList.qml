@@ -8,6 +8,7 @@ import qs.theme
 ColumnLayout {
     id: root
     required property var spec
+    readonly property bool fixed: Config.fixed.includes(spec.key)
     readonly property bool isList: spec.type === "list"
     readonly property var current: isList ? Config[spec.key] : []
     readonly property var names: isList ? current.concat(spec.choices.map(c => c[0]).filter(n => !current.includes(n))) : []
@@ -26,7 +27,7 @@ ColumnLayout {
     Label {
         Layout.leftMargin: Theme.gap + 2
         Layout.topMargin: Theme.mini
-        text: root.spec.label + (root.spec.ordered === false ? "" : " · h l order")
+        text: root.spec.label + (root.fixed ? " · set in nix" : root.spec.ordered === false ? "" : " · h l order")
         mono: true
         font.pixelSize: Theme.textHint
         color: Colors.faint
@@ -39,6 +40,7 @@ ColumnLayout {
             readonly property string listKey: root.spec.key
             readonly property string name: modelData
             readonly property bool on: root.current.includes(modelData)
+            enabled: !root.fixed
             key: ""
             keySpace: true
             icon: root.spec.icon
