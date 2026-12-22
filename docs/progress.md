@@ -16,3 +16,4 @@
 - 2026-12-10: two-tone app and tray icons (duotone shader, AppIcon, iconDuotone setting).
 - 2026-12-13: spanned wallpaper (wallforge, random style) across all screens in the saved wallpaper's colours; desktop widgets on every screen (a `screen` redeclaration put them all on one).
 - 2026-12-20: lock PAM service picked from the system (`lattice`, then system-auth, then `login`), so the lock unlocks on NixOS too.
+- 2026-12-21: capture tool: the selection stays until it is taken, cursor option, one selector for region and window; the shell's old region picker removed; latticectl finds the running shell in any store path; satty in the package. Next: a larger design pass with desktop-only parts, after the shell is in a good state.

@@ -34,7 +34,10 @@ PanelWindow {
     id: root
 
     property var targetScreen: Quickshell.screens[0]
-    property bool isReady: screencopy.hasContent
+    // Lattice: the screen is frozen twice, without and with the pointer, so it can be switched later.
+    property bool cursor: false
+    // Both frames: this window must not draw over the screen before the second one is taken.
+    property bool isReady: plain.hasContent && pointer.hasContent
     property alias contentItem: root.contentItem
 
     screen: targetScreen
@@ -54,9 +57,18 @@ PanelWindow {
     }
 
     ScreencopyView {
-        id: screencopy
+        id: plain
         captureSource: root.targetScreen
         anchors.fill: parent
+        opacity: root.isReady ? 1 : 0
+        z: -1
+    }
+    ScreencopyView {
+        id: pointer
+        captureSource: root.targetScreen
+        paintCursor: true
+        anchors.fill: parent
+        opacity: root.isReady && root.cursor ? 1 : 0
         z: -1
     }
 }

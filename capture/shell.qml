@@ -25,7 +25,8 @@ Scope {
     // Lattice: record turns the capture into a screen recording, run by the shell.
     property bool recording: Quickshell.env("HQF_KIND") === "record"
     // Not Qt.resolvedUrl: Quickshell blanks URLs outside the config folder.
-    readonly property string latticectl: Quickshell.shellDir.toString().replace(/^file:\/\//, "") + "/../bin/latticectl"
+    readonly property string shellRoot: Quickshell.shellDir.toString().replace(/^file:\/\//, "") + "/.."
+    readonly property string latticectl: shellRoot + "/bin/latticectl"
     property bool tempActive: Quickshell.env("HQF_ACTION") === "temp"
     property bool editActive: Quickshell.env("HQF_ACTION") === "edit"
     property bool shareActive: Quickshell.env("HQF_ACTION") === "share"
@@ -34,6 +35,9 @@ Scope {
     property string lastTimestamp: ""
     property var theme: themeObj
     property bool capturing: false
+    // The selection: { screen, x, y, width, height }, on that screen. It stays until it is taken.
+    property var selection: null
+    property var windows: []   // global rectangles, the topmost last
     property bool overlaysVisible: true
 
     function parseTOML(text) {
@@ -105,6 +109,42 @@ Scope {
         Quickshell.execDetached(["sh", "-c", cmd]);
     }
 
+    function setMode(m) {
+        if (m !== "region")
+            root.selection = null;
+        root.mode = m;
+    }
+    function select(screenName, rect, adjusted) {
+        if (root.capturing)
+            return;
+        // A moved or resized window is a region.
+        if (adjusted)
+            root.mode = "region";
+        root.selection = rect ? {
+            screen: screenName,
+            x: rect.x,
+            y: rect.y,
+            width: rect.width,
+            height: rect.height
+        } : null;
+    }
+    // Take the selection; with none, the window under the pointer or the screen, by mode.
+    function take() {
+        if (root.capturing)
+            return;
+        const overlay = overlayVariants.instances.find(o => o.modelData.name === root.activeScreenName) ?? overlayVariants.instances[0];
+        const full = {
+            x: 0,
+            y: 0,
+            width: overlay.width,
+            height: overlay.height
+        };
+        const r = root.selection ?? (root.mode === "screen" ? full : overlay.hovered);
+        const least = root.recording ? 8 : 2;
+        if (r && r.width >= least && r.height >= least)
+            finish(r.x, r.y, r.width, r.height, r.screen ?? overlay.modelData.name);
+    }
+
     // Lattice: the end of every selection. A recording hands the area (global
     // logical pixels) to the shell's recorder once this overlay is gone.
     function finish(x, y, width, height, screenName) {
@@ -114,10 +154,6 @@ Scope {
         const area = [x + target.x, y + target.y, width, height].map(v => String(Math.round(v)));
         Quickshell.execDetached(["sh", "-c", 'sleep 0.3; exec "$0" record-rect "$@"', root.latticectl].concat(area));
         Qt.quit();
-    }
-    function screenOf(overlay) {
-        const name = root.activeScreenName || overlay.modelData.name;
-        return Quickshell.screens.find(s => s.name === name) ?? overlay.modelData;
     }
 
     function saveScreenshot(x, y, width, height, screenName) {
@@ -141,7 +177,7 @@ Scope {
 
         const sattyCommand = `${mkdirCmd} && ${grimRegion} - ` + `| satty --filename - --output-filename ${eOutputPath} --early-exit --init-tool brush --copy-command "wl-copy --type image/png" ` + `; if [ -f ${eOutputPath} ]; then wl-copy --type image/png < ${eOutputPath}${maybeShare(eOutputPath)}; fi`;
         const gradiaCommand = `${mkdirCmd} && ${grimRegion} ${eOutputPath} ` + `&& setsid -f sh -c "gradia ${eOutputPath} || flatpak run be.alexandervanhee.gradia ${eOutputPath}"`;
-        const defaultSaveCommand = `${mkdirCmd} && ${grimRegion} ${eOutputPath} ` + `&& wl-copy --type image/png < ${eOutputPath}` + `${maybeShare(eOutputPath)} ` + `&& notify-send -a "Lattice" -i ${eOutputPath} ` + `-h string:image-path:${eOutputPath} "Screenshot Saved" ` + `"Saved to ${picturesDir}"`;
+        const defaultSaveCommand = `${mkdirCmd} && ${grimRegion} ${eOutputPath} ` + `&& wl-copy --type image/png < ${eOutputPath}` + `${maybeShare(eOutputPath)} ` + `&& ${shellEscape(root.shellRoot + "/scripts/screenshot")} saved ${eOutputPath}`;
         const eTempSnip = shellEscape(Quickshell.cachePath(`snip-${timestamp}.png`));
         const tempShareCommand = `${grimRegion} ${eTempSnip} ` + `&& wl-copy --type image/png < ${eTempSnip}` + `${maybeShare(eTempSnip)} ` + `&& notify-send -a "Lattice" "Screenshot Copied" "Copied to clipboard${shareTag}"; ` + `rm -f ${eTempSnip}`;
         const tempPlainCommand = `${grimRegion} - | wl-copy --type image/png ` + `&& notify-send -a "Lattice" "Screenshot Copied" "Copied to clipboard"`;
@@ -281,6 +317,33 @@ Scope {
         }
     }
 
+    // The cursor choice of the last capture.
+    FileView {
+        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/lattice/capture.json"
+        printErrors: false
+        blockLoading: true
+        onAdapterUpdated: writeAdapter()
+        JsonAdapter {
+            id: saved
+            property bool cursor: false
+        }
+    }
+
+    // Windows come from Shale.
+    Process {
+        running: true
+        command: [root.shellRoot + "/scripts/shalec", "query", "--windows", "--json"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    root.windows = JSON.parse(text).filter(w => w.visible).map(w => w.rectangle);
+                } catch (e) {
+                    root.windows = [];
+                }
+            }
+        }
+    }
+
     Process {
         id: connectivityProcess
 
@@ -301,35 +364,42 @@ Scope {
             property bool isFocused: modelData.name === root.activeScreenName
             property var themeRef: root.theme
             targetScreen: modelData
+            readonly property var hovered: selector.hover
             visible: root.overlaysVisible
+            cursor: saved.cursor
             Shortcut {
-                sequences: ["Escape", "q"]
+                sequence: "Escape"
+                onActivated: root.selection ? root.selection = null : Qt.quit()
+            }
+            Shortcut {
+                sequence: "q"
                 onActivated: Qt.quit()
             }
 
             Shortcut {
                 sequence: "r"
-                onActivated: root.mode = "region"
+                onActivated: root.setMode("region")
             }
 
             Shortcut {
                 sequence: "w"
-                onActivated: root.mode = "window"
+                onActivated: root.setMode("window")
             }
 
             Shortcut {
                 sequence: "s"
-                onActivated: root.mode = "screen"
+                onActivated: root.setMode("screen")
             }
 
-            // Screen mode: Enter (or a click, below) takes the screen under the pointer.
             Shortcut {
                 sequences: ["Return", "Enter"]
-                enabled: root.mode === "screen"
-                onActivated: {
-                    const mon = root.screenOf(overlay);
-                    root.finish(0, 0, mon.width, mon.height, mon.name);
-                }
+                onActivated: root.take()
+            }
+
+            Shortcut {
+                sequence: "p"
+                enabled: !root.recording
+                onActivated: saved.cursor = !saved.cursor
             }
 
             Shortcut {
@@ -364,33 +434,26 @@ Scope {
                 }
             }
 
-            RegionSelector {
-                id: regionSelector
+            Selector {
+                id: selector
 
-                visible: root.mode === "region" && overlay.isReady && !root.capturing
+                visible: root.mode !== "screen" && overlay.isReady && !root.capturing
                 anchors.fill: parent
+                mode: root.mode
+                windows: root.windows.map(w => ({
+                            x: w.x - overlay.modelData.x,
+                            y: w.y - overlay.modelData.y,
+                            width: w.width,
+                            height: w.height
+                        })).filter(w => w.x + w.width / 2 >= 0 && w.x + w.width / 2 < width && w.y + w.height / 2 >= 0 && w.y + w.height / 2 < height)
+                sel: root.selection?.screen === overlay.modelData.name ? root.selection : null
                 dimOpacity: overlay.themeRef.dimOpacity
                 borderRadius: overlay.themeRef.borderRadius
                 outlineThickness: overlay.themeRef.outlineThickness
-                globalAnimations: overlay.themeRef.animations
-                onRegionSelected: (x, y, width, height) => {
-                    root.finish(x, y, width, height, overlay.modelData.name);
-                }
-            }
-
-            WindowSelector {
-                id: windowSelector
-
-                visible: root.mode === "window" && !root.capturing
-                anchors.fill: parent
-                screen: overlay.modelData
-                dimOpacity: overlay.themeRef.dimOpacity
-                borderRadius: overlay.themeRef.borderRadius
-                outlineThickness: overlay.themeRef.outlineThickness
-                animateSelection: overlay.themeRef.animations
-                onRegionSelected: (x, y, width, height) => {
-                    root.finish(x, y, width, height, overlay.modelData.name);
-                }
+                animations: overlay.themeRef.animations
+                accent: overlay.themeRef.accent
+                onSelected: rect => root.select(overlay.modelData.name, rect, grab !== "")
+                onTaken: root.take()
             }
 
             // Screen mode: the whole screen is the selection; a click takes it.
@@ -411,7 +474,9 @@ Scope {
                 id: segmentedControl
 
                 visible: overlay.isFocused && overlay.isReady && !root.capturing
+                opacity: selector.dragging ? 0.25 : 1
                 mode: root.mode
+                cursorActive: saved.cursor
                 recording: root.recording
                 tempActive: root.tempActive
                 editActive: root.editActive
@@ -419,7 +484,8 @@ Scope {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: overlay.themeRef ? overlay.themeRef.bottomMargin : 60
-                onModeSelected: m => root.mode = m
+                onModeSelected: m => root.setMode(m)
+                onCursorToggled: saved.cursor = !saved.cursor
                 onRecordToggled: root.recording = !root.recording
                 onTempToggled: {
                     root.tempActive = !root.tempActive;
@@ -431,6 +497,20 @@ Scope {
                     if (root.editActive)
                         root.tempActive = false;
                 }
+            }
+
+            Text {
+                visible: segmentedControl.visible
+                opacity: segmentedControl.opacity
+                anchors.top: segmentedControl.bottom
+                anchors.topMargin: 12
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: "↵ " + (root.recording ? "record" : "take") + "    esc " + (root.selection ? "clear, then quit" : "quit")
+                color: "white"
+                style: Text.Outline
+                styleColor: Qt.rgba(0, 0, 0, 0.6)
+                font.pixelSize: 12
+                font.family: "0xProto Nerd Font Mono"
             }
 
             QuickToggle {
@@ -459,6 +539,13 @@ Scope {
                 onClicked: root.shareActive = false
             }
 
+            // Without a hardware cursor the live pointer is part of the screen: hide it from the capture.
+            MouseArea {
+                visible: root.capturing
+                anchors.fill: parent
+                cursorShape: Qt.BlankCursor
+            }
+
             Item {
                 visible: !root.capturing
                 anchors.fill: parent
@@ -467,13 +554,9 @@ Scope {
                 HoverHandler {
                     onPointChanged: {
                         root.activeScreenName = overlay.modelData.name;
-                        if (root.mode === "region" && !regionSelector.pressed) {
-                            regionSelector.mouseX = point.position.x;
-                            regionSelector.mouseY = point.position.y;
-                        }
-                        if (root.mode === "window" && !windowSelector.pressed) {
-                            windowSelector.mouseX = point.position.x;
-                            windowSelector.mouseY = point.position.y;
+                        if (!selector.grab) {
+                            selector.mouseX = point.position.x;
+                            selector.mouseY = point.position.y;
                         }
                     }
                 }

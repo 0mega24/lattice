@@ -7,11 +7,13 @@ set -eu
 repo=$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "$0")")/.." && pwd -P)
 qs="$repo/scripts/qs"
 
-# PIDs of the Quickshell instances that run the config at $1.
-pids_of() {
-    "$qs" list --all 2>/dev/null | awk -v want="$1/shell.qml" '
+# PIDs of the Lattice shells on this display, from any folder: after an update the running shell
+# is in another Nix store path than this script. With no display (ssh), the shells on all displays.
+shells() {
+    "$qs" list --all 2>/dev/null | awk -v display="${WAYLAND_DISPLAY:-}" '
         /Process ID:/ { pid = $3 }
-        /Config path:/ { if ($3 == want) print pid }'
+        /Config path:/ { ours = /\/lattice\/shell\.qml$/ }
+        /Display connection:/ { if (ours && (display == "" || $3 == "wayland/" display)) print pid }'
 }
 # Stop by PID: `qs kill` lets the 0.3.2 crash supervisor start the shell again.
 stop_pids() {
@@ -33,18 +35,17 @@ sleep_lock() {
     setsid -f "$repo/scripts/sleep-lock" </dev/null >/dev/null 2>&1 || true
 }
 start() {
-    stop_pids "$(pids_of "$repo")"
+    stop_pids "$(shells)"
     sleep_lock
     exec "$qs" -n -d -p "$repo"
 }
-# Call an IPC target of the shell ($1); start the shell first when it does not run.
+# Call an IPC target of the running shell ($1); start the shell first when none runs.
 ipc_to() {
-    if "$qs" ipc -p "$repo" call "$@" 2>/dev/null; then return 0; fi
-    "$qs" -n -d -p "$repo"
+    [ -n "$(shells)" ] || "$qs" -n -d -p "$repo"
     tries=0
-    until "$qs" ipc -p "$repo" call "$@" 2>/dev/null; do
+    until pid=$(shells | head -n 1) && [ -n "$pid" ] && "$qs" ipc --pid "$pid" call "$@" 2>/dev/null; do
         tries=$((tries + 1))
-        [ "$tries" -ge 30 ] && { echo "lattice did not become ready" >&2; exit 1; }
+        [ "$tries" -ge 30 ] && { echo "lattice did not answer" >&2; exit 1; }
         sleep 0.1
     done
 }
@@ -54,7 +55,7 @@ action=${1:-launcher}
 [ $# -gt 0 ] && shift
 case "$action" in
     start | restart) start ;;
-    stop) stop_pids "$(pids_of "$repo")" ;;
+    stop) stop_pids "$(shells)" ;;
     lock) exec "$repo/scripts/lock-session" ;;
     suspend)
         "$qs" ipc -p "$repo/lock" call lock suspend >/dev/null 2>&1 && exit 0

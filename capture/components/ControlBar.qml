@@ -3,12 +3,13 @@ import QtQuick.Effects
 
 // Lattice: the capture bar. Left, what to capture (region, window, screen);
 // then record, which turns the capture into a screen recording; then the
-// options of a screenshot (edit it, copy only), which hide while recording.
+// options of a screenshot (show the pointer, edit it, copy only), which hide while recording.
 Rectangle {
     id: root
 
     property string mode: "region"
     property bool recording: false
+    property bool cursorActive: false
     property bool editActive: false
     property bool tempActive: false
     property var theme: null
@@ -17,6 +18,7 @@ Rectangle {
 
     signal modeSelected(string mode)
     signal recordToggled
+    signal cursorToggled
     signal editToggled
     signal tempToggled
 
@@ -135,6 +137,14 @@ Rectangle {
         }
         Gap {
             visible: !root.recording
+        }
+        Segment {
+            visible: !root.recording
+            icon: "󰇀"
+            label: "Cursor"
+            key: "p"
+            on: root.cursorActive
+            onClicked: root.cursorToggled()
         }
         Segment {
             visible: !root.recording
