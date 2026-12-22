@@ -23,9 +23,10 @@ Singleton {
         const output = outputs.find(o => o.primary && o.enabled);
         return output ? output.connector || output.name : "";
     }
-    // Every screen counts as primary with one screen, or when no primary is known.
+    // The first screen stands in while no primary is known (before the first query, or with the
+    // primary off), so there is always exactly one.
     function isPrimary(name) {
-        return Quickshell.screens.length < 2 || !primaryOutput || name === primaryOutput;
+        return Quickshell.screens.length < 2 || name === (primaryOutput || Quickshell.screens[0]?.name);
     }
     function parseReport(raw) {
         const line = raw.startsWith("report ") ? raw.slice(7) : raw;
