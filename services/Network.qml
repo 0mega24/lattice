@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Networking
 
 Singleton {
     id: root
@@ -25,7 +26,7 @@ Singleton {
     }
     readonly property bool wired: primary?.type === "802-3-ethernet"
     readonly property var activeNetwork: status.networks?.find(n => n.active) ?? null
-    readonly property int strength: activeNetwork?.strength ?? 0
+    readonly property int strength: joined ? Math.round(joined.signalStrength * 100) : activeNetwork?.strength ?? 0
     readonly property string label: primary ? primary.name : status.wifi ? "Disconnected" : "Wi-Fi off"
     readonly property string icon: {
         if (wired)
@@ -52,10 +53,47 @@ Singleton {
         return s > 75 ? "󰤨" : s > 50 ? "󰤥" : s > 25 ? "󰤢" : "󰤟";
     }
 
+    property bool stale: false
     function refresh() {
-        if (!poll.running)
-            poll.running = true;
+        // A change during a read needs one more read.
+        stale = poll.running;
+        poll.running = true;
     }
+    // One read for the burst of changes that a new connection makes.
+    Timer {
+        id: settle
+        interval: 150
+        onTriggered: root.refresh()
+    }
+    Process {
+        id: monitor
+        running: true
+        command: ["nmcli", "monitor"]
+        stdout: SplitParser {
+            onRead: settle.restart()
+        }
+        onExited: retry.start()
+    }
+    // NetworkManager restarted, or nmcli is missing.
+    Timer {
+        id: retry
+        interval: 30000
+        onTriggered: {
+            root.refresh();
+            monitor.running = true;
+        }
+    }
+    Connections {
+        target: Clock
+        function onWoke() {
+            settle.restart();
+        }
+    }
+    // The signal of the network in use, and networks that come and go.
+    readonly property var radio: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
+    readonly property var joined: radio?.networks.values.find(n => n.connected) ?? null
+    readonly property int known: radio?.networks.values.length ?? 0
+    onKnownChanged: settle.restart()
     function run(request) {
         if (busy)
             return;
@@ -67,6 +105,8 @@ Singleton {
         id: poll
         command: ["python3", Qt.resolvedUrl("../scripts/network.py").toString().replace("file://", ""), "status"]
         running: true
+        onExited: if (root.stale)
+            root.refresh()
         stdout: StdioCollector {
             onStreamFinished: {
                 // Unchanged status: keep the old object so bindings stay put.
@@ -80,12 +120,6 @@ Singleton {
                 }
             }
         }
-    }
-    Timer {
-        interval: 10000
-        running: true
-        repeat: true
-        onTriggered: root.refresh()
     }
     Process {
         id: action

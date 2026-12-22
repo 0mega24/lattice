@@ -47,6 +47,8 @@ Singleton {
         id: current
         path: root.device ? root.device + "/brightness" : ""
         printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
         onLoaded: {
             root.raw = parseInt(text()) || 0;
             settleTimer.start();
@@ -56,12 +58,6 @@ Singleton {
         id: settleTimer
         interval: 1000
         onTriggered: root.settled = true
-    }
-    Timer {
-        interval: 400
-        repeat: true
-        running: root.available
-        onTriggered: current.reload()
     }
     Process {
         id: setter

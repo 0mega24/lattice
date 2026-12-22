@@ -26,6 +26,14 @@ Singleton {
     readonly property string summary: kind[2]
 
     onEnabledChanged: refresh()
+    // After sleep, or offline before: the network needs a moment to come up.
+    Connections {
+        target: Network
+        function onPrimaryChanged() {
+            if (Network.primary)
+                root.refresh();
+        }
+    }
     Connections {
         target: Config
         function onWeatherLocationChanged() {

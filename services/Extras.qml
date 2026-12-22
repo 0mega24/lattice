@@ -33,13 +33,6 @@ Singleton {
         }
     }
 
-    // wlsunset only warms between its two temperatures over the day, so a
-    // 1K-wide range keeps it at the chosen temperature all the time.
-    Process {
-        running: Config.ready && Config.nightLight && root.hasWlsunset
-        command: ["wlsunset", "-t", String(Config.nightLightTemp), "-T", String(Config.nightLightTemp + 1)]
-    }
-
     function screenOff() {
         if (!hasWlopm)
             return;
