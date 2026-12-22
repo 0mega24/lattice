@@ -30,14 +30,17 @@ import QtQuick
 import QtQuick.Shapes
 import "select.js" as Select
 
-// Lattice: the selection on one screen, for region and window mode. A drag draws a region, a
+// Lattice: one screen's view of the selection, for region and window mode, in this screen's
+// coordinates; a selection over more screens runs past the edges here. A drag draws a region, a
 // click picks the window under the pointer; then the dots resize it and a drag inside moves it.
 Item {
     id: root
 
     property string mode: "region"
     property var windows: []   // { x, y, width, height } on this screen, the topmost last
-    property var sel: null     // the selection when it is on this screen
+    property var sel: null     // the selection, also when it is on other screens
+    property var area: null    // where a drag may take it
+    property bool guiding: false // a drag runs, on this screen or another
     property real dimOpacity: 0.6
     property real borderRadius: 10
     property real outlineThickness: 2
@@ -54,6 +57,13 @@ Item {
     readonly property bool dragging: moved && grab !== ""
     readonly property var hover: mode === "window" && !sel ? windowAt(mouseX, mouseY) : null
     readonly property var shown: sel ?? hover
+    // The part of the selection on this screen.
+    readonly property var part: sel ? Select.clip(sel, {
+        x: 0,
+        y: 0,
+        width: width,
+        height: height
+    }) : null
 
     signal selected(var rect)
     signal taken
@@ -153,12 +163,12 @@ Item {
         atY: root.mouseY
     }
     Guides {
-        visible: root.dragging && root.sel !== null
+        visible: root.guiding && root.sel !== null
         atX: root.shownX
         atY: root.shownY
     }
     Guides {
-        visible: root.dragging && root.sel !== null
+        visible: root.guiding && root.sel !== null
         atX: root.shownX + root.shownWidth
         atY: root.shownY + root.shownHeight
     }
@@ -223,7 +233,7 @@ Item {
             if (!root.moved && Math.hypot(dx, dy) <= 4)
                 return;
             root.moved = true;
-            root.selected(root.grab === "new" ? Select.between(root.from.x, root.from.y, mouse.x, mouse.y, root.width, root.height) : Select.drag(root.start, root.grab, dx, dy, root.width, root.height));
+            root.selected(root.grab === "new" ? Select.between(root.from.x, root.from.y, mouse.x, mouse.y, root.area) : Select.drag(root.start, root.grab, dx, dy, root.area));
         }
         onReleased: mouse => {
             if (mouse.button === Qt.LeftButton && root.mode === "window" && !root.grab) {
@@ -240,14 +250,14 @@ Item {
     }
 
     Rectangle {
-        visible: root.sel !== null && root.shownWidth > 20
-        x: Math.max(10, Math.min(root.width - width - 10, root.shownX + root.shownWidth / 2 - width / 2))
+        visible: root.part !== null && root.shownWidth > 20
+        x: Math.max(10, Math.min(root.width - width - 10, (root.part?.x ?? 0) + (root.part?.width ?? 0) / 2 - width / 2))
         y: {
             if (root.shownY - height - 10 > 10)
                 return root.shownY - height - 10;
             if (root.shownY + root.shownHeight + height + 10 < root.height - 10)
                 return root.shownY + root.shownHeight + 10;
-            return root.shownY + 10; // no space above or below: inside, at the top
+            return (root.part?.y ?? 0) + 10; // no space above or below: inside, at the top
         }
         width: labelText.implicitWidth + 16
         height: labelText.implicitHeight + 8
