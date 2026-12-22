@@ -1,6 +1,7 @@
 #!/bin/sh
 # Builds the flip map for the "outline" wallpaper transition. Runs the Python
-# part below with the wallmap venv (see `wallmap install`).
+# part below with $WALLMAP_PYTHON (the Nix package sets it) or the wallmap venv
+# (see `wallmap install`).
 #
 #   wallmap IMAGE [--force]   build the map for one image
 #   wallmap [warm] DIR        build maps for every image in DIR
@@ -16,8 +17,9 @@ if [ "$1" = install ]; then
     shift
     set -- fetch "$@"
 fi
-[ -x "$VENV/bin/python" ] || { echo "wallmap: no venv, run: wallmap install" >&2; exit 1; }
-exec "$VENV/bin/python" -I - "$@" <<'EOF'
+PYTHON="${WALLMAP_PYTHON:-$VENV/bin/python}"
+[ -x "$PYTHON" ] || { echo "wallmap: no venv, run: wallmap install" >&2; exit 1; }
+exec "$PYTHON" -I - "$@" <<'EOF'
 import hashlib, os, sys
 
 MAX_SIDE = 1280         # longest map side, in pixels
