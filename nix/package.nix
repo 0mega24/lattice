@@ -1,4 +1,4 @@
-# The shell as one folder in share/lattice, and bin/latticectl with every tool of data/tools.json on its PATH.
+# The shell in share/lattice, and bin/latticectl with the tools of data/tools.json and the Qt image plugins.
 {
   lib,
   pkgs,
@@ -51,7 +51,8 @@ stdenv.mkDerivation {
     mkdir -p $out/share/lattice $out/bin
     cp -r . $out/share/lattice
     makeWrapper $out/share/lattice/bin/latticectl $out/bin/latticectl \
-      --prefix PATH : ${lib.makeBinPath runtime}
+      --prefix PATH : ${lib.makeBinPath runtime} \
+      --prefix QT_PLUGIN_PATH : ${pkgs.qt6.qtimageformats}/${pkgs.qt6.qtbase.qtPluginPrefix}
     runHook postInstall
   '';
 
