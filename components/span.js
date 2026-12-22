@@ -50,11 +50,6 @@ function edges(outputs, primary) {
     return [touches(b => near(b.x + b.w, m.x) && beside(b)), touches(b => near(b.y + b.h, m.y) && stacked(b)), touches(b => near(b.x, m.x + m.w) && beside(b)), touches(b => near(b.y, m.y + m.h) && stacked(b))];
 }
 
-// The wallpaper's main colours from gowall's candidates, most common first.
-function colours(candidates, count) {
-    return (candidates || []).slice().sort((a, b) => b.share - a.share).slice(0, count).map(c => c.hex.replace("#", ""));
-}
-
 // The wallforge look of a span. wallforge counts cells along the long side and takes
 // blur as a percentage of the short side; both come from pixel sizes here, so a span
 // over one screen looks like a span over three. The grain is drawn by shaders/span.frag:
