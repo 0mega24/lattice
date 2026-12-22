@@ -22,6 +22,10 @@ Item {
     property var toast: null
 
     readonly property string mode: levelOn && show ? "level" : toast && show ? "notification" : trackOn && show ? "track" : hover.hovered && Media.active ? "media" : Lyrics.line && Media.playing && show ? "lyrics" : "clock"
+    readonly property bool timed: mode === "media"
+    onTimedChanged: Media.positionUsers += timed ? 1 : -1
+    Component.onDestruction: if (timed)
+        Media.positionUsers--
     // The bar keeps this much room clear, so an expanded island never moves the groups.
     readonly property real restWidth: clockRow.implicitWidth + 28
     // Only hovering (the user's own action) makes the island taller; a new
@@ -110,11 +114,6 @@ Item {
             root.toast = null;
         }
     }
-    SystemClock {
-        id: clock
-        precision: SystemClock.Minutes
-    }
-
     Rectangle {
         id: shape
         anchors.fill: parent
@@ -163,13 +162,13 @@ Item {
                     }
                 }
                 Label {
-                    text: Qt.formatTime(clock.date, Config.use24Hour ? "HH:mm" : "h:mm ap")
+                    text: Qt.formatTime(Clock.date, Config.use24Hour ? "HH:mm" : "h:mm ap")
                     mono: true
                     font.pixelSize: Theme.textBody
                     font.weight: Font.DemiBold
                 }
                 Label {
-                    text: Qt.formatDate(clock.date, "ddd d MMM").toLowerCase()
+                    text: Qt.formatDate(Clock.date, "ddd d MMM").toLowerCase()
                     mono: true
                     font.pixelSize: Theme.textSmall
                     color: Colors.dim

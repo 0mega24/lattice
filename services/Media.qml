@@ -39,11 +39,19 @@ Singleton {
         const s = Math.floor(seconds);
         return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
     }
-    // MPRIS position does not notify continuously; tick while playing.
-    Timer {
-        interval: 1000
-        repeat: true
-        running: root.playing
-        onTriggered: root.active?.positionChanged()
+    // Players do not report their position while they play: it moves with the clock, and only
+    // while something shows it.
+    property int positionUsers: 0
+    readonly property bool ticking: playing && positionUsers > 0
+    onTickingChanged: {
+        Clock.secondUsers += ticking ? 1 : -1;
+        active?.positionChanged();
+    }
+    Connections {
+        target: Clock
+        enabled: root.ticking
+        function onDateChanged() {
+            root.active?.positionChanged();
+        }
     }
 }

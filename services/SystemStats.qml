@@ -11,7 +11,7 @@ Singleton {
     id: root
     property int users: 0
     property int detailUsers: 0
-    readonly property bool active: users + detailUsers > 0
+    readonly property bool active: users + detailUsers > 0 && !Shale.away
     readonly property bool detailed: detailUsers > 0
     onDetailedChanged: sampler.sendMode()
     property real cpu: 0

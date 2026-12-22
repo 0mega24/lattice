@@ -8,8 +8,8 @@ Singleton {
     property var monitors: []
     property var outputs: []
     property string lastReport: ""
-    // Raw text of the last output query / parsed monitor state. Polls and
-    // reports usually repeat the same data; replacing the arrays anyway
+    // Raw text of the last output query / parsed monitor state. Reports
+    // usually repeat the same data; replacing the arrays anyway
     // re-runs every binding on them and rebuilds the workspace buttons.
     property string lastOutputs: ""
     property string lastMonitors: ""
@@ -37,8 +37,7 @@ Singleton {
             return;
         lastReport = report;
         rebuild();
-        if (!outputQuery.running)
-            outputQuery.running = true;
+        queryOutputs();
     }
     function rebuild() {
         // Monitor IDs can contain f/F, which are also desktop state letters.
@@ -115,6 +114,8 @@ Singleton {
     }
     property Process windowQuery: Process {
         command: [Qt.resolvedUrl("../scripts/shalec").toString().replace("file://", ""), "query", "--windows", "--json"]
+        onExited: if (root.windowsStale)
+            root.queryWindows()
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -125,9 +126,40 @@ Singleton {
             }
         }
     }
+    // A change during a query needs one more query: nothing asks again later.
+    property bool windowsStale: false
+    property bool outputsStale: false
     function queryWindows() {
-        if (!windowQuery.running)
-            windowQuery.running = true;
+        windowsStale = windowQuery.running;
+        windowQuery.running = true;
+    }
+    function queryOutputs() {
+        outputsStale = outputQuery.running;
+        outputQuery.running = true;
+    }
+    // Shale's idle stage: true from the dimmed screen until the next input.
+    property bool away: false
+    function take(line) {
+        const kind = line.slice(0, line.indexOf(" "));
+        if (kind === "report") {
+            parseReport(line);
+            settle.restart();
+        } else if (kind === "monitor_geometry" || kind === "monitor_connect" || kind === "monitor_disconnect" || kind === "monitor_primary")
+            queryOutputs();
+        else if (kind === "idle_state")
+            away = line !== "idle_state active";
+    }
+    // One action in Shale can send several reports: ask once, after the last.
+    property Timer settle: Timer {
+        interval: 30
+        onTriggered: root.queryWindows()
+    }
+    // Before Shale had monitor_geometry, a new mode or scale showed only here.
+    property Connections screens: Connections {
+        target: Quickshell
+        function onScreensChanged() {
+            root.queryOutputs();
+        }
     }
     property Process initial: Process {
         command: [Qt.resolvedUrl("../scripts/shalec").toString().replace("file://", ""), "wm", "-g"]
@@ -137,13 +169,14 @@ Singleton {
         }
     }
     property Process subscription: Process {
-        command: [Qt.resolvedUrl("../scripts/shalec").toString().replace("file://", ""), "subscribe", "report"]
+        command: [Qt.resolvedUrl("../scripts/shalec").toString().replace("file://", ""), "subscribe"]
         running: true
+        onStarted: {
+            root.queryOutputs();
+            root.queryWindows();
+        }
         stdout: SplitParser {
-            onRead: line => {
-                root.parseReport(line);
-                root.queryWindows();
-            }
+            onRead: line => root.take(line)
         }
         onExited: retry.restart()
     }
@@ -154,20 +187,10 @@ Singleton {
             initial.running = true;
         }
     }
-    // Config commands can change geometry without changing workspace state.
-    property Timer geometryRefresh: Timer {
-        interval: 2000
-        running: true
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            if (!outputQuery.running)
-                outputQuery.running = true;
-            root.queryWindows();
-        }
-    }
     property Process outputQuery: Process {
         command: [Qt.resolvedUrl("../scripts/shalec").toString().replace("file://", ""), "query", "-M", "--json"]
+        onExited: if (root.outputsStale)
+            root.queryOutputs()
         stdout: StdioCollector {
             onStreamFinished: {
                 if (text === root.lastOutputs)

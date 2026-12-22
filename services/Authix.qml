@@ -361,13 +361,14 @@ Singleton {
         interval: 2000
         onTriggered: root.startWatch()
     }
-    // Keep the bar indicator current when authix is used elsewhere or the
-    // unlock expires. One short `status` call a minute, plus one at expiry.
-    Timer {
-        interval: 60000
-        repeat: true
-        running: root.available && !root.watching
-        onTriggered: root.refresh(true)
+    // Keep the bar indicator current when authix is used elsewhere: the kernel keyring
+    // announces nothing, so one short `status` call a minute, and one at expiry.
+    Connections {
+        target: Clock
+        enabled: root.available && !root.watching && !Shale.away
+        function onMinutesChanged() {
+            root.refresh(true);
+        }
     }
     Timer {
         interval: Math.max(1000, (root.expiresAt - Date.now() / 1000 + 1) * 1000)

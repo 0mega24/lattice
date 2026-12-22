@@ -120,22 +120,20 @@ Singleton {
                 restart();
         }
     }
-    // While a test layout awaits confirmation, tick the countdown and
-    // follow the helper's state every second.
+    // While a test layout awaits confirmation, tick the countdown; at its end
+    // the helper has put the old layout back.
     Timer {
         interval: 1000
         running: root.pending !== null
         repeat: true
         onTriggered: {
             root.now = Date.now() / 1000;
-            root.refresh();
+            if (root.remaining === 0)
+                root.refresh();
         }
     }
     onPendingChanged: now = Date.now() / 1000
-    // Otherwise only re-query when Shale's output list changes (hotplug,
-    // mode or position change), which Shale.qml already polls cheaply, plus
-    // a slow fallback for anything Shale's query does not show. This used
-    // to start a Python helper every 4 seconds.
+    // Shale.qml reports a changed output list (hotplug, mode or position change).
     Connections {
         target: Shale
         function onOutputsChanged() {
@@ -148,11 +146,5 @@ Singleton {
         interval: 300
         onTriggered: if (!root.refresh())
             restart()
-    }
-    Timer {
-        interval: 30000
-        running: true
-        repeat: true
-        onTriggered: root.refresh()
     }
 }

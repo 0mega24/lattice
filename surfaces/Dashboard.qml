@@ -13,12 +13,13 @@ ColumnLayout {
     id: root
     spacing: Theme.gap
     width: 744
-    Component.onCompleted: SystemStats.detailUsers++
-    Component.onDestruction: SystemStats.detailUsers--
-
-    SystemClock {
-        id: clock
-        precision: SystemClock.Seconds
+    Component.onCompleted: {
+        SystemStats.detailUsers++;
+        Media.positionUsers++;
+    }
+    Component.onDestruction: {
+        SystemStats.detailUsers--;
+        Media.positionUsers--;
     }
 
     component Card: Rectangle {
@@ -149,19 +150,19 @@ ColumnLayout {
                 spacing: 4
                 Label {
                     text: {
-                        const h = clock.hours;
+                        const h = Clock.hours;
                         return h < 5 ? "good night" : h < 12 ? "good morning" : h < 18 ? "good afternoon" : "good evening";
                     }
                     color: Colors.dim
                 }
                 Label {
-                    text: Qt.formatDateTime(clock.date, Config.use24Hour ? "HH:mm" : "h:mm")
+                    text: Qt.formatDateTime(Clock.date, Config.use24Hour ? "HH:mm" : "h:mm")
                     mono: true
                     font.pixelSize: 40
                     font.weight: Font.Bold
                 }
                 Label {
-                    text: Qt.formatDateTime(clock.date, "dddd\nd MMMM").toLowerCase()
+                    text: Qt.formatDateTime(Clock.date, "dddd\nd MMMM").toLowerCase()
                     color: Colors.dim
                 }
                 Item {
@@ -184,7 +185,7 @@ ColumnLayout {
             property int offset: 0
             // A string only signals when the day changes, so the grid is not
             // rebuilt on every clock tick.
-            readonly property string todayKey: clock.date.getFullYear() + "-" + clock.date.getMonth() + "-" + clock.date.getDate()
+            readonly property string todayKey: Clock.date.getFullYear() + "-" + Clock.date.getMonth() + "-" + Clock.date.getDate()
             // Built from numbers: Qt's JS engine cannot parse date strings
             // like toDateString(), which produced NaN dates.
             readonly property date today: {
