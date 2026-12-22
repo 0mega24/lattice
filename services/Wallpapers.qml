@@ -85,13 +85,14 @@ Singleton {
         }
         return best;
     }
-    // With two or more screens on, one wallforge picture spans all but Shale's primary,
-    // in the colours of the saved wallpaper: screen name -> file. Empty with one screen;
-    // the primary always shows the saved wallpaper. A new layout or new colours draw a new
+    // With two or more screens on, one wallforge picture spans them all, in the colours of
+    // the saved wallpaper: screen name -> file. Empty with one screen. Shale's primary shows
+    // the saved wallpaper, which fades into the picture at `edges`. A new layout or new colours draw a new
     // picture in the same look (Span.look).
     property var spans: ({})
     readonly property var layoutSpecs: Shale.primaryOutput ? Span.monitors(Displays.outputs, Shale.primaryOutput) : null
     readonly property bool multi: layoutSpecs !== null
+    readonly property var edges: Span.edges(Displays.outputs, Shale.primaryOutput)
     // The saved wallpaper the shown span was made from: its transition plays the span in.
     property string spanBase: ""
     function baseOf(path) {
@@ -129,7 +130,7 @@ Singleton {
         // Written in a temporary folder, then moved: a folder that exists is complete.
         // The second run is for a wallforge without --gradient. Only the new picture and the
         // one before it are kept.
-        spanner.command = ["sh", "-c", 'd=$1; shift; r=${d%/*}; mkdir -p "$r" && t=$(mktemp -d "$d.XXXXXX") || exit 1; { wallforge --gradient radial "$@" -o "$t/wall.png" >/dev/null || wallforge "$@" -o "$t/wall.png" >/dev/null; } && mv "$t" "$d" || { rm -rf -- "$t"; exit 1; }; ls -1dt "$r"/*/ | tail -n +3 | while IFS= read -r old; do rm -rf -- "$old"; done', "sh", dir, "--sort", "--seed", seed].concat(Span.look(m.width, m.height), hex, ["-m"], m.specs);
+        spanner.command = ["sh", "-c", 'd=$1; c=$2; shift 2; r=${d%/*}; mkdir -p "$r" && t=$(mktemp -d "$d.XXXXXX") || exit 1; { wallforge --gradient radial --center "$c" "$@" -o "$t/wall.png" >/dev/null || wallforge "$@" -o "$t/wall.png" >/dev/null; } && mv "$t" "$d" || { rm -rf -- "$t"; exit 1; }; ls -1dt "$r"/*/ | tail -n +3 | while IFS= read -r old; do rm -rf -- "$old"; done', "sh", dir, m.center, "--sort", "--seed", seed].concat(Span.look(m.width, m.height), hex, ["-m"], m.specs);
         spanner.running = true;
     }
     Process {
