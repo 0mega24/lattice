@@ -54,16 +54,25 @@ PanelWindow {
         id: clock
         precision: SystemClock.Minutes
     }
-    // The stats and the audio meter run only while the widgets show.
+    // The stats run only while the widgets show.
     function track(on) {
         SystemStats.users += on ? 1 : -1;
-        Audio.meterUsers += on ? 1 : -1;
     }
     onShownChanged: track(shown)
-    Component.onCompleted: if (shown)
-        track(true)
-    Component.onDestruction: if (shown)
-        track(false)
+    // The level bars move only on an open desktop: under a translucent window each frame of this
+    // screen-sized surface makes the compositor blur the whole screen again.
+    readonly property bool metered: shown && empty
+    onMeteredChanged: Audio.meterUsers += metered ? 1 : -1
+    Component.onCompleted: {
+        if (shown)
+            track(true);
+    }
+    Component.onDestruction: {
+        if (shown)
+            track(false);
+        if (metered)
+            Audio.meterUsers--;
+    }
 
     component Ink: Label {
         color: root.ink
@@ -220,7 +229,7 @@ PanelWindow {
                                 anchors.top: parent.top
                                 width: 7
                                 // Still while hidden: an unseen change of size also draws a frame.
-                                height: 6 + 42 * (meter.visible ? level : 0)
+                                height: 6 + 42 * (meter.visible && root.metered ? level : 0)
                                 radius: 2
                                 color: Colors.accent
                                 Behavior on height {
