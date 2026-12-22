@@ -85,14 +85,12 @@ Singleton {
         }
         return best;
     }
-    // With two or more screens on, one wallforge picture spans them all, in the colours of
-    // the saved wallpaper: screen name -> file. Empty with one screen. Shale's primary shows
-    // the saved wallpaper, which fades into the picture at `edges`. scripts/spans draws the
-    // pictures: the saved wallpaper's first, then the rest of the picker's folder.
+    // With two or more screens on, the side screens continue the primary's wallpaper in the
+    // look Config.sideWallpaper: screen name -> file. Empty with one screen. scripts/spans
+    // draws the pictures: the saved wallpaper's first, then the rest of the picker's folder.
     property var spans: ({})
-    readonly property var layoutSpecs: Shale.primaryOutput ? Span.monitors(Displays.outputs, Shale.primaryOutput) : null
-    readonly property bool multi: layoutSpecs !== null
-    readonly property var edges: Span.edges(Displays.outputs, Shale.primaryOutput)
+    readonly property var layout: Span.layout(Displays.outputs, Shale.primaryOutput)
+    readonly property bool multi: layout !== null
     // The saved wallpaper the shown span was made from: its transition plays the span in.
     property string spanBase: ""
     function baseOf(path) {
@@ -100,16 +98,11 @@ Singleton {
     }
     readonly property string spanDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/lattice/span/"
     readonly property string spansScript: Qt.resolvedUrl("../scripts/spans").toString().replace("file://", "")
-    // What the pictures of this layout depend on: a changed layout or look gets its own folder.
-    readonly property var spanArgs: {
-        const m = layoutSpecs;
-        if (!m)
-            return null;
-        const args = [m.center, Span.look(m.width, m.height).join(" "), m.specs.join(" ")];
-        return [spanDir + Qt.md5(args.join(" "))].concat(args);
-    }
     // Compared as text: a refresh of the same layout draws nothing.
-    readonly property string spanKey: multi ? JSON.stringify([layoutSpecs.names, spanArgs]) : ""
+    readonly property string spanKey: multi ? JSON.stringify([layout, Config.wallpaperFrames, Config.sideWallpaper]) : ""
+    function spanCommand(target) {
+        return [spansScript, spanDir, JSON.stringify(layout), JSON.stringify(Config.wallpaperFrames), Config.sideWallpaper, target];
+    }
     property bool spanPending: false
     onSpanKeyChanged: span()
     function span() {
@@ -123,29 +116,34 @@ Singleton {
             spanPending = true;
             return;
         }
-        spanner.names = layoutSpecs.names;
+        spanner.names = layout.names;
         spanner.base = path;
-        spanner.command = [spansScript].concat(spanArgs, [path]);
+        spanner.command = spanCommand(path);
         spanner.running = true;
     }
     function warmSpans() {
         if (!multi || !Config.wallpaperDirectory || warmer.running)
             return;
-        warmer.command = ["nice", "-n", "19", spansScript].concat(spanArgs, [Config.wallpaperDirectory]);
+        warmer.key = spanKey + Config.wallpaperDirectory;
+        warmer.command = ["nice", "-n", "19"].concat(spanCommand(Config.wallpaperDirectory));
         warmer.running = true;
     }
     Process {
         id: spanner
         property var names: []
         property string base: ""
-        onExited: code => {
-            if (code === 0 && root.multi) { // the screens can go down to one meanwhile
-                const dir = command[1] + "/" + Qt.md5(base);
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const dir = text.trim();
+                if (!dir || !root.multi) // the screens can go down to one meanwhile
+                    return;
                 const next = {};
-                names.forEach((n, i) => next[n] = dir + "/wall-" + (i + 1) + ".png");
-                root.spanBase = base;
+                spanner.names.forEach((n, i) => next[n] = dir + "/wall-" + (i + 1) + ".png");
+                root.spanBase = spanner.base;
                 root.spans = next;
             }
+        }
+        onExited: {
             if (root.spanPending) {
                 root.spanPending = false;
                 root.span();
@@ -160,8 +158,9 @@ Singleton {
     }
     Process {
         id: warmer
-        // The folder or the layout changed during the run: do it again for the new one.
-        onExited: if (root.multi && (command[4] !== root.spanArgs[0] || command[8] !== Config.wallpaperDirectory))
+        property string key: ""
+        // The folder, the layout or the look changed during the run: do it again for the new one.
+        onExited: if (root.multi && key !== root.spanKey + Config.wallpaperDirectory)
             root.warmSpans()
         stderr: StdioCollector {
             onStreamFinished: if (text)

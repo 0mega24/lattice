@@ -1,32 +1,98 @@
-#!/usr/bin/env python3
-"""Draws the wallpaper's picture for the other screens: one wallforge picture per image.
+#!/bin/sh
+# Draws the side screens' picture from a wallpaper; the primary shows the wallpaper itself.
+# Runs the Python part below with $WALLMAP_PYTHON (the Nix package sets it) or the wallmap
+# venv (`wallmap install`).
+#
+#   spans CACHE LAYOUT FRAMES LOOK IMAGE     draw one, and print the folder of its files
+#   spans CACHE LAYOUT FRAMES LOOK FOLDER    draw every image of a folder
+#
+# LAYOUT is Span.layout as JSON, FRAMES is Config.wallpaperFrames. LOOK is horizon (the edge of
+# the wallpaper stretched outwards, in low poly) or facets (the wallpaper mirrored outwards,
+# breaking into low poly with the distance). Screen N of LAYOUT gets wall-N.png.
+PYTHON="${WALLMAP_PYTHON:-${XDG_DATA_HOME:-$HOME/.local/share}/wallmap/venv/bin/python}"
+[ -x "$PYTHON" ] || { echo "spans: no venv, run: wallmap install" >&2; exit 1; }
+exec "$PYTHON" -I - "$@" <<'EOF'
+import hashlib, json, os, shutil, sys, tempfile
 
-  spans DIR CENTER LOOK SPECS IMAGE|FOLDER
+import cv2
+import numpy as np
+from PIL import Image
 
-DIR holds one screen layout; LOOK and SPECS are space-separated wallforge arguments. The files
-are DIR/<md5 of the image path>/wall-N.png. A picture that is newer than its image is kept, so
-a second run is quick. Only the two layouts used last are kept.
-"""
-import hashlib, json, os, shutil, subprocess, sys, tempfile
-
+VERSION = 1    # raise it when the picture changes, so old files are drawn again
+CELL = 80      # triangle size, in logical pixels
+BAND = 0.28    # the part of the wallpaper that horizon stretches outwards
+FADE = 700     # facets: distance from the primary to all low poly, in logical pixels
 EXTS = (".png", ".jpg", ".jpeg", ".webp", ".avif")
 
 
-def draw(image, root, center, look, specs):
-    key = hashlib.md5(image.encode()).hexdigest()
-    out = os.path.join(root, key)
+def cover(path, w, h, frame):
+    """The part of the image that the primary shows: frame.js crop(), at w x h."""
+    image = Image.open(path).convert("RGB")
+    f = frame or {}
+    scale = max(w / image.width, h / image.height) * max(1, min(4, f.get("zoom") or 1))
+    cw, ch = min(1, w / (image.width * scale)), min(1, h / (image.height * scale))
+    x = min(max(f.get("x", 0.5) - cw / 2, 0), 1 - cw)
+    y = min(max(f.get("y", 0.5) - ch / 2, 0), 1 - ch)
+    box = (x * image.width, y * image.height, (x + cw) * image.width, (y + ch) * image.height)
+    return np.asarray(image.resize((w, h), Image.BICUBIC, box=box))
+
+
+def outside(length, start, size, look):
+    """For each pixel of one axis, the wallpaper pixel to take and the distance past its edge."""
+    p = np.arange(length) - start
+    before, after = np.maximum(-p, 0), np.maximum(p - size + 1, 0)
+    past = before + after
+    if look == "facets":
+        t = p % (2 * size)
+        return np.where(t < size, t, 2 * size - 1 - t), past
+    reach = np.where(before > 0, max(start, 1), max(length - start - size, 1))
+    inward = past * BAND * size / reach
+    src = np.where(before > 0, inward, np.where(after > 0, size - 1 - inward, p))
+    return np.clip(src, 0, size - 1).astype(int), past
+
+
+def lowpoly(picture, seed):
+    h, w = picture.shape[:2]
+    rng = np.random.default_rng(seed)
+    gx, gy = np.meshgrid(np.arange(-CELL, w + 2 * CELL, CELL), np.arange(-CELL, h + 2 * CELL, CELL))
+    points = np.c_[gx.ravel(), gy.ravel()] + rng.uniform(-0.42, 0.42, (gx.size, 2)) * CELL
+    pad = 3 * CELL
+    mesh = cv2.Subdiv2D((-pad, -pad, w + 2 * pad, h + 2 * pad))
+    for x, y in points:
+        mesh.insert((float(x), float(y)))
+    triangles = mesh.getTriangleList().reshape(-1, 3, 2)
+    triangles = triangles[(np.abs(triangles) < 2 * max(w, h)).all(axis=(1, 2))]
+    soft = cv2.blur(picture, (CELL // 2, CELL // 2))
+    middle = triangles.mean(axis=1).astype(int)
+    colours = soft[np.clip(middle[:, 1], 0, h - 1), np.clip(middle[:, 0], 0, w - 1)].astype(float)
+    colours *= 1 + rng.uniform(-0.07, 0.07, (len(colours), 1))
+    out = soft.copy()
+    for corners, colour in zip(np.rint(triangles).astype(np.int32), colours.clip(0, 255)):
+        cv2.fillConvexPoly(out, corners, colour.tolist())
+    return out
+
+
+def draw(image, cache, layout, frames, look):
+    frame = frames.get(image) or frames.get(os.path.basename(image))
+    stamp = json.dumps([VERSION, image, os.path.getmtime(image), frame, look])
+    out = os.path.join(cache, hashlib.md5(stamp.encode()).hexdigest())
     if os.path.isdir(out):
-        if os.path.getmtime(out) >= os.path.getmtime(image):
-            return
-        shutil.rmtree(out)
-    theme = subprocess.run(["gowall", "generate", "--json", "--", image], check=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    kept = sorted(json.loads(theme.stdout)["Kept"], key=lambda c: -c["Share"])
-    colours = [c["Color"].lstrip("#") for c in kept[:8]]
-    tmp = tempfile.mkdtemp(dir=root)
+        return out
+    px, py, pw, ph = layout["primary"]
+    paper = cover(image, pw, ph, frame)
+    ux, dx = outside(layout["width"], px, pw, look)
+    uy, dy = outside(layout["height"], py, ph, look)
+    wide = paper[np.ix_(uy, ux)]
+    poly = lowpoly(wide, int(hashlib.md5(image.encode()).hexdigest()[:8], 16))
+    tmp = tempfile.mkdtemp(dir=cache)
     try:
-        subprocess.run(["wallforge", "--gradient", "radial", "--center", center, "--sort", "--seed", str(int(key[:6], 16)), *look, *colours, "-m", *specs, "-o", tmp + "/wall.png"], check=True, stdout=subprocess.DEVNULL)
-        os.remove(tmp + "/wall-span.png")
-        os.utime(tmp)
+        for n, (x, y, w, h) in enumerate(layout["screens"], 1):
+            part = poly[y:y + h, x:x + w]
+            if look == "facets":
+                far = np.maximum(dx[None, x:x + w], dy[y:y + h, None]) / FADE
+                far = np.clip(far, 0, 1)[..., None]
+                part = (wide[y:y + h, x:x + w] * (1 - far) + part * far).astype(np.uint8)
+            Image.fromarray(part).save(f"{tmp}/wall-{n}.png", compress_level=3)
         # Moved when it is complete. The same picture from a run at the same time is as good.
         try:
             os.rename(tmp, out)
@@ -35,26 +101,30 @@ def draw(image, root, center, look, specs):
                 raise
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    return out
 
 
 def main():
-    root, center, look, specs, path = sys.argv[1:]
-    os.makedirs(root, exist_ok=True)
-    os.utime(root)
-    layouts = sorted((e for e in os.scandir(os.path.dirname(root)) if e.is_dir()), key=lambda e: -e.stat().st_mtime)
-    for old in layouts[2:]:
+    root, layout, frames, look, path = sys.argv[1:]
+    cv2.setNumThreads(2)
+    # One folder per screen layout; the two layouts used last stay.
+    cache = os.path.join(root, hashlib.md5(layout.encode()).hexdigest())
+    os.makedirs(cache, exist_ok=True)
+    os.utime(cache)
+    folders = sorted((e for e in os.scandir(root) if e.is_dir()), key=lambda e: -e.stat().st_mtime)
+    for old in folders[2:]:
         shutil.rmtree(old.path, ignore_errors=True)
-    images = [path]
-    if os.path.isdir(path):
-        images = [os.path.join(path, f) for f in sorted(os.listdir(path)) if f.lower().endswith(EXTS)]
-    failed = False
-    for image in images:
-        try:
-            draw(image, root, center, look.split(), specs.split())
-        except (OSError, subprocess.CalledProcessError) as e:
-            print(f"spans: {image}: {e}", file=sys.stderr)
-            failed = True
-    sys.exit(failed)
+    args = cache, json.loads(layout), json.loads(frames), look
+    if not os.path.isdir(path):
+        print(draw(path, *args))
+        return
+    for name in sorted(os.listdir(path)):
+        if name.lower().endswith(EXTS):
+            try:
+                draw(os.path.join(path, name), *args)
+            except (OSError, ValueError) as e:
+                print(f"spans: {name}: {e}", file=sys.stderr)
 
 
 main()
+EOF
