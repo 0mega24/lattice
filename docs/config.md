@@ -44,6 +44,7 @@ In a path, `~/` is the home folder.
 | `barOpacity` | 0 to 1 | `0.82` | Fill of the floating bar groups and the island; 0 leaves only the blur. |
 | `barStyle` | `"auto"`, `"float"`, `"band"` | `"auto"` | float: separate groups; band: one full-width bar; auto: band while Shale's gapless monocle layout is on. |
 | `reduceMotion` | bool | `false` | Shorten or skip animations. |
+| `sideWallpaper` | `"horizon"`, `"facets"` | `"horizon"` | How the other screens continue the primary's wallpaper: its edge stretched outwards in low poly, or the photo mirrored and breaking into low poly. |
 | `desktopWidgets` | `"always"`, `"desktop"`, `"off"` | `"always"` | Clock, media, system and weather on the wallpaper. |
 | `desktopItems` | `"clock"`, `"media"`, `"system"`, `"weather"` | `["clock","media","system","weather"]` | Which desktop widgets show. Weather also needs a place (settings › general). |
 | `dock` | bool | `false` | Auto-hiding dock on the bottom edge: rest the pointer on the edge to show it. |

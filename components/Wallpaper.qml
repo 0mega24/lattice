@@ -188,47 +188,13 @@ Variants {
             property color accent: Colors.accent
             fragmentShader: Qt.resolvedUrl("shaders/glitch.frag.qsb")
         }
-        // The picture that spans the screens: its edge on the primary, its grain elsewhere.
+        // Grain over the side screens' picture; the primary's wallpaper stays as it is.
         ShaderEffect {
-            id: spanEdge
-            readonly property bool primary: Shale.isPrimary(win.screen.name)
-            readonly property string source: primary && Wallpapers.spans[win.screen.name] ? "file://" + Wallpapers.spans[win.screen.name] : ""
-            // Two slots, as for the wallpaper: a new picture fades in once it is loaded.
-            property Image first: Layer {
-                id: firstSlot
-                parent: spanEdge
-                onStatusChanged: spanEdge.show(firstSlot, 0)
-            }
-            property Image second: Layer {
-                id: secondSlot
-                parent: spanEdge
-                onStatusChanged: spanEdge.show(secondSlot, 1)
-            }
-            property real turn: 0
-            property real feather: primary ? Math.min(res.x, res.y) * 0.22 : 0
             property real grain: 0.12
-            property vector4d edges: Qt.vector4d(...Wallpapers.edges)
             property vector2d res: Qt.vector2d(width * win.screen.devicePixelRatio, height * win.screen.devicePixelRatio)
-            property bool ready: false
             anchors.fill: parent
-            visible: Wallpapers.multi && (primary ? ready : ripple.visible)
+            visible: Wallpapers.multi && !Shale.isPrimary(win.screen.name) && ripple.visible
             fragmentShader: Qt.resolvedUrl("shaders/span.frag.qsb")
-            onSourceChanged: {
-                if (source)
-                    (turn > 0.5 ? first : second).source = source;
-            }
-            function show(slot, side) {
-                if (slot.status !== Image.Ready || slot.source.toString() !== source)
-                    return;
-                turn = side;
-                ready = true;
-            }
-            Behavior on turn {
-                NumberAnimation {
-                    duration: Config.wallpaperTransition.duration || 1800
-                    easing.type: Easing.InOutSine
-                }
-            }
         }
         // Frame times of each transition, in the log: a change that stutters is
         // worse than none, so it is measured on the real screen.
