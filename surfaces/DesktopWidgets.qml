@@ -153,15 +153,16 @@ PanelWindow {
         ColumnLayout {
             id: left
             spacing: 6
+            readonly property bool clockShown: root.has("clock") && Shale.isPrimary(root.screen.name)
             Ink {
-                visible: root.has("clock")
+                visible: left.clockShown
                 text: Qt.formatTime(clock.date, Config.use24Hour ? "HH:mm" : "h:mm")
                 mono: true
                 font.pixelSize: 96
                 font.weight: Font.Bold
             }
             Label {
-                visible: root.has("clock")
+                visible: left.clockShown
                 text: Qt.formatDate(clock.date, "dddd d MMMM").toLowerCase()
                 mono: true
                 font.pixelSize: Theme.textTitle

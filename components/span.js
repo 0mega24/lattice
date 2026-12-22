@@ -4,8 +4,8 @@
 // the picture is laid out in logical space times the largest scale: the densest
 // screen gets its native pixels and a shape keeps one size across screens.
 // The primary screen keeps the real wallpaper, so it is left out.
-// Returns { names, specs } in the same order (wallforge writes wall-1, wall-2, ...),
-// or null when fewer than two screens are on.
+// Returns { names, specs } in the same order (wallforge writes wall-1, wall-2, ...)
+// with the width and height of the whole picture, or null when fewer than two screens are on.
 function monitors(outputs, primary) {
     const on = (outputs || []).filter(o => o.enabled && o.width > 0 && o.height > 0);
     if (on.length < 2)
@@ -20,6 +20,8 @@ function monitors(outputs, primary) {
     const x0 = Math.min(...boxes.map(b => b.x));
     const y0 = Math.min(...boxes.map(b => b.y));
     return {
+        width: Math.round((Math.max(...boxes.map(b => b.x + b.w)) - x0) * s),
+        height: Math.round((Math.max(...boxes.map(b => b.y + b.h)) - y0) * s),
         names: boxes.map(b => b.name),
         specs: boxes.map(b => `${Math.round(b.w * s)}x${Math.round(b.h * s)}+${Math.round((b.x - x0) * s)}+${Math.round((b.y - y0) * s)}`)
     };
@@ -30,8 +32,10 @@ function colours(candidates, count) {
     return (candidates || []).slice().sort((a, b) => b.share - a.share).slice(0, count).map(c => c.hex.replace("#", ""));
 }
 
-// The wallforge styles a span picks from at random; halftone also picks its dot shape.
-const STYLES = [["-t", "voronoi"], ["-t", "hexagons"], ["-t", "cubes"], ["-t", "halftone", "--shape", "random"], ["-t", "lowpoly"]];
-function style(r) {
-    return STYLES[Math.min(STYLES.length - 1, Math.floor(r * STYLES.length))];
+// The wallforge look of a span. wallforge counts cells along the long side and takes
+// blur as a percentage of the short side; both come from pixel sizes here, so a span
+// over one screen looks like a span over three.
+function look(width, height) {
+    const cell = 140, blur = 11;
+    return ["-t", "lowpoly", "--density", String(Math.round(Math.max(width, height) / cell)), "--blur", (100 * blur / Math.min(width, height)).toFixed(2), "--grain", "0.45"];
 }
