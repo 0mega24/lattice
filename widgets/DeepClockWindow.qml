@@ -58,6 +58,7 @@ PanelWindow {
             color: Colors.shade(Colors.baseSat * 0.6, 0.97)
             font.family: DeepClock.face.family
             font.weight: DeepClock.face.weight
+            font.variableAxes: DeepClock.face.variableAxes
             font.pixelSize: Math.max(10, win.pixels)
             font.letterSpacing: win.pixels * Config.clockSpacing
         }

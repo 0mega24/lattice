@@ -37,7 +37,7 @@ ColumnLayout {
                     spacing: 8
                     Label {
                         text: drive.info.name
-                        font.weight: Font.DemiBold
+                        weight: Font.DemiBold
                     }
                     Label {
                         Layout.fillWidth: true

@@ -18,6 +18,7 @@ import Quickshell.Widgets
 import "components"
 import "components/select.js" as Select
 import "layers.js" as Layers
+import "fonts.js" as Fonts
 
 Scope {
     id: root
@@ -275,6 +276,10 @@ Scope {
 
     Theme {
         id: themeObj
+        given: Fonts.faces(root.settings)
+    }
+    FontLoader {
+        source: "file://" + Quickshell.shellDir + "/../fonts/Recursive.ttf"
     }
 
     // Lattice: the shell's settings, in the layers of config/Config.qml.
@@ -316,8 +321,6 @@ Scope {
     property var paletteTheme: ({})
     function applyTheme() {
         themeObj.source = Object.assign({}, tomlDefault, {
-            font: settings.fontSans,
-            fontMono: settings.fontMono,
             dimOpacity: settings.captureDim
         }, paletteTheme, tomlUser);
     }
@@ -520,6 +523,7 @@ Scope {
                 sel: root.selection ? overlay.toLocal(root.selection) : null
                 area: overlay.toLocal(root.recording ? overlay.modelData : Select.around(Quickshell.screens))
                 guiding: overlayVariants.instances.some(o => o?.dragging)
+                face: overlay.themeRef.faces.code ?? null
                 dimOpacity: overlay.themeRef.dimOpacity
                 borderRadius: overlay.themeRef.borderRadius
                 outlineThickness: overlay.themeRef.outlineThickness

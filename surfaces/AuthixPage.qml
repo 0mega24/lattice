@@ -459,9 +459,9 @@ Panel {
             spacing: 10
             Label {
                 text: row.copied ? "copied" : row.code ? Authix.group(row.code.code) : row.hotp ? "generate" : ""
-                mono: true
+                use: "code"
                 font.pixelSize: row.code && !row.copied ? Theme.textLarge : Theme.textSmall
-                font.weight: Font.DemiBold
+                weight: Font.DemiBold
                 color: row.copied ? Colors.accent : row.code ? Qt.tint(Colors.ink, row.redder) : Colors.dim
                 Behavior on color {
                     ColorAnimation {

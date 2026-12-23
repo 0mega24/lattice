@@ -148,8 +148,7 @@ Rectangle {
         x: 96 * root.unit
         y: 10 * root.unit
         text: DeepClock.text
-        font.family: DeepClock.face.family
-        font.weight: Font.DemiBold
+        use: "clock"
         font.pixelSize: 260 * root.unit
         font.letterSpacing: 260 * root.unit * Config.clockSpacing
         color: Colors.alpha(Colors.ink, 0.05)
@@ -218,7 +217,7 @@ Rectangle {
                     transformOrigin: Item.Left
                     scale: 0.36 + 0.64 * line.lift
                     font.pixelSize: 104 * root.unit
-                    font.weight: Font.DemiBold
+                    weight: Font.DemiBold
                     font.letterSpacing: -2 * root.unit
                     color: line.on ? Colors.ink : Colors.faint
                 }
@@ -277,7 +276,7 @@ Rectangle {
                 readonly property int minutes: Math.floor(parseFloat(up.text()) / 60)
                 text: Math.floor(minutes / 60) + ":" + String(minutes % 60).padStart(2, "0")
                 font.pixelSize: 72 * root.unit
-                font.weight: Font.DemiBold
+                weight: Font.DemiBold
             }
             Label {
                 anchors.horizontalCenter: parent.horizontalCenter

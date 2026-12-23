@@ -28,7 +28,6 @@ ColumnLayout {
         Layout.leftMargin: Theme.gap + 2
         Layout.topMargin: Theme.mini
         text: root.spec.label + (root.fixed ? " · set in nix" : root.spec.ordered === false ? "" : " · h l order")
-        mono: true
         font.pixelSize: Theme.textHint
         color: Colors.faint
     }

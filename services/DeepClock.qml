@@ -32,8 +32,9 @@ Singleton {
     readonly property real aspect: metrics.advanceWidth / Math.max(1, digits.tightBoundingRect.height)
     readonly property string text: Qt.formatTime(Clock.date, Config.use24Hour ? "HH:mm" : "h:mm")
     readonly property font face: ({
-            family: Config.fontClock || Theme.sans,
-            weight: Config.clockWeight,
+            family: Theme.faces.clock.family,
+            weight: Theme.faces.clock.weight,
+            variableAxes: Theme.faces.clock.axes,
             letterSpacing: 100 * Config.clockSpacing,
             pixelSize: 100
         })

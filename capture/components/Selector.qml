@@ -41,6 +41,7 @@ Item {
     property var sel: null     // the selection, also when it is on other screens
     property var area: null    // where a drag may take it
     property bool guiding: false // a drag runs, on this screen or another
+    property var face: null // the font of the size
     property real dimOpacity: 0.6
     property real borderRadius: 10
     property real outlineThickness: 2
@@ -270,7 +271,9 @@ Item {
             text: `${Math.round(root.shownWidth)} × ${Math.round(root.shownHeight)}`
             color: "white"
             font.pixelSize: 12
-            font.family: "0xProto Nerd Font Mono"
+            font.family: root.face?.family ?? "monospace"
+            font.weight: root.face?.weight ?? Font.Normal
+            font.variableAxes: root.face?.axes ?? ({})
         }
     }
 }

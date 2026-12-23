@@ -97,7 +97,6 @@ Item {
         Label {
             visible: root.value !== ""
             text: root.value
-            mono: true
             font.pixelSize: Theme.textSmall + 1
             color: root.valueColor
             reserve: root.valueReserve

@@ -33,15 +33,16 @@ Rectangle {
         Label {
             text: root.prompt
             visible: text !== ""
-            mono: true
-            font.weight: Font.DemiBold
+            weight: Font.DemiBold
             color: Colors.accent
         }
         TextInput {
             id: input
             Layout.fillWidth: true
             color: Colors.ink
-            font.family: Theme.mono
+            font.family: Theme.faces.typed.family
+            font.weight: Theme.faces.typed.weight
+            font.variableAxes: Theme.faces.typed.axes
             font.pixelSize: Theme.textBody
             selectionColor: Colors.selected
             selectedTextColor: Colors.ink
@@ -56,7 +57,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !input.text && !input.preeditText
                 text: root.placeholder
-                mono: true
+                use: "typed"
                 color: Colors.faint
             }
         }

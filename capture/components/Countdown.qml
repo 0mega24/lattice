@@ -28,7 +28,9 @@ PanelWindow {
             anchors.centerIn: parent
             text: root.left + "   click to call it off"
             color: root.theme?.barText ?? "white"
-            font.family: root.theme?.font ?? "sans"
+            font.family: root.theme?.faces.words?.family ?? "sans"
+            font.weight: root.theme?.faces.words?.weight ?? Font.Normal
+            font.variableAxes: root.theme?.faces.words?.axes ?? ({})
             font.pixelSize: 15
         }
         MouseArea {

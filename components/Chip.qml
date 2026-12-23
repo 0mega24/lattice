@@ -27,9 +27,8 @@ Rectangle {
         id: label
         anchors.centerIn: parent
         text: root.checked ? root.onText : root.offText
-        mono: true
         font.pixelSize: Theme.textSmall
-        font.weight: root.checked ? Font.DemiBold : Font.Normal
+        weight: root.checked ? Font.DemiBold : Font.Normal
         color: root.checked ? Colors.onAccent : Colors.dim
     }
 }

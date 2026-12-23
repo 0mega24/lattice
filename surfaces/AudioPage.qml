@@ -20,7 +20,6 @@ Panel {
         text: "OUTPUT"
         Layout.leftMargin: 10
         Layout.topMargin: 4
-        mono: true
         font.pixelSize: Theme.textHint
         font.letterSpacing: 1
         color: Colors.faint
@@ -41,7 +40,6 @@ Panel {
         text: "INPUT"
         Layout.leftMargin: 10
         Layout.topMargin: 8
-        mono: true
         font.pixelSize: Theme.textHint
         font.letterSpacing: 1
         color: Colors.faint

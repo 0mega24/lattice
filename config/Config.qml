@@ -123,6 +123,29 @@ Singleton {
     property real textScale
     property string fontSans
     property string fontMono
+    property int fontWordsWeight
+    property real fontWordsRound
+    property int fontWordsSlant
+    property real fontWordsMono
+    property int fontTitleWeight
+    property real fontTitleRound
+    property int fontTitleSlant
+    property real fontTitleMono
+    property int fontTypedWeight
+    property real fontTypedRound
+    property int fontTypedSlant
+    property real fontTypedMono
+    property int fontKeyWeight
+    property real fontKeyRound
+    property int fontKeySlant
+    property real fontKeyMono
+    property int fontCodeWeight
+    property real fontCodeRound
+    property int fontCodeSlant
+    property real fontCodeMono
+    property real fontClockRound
+    property int fontClockSlant
+    property real fontClockMono
 
     property bool ready: false
 

@@ -44,7 +44,7 @@ RowLayout {
             Layout.preferredWidth: 202 * Config.textScale
             text: Media.title || "Nothing playing"
             font.pixelSize: Theme.textLarge
-            font.weight: Font.DemiBold
+            weight: Font.DemiBold
         }
         Label {
             Layout.fillWidth: true

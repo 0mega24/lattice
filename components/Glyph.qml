@@ -50,7 +50,8 @@ Item {
         visible: root.path.length === 0
         text: root.name ? "" : root.text
         color: root.color
-        font.family: Theme.mono
+        // A Nerd Font character: from whichever installed font has it.
+        font.family: "0xProto Nerd Font Mono"
         font.pixelSize: root.size
         textFormat: Text.PlainText
         renderType: Text.NativeRendering

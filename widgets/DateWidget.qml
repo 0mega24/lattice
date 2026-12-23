@@ -17,7 +17,7 @@ ColumnLayout {
         Layout.topMargin: 22
         text: Clock.date.getDate()
         font.pixelSize: 44
-        font.weight: Font.DemiBold
+        weight: Font.DemiBold
     }
     Label {
         text: Qt.formatDate(Clock.date, "MMMM")

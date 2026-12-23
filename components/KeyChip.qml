@@ -37,9 +37,8 @@ Rectangle {
         id: label
         anchors.centerIn: parent
         text: root.key
-        mono: true
+        use: "key"
         font.pixelSize: Theme.textHint
-        font.weight: Font.Medium
         opacity: root.shown ? 1 : 0
         color: root.quiet ? (root.active || root.lit ? Colors.accent : root.tone) : root.active || root.lit ? Colors.onAccent : Colors.dim
         Behavior on opacity {

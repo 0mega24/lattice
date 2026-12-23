@@ -2,17 +2,21 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 
-// Text in the Lattice rule: 0xProto Propo for words, 0xProto Mono (mono: true) for
-// values, keys and code. Numbers are always tabular. A value that changes
+// Text in the font of its use (config/fonts.js): words, title, typed, key, code or clock
+// (a clock that ticks). `weight` from DemiBold up gives a title. Numbers are always tabular. A value that changes
 // (a level, a percentage) sets `reserve` to its widest text, so it keeps one
 // width and nothing next to it moves.
 Text {
     id: root
-    property bool mono: false
+    property int weight: Font.Normal
+    property string use: weight >= Font.DemiBold ? "title" : "words"
+    readonly property var face: Theme.faces[weight >= Font.DemiBold ? use + "Strong" : use]
     property string reserve: ""
     readonly property real reserved: reserve ? Math.ceil(metrics.advanceWidth) : 0
     color: Colors.ink
-    font.family: mono ? Theme.mono : Theme.sans
+    font.family: face.family
+    font.weight: face.weight
+    font.variableAxes: face.axes
     font.pixelSize: Theme.textBody
     font.features: ({
             "tnum": 1

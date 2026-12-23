@@ -18,7 +18,6 @@ Item {
     readonly property color text: theme ? theme.barText : "white"
     readonly property color ground: theme ? theme.barBackground : "black"
     readonly property color accent: theme ? (recording ? theme.record : theme.accent) : "white"
-    readonly property string font: theme ? theme.font : "sans"
 
     signal modeSelected(string mode)
     signal recordingSelected(bool on)
@@ -53,13 +52,17 @@ Item {
     component Words: Text {
         color: root.text
         font.pixelSize: 14
-        font.family: root.font
+        property string use: "words"
+        readonly property var face: root.theme?.faces[use] ?? null
+        font.family: face?.family ?? "sans"
+        font.weight: face?.weight ?? Font.Normal
+        font.variableAxes: face?.axes ?? ({})
         textFormat: Text.PlainText
     }
     component Key: Words {
         color: root.accent
         font.pixelSize: 11
-        font.family: root.theme ? root.theme.fontMono : "monospace"
+        use: "key"
     }
 
     // One part: an icon or words, and its key.
@@ -183,7 +186,7 @@ Item {
                 Words {
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.recording ? "Start" : "Take"
-                    font.weight: Font.DemiBold
+                    use: "title"
                     color: root.recording ? "#3a0d18" : root.theme?.accentText ?? "black"
                 }
                 Key {

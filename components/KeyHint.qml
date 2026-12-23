@@ -17,7 +17,6 @@ Row {
     }
     Label {
         text: root.text
-        mono: !chip.quiet
         font.pixelSize: Theme.textHint
         color: mouse.containsMouse ? Colors.ink : Colors.faint
         height: 18

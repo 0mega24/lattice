@@ -14,8 +14,16 @@ QtObject {
     readonly property color accent: _get("accent", "#cba6f7")
     readonly property color accentText: _get("accentText", "#11111b")
     readonly property color record: _get("record", "#ffa0b6")
-    readonly property string font: _get("font", "0xProto Nerd Font Propo")
-    readonly property string fontMono: _get("fontMono", "0xProto Nerd Font Mono")
+    // The font of each use, see config/fonts.js. A `font` or `fontMono` of the user's own wins.
+    property var given: ({})
+    readonly property var faces: {
+        const all = Object.assign({}, given);
+        for (const use in all)
+            all[use] = Object.assign({}, all[use], {
+                family: (/^(key|code)/.test(use) ? source.fontMono : source.font) || all[use].family
+            });
+        return all;
+    }
     readonly property real dimOpacity: _get("dimOpacity", 0.6)
     readonly property int borderRadius: _get("borderRadius", 10)
     readonly property int outlineThickness: _get("outlineThickness", 2)

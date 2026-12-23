@@ -20,7 +20,7 @@ ColumnLayout {
         Label {
             text: Weather.ready ? Math.round(Weather.temperature) + "°" : "–"
             font.pixelSize: 34
-            font.weight: Font.DemiBold
+            weight: Font.DemiBold
         }
         Label {
             Layout.fillWidth: true

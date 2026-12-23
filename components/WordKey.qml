@@ -12,7 +12,9 @@ Text {
     textFormat: Text.StyledText
     text: (shown ? `<font color="#ffffff"><b>${key}</b></font>&nbsp;&nbsp;` : "") + words.replace(/&/g, "&amp;").replace(/</g, "&lt;")
     color: Qt.rgba(1, 1, 1, mouse.containsMouse && run ? 1 : 0.72)
-    font.family: Theme.sans
+    font.family: Theme.faces.words.family
+    font.weight: Theme.faces.words.weight
+    font.variableAxes: Theme.faces.words.axes
     font.pixelSize: Theme.textBody
     MouseArea {
         id: mouse

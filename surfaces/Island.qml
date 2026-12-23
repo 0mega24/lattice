@@ -163,13 +163,11 @@ Item {
                 }
                 Label {
                     text: Qt.formatTime(Clock.date, Config.use24Hour ? "HH:mm" : "h:mm ap")
-                    mono: true
                     font.pixelSize: Theme.textBody
-                    font.weight: Font.DemiBold
+                    weight: Font.DemiBold
                 }
                 Label {
                     text: Qt.formatDate(Clock.date, "ddd d MMM").toLowerCase()
-                    mono: true
                     font.pixelSize: Theme.textSmall
                     color: Colors.dim
                 }
@@ -195,8 +193,7 @@ Item {
                 }
                 Label {
                     text: ShellState.levelMuted ? "off" : Math.round(ShellState.levelValue * 100)
-                    mono: true
-                    font.weight: Font.DemiBold
+                    weight: Font.DemiBold
                     // The row's height, not the taller text line's, so the icon and meter stay centred.
                     Layout.fillHeight: true
                 }
@@ -220,7 +217,7 @@ Item {
                 }
                 Label {
                     text: root.toast?.appName ?? ""
-                    font.weight: Font.DemiBold
+                    weight: Font.DemiBold
                     font.pixelSize: Theme.textSmall + 1
                 }
                 Label {
@@ -299,7 +296,7 @@ Item {
                     Label {
                         Layout.fillWidth: true
                         text: Media.title
-                        font.weight: Font.DemiBold
+                        weight: Font.DemiBold
                         font.pixelSize: Theme.textLarge
                     }
                     Label {
@@ -312,7 +309,6 @@ Item {
                         spacing: 8
                         Label {
                             text: Media.format(Media.active?.position ?? 0)
-                            mono: true
                             font.pixelSize: Theme.textHint
                             color: Colors.faint
                         }
@@ -330,7 +326,6 @@ Item {
                         }
                         Label {
                             text: Media.format(Media.active?.length ?? 0)
-                            mono: true
                             font.pixelSize: Theme.textHint
                             color: Colors.faint
                         }

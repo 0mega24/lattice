@@ -116,7 +116,6 @@ Item {
         topPadding: Theme.gap
         bottomPadding: Theme.mini
         text: ""
-        mono: true
         font.pixelSize: Theme.textHint
         color: Colors.faint
     }

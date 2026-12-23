@@ -19,7 +19,6 @@ ColumnLayout {
         Layout.leftMargin: Theme.gap + 2
         Layout.bottomMargin: Theme.mini
         text: root.group
-        mono: true
         font.pixelSize: Theme.textHint
         color: Colors.faint
     }

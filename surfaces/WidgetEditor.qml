@@ -82,7 +82,7 @@ Item {
                     Layout.rightMargin: 12
                     text: "Widgets"
                     font.pixelSize: Theme.textLarge
-                    font.weight: Font.DemiBold
+                    weight: Font.DemiBold
                 }
                 // The screens as they stand.
                 Item {
