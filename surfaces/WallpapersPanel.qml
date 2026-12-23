@@ -224,7 +224,7 @@ Item {
             edit();
         else if (k === Qt.Key_T)
             cycleShader(shift ? -1 : 1);
-        else if (k === Qt.Key_C)
+        else if (k === Qt.Key_A || k === Qt.Key_C)
             setLead((info?.leads.indexOf(lead) ?? 0) + 1);
         else if (k === Qt.Key_M)
             toggleMode();
@@ -438,16 +438,29 @@ Item {
                     MouseArea {
                         id: squareMouse
                         anchors.fill: parent
+                        onContainsMouseChanged: familyText.hovered = containsMouse ? square.index : familyText.hovered === square.index ? -1 : familyText.hovered
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.family = square.index - 1
                     }
                 }
             }
+            // What the squares do: the one under the pointer, else the chosen one.
+            Label {
+                id: familyText
+                Layout.leftMargin: 8
+                readonly property int at: hovered >= 0 ? hovered : root.family + 1
+                readonly property int count: root.paths.filter(p => root.facts[p]?.family === at - 1).length
+                text: at === 0 ? "every main colour" : `mainly ${Picture.families[at - 1][0]}, ${count}`
+                font.pixelSize: Theme.textSmall
+                color: Colors.dim
+                property int hovered: -1
+            }
         }
 
         Item {
             id: stage
+            clip: true
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.topMargin: 8
@@ -527,7 +540,7 @@ Item {
                             anchors.centerIn: parent
                             width: slot.width + 2 * margin
                             height: slot.height + slant + 2 * margin
-                            fragmentShader: Qt.resolvedUrl("../components/shaders/slat.frag.qsb")
+                            fragmentShader: Qt.resolvedUrl("../components/shaders/strip.frag.qsb")
                         }
                         Rectangle {
                             visible: slot.modelData === Config.wallpaper
@@ -728,8 +741,9 @@ Item {
                 Layout.fillWidth: true
                 visible: !root.editing
                 enabled: root.selected !== ""
-                key: "c"
-                words: "Colour"
+                key: "a"
+                words: "Accent"
+                value: root.info?.leads.length ? `${root.info.leads.indexOf(root.lead) + 1} of ${root.info.leads.length}` : ""
                 onRun: root.setLead((root.info?.leads.indexOf(root.lead) ?? 0) + 1)
             }
             Action {
@@ -796,7 +810,7 @@ Item {
             Layout.leftMargin: root.side
             Layout.rightMargin: root.side
             Layout.topMargin: 12
-            keys: root.editing ? [["h j k l", "move"], ["shift", "further"], ["+ −", "zoom"], ["0", "centre"], ["enter", "keep"], ["esc", "back"]] : root.more ? [["j k", "browse"], ["g G", "first, last"], ["enter", "set and close"], ["space", "set, stay here"], ["1-7", "colour family"], ["/", "filter"], ["f", "folder"], ["t c e r m", "as lit above"], ["?", "fewer"], ["esc", "close"]] : [["enter", "set"], ["space", "set, stay here"], ["?", "all keys"], ["esc", "close"]]
+            keys: root.editing ? [["h j k l", "move"], ["shift", "further"], ["+ −", "zoom"], ["0", "centre"], ["enter", "keep"], ["esc", "back"]] : root.more ? [["j k", "browse"], ["g G", "first, last"], ["enter", "set and close"], ["space", "set, stay here"], ["1-7", "colour family"], ["/", "filter"], ["f", "folder"], ["t a e r m", "as lit above"], ["?", "fewer"], ["esc", "close"]] : [["enter", "set"], ["space", "set, stay here"], ["?", "all keys"], ["esc", "close"]]
             run: ({
                     "enter": () => root.editing ? root.keepFrame() : root.set(false),
                     "space": () => root.set(true),
