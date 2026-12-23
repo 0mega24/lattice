@@ -2,9 +2,11 @@
 use crate::shale::Shale;
 use crate::sys::{self, Res};
 use crate::{lock, setup};
+use rustix::fs::{FlockOperation, flock};
 use rustix::process::{Pid, Signal};
 use serde_json::Value;
-use std::process::{Command, ExitCode, Stdio};
+use std::fs::File;
+use std::process::{ExitCode, Stdio};
 use std::time::Duration;
 
 const USAGE: &str = "\
@@ -60,10 +62,23 @@ fn sleep_lock() -> Res {
     sys::detach(&own)
 }
 
-fn shell() -> Res<Command> {
-    let mut qs = sys::qs();
-    qs.args(["-n", "-d", "-p"]).arg(sys::root()?);
-    Ok(qs)
+/// Starts the shell when none runs, or in place of the one that runs. A shell that still starts is not in the
+/// list, and `-n` does not see it either: one start at a time, and the next one finds the shell of this one.
+fn start(replace: bool) -> Res {
+    // The programs that we start do not get this file, so the lock ends here.
+    let lock = File::create(sys::runtime_dir().join("lattice-start.lock"))?;
+    flock(&lock, FlockOperation::LockExclusive)?;
+    if replace {
+        stop()?;
+    } else if !shells().is_empty() {
+        return Ok(());
+    }
+    // It ends when the shell has loaded, and says that all is well also when it has not.
+    let mut qs = sys::qs().args(["-n", "-d", "-p"]).arg(sys::root()?).spawn()?;
+    if sys::ends(sys::pid(qs.id())?, Duration::from_secs(10))? {
+        qs.wait()?;
+    }
+    if shells().is_empty() { Err("lattice did not start".into()) } else { Ok(()) }
 }
 
 fn ask(pid: Pid, call: &[&str]) -> Res<String> {
@@ -75,7 +90,7 @@ fn ask(pid: Pid, call: &[&str]) -> Res<String> {
 /// Calls a function of the running shell, and starts the shell first when none runs.
 fn ipc(call: &[&str]) -> Res<ExitCode> {
     if shells().is_empty() {
-        shell()?.status()?;
+        start(false)?;
     }
     for _ in 0..30 {
         if let Some(text) = shells().first().and_then(|pid| ask(*pid, call).ok()) {
@@ -145,11 +160,10 @@ pub fn run(action: &str, args: &[&str]) -> Res<ExitCode> {
     let done = |result: Res| result.map(|()| ExitCode::SUCCESS);
     match action {
         "start" | "restart" => {
-            stop()?;
             if let Err(error) = sleep_lock() {
                 eprintln!("sleep-lock: {error}");
             }
-            Err(sys::exec(&mut shell()?))
+            done(start(true))
         }
         "stop" => done(stop()),
         "lock" => lock::run(first == Some("--preview")),
