@@ -13,7 +13,7 @@ import "../components/picture.js" as Picture
 // Wallpapers: one ribbon from the top of the screen to its bottom, off the right edge. The chosen picture is
 // open, clear and hardly slanted, its words are on a piece of glass below it; the others are folded above and
 // below with steeper cuts. The desktop does not change while browsing. Enter closes the ribbon and then sets the picture, so the transition has
-// the whole screen; space sets it and stays. e makes the ribbon level and shows the whole picture,
+// the whole screen; space sets it and stays. e opens the picture to all of it,
 // to move the part the screen shows.
 Item {
     id: root
@@ -152,6 +152,10 @@ Item {
             y,
             zoom
         });
+    }
+    function zoom(turn) {
+        if (frame)
+            setFrame(frame.x, frame.y, frame.zoom * Math.pow(1.05, turn / 120));
     }
     // Moves the view by a part of its own size, so a step looks the same at any zoom.
     function nudge(dx, dy) {
@@ -331,7 +335,7 @@ Item {
         onWheel: w => {
             const d = w.angleDelta.y || w.angleDelta.x;
             if (root.editing) {
-                root.setFrame(root.frame.x, root.frame.y, root.frame.zoom * Math.pow(1.05, d / 120));
+                root.zoom(d);
                 return;
             }
             turned += d;
@@ -349,44 +353,6 @@ Item {
         height: parent.height
         onClicked: ShellState.close()
     }
-    // Where the chosen picture is among them all.
-    Item {
-        id: rail
-        readonly property int many: root.order.length
-        // In the middle of the gap; without one it stands on the pictures.
-        x: Math.min(root.ribbon + (Config.pickerGap - width) / 2, root.width - width - 6)
-        z: 1
-        width: 12
-        // From the upper end of the open picture to the lower end of its words, as they are at this side.
-        height: row.openHeight - row.seam
-        y: (row.height - height) / 2 - plaque.rise
-        visible: many > 1 && opacity > 0
-        opacity: 1 - row.level
-        Rectangle {
-            anchors.fill: parent
-            radius: Math.min(6, Theme.radiusPiece)
-            color: Colors.glass
-            border.width: 1
-            border.color: Colors.glassEdge
-        }
-        Rail {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 4
-            height: parent.height - 8
-            share: 1 / Math.max(1, rail.many)
-            at: (root.places[root.selected] ?? 0) / Math.max(1, rail.many - 1)
-            Behavior on at {
-                enabled: row.slide
-                Glide {}
-            }
-            onAsked: t => {
-                const by = root.steps(Math.round(t * (rail.many - 1)));
-                if (by)
-                    root.move(by);
-            }
-        }
-    }
-
     Item {
         id: row
         width: root.ribbon
@@ -402,9 +368,9 @@ Item {
                 easing.bezierCurve: Motion.enter
             }
         }
-        // 1 while a frame is edited: the slices lie level and the open one fits the whole picture.
-        property real level: root.editing ? 1 : 0
-        Behavior on level {
+        // 1 while a frame is edited: all of the open picture shows.
+        property real wide: root.editing && whole.status === Image.Ready ? 1 : 0
+        Behavior on wide {
             NumberAnimation {
                 duration: Motion.slow1
                 easing.type: Easing.BezierSpline
@@ -413,12 +379,15 @@ Item {
         }
         // How far the right end of the cut that is `e` steps from the middle is above its left end.
         function cut(e) {
-            return Theme.cut(e) * (1 - level) * width;
+            return Theme.cut(e) * width;
         }
         readonly property real seam: Config.pieceGap
         // The open picture and the piece with its words below it.
-        readonly property real photo: (height - plaque.height) * 0.46 * (1 - level) + (whole.height + 2 * whole.inset) * level
-        readonly property real openHeight: photo + plaque.height + 2 * seam
+        readonly property real photo: (height - plaque.height - rail.height) * 0.46
+        readonly property real photoY: (height - openHeight + seam) / 2
+        // From the 960 x 600 of a small picture to its size on the ribbon.
+        readonly property real scaled: Math.max(width / 960, (height * 0.46 + width * Theme.tan) / 600)
+        readonly property real openHeight: photo + rail.height + plaque.height + 3 * seam
         // Each slice is thinner than the one before; `pickerReach` of them fill the space on a side.
         readonly property real thinner: 0.86
         readonly property int count: Math.ceil(Config.pickerReach) + 4
@@ -448,7 +417,7 @@ Item {
                 readonly property real ad: Math.abs(d)
                 readonly property real open: Math.max(0, 1 - ad)
                 // The part of its place that the picture fills: the words have the rest.
-                readonly property real tall: Math.max(1, height - open * (plaque.height + row.seam))
+                readonly property real tall: Math.max(1, height - open * (rail.height + plaque.height + 2 * row.seam))
                 visible: ad < row.count
                 // A steep cut never runs over a picture nearer to the chosen one.
                 z: -ad
@@ -466,13 +435,11 @@ Item {
                 }
                 ShaderEffect {
                     id: shape
-                    readonly property real most: row.height * 0.46 + row.width * Theme.tan
-                    readonly property real k: Math.max(row.width / 960, most / 600)
                     property real upper: row.cut(slice.d - 0.5)
                     property real lower: row.cut(slice.d + 0.5)
                     property vector2d full: Qt.vector2d(width, height)
                     property vector2d body: Qt.vector2d(slice.width, slice.tall)
-                    property vector2d drawn: Qt.vector2d(960 * k, 600 * k)
+                    property vector2d drawn: Qt.vector2d(960 * row.scaled, 600 * row.scaled)
                     property real hover: sliceMouse.containsMouse ? 1 : 0
                     property real light: 0.7 + 0.15 * hover * (1 - slice.open) + 0.3 * slice.open
                     property real colour: 0.8 + 0.2 * Math.max(hover, slice.open)
@@ -483,7 +450,7 @@ Item {
                             duration: Motion.fast2
                         }
                     }
-                    visible: picture.status === Image.Ready
+                    visible: picture.status === Image.Ready && !(view.visible && slice.modelData === root.selected)
                     y: (slice.tall - height) / 2
                     width: slice.width
                     height: slice.tall + Math.max(upper, lower)
@@ -509,65 +476,90 @@ Item {
             }
         }
 
-        // The whole picture; the bright part is what the screen shows.
-        Rectangle {
-            visible: row.level > 0
-            opacity: row.level
-            y: (row.height - row.openHeight + row.seam) / 2
-            width: row.width
-            height: row.photo
-            color: Colors.glass
-            border.width: 1
-            border.color: Colors.glassEdge
-            radius: Theme.radiusPiece
-        }
+        // While a frame is moved: the open picture grows out to the left until all of it shows, as tall as before.
+        // The bright part is what the screen shows.
         Image {
             id: whole
-            // Inside the round corners of the ground.
-            readonly property int inset: 12
             readonly property real aspect: root.info ? root.info.w / root.info.h : 1.6
-            readonly property var crop: root.info && root.lastFrame ? Frame.crop(root.info.w, root.info.h, root.screenW, root.screenH, root.lastFrame) : [0, 0, 1, 1]
-            visible: row.level > 0
-            opacity: row.level
-            y: (row.height - row.openHeight + row.seam) / 2 + inset
-            anchors.horizontalCenter: parent.horizontalCenter
-            height: Math.min(row.height * 0.6, (row.width - 2 * inset) / aspect)
-            width: height * aspect
-            source: visible ? "file://" + root.selected : ""
-            sourceSize.width: Math.round(root.ribbon * 1.5)
+            visible: false
+            source: root.editing || row.wide > 0 ? "file://" + root.selected : ""
+            sourceSize.width: Math.round(root.ribbon * 2)
             asynchronous: true
             cache: false
-            clip: true
-            // One border wide enough to cover the rest of the picture.
-            Rectangle {
-                readonly property real wide: whole.width + whole.height
-                x: whole.crop[0] * whole.width - wide
-                y: whole.crop[1] * whole.height - wide
-                width: whole.crop[2] * whole.width + 2 * wide
-                height: whole.crop[3] * whole.height + 2 * wide
-                color: "transparent"
-                border.width: wide
-                border.color: Qt.rgba(0, 0, 0, 0.68)
+        }
+        ShaderEffect {
+            id: view
+            function mix(a, b) {
+                return a + (b - a) * row.wide;
             }
-            Rectangle {
-                x: whole.crop[0] * whole.width
-                y: whole.crop[1] * whole.height
-                width: whole.crop[2] * whole.width
-                height: whole.crop[3] * whole.height
-                color: "transparent"
-                border.width: Theme.focusWidth
-                border.color: "white"
-            }
+            readonly property real most: Math.min(row.photo * whole.aspect, root.screenW - Config.pickerGap - 48)
+            // The same part and size as in the ribbon, to begin with.
+            readonly property real k: Math.max(960, 600 * whole.aspect) * row.scaled
+            property vector2d drawn: Qt.vector2d(mix(k, most), mix(k, most) / whole.aspect)
+            property vector2d body: Qt.vector2d(mix(row.width, most), mix(row.photo, most / whole.aspect))
+            property vector2d full: Qt.vector2d(width, height)
+            readonly property var crop: root.info && root.lastFrame ? Frame.crop(root.info.w, root.info.h, root.screenW, root.screenH, root.lastFrame) : [0, 0, 1, 1]
+            property vector4d shows: Qt.vector4d(crop[0], crop[1], crop[2], crop[3])
+            property real upper: Theme.tanChosen * width
+            property real lower: upper
+            property real lean: Theme.tanChosen * row.wide
+            property real amount: row.wide
+            property real radius: Theme.radiusPiece
+            property var source: whole
+            visible: row.wide > 0
+            width: body.x
+            height: body.y + upper
+            // A wide one keeps its right end, a narrow one its middle; both stay on the line of the cut.
+            x: Math.min(row.width - width, (row.width - width) / 2)
+            y: row.photoY + (row.photo - height) / 2 + (row.width / 2 - x - width / 2) * Theme.tanChosen
+            fragmentShader: Qt.resolvedUrl("../components/shaders/wide.frag.qsb")
             MouseArea {
                 anchors.fill: parent
                 enabled: root.editing
                 property point last
                 cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                 onPressed: m => last = Qt.point(m.x, m.y)
-                // The bright part follows the pointer.
+                // The bright part follows the pointer, along the lean of the picture.
                 onPositionChanged: m => {
-                    root.setFrame(root.frame.x + (m.x - last.x) / width, root.frame.y + (m.y - last.y) / height, root.frame.zoom);
+                    const dx = m.x - last.x, dy = m.y - last.y + dx * view.lean;
+                    root.setFrame(root.frame.x + dx / view.drawn.x, root.frame.y + dy / view.drawn.y, root.frame.zoom);
                     last = Qt.point(m.x, m.y);
+                }
+                // The part beside the ribbon is outside of the panel's own wheel handler.
+                onWheel: w => root.zoom(w.angleDelta.y || w.angleDelta.x)
+            }
+        }
+
+        // Where the chosen picture is among them all: a slim piece between the picture and its words.
+        Item {
+            id: rail
+            readonly property int many: root.order.length
+            readonly property int thick: 10
+            // Above the piece with the words, whose upright box reaches over the lower end of the bar.
+            z: 1
+            width: row.width
+            height: thick
+            y: row.photoY + row.photo + row.seam
+            visible: many > 0
+            opacity: 1 - 0.6 * row.wide
+            Rail {
+                // On its side, the first one at the left.
+                anchors.centerIn: parent
+                width: rail.thick
+                height: rail.width
+                rotation: -90
+                slant: -Theme.tanChosen
+                enabled: !root.editing
+                share: 1 / Math.max(1, rail.many)
+                at: (root.places[root.selected] ?? 0) / Math.max(1, rail.many - 1)
+                Behavior on at {
+                    enabled: row.slide
+                    Glide {}
+                }
+                onAsked: t => {
+                    const by = root.steps(Math.round(t * (rail.many - 1)));
+                    if (by)
+                        root.move(by);
                 }
             }
         }
@@ -575,12 +567,14 @@ Item {
         // The words of the chosen picture, on their own piece: nothing lies on the picture.
         Item {
             id: plaque
-            readonly property real slant: Theme.tanChosen * (1 - row.level)
+            readonly property real slant: Theme.tanChosen
+            // The words lean with the piece, or stand level in it.
+            readonly property real lean: Config.pickerLean ? slant : 0
             // How far a cut is from its middle at the ends of the piece.
             readonly property real rise: slant * width / 2
             y: (row.height + row.openHeight - row.seam) / 2 - height
             width: row.width
-            height: words.height + 34 + rise * 1.3
+            height: words.height + 34 + (lean ? 0 : rise * 1.3)
             Behavior on height {
                 enabled: row.slide
                 Glide {}
@@ -603,8 +597,11 @@ Item {
             id: words
             x: root.side
             width: row.width - 2 * root.side
-            // In the middle of the piece at the side where the lines begin: there both cuts are lower.
-            y: plaque.y + (plaque.height - height + plaque.rise) / 2
+            // Level words stand lower, as both cuts do at the side where the lines begin.
+            y: plaque.y + (plaque.height - height + (plaque.lean ? -4 : plaque.rise)) / 2
+            transform: Matrix4x4 {
+                matrix: Qt.matrix4x4(1, 0, 0, 0, -plaque.lean, 1, 0, plaque.lean * words.width / 2, 0, 0, 1, 0, 0, 0, 0, 1)
+            }
             spacing: 6
             Field {
                 id: folder

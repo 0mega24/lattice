@@ -87,7 +87,7 @@ Singleton {
     readonly property color glassBright: Qt.hsla(Math.max(0, accent.hslHue), Math.min(0.85, accent.hslSaturation * 1.5), light ? 0.3 : 0.76, 1)
     // As `selected`, but a bright accent (yellow, teal) makes it neither light nor loud: words read on it on any wallpaper.
     readonly property color container: mix(light ? raised : layer2, accent, light ? 0.3 : 0.42)
-    readonly property color glassChosen: Qt.hsla(Math.max(0, container.hslHue), Math.min(light ? 0.4 : 0.32, container.hslSaturation), light ? Math.max(0.8, container.hslLightness) : Math.min(0.37, container.hslLightness), 1)
+    readonly property color glassChosen: Qt.hsla(Math.max(0, container.hslHue), Math.min(light ? 0.4 : 0.32, container.hslSaturation), light ? Math.max(0.72, Math.min(0.8, container.hslLightness)) : Math.min(0.37, container.hslLightness), 1)
 
     readonly property color panel: alpha(layer1, Config.panelOpacity)
     readonly property color bar: alpha(layer1, Config.barOpacity)

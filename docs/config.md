@@ -186,6 +186,7 @@ when the configuration is built:
 | `pickerSize` | 0.7 to 2 | `1` | How wide the wallpaper ribbon is. |
 | `pickerReach` | 1.5 to 7 | `4` | How many pictures fill the ribbon above and below the open one. |
 | `pickerGap` | 0 to 400 | `48` | The space between the wallpaper ribbon and the right edge of the screen. |
+| `pickerLean` | bool | `true` | The words below the open picture lean with their piece. Off, they stand level. |
 | `sessionDim` | 0.2 to 1 | `0.72` | How much the session menu covers what is behind it. |
 
 ## Bar

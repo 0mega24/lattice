@@ -22,11 +22,13 @@ Item {
 
     readonly property int rows: Math.ceil(results.length / columns)
     readonly property int shownRows: Math.min(most, rows)
-    readonly property real lean: most * cell * Theme.tanChosen
     // The rows stand inside the pieces, which go from one side of the screen to the other.
     readonly property int side: 18
     readonly property int edge: 4
-    readonly property real wide: Math.floor((width - 2 * side - lean - 26) / columns)
+    // The last piece ends where the scroll bar has its room: the upper end of the bar is 8 from the screen's edge.
+    readonly property real wide: Math.floor((width - 8 - rail.width - Config.pieceGap / 2 + 6 - side - (most * cell + 2 * edge) * Theme.tanChosen) / columns)
+    // The right side of the last column, at the middle of the sheet.
+    readonly property real end: side + columns * wide + height / 2 * Theme.tanChosen - Config.pieceGap / 2 - 6
     implicitHeight: shownRows * cell + 2 * edge
     // How many columns stand on one piece: many small ones share it.
     readonly property int joint: Math.ceil(columns / 8)
@@ -40,7 +42,8 @@ Item {
             readonly property real from: index ? root.side + index * root.joint * root.wide + root.height / 2 * Theme.tanChosen + gap / 2 - 6 : -past
             readonly property real gap: Config.pieceGap
             x: from
-            width: (last ? root.width + past : root.side + (index + 1) * root.joint * root.wide + root.height / 2 * Theme.tanChosen - gap / 2 - 6) - from
+            // Without a scroll bar the last one runs out of the screen.
+            width: (last ? (rail.visible ? root.end : root.width + past) : root.side + (index + 1) * root.joint * root.wide + root.height / 2 * Theme.tanChosen - gap / 2 - 6) - from
             height: root.height
             before: Theme.tanChosen
             color: Colors.glass
@@ -171,13 +174,13 @@ Item {
         }
     }
 
-    // Along the edge of the screen. It has its room also when there is nothing to scroll.
+    // A slim piece after the last column. It has its room also when there is nothing to scroll.
     Rail {
+        id: rail
         readonly property int more: root.rows - root.shownRows
         visible: more > 0
-        x: parent.width - width - 12
-        y: 10
-        height: parent.height - 20
+        x: root.end + Config.pieceGap
+        height: parent.height
         share: root.shownRows / Math.max(1, root.rows)
         // The first row is the lowest one.
         at: 1 - root.pos / Math.max(1, more)

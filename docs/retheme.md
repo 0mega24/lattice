@@ -34,7 +34,9 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
    raised surface of the wallpaper's base colour, 86 % dense over a blur of the windows (`launcherGlass`,
    `launcherBlur`), a thin line around it, ink and one muted tone for words. The accent is only for keys, signs and
    icons; what is chosen has the container tone (`Colors.glassChosen`), never light or loud. Check over several wallpapers.
-   A scroll bar is one part everywhere (`Rail`): upright, neutral, along the edge.
+   A scroll bar is a slim piece of its own (`Rail`) with the slant of the pieces beside it, never a line laid on one.
+   A mode does not straighten or shrink what is there: it grows out of it (the frame edit of the picker).
+   Words on a slanted piece may lean with it.
 5. Small and calm: three rows at most, words hold still, nothing overlaps, nothing is shown twice.
 6. Soft like the user's windows: round corners (`pieceRadius` 14) and gaps with the desktop in them (`pieceGap` 8). A part
    that runs along an edge goes the whole way and stands 48 px off it.
@@ -42,6 +44,6 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
 
 ## Next
 
-- Fifth opinion (2026-12-23): the user wants these two right before any other part, they are used the most. Words of the
-  card in its middle, a scroll bar for the picker, a better one in the launcher, the colours, blur and thin line of the user's own programs. Waits for the look.
+- Sixth opinion (2026-12-23): the frame edit straightened and shrank everything, the upright scroll bars did not fit, the
+  words should lean. Built, waits for the look. The user wants these two right before any other part.
 - After that: part 3, the lock screen with the dial from the bottom edge.
