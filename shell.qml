@@ -27,6 +27,23 @@ ShellRoot {
             ShellState.focusedScreen = Quickshell.screens.find(s => s.name === Shale.focusedOutput) || null;
         }
     }
+    // Quickshell reloads at the first changed file, so a `git pull` could load a shell with files
+    // missing: no launcher results, no wallpaper. In a clone, reload once, after git has written its
+    // log, which it does last. A worktree or a copy has no such file and reloads on every edit.
+    FileView {
+        path: Qt.resolvedUrl(".git/logs/HEAD").toString().replace("file://", "")
+        printErrors: false
+        onLoaded: {
+            watchChanges = true;
+            Quickshell.watchFiles = false;
+        }
+        onFileChanged: checkedOut.restart()
+    }
+    Timer {
+        id: checkedOut
+        interval: 300
+        onTriggered: Quickshell.reload(false)
+    }
     PolkitAgent {
         id: polkitAgent
         path: "/org/quickshell/PolicyKit1/AuthenticationAgent"
