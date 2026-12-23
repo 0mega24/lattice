@@ -46,4 +46,6 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
 
 - Sixth opinion (2026-12-23): the frame edit straightened and shrank everything, the upright scroll bars did not fit, the
   words should lean. Built, waits for the look. The user wants these two right before any other part.
+- Seventh opinion (2026-12-23): the sheet of the launcher scrolls sideways, not up. Built for all its modes, waits for
+  the look.
 - After that: part 3, the lock screen with the dial from the bottom edge.
