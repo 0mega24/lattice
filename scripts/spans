@@ -4,11 +4,13 @@
 # venv (`wallmap install`).
 #
 #   spans CACHE LAYOUT FRAMES LOOK IMAGE     draw one, and print the folder of its files
-#   spans CACHE LAYOUT FRAMES LOOK FOLDER    draw every image of a folder
+#   spans CACHE LAYOUT FRAMES LOOK FOLDER    draw every image of a folder, and print for each
+#                                            the image, a tab and its folder
 #
 # LAYOUT is Span.layout as JSON, FRAMES is Config.wallpaperFrames. LOOK is horizon (the edge of
-# the wallpaper stretched outwards, in low poly) or facets (the wallpaper mirrored outwards,
-# breaking into low poly with the distance). Screen N of LAYOUT gets wall-N.png.
+# the wallpaper stretched outwards, in low poly), facets (the wallpaper mirrored outwards,
+# breaking into low poly with the distance) or mist (the edge melting into soft light that gets
+# darker with the distance). Screen N of LAYOUT gets wall-N.png.
 PYTHON="${WALLMAP_PYTHON:-${XDG_DATA_HOME:-$HOME/.local/share}/wallmap/venv/bin/python}"
 [ -x "$PYTHON" ] || { echo "spans: no venv, run: wallmap install" >&2; exit 1; }
 exec "$PYTHON" -I - "$@" <<'EOF'
@@ -22,6 +24,9 @@ VERSION = 2    # raise it when the picture changes, so old files are drawn again
 CELL = 80      # triangle size, in logical pixels
 BAND = 0.28    # the part of the wallpaper that horizon stretches outwards
 FADE = 200     # facets: distance from the primary to all low poly, in logical pixels
+# mist: blur radius, and the distances where it starts and is complete, in logical pixels.
+MIST = ((23, 0, 200), (57, 260, 860), (126, 690, 1600))
+MIST_DARK = 0.45, 2570  # how much darker, at which distance
 EXTS = (".png", ".jpg", ".jpeg", ".webp", ".avif")
 
 
@@ -45,6 +50,9 @@ def outside(length, start, size, look):
     if look == "facets":
         t = p % (2 * size)
         return np.where(t < size, t, 2 * size - 1 - t), past
+    if look == "mist":
+        inward = past * BAND
+        return np.clip(np.where(before > 0, inward, np.where(after > 0, size - 1 - inward, p)), 0, size - 1).astype(int), past
     reach = np.where(before > 0, max(start, 1), max(length - start - size, 1))
     inward = past * BAND * size / reach
     src = np.where(before > 0, inward, np.where(after > 0, size - 1 - inward, p))
@@ -72,6 +80,25 @@ def lowpoly(picture, seed):
     return out
 
 
+def mist(wide, dx, dy):
+    """The function that gives a part of the picture. Blurred at a quarter of the size."""
+    small = cv2.resize(wide, None, fx=0.25, fy=0.25, interpolation=cv2.INTER_AREA)
+    blurred = [cv2.GaussianBlur(small, (0, 0), radius / 4) for radius, _, _ in MIST]
+
+    def part(x, y, w, h):
+        out = wide[y:y + h, x:x + w].astype(np.float32)
+        far = np.hypot(dx[None, x:x + w], dy[y:y + h, None]).astype(np.float32)
+        mx, my = np.meshgrid(np.arange(x, x + w, dtype=np.float32), np.arange(y, y + h, dtype=np.float32))
+        mx, my = (mx + 0.5) / 4 - 0.5, (my + 0.5) / 4 - 0.5
+        for soft, (_, start, end) in zip(blurred, MIST):
+            k = np.clip((far - start) / (end - start), 0, 1)[..., None]
+            out = out * (1 - k) + cv2.remap(soft, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) * k
+        dark, end = MIST_DARK
+        return (out * (1 - dark * np.clip(far / end, 0, 1) ** 1.1)[..., None]).astype(np.uint8)
+
+    return part
+
+
 def draw(image, cache, layout, frames, look):
     frame = frames.get(image) or frames.get(os.path.basename(image))
     stamp = json.dumps([VERSION, image, os.path.getmtime(image), frame, look])
@@ -83,11 +110,14 @@ def draw(image, cache, layout, frames, look):
     ux, dx = outside(layout["width"], px, pw, look)
     uy, dy = outside(layout["height"], py, ph, look)
     wide = paper[np.ix_(uy, ux)]
-    poly = lowpoly(wide, int(hashlib.md5(image.encode()).hexdigest()[:8], 16))
+    if look == "mist":
+        soft = mist(wide, dx, dy)
+    else:
+        poly = lowpoly(wide, int(hashlib.md5(image.encode()).hexdigest()[:8], 16))
     tmp = tempfile.mkdtemp(dir=cache)
     try:
         for n, (x, y, w, h) in enumerate(layout["screens"], 1):
-            part = poly[y:y + h, x:x + w]
+            part = soft(x, y, w, h) if look == "mist" else poly[y:y + h, x:x + w]
             if look == "facets":
                 far = np.maximum(dx[None, x:x + w], dy[y:y + h, None]) / FADE
                 far = np.clip(far, 0, 1)[..., None]
@@ -121,7 +151,8 @@ def main():
     for name in sorted(os.listdir(path)):
         if name.lower().endswith(EXTS):
             try:
-                draw(os.path.join(path, name), *args)
+                image = os.path.join(path, name)
+                print(image, draw(image, *args), sep="\t", flush=True)
             except (OSError, ValueError) as e:
                 print(f"spans: {name}: {e}", file=sys.stderr)
 
