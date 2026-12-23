@@ -18,9 +18,10 @@ behind the subject of the wallpaper, the weather, and how many notifications wai
   sharp picture with the clock behind its subject, and then nothing of the session is captured.
 - After the right password the session comes into focus before the lock ends. A timer ends the lock,
   not the animation. Before sleep the lock starts in its final look, so no sharp frame is left on
-  the screen. `sleep-lock` starts it so (`QS_LOCK_INSTANT`), and calls `lock sleep` until the answer is
-  `locked`: a lock on its way in jumps to its final look, and `locked` means that each screen has
-  shown a frame without the desktop (2026-12-23).
+  the screen. `sleep-lock` starts it so (`QS_LOCK_INSTANT`), without a snapshot: the plain surface comes
+  first, the wallpaper out of focus after it. It calls `lock sleep` until the answer is `locked`: a lock on
+  its way in jumps to its final look, and `locked` means that each screen has shown a frame without the
+  desktop. It takes nine tenths of the time that logind gives (`InhibitDelayMaxSec`, 5 s) (2026-12-23).
 - `lock-session` passes the screen's underscan in `QS_LOCK_INSETS`.
 
 ## Consequences

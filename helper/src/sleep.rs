@@ -15,9 +15,6 @@ use std::time::{Duration, Instant};
 use zbus::blocking::{Connection, Proxy};
 use zbus::zvariant::OwnedFd;
 
-/// logind waits 5 s at most (`InhibitDelayMaxSec`).
-const LIMIT: Duration = Duration::from_millis(4500);
-
 /// Tells the lock that there is no time for its way in. Its answer is "locked" when nothing of the
 /// desktop is left on the screens; without a lock there is none.
 fn hurry() -> Option<String> {
@@ -26,10 +23,10 @@ fn hurry() -> Option<String> {
     sys::output(&mut ask, Duration::from_secs(1)).ok()
 }
 
-fn lock() {
+fn lock(limit: Duration) {
     let began = Instant::now();
     let mut started = false;
-    while began.elapsed() < LIMIT {
+    while began.elapsed() < limit {
         match hurry() {
             Some(answer) if answer.trim() == "locked" => return,
             // Also when the user had just unlocked: that lock ends while we ask.
@@ -104,6 +101,8 @@ pub fn run() -> Res {
     let hold = || -> Res<OwnedFd> {
         Ok(manager.call("Inhibit", &("sleep", "Lattice", "Lock the session before suspend", "delay"))?)
     };
+    // 5 s, or what logind.conf says; it sleeps then, locked or not.
+    let limit = Duration::from_micros(manager.get_property::<u64>("InhibitDelayMaxUSec")? / 10 * 9);
     let changes = manager.receive_signal("PrepareForSleep")?;
     let mut delay = Some(hold()?);
     end_older_ones();
@@ -117,7 +116,7 @@ pub fn run() -> Res {
             start("wake")?;
             continue;
         }
-        lock();
+        lock(limit);
         delay = None;
     }
     Err("logind went away".into())

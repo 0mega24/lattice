@@ -12,13 +12,15 @@ ShellRoot {
     // Underscan of the primary: left, top, right, bottom.
     readonly property var insets: (Quickshell.env("QS_LOCK_INSETS") || "").split(",").map(Number)
     property bool leaving: false
-    // No way in: the machine sleeps soon.
-    property bool instant: suspendPending || Quickshell.env("QS_LOCK_INSTANT") === "1"
+    // The machine is about to sleep and waits for this lock: no snapshot of the desktop.
+    readonly property bool hurried: Quickshell.env("QS_LOCK_INSTANT") === "1"
+    // No way in.
+    property bool instant: suspendPending || hurried
     property var surfaces: []
     Component.onCompleted: Quickshell.watchFiles = false
     LockBackdrop {
         id: backdrop
-        screens: LockTheme.picture ? [] : Quickshell.screens.filter(s => !root.primaryScreen || s.name === root.primaryScreen)
+        screens: LockTheme.picture || root.hurried ? [] : Quickshell.screens.filter(s => !root.primaryScreen || s.name === root.primaryScreen)
     }
     LockContext {
         id: lockContext
@@ -95,6 +97,7 @@ ShellRoot {
         // For sleep-lock, which asks until the answer is "locked".
         function sleep(): string {
             root.instant = true;
+            backdrop.ready = true;
             return status();
         }
     }

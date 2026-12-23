@@ -292,9 +292,9 @@ Item {
             thumbs.running = true;
         }
     }
-    Process {
+    Child {
         id: thumbs
-        command: [Config.ctl, "run", "thumbs", root.thumbDir, Config.wallpaperDirectory]
+        run: [Config.ctl, "run", "thumbs", root.thumbDir, Config.wallpaperDirectory]
         // Lines that come together are taken together.
         property var fresh: ({})
         function take() {

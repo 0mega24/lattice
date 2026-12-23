@@ -10,6 +10,8 @@ Item {
     id: root
     property url snapshot: ""
     property bool clockShown: true
+    // The first frame does not wait for the wallpaper.
+    property bool later: false
     // 1: locked. 0: the plain desktop, for the way in and out.
     property real veil: 1
     readonly property bool picture: LockTheme.picture
@@ -48,7 +50,7 @@ Item {
         readonly property var part: Frame.crop(implicitWidth, implicitHeight, root.width, root.height, LockTheme.settings.wallpaperFrames?.[LockTheme.wallpaper] ?? LockTheme.settings.wallpaperFrames?.[LockTheme.wallpaper.split("/").pop()] ?? null)
         source: !root.live && LockTheme.wallpaper ? "file://" + LockTheme.wallpaper : ""
         visible: root.picture && status === Image.Ready
-        asynchronous: !root.picture
+        asynchronous: root.later || !root.picture
         width: root.width / part[2]
         height: root.height / part[3]
         x: -part[0] * width

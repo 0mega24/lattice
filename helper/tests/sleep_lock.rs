@@ -17,7 +17,8 @@ const SOON: Duration = Duration::from_secs(10);
 const LOGIND: &str = "org.freedesktop.login1";
 
 /// Hands the other end of each delay to the test: it reads as ended when the delay is given back.
-struct Logind(Sender<PipeReader>);
+/// The second value is its longest wait in microseconds.
+struct Logind(Sender<PipeReader>, u64);
 
 #[zbus::interface(name = "org.freedesktop.login1.Manager")]
 impl Logind {
@@ -26,6 +27,11 @@ impl Logind {
         let (ours, theirs) = pipe().unwrap();
         self.0.send(ours).unwrap();
         std::os::fd::OwnedFd::from(theirs).into()
+    }
+
+    #[zbus(property, name = "InhibitDelayMaxUSec")]
+    fn longest(&self) -> u64 {
+        self.1
     }
 }
 
@@ -39,6 +45,10 @@ struct World {
 
 impl World {
     fn new(name: &str) -> Self {
+        Self::with_limit(name, Duration::from_secs(5))
+    }
+
+    fn with_limit(name: &str, limit: Duration) -> Self {
         let dir = std::env::temp_dir().join(format!("sleep-lock-{name}-{}", std::process::id()));
         fs::create_dir_all(dir.join("shell/bin")).unwrap();
         File::create(dir.join("shell/shell.qml")).unwrap();
@@ -60,7 +70,7 @@ impl World {
         let (sender, delays) = channel();
         let logind = connection::Builder::address(address.as_str())
             .unwrap()
-            .serve_at("/org/freedesktop/login1", Logind(sender))
+            .serve_at("/org/freedesktop/login1", Logind(sender, limit.as_micros() as u64))
             .unwrap()
             .name(LOGIND)
             .unwrap()
@@ -208,6 +218,23 @@ fn it_waits_for_a_lock_on_its_way_in() {
     assert!(!world.dir.join("lock").exists(), "a second lock");
     drop(session);
     ends("the helper", &mut helper);
+}
+
+/// logind sleeps after its limit in any case: the helper takes nearly all of it, whatever it is.
+#[test]
+fn it_waits_as_long_as_logind_allows() {
+    let world = World::with_limit("limit", Duration::from_secs(1));
+    let _session = world.session("wayland-0");
+    fs::write(world.dir.join("answer"), "locking\n").unwrap();
+    let mut helper = world.helper("wayland-0");
+    let delay = world.delay();
+    let began = Instant::now();
+    world.sleep();
+    given_back(delay);
+    let waited = began.elapsed().as_millis();
+    helper.kill().unwrap();
+    helper.wait().unwrap();
+    assert!((800..3000).contains(&waited), "{waited} ms");
 }
 
 /// Helpers from before this rule never end: in Python, and in Rust with one file for all sessions.

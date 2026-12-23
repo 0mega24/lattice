@@ -68,6 +68,7 @@ Item {
         anchors.fill: parent
         snapshot: root.snapshot
         clockShown: root.prompt
+        later: root.instant
         // Not a Behavior that `instant` turns off: a fade that runs would run on.
         veil: root.instant && !root.leaving ? 1 : root.fade
         onVeilChanged: root.frames = 0
