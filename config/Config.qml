@@ -118,6 +118,10 @@ Singleton {
     property int weatherEvery
     property int launcherRows
     property int launcherHeight
+    property int controlsWidth
+    property int controlsHeight
+    property int controlsText
+    property int controlsGap
     property real launcherGlass
     property bool launcherBlur
     property string glassShows

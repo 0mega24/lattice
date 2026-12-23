@@ -238,7 +238,7 @@ Item {
                 anchors.centerIn: parent
                 visible: !sign.told || face.status !== Image.Ready
                 name: sign.told ? message.told?.sign ?? "bell" : level.dims ? "sun" : level.kind === "mic" ? (level.off ? "mic-off" : "mic") : level.off ? "volume-x" : "volume"
-                color: Colors.glassBright
+                color: sign.told && message.told?.tone || Colors.glassBright
             }
         }
         // The open piece.
@@ -459,6 +459,7 @@ Item {
                             message.told = {
                                 icon: "",
                                 sign: n.icon,
+                                tone: n.tone,
                                 name: n.name,
                                 words: n.about
                             };
@@ -529,7 +530,7 @@ Item {
             readonly property var facts: ({
                     messages: Notifs.count ? ["bell", String(Notifs.count), "notifications"] : null,
                     weather: Weather.ready ? [Weather.icon, Math.round(Weather.temperature) + "°", "dashboard"] : null,
-                    battery: battery.isPresent && battery.isLaptopBattery ? [battery.state === UPowerDeviceState.Charging ? "battery-charging" : "battery", String(Math.round(battery.percentage * 100)), "dashboard"] : null
+                    battery: battery.isPresent && battery.isLaptopBattery ? ["battery", String(Math.round(battery.percentage * 100)), "dashboard", [UPowerDeviceState.Charging, UPowerDeviceState.FullyCharged].includes(battery.state) ? Colors.green : battery.percentage * 100 < Config.batteryLow ? Colors.red : ""] : null
                 })
             readonly property var fact: facts[Config.islandSide.find(k => facts[k])] ?? null
             readonly property bool has: root.show && fact !== null
@@ -555,7 +556,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     name: side.told[0]
                     size: 15
-                    color: Colors.glassBright
+                    color: side.told[3] || Colors.glassBright
                 }
                 IslandText {
                     text: side.told[1]

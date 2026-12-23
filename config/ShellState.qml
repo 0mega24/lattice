@@ -23,7 +23,7 @@ Singleton {
     property real levelValue: 0
     property bool levelMuted: false
     property int levelSerial: 0
-    // Island: one small change that just happened: {icon, name, about}.
+    // Island: one small change that just happened: {icon, name, about, tone}; tone is the colour of the icon, or empty.
     property var news: null
     property int trackPeekSerial: 0
     property int islandSerial: 0 // `latticectl island`
@@ -94,11 +94,12 @@ Singleton {
         wallpapersFrom = "";
         panel = from;
     }
-    function tell(icon, name, about) {
+    function tell(icon, name, about, tone) {
         news = {
             icon,
             name,
-            about: about || ""
+            about: about || "",
+            tone: tone || ""
         };
     }
     function showLevel(kind, value, muted) {

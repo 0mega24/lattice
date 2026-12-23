@@ -101,6 +101,10 @@ when the configuration is built:
 | `dockSize` | 32 to 80 | `44` | The size of an app in the dock. |
 | `weatherEvery` | 10 to 240 | `30` | How often the weather is read. |
 | `launcherRows` | 1 to 8 | `3` | How many rows rise above the launcher line. The rest scrolls sideways. |
+| `controlsWidth` | 360 to 900 | `480` | How wide the controls below the bar are. |
+| `controlsHeight` | 44 to 96 | `56` | How tall one row of the controls is. |
+| `controlsText` | 10 to 24 | `15` | The one size of all words in the controls. The text size of the shell scales it too. |
+| `controlsGap` | 0 to 400 | `48` | The space between the controls and the right edge of the screen. |
 | `launcherHeight` | 40 to 96 | `56` | How tall the launcher line at the bottom of the screen is. |
 | `launcherGlass` | 0.2 to 1 | `0.4` | How dense the ground of the launcher and of the words in the wallpaper picker is. What is blurred below it shows through the rest. In light mode it is half as thin. |
 | `launcherBlur` | bool | `true` | Blur what is below the launcher, as below a terminal. Off, the windows stay sharp: then make its glass denser. |

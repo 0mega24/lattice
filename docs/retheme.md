@@ -16,7 +16,7 @@ here and on the page, then the next part. Beads: epic lattice-tay.
 - [x] 3 Lock screen (tay.29), live, approved
 - [x] 4 Screenshot tool (tay.30), live (PR 83), waits for an opinion
 - [ ] 5 Bar and island (tay.31): island live, bar after the new Shale
-- [ ] 6 Controls, Wi-Fi, Bluetooth, sound (tay.32)
+- [ ] 6 Controls, Wi-Fi, Bluetooth, sound (tay.32): live, waits for an opinion
 - [ ] 7 Notifications (tay.33)
 - [ ] 8 Dashboard and system readout (tay.34)
 - [ ] 9 Settings and displays (tay.35)
@@ -73,6 +73,9 @@ Read off the three finished parts. A new part has to pass all of them.
   the password after the choice; the battery is for laptops only. No glass at the edge either: the music is laid out as
   the open song of the island (cover, title, line, buttons below), plain on the blur; messages, battery and power are a
   quiet line in the other corner.
+- **Controls.** Areas of glass under the right end of the bar, 48 px off the edge, no frame, no header, no footer. An icon
+  switches, words open. The list of networks, devices or outputs opens below its own row and the neighbour folds to its icon;
+  half a row at the end of a long list says that there is more. Levels look as in the island. Switches are an icon above a word.
 
 ## Tried and dropped
 
@@ -94,9 +97,11 @@ screenshot tool.
    stays under the pointer and is handled there (mute, line, next output), no old panel; the accent is in the colon; the glass can go
    (`islandGlass`); the cover is there while music plays (`islandArt`). The island is where small changes of state are told
    (`ShellState.tell`, `services/Changes.qml`, `islandNews`): a new part tells its changes there, not with `notify-send`.
-3. The parts that hardly need Shale, one at a time: the island (half of 5), then 6, 7, 8, 11, 12 and the settings half of 9.
-4. The move to the new Shale, when the user says it is finished. It moves up when Shale is finished earlier.
-5. The parts that show Shale's state, on the new backing: the bar, the overview (10), the display editor. Then the last pass.
+3. Part 6, the controls: live, waits for an opinion (`controls...` settings). Volume per program, leaving a network, forgetting a
+   device, direct switches, long lists and the recording are back; the uptime goes to the dashboard (8).
+4. The parts that hardly need Shale, one at a time: 7, 8, 11, 12 and the settings half of 9.
+5. The move to the new Shale, when the user says it is finished. It moves up when Shale is finished earlier.
+6. The parts that show Shale's state, on the new backing: the bar, the overview (10), the display editor. Then the last pass.
 
 ## The backing is rewritten after Shale
 
