@@ -10,8 +10,8 @@ import qs.components
 import "../components/frame.js" as Frame
 import "../components/picture.js" as Picture
 
-// Wallpapers: one ribbon down the right edge of the screen, a little off it. The chosen picture is open,
-// straight, and carries its own words; the others are folded above and below it with slanted cuts. The desktop does not
+// Wallpapers: one ribbon from the top of the screen to its bottom, off the right edge. The chosen picture is
+// open, hardly slanted, and carries its own words; the others are folded above and below it with steeper cuts. The desktop does not
 // change while browsing. Enter closes the ribbon and then sets the picture, so the transition has
 // the whole screen; space sets it and stays. e makes the ribbon level and shows the whole picture,
 // to move the part the screen shows.
@@ -25,7 +25,7 @@ Item {
     property real shown: 1
 
     implicitWidth: Math.round(Math.min(Math.max(540 * screenH / 1200 * Config.pickerSize, 460 * Config.textScale), screenW * 0.7))
-    implicitHeight: screenH - 2 * Config.pickerGap
+    implicitHeight: screenH
     readonly property int side: Math.round(width * 0.055)
 
     readonly property string thumbDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/lattice/slats"
@@ -363,10 +363,9 @@ Item {
                 easing.bezierCurve: Motion.expressive
             }
         }
-        readonly property real tan: Theme.tan * (1 - level)
-        // The slant of the cut that is `e` steps from the middle: the two cuts of the chosen picture are straight.
+        // How far the right end of the cut that is `e` steps from the middle is above its left end.
         function cut(e) {
-            return tan * width * (Config.pickerStraight ? Math.max(0, Math.min(1, Math.abs(e) - 0.5)) : 1);
+            return Theme.cut(e) * (1 - level) * width;
         }
         readonly property real seam: Math.max(2, Math.round(height / 300))
         readonly property real openHeight: height * 0.4 * (1 - level) + (whole.height + words.height + 44) * level
@@ -443,7 +442,7 @@ Item {
                     anchors.centerIn: parent
                     width: slice.width
                     height: slice.height + Math.max(upper, lower)
-                    fragmentShader: Qt.resolvedUrl("../components/shaders/slice.frag.qsb")
+                    fragmentShader: Qt.resolvedUrl("../components/shaders/ribbon.frag.qsb")
                 }
                 MouseArea {
                     id: sliceMouse
@@ -529,7 +528,7 @@ Item {
             x: root.side
             width: row.width - 2 * root.side
             // Above the lower cut, also at the right end of the words when it is slanted.
-            y: (row.height + row.openHeight) / 2 - height - 18 - row.cut(0.5) * 0.4
+            y: (row.height + row.openHeight) / 2 - height - 18 - row.cut(0.5) * 0.45
             spacing: 8
             Field {
                 id: folder
@@ -623,14 +622,14 @@ Item {
                     visible: !root.editing
                     Repeater {
                         model: root.info?.leads ?? []
-                        Rectangle {
+                        Cut {
                             id: swatch
                             required property int index
                             required property string modelData
                             readonly property bool on: modelData === root.lead
                             width: on ? 34 : 16
                             height: 16
-                            radius: Theme.radiusChip
+                            tan: on ? Theme.tanChosen : Theme.tan
                             // The accent it gives, not the raw colour of the picture.
                             color: Colors.accentFor(Qt.color(modelData))
                             border.width: 1

@@ -24,6 +24,6 @@ void main() {
     float inside = clamp(over / max(fwidth(over), 0.0001) + 0.5, 0.0, 1.0) * clamp(under / max(fwidth(under), 0.0001) + 0.5, 0.0, 1.0);
     vec3 c = texture(source, p / drawn + 0.5).rgb;
     c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, colour) * light;
-    c *= 1.0 - ground * 0.88 * smoothstep(words - 0.08, words + 0.36, 1.0 - under / body.y);
+    c *= 1.0 - ground * 0.88 * smoothstep(words - 0.16, words + 0.2, 1.0 - under / body.y);
     fragColor = vec4(c, 1.0) * inside * qt_Opacity;
 }

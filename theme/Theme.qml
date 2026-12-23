@@ -48,6 +48,12 @@ Singleton {
     readonly property int radiusChip: Math.max(0, radiusRow - 2)
     // The cut between the slices of a sheet (the wallpaper ribbon, the launcher).
     readonly property real tan: Math.tan(Config.pickerSlant * Math.PI / 180)
+    // The same for what is chosen: only a little.
+    readonly property real tanChosen: Math.tan(Config.chosenSlant * Math.PI / 180)
+    // The cut that is `e` steps from the middle of the chosen one: its own two (0.5) are the least slanted.
+    function cut(e) {
+        return tanChosen + (tan - tanChosen) * Math.max(0, Math.min(1, Math.abs(e) - 0.5));
+    }
     readonly property int focusWidth: Config.focusWidth
     // Bar peeks stay short: each part at most 18 characters.
     function clip(text) {

@@ -71,8 +71,7 @@ when the configuration is built:
 | `weatherEvery` | 10 to 240 | `30` | How often the weather is read. |
 | `launcherRows` | 1 to 8 | `3` | How many rows rise above the launcher line before they scroll. |
 | `launcherHeight` | 40 to 96 | `56` | How tall the launcher line at the bottom of the screen is. |
-| `launcherGlass` | 0.4 to 1 | `0.8` | How dense the ground of the launcher is. The windows below it show through the rest. |
-| `launcherStraight` | bool | `true` | The chosen app has upright sides; only the cuts around it are slanted. |
+| `launcherGlass` | 0.4 to 1 | `0.88` | How dense the ground of the launcher is. The windows below it show through the rest. |
 | `launcherGap` | 0 to 60 | `12` | The space between the launcher line and the edges of the screen. |
 | `sessionHold` | 0 to 3000 | `900` | How long log out, restart and power off are held in the session menu. 0: at once. |
 
@@ -144,6 +143,8 @@ when the configuration is built:
 | `rowHeight` | 28 to 52 | `36` | The height of a row in every panel: lower is denser. |
 | `panelScale` | 0.8 to 1.5 | `1` | How wide the panels are against their usual width. |
 | `focusWidth` | 1 to 4 | `2` | The thickness of the ring around what has the focus. |
+| `pickerSlant` | 0 to 15 | `10` | How steep the cuts of the wallpaper ribbon and the launcher are. 0 is straight. |
+| `chosenSlant` | 0 to 15 | `5` | How slanted the chosen picture, app or row is. 0 is straight. |
 | `motionSpeed` | 0.25 to 4 | `1` | How fast everything moves. 200 % takes half the time. |
 | `colourTint` | 0 to 2.5 | `1` | How much of the wallpaper's tone is in the grounds of bar and panels. 0 is grey. |
 | `groundLight` | -0.08 to 0.15 | `0` | Makes the grounds lighter (dark mode) or darker (light mode) than usual; below 0 the other way. |
@@ -151,10 +152,8 @@ when the configuration is built:
 | `colourYellow` | text | `""` | The colour for take note, as #rrggbb. Empty: the usual one for the mode. |
 | `colourGreen` | text | `""` | The colour for good, as #rrggbb. Empty: the usual one for the mode. |
 | `pickerSize` | 0.7 to 2 | `1` | How wide the wallpaper ribbon is. |
-| `pickerSlant` | 0 to 15 | `10` | How steep the cuts of the wallpaper ribbon and the launcher are. 0 is level. |
 | `pickerReach` | 1.5 to 7 | `4` | How many pictures fill the ribbon above and below the open one. |
-| `pickerStraight` | bool | `true` | The chosen picture has level cuts; only the pictures around it are slanted. |
-| `pickerGap` | 0 to 60 | `12` | The space between the wallpaper ribbon and the edge of the screen. |
+| `pickerGap` | 0 to 400 | `48` | The space between the wallpaper ribbon and the right edge of the screen. |
 | `sessionDim` | 0.2 to 1 | `0.72` | How much the session menu covers what is behind it. |
 
 ## Bar

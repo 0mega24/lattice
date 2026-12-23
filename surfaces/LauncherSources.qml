@@ -133,7 +133,8 @@ Item {
             return Keybinds.binds.filter(b => !words || matches(`${b.keys} ${b.label} ${b.command}`)).map(b => ({
                         name: b.label,
                         note: b.keys,
-                        more: b.command.replace(/^\/bin\/sh -c\s*/, ""),
+                        // The search for latticectl in front of a command says nothing.
+                        more: b.command.replace(/^\/bin\/sh -c\s*/, "").replace(/^"\$\(command -v (\w+)[^)]*\)"/, "$1"),
                         mark: "keyboard",
                         run: () => sh(b.command)
                     }));
