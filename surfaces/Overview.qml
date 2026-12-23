@@ -37,9 +37,9 @@ PanelWindow {
 
     readonly property string screenName: screen?.name ?? ""
     readonly property int current: Shale.shownOn(screenName)?.id ?? 0
-    // Ids: the sections with a card, and the windows in them, those of the current section first.
-    readonly property var sections: Shale.sectionsOn(screenName).filter(id => id === current || Shale.used[id])
-    readonly property var windows: [current, ...sections.filter(id => id !== current)].reduce((all, id) => all.concat(Object.values(Shale.windows).filter(w => w.section === id).map(w => w.id)), [])
+    // The workspaces with a card, and the ids of the windows in them, those of the current section first.
+    readonly property var workspaces: Shale.workspacesOn(screenName).filter(w => w.shown || w.use)
+    readonly property var windows: [...workspaces].sort((a, b) => b.shown - a.shown).reduce((all, w) => all.concat(windowsIn(w)), [])
     // Window id -> its picture.
     property var shots: ({})
     property int selected: 0
@@ -56,6 +56,13 @@ PanelWindow {
             scroller.contentY = item.y + item.height - scroller.height;
     }
 
+    function sectionsIn(workspace) {
+        return [...workspace.sections].sort((a, b) => (b === current) - (a === current));
+    }
+    function windowsIn(workspace) {
+        const sections = sectionsIn(workspace);
+        return Object.values(Shale.windows).filter(w => sections.includes(w.section)).sort((a, b) => sections.indexOf(a.section) - sections.indexOf(b.section)).map(w => w.id);
+    }
     // The snapshot of a section has its name, also in the file.
     function shotKey(section) {
         return screenName + "/" + (Shale.sections[section]?.name ?? "");
@@ -69,8 +76,8 @@ PanelWindow {
         Shale.focusWindow(window);
         close();
     }
-    function goTo(section) {
-        Shale.showSection(section);
+    function goTo(workspace) {
+        Shale.showWorkspace(workspace);
         close();
     }
 
@@ -172,14 +179,15 @@ PanelWindow {
             spacing: 16
             Repeater {
                 model: ScriptModel {
-                    values: root.sections
+                    values: root.workspaces.map(w => w.id)
                 }
                 ColumnLayout {
                     id: deskCard
                     required property int modelData
-                    readonly property bool isCurrent: modelData === root.current
-                    // Its snapshot, or before a visit, its first window's capture.
-                    readonly property string shot: Snapshots.shots[root.shotKey(modelData)] ?? root.shots[root.windows.find(id => Shale.windows[id]?.section === modelData && root.shots[id])] ?? ""
+                    readonly property var workspace: root.workspaces.find(w => w.id === modelData) ?? null
+                    readonly property bool isCurrent: workspace?.shown ?? false
+                    // The snapshot of a section, or before a visit, the capture of a window.
+                    readonly property string shot: workspace ? root.sectionsIn(workspace).map(id => Snapshots.shots[root.shotKey(id)]).find(Boolean) ?? root.windowsIn(workspace).map(id => root.shots[id]).find(Boolean) ?? "" : ""
                     spacing: 6
                     Rectangle {
                         implicitWidth: 200
@@ -202,11 +210,11 @@ PanelWindow {
                             }
                         }
                         StateLayer {
-                            onClicked: root.goTo(deskCard.modelData)
+                            onClicked: root.goTo(deskCard.workspace)
                         }
                     }
                     Label {
-                        text: (Shale.sections[deskCard.modelData]?.name ?? "") + (deskCard.isCurrent ? " · current" : "")
+                        text: (Shale.workspaces[deskCard.modelData]?.name ?? "") + (deskCard.isCurrent ? " · current" : "")
                         color: deskCard.isCurrent ? Colors.accent : Colors.dim
                         font.pixelSize: Theme.textSmall
                     }

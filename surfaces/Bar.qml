@@ -255,18 +255,9 @@ Item {
                     }
                 }
             }
-            WheelHandler {
-                // One notch is one workspace, and so are the small steps of a touchpad that add up to one.
-                property real turned: 0
-                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                onActiveChanged: if (!active)
-                    turned = 0
-                onWheel: e => {
-                    turned -= e.angleDelta.y;
-                    if (Math.abs(turned) < 120)
-                        return;
-                    const next = ws.active + Math.sign(turned);
-                    turned = 0;
+            Notches {
+                onStepped: by => {
+                    const next = ws.active + by;
                     if (next >= 0 && next < ws.workspaces.length)
                         Shale.showWorkspace(ws.workspaces[next]);
                 }

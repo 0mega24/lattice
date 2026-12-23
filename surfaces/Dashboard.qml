@@ -125,8 +125,8 @@ ColumnLayout {
                 }
             }
         }
-        WheelHandler {
-            onWheel: e => ShellState.dashTab = Math.max(0, Math.min(root.tabs.length - 1, root.tab + (e.angleDelta.y < 0 ? 1 : -1)))
+        Notches {
+            onStepped: by => ShellState.dashTab = Math.max(0, Math.min(root.tabs.length - 1, root.tab + by))
         }
     }
 
@@ -271,8 +271,8 @@ ColumnLayout {
                     }
                 }
             }
-            WheelHandler {
-                onWheel: e => calendar.offset += e.angleDelta.y > 0 ? -1 : 1
+            Notches {
+                onStepped: by => calendar.offset += by
             }
         }
 
