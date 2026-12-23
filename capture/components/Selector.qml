@@ -177,8 +177,10 @@ Item {
             function held(v, all) {
                 return Math.max(2, Math.min(all - 2, v));
             }
-            // Not on a screen that the selection does not reach.
-            visible: root.sel !== null && root.shownWidth > 0 && root.shownX < root.width && root.shownX + root.shownWidth > 0 && root.shownY < root.height && root.shownY + root.shownHeight > 0
+            readonly property real atX: root.shownX + modelData[0] * root.shownWidth
+            readonly property real atY: root.shownY + modelData[1] * root.shownHeight
+            // Only where the selection has this corner: not on a screen it does not reach, nor at the seam of two.
+            visible: root.sel !== null && root.shownWidth > 0 && root.shownX < root.width && root.shownX + root.shownWidth > 0 && root.shownY < root.height && root.shownY + root.shownHeight > 0 && atX >= 0 && atX <= root.width && atY >= 0 && atY <= root.height
             x: held(root.shownX - over + modelData[0] * (root.shownWidth + 2 * over), root.width)
             y: held(root.shownY - over + modelData[1] * (root.shownHeight + 2 * over), root.height)
             preferredRendererType: Shape.CurveRenderer
