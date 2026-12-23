@@ -117,7 +117,7 @@ when the configuration is built:
 | `iconColour` | 0 to 1 | `0.35` | How much of its own colour an app icon keeps in two tones. 0 leaves only the wallpaper's. |
 | `keyLabels` | `"quiet"`, `"chips"`, `"alt"` | `"quiet"` | How panels show their keys: a letter lit in the word or at the end of the row, a chip before every row, or nothing until alt is held. The keys always work. |
 | `labelKeys` | text | `"abcdefghijklmnopqrstuvwxyz"` | The keys that `latticectl labels` puts on the windows, in this order: windows from the left get the first ones. |
-| `overviewTitles` | bool | `true` | Window titles, the mark of the chosen window and the search text over the Overview of Shale. Shale needs the rule `rule("quickshell-overview-titles", {above_overview = true})` in its config; without it they are under the cards. |
+| `overviewTitles` | bool | `true` | The app, the title and the workspace of each window, the mark of the chosen one and the search text over the Overview of Shale. Shale needs the rule `rule("quickshell-overview-titles", {above_overview = true})` in its config; without it they are under the cards. |
 | `textScale` | 0.8 to 1.4 | `1` | Scales every text size of the shell. |
 | `fontSans` | text | `"Recursive"` | The font for words, titles and typed text. Recursive comes with the shell; the settings below shape it for each use. Another font takes what it has of them. |
 | `fontMono` | text | `"Recursive"` | The font for keys and code. |

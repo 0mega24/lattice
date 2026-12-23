@@ -65,13 +65,6 @@ Scope {
         }
     }
 
-    LazyLoader {
-        active: ShellState.overview && ShellState.sameScreen(scope.screen, ShellState.screenOr(null))
-        Overview {
-            screen: scope.screen
-        }
-    }
-
     // A window of its own, over everything, on the main screen. It stays until it has gone down again.
     LazyLoader {
         id: launcher

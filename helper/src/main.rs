@@ -17,12 +17,11 @@ mod sys;
 mod thumbs;
 mod watch;
 mod wayland;
-mod windows;
 
 use std::process::ExitCode;
 use sys::Res;
 
-const HELPERS: &str = "stats network displays windows thumbs spans record screenshot colours \
+const HELPERS: &str = "stats network displays thumbs spans record screenshot colours \
                        gowall reload lock-capture pam sleep-lock watch detach child";
 
 fn helper(name: &str, args: &[&str]) -> Res<ExitCode> {
@@ -31,7 +30,6 @@ fn helper(name: &str, args: &[&str]) -> Res<ExitCode> {
         "stats" => done(stats::run()),
         "network" => Ok(network::run(args)),
         "displays" => done(displays::run(args)),
-        "windows" => done(windows::run(args)),
         "thumbs" => done(thumbs::run(args)),
         "spans" => done(spans::run(args)),
         "record" => done(record::run(args)),

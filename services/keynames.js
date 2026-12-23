@@ -4,7 +4,7 @@
 const side = { west: "left", east: "right", north: "up", south: "down", left: "left", right: "right", top: "top", bottom: "bottom" };
 const shell = {
     "launcher": "launcher", "launcher @": "find a window", "launcher '>'": "run a command", "lock": "lock the screen", "authix": "sign-in codes",
-    "wallpapers": "wallpapers", "overview": "overview", "record": "record the screen", "screenshot region": "screenshot, a region",
+    "wallpapers": "wallpapers", "record": "record the screen", "screenshot region": "screenshot, a region",
     "screenshot window": "screenshot, a window", "screenshot full": "screenshot, the screen", "screenshot pick": "pick a colour",
     "open wifi": "Wi-Fi", "open audio": "sound", "open bluetooth": "Bluetooth", "open session": "power menu", "open notifications": "notifications",
     "open keys": "all keys", "open dashboard": "dashboard", "open controls": "controls", "open widgets": "desktop widgets",
@@ -25,6 +25,7 @@ const rules = [
     [/^node -f (west|east|north|south)$/, m => `focus ${side[m[1]]}`],
     [/^node -f next/, () => "next window"],
     [/^node (?:focused )?-c$/, () => "close the window"],
+    [/^node --chord$/, () => "move the window: a window, then a side"],
     [/^node --chord (\w+)$/, m => `move the window ${side[m[1]]}, then a side`],
     [/^node -v (-?\d+) (-?\d+)$/, m => `nudge a floating window ${+m[1] < 0 ? "left" : +m[1] > 0 ? "right" : +m[2] < 0 ? "up" : "down"}`],
     [/^node -z (\w+) (-?\d+) (-?\d+)$/, m => {

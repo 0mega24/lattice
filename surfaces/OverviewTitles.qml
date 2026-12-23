@@ -8,7 +8,7 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Over Shale's own Overview (`shalec overview`): the title under each card, a mark on the chosen one, and the search
+// Over Shale's own Overview (`shalec overview`): the app, the title and the workspace under each card, a mark on the chosen one, and the search
 // text. Shale draws the cards and has the keys and the pointer; nothing here takes input. The windows exist only while
 // it is open. They are above the cards by a rule of Shale, see the help of the setting.
 Variants {
@@ -43,7 +43,10 @@ Variants {
                 readonly property var box: Shale.cards[modelData]?.box ?? null
                 readonly property var window: Shale.windows[modelData] ?? null
                 readonly property var entry: DesktopEntries.heuristicLookup(window?.app_id ?? "")
+                readonly property string app: entry?.name || (window?.app_id ?? "")
+                readonly property string title: Shale.titleOf(window)
                 readonly property bool chosen: Shale.overview?.selected === modelData
+                readonly property bool roomy: width > 240
                 x: (box?.x ?? 0) - (win.screenBox?.x ?? 0) - win.area.x
                 y: (box?.y ?? 0) - (win.screenBox?.y ?? 0) - win.area.y
                 width: box?.width ?? 0
@@ -95,17 +98,34 @@ Variants {
                         anchors.rightMargin: 6
                         spacing: 6
                         AppIcon {
-                            // A small card has room for a word or for the icon.
+                            // A small card has room for a word only.
                             visible: source !== "" && card.width > 120
                             size: Theme.textSmall
                             source: Quickshell.iconPath(card.entry?.icon ?? "", true) || Quickshell.iconPath("application-x-executable", true)
                         }
                         Label {
+                            visible: card.title === "" || card.roomy && card.title !== card.app
+                            Layout.maximumWidth: card.width / 2
+                            text: card.app
+                            textFormat: Text.PlainText
+                            font.pixelSize: Theme.textSmall
+                            weight: Font.DemiBold
+                            color: card.chosen ? Colors.onAccent : Colors.ink
+                        }
+                        Label {
+                            visible: card.title !== ""
                             Layout.fillWidth: true
-                            text: Shale.titleOf(card.window) || card.entry?.name || (card.window?.app_id ?? "")
+                            text: card.title
                             textFormat: Text.PlainText
                             font.pixelSize: Theme.textSmall
                             color: card.chosen ? Colors.onAccent : Colors.ink
+                        }
+                        Label {
+                            visible: card.width > 120
+                            text: Shale.subspaces[card.window?.subspace]?.name ?? ""
+                            textFormat: Text.PlainText
+                            font.pixelSize: Theme.textSmall
+                            color: card.chosen ? Colors.onAccent : Colors.dim
                         }
                     }
                 }

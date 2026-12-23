@@ -13,6 +13,7 @@ assert.equal(plain('/bin/sh -c "$(command -v latticectl || echo "$HOME/projects/
 assert.equal(plain("shalec node -w 3"), "window to workspace 3");
 assert.equal(plain("/bin/sh -c latticectl labels node {} -w 4"), "pick a window for workspace 4");
 // Not known: the command itself, never nothing.
+assert.equal(plain("shalec node --chord"), "move the window: a window, then a side");
 assert.equal(plain("shalec something new"), "something new");
 assert.equal(plain("firefox --private-window"), "firefox --private-window");
 console.log("keynames: ok");

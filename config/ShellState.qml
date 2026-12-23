@@ -31,8 +31,6 @@ Singleton {
     // The tray item whose menu the tray panel shows.
     property var trayItem: null
     property int settingsTab: 0
-    // Full-screen workspace and window overview.
-    property bool overview: false
     // The action of the window labels while they show (WindowLabels).
     property string labels: ""
     readonly property bool wallpapers: panel === "wallpapers"

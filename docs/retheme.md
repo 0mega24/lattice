@@ -16,7 +16,7 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
 - [ ] 7 Notifications (tay.33)
 - [ ] 8 Dashboard and system readout (tay.34)
 - [ ] 9 Settings and displays (tay.35)
-- [ ] 10 Overview (tay.36)
+- [ ] 10 The titles over Shale's Overview (tay.36)
 - [ ] 11 Power menu, codes, password question (tay.37)
 - [ ] 12 Desktop clock, widgets and their editor (tay.38; the clock fixes tay.4 to .7 go here)
 - [ ] Last: one pass over everything together (tay.39), then the code sweep (tay.25)
