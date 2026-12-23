@@ -41,20 +41,21 @@ Item {
     // Where the open panel sits: under its control, or centred when floating.
     readonly property bool isFloating: floating.includes(shown)
     // The centre the panel hangs from: its control, or without one (opened by
-    // a key) the island for the dashboard and the right group for the rest. The wallpaper
-    // picker always stands on the right edge.
-    readonly property real anchorX: shown === "wallpapers" ? width : ShellState.origin.width > 0 ? ShellState.origin.x + ShellState.origin.width / 2 : shown === "dashboard" ? width / 2 : width - Theme.barInset - contentW / 2
+    // a key) the island for the dashboard and the right group for the rest.
+    readonly property real anchorX: ShellState.origin.width > 0 ? ShellState.origin.x + ShellState.origin.width / 2 : shown === "dashboard" ? width / 2 : width - Theme.barInset - contentW / 2
+    // The wallpaper ribbon has no frame: it slides in from the right edge, over the full height.
+    readonly property bool atEdge: shown === "wallpapers"
     // The desktop menu opens at the pointer, kept on screen.
     readonly property bool atPointer: shown === "desktop"
-    readonly property real wantX: atPointer ? Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, ShellState.origin.x)) : isFloating ? (width - contentW) / 2 : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
+    readonly property real wantX: atEdge ? width - contentW : atPointer ? Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, ShellState.origin.x)) : isFloating ? (width - contentW) / 2 : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
     // The launcher keeps a fixed top, so it does not jump as results change; 28% puts a full list near the middle.
-    readonly property real wantY: atPointer ? Math.max(Theme.barHeight + Theme.barInset, Math.min(height - contentH - Theme.barInset, ShellState.origin.y)) : shown === "launcher" ? Math.round(height * 0.28) : isFloating ? (height - contentH) / 2 : Theme.barHeight + Theme.barInset
+    readonly property real wantY: atEdge ? 0 : atPointer ? Math.max(Theme.barHeight + Theme.barInset, Math.min(height - contentH - Theme.barInset, ShellState.origin.y)) : shown === "launcher" ? Math.round(height * 0.28) : isFloating ? (height - contentH) / 2 : Theme.barHeight + Theme.barInset
     property real targetX: wantX
     property real targetY: wantY
     property real targetW: contentW
     property real targetH: contentH
     // A panel opened by a key has no control: it grows from a line at its own top.
-    readonly property rect originRect: ShellState.origin.width > 0 ? ShellState.origin : Qt.rect(wantX + contentW / 2 - 40, wantY, 80, 2)
+    readonly property rect originRect: atEdge ? Qt.rect(width, 0, contentW, contentH) : ShellState.origin.width > 0 ? ShellState.origin : Qt.rect(wantX + contentW / 2 - 40, wantY, 80, 2)
 
     Behavior on targetX {
         enabled: root.t === 1
@@ -115,7 +116,7 @@ Item {
         target: root
         property: "t"
         to: 1
-        duration: Motion.moderate2
+        duration: root.atEdge ? Motion.slow1 : Motion.moderate2
         easing.type: Easing.BezierSpline
         easing.bezierCurve: Motion.enter
     }
@@ -158,8 +159,8 @@ Item {
         y: root.lerp(root.originRect.y, root.targetY)
         width: root.lerp(root.originRect.width, root.targetW)
         height: root.lerp(root.originRect.height, root.targetH)
-        radius: root.lerp(Math.min(Theme.radiusRow, root.originRect.height / 2), Theme.radiusPanel)
-        color: Colors.panel
+        radius: root.atEdge ? 0 : root.lerp(Math.min(Theme.radiusRow, root.originRect.height / 2), Theme.radiusPanel)
+        color: root.atEdge ? "transparent" : Colors.panel
         clip: true
         opacity: Math.min(1, root.t * 4)
         // Clicks inside the panel must not reach the outside-click catcher.
@@ -168,12 +169,12 @@ Item {
         }
         Loader {
             id: loader
-            x: root.targetX - frame.x + root.slide
+            x: root.atEdge ? 0 : root.targetX - frame.x + root.slide
             y: root.targetY - frame.y
             width: root.contentW
             sourceComponent: root.components[root.shown] ?? null
             // Rows fade in over the last 40% of the grow.
-            opacity: Math.max(0, (root.t - 0.6) / 0.4) * (1 - Math.abs(root.slide) / 30)
+            opacity: root.atEdge ? 1 : Math.max(0, (root.t - 0.6) / 0.4) * (1 - Math.abs(root.slide) / 30)
         }
     }
 
@@ -222,6 +223,7 @@ Item {
         WallpapersPanel {
             screenW: root.width
             screenH: root.height
+            shown: root.t
         }
     }
     Component {

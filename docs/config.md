@@ -123,9 +123,9 @@ when the configuration is built:
 | `colourRed` | text | `""` | The colour for danger and recording, as #rrggbb. Empty: the usual one for the mode. |
 | `colourYellow` | text | `""` | The colour for take note, as #rrggbb. Empty: the usual one for the mode. |
 | `colourGreen` | text | `""` | The colour for good, as #rrggbb. Empty: the usual one for the mode. |
-| `pickerSize` | 0.7 to 2 | `1` | How large the pictures of the wallpaper picker are. |
-| `pickerSlant` | 0 to 15 | `5` | How far the pictures in the wallpaper picker lean. 0 is level. |
-| `pickerReach` | 1.5 to 4.5 | `4.5` | How many pictures show above and below the middle one. |
+| `pickerSize` | 0.7 to 2 | `1` | How wide the wallpaper ribbon is. |
+| `pickerSlant` | 0 to 15 | `10` | How steep the cuts of the wallpaper ribbon are. 0 is level. |
+| `pickerReach` | 1.5 to 7 | `4` | How many pictures fill the ribbon above and below the open one. |
 | `sessionDim` | 0.2 to 1 | `0.72` | How much the session menu covers what is behind it. |
 
 ## Bar

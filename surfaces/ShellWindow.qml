@@ -227,6 +227,8 @@ Scope {
                 id: host
                 anchors.fill: parent
                 panel: scope.wide ? "" : scope.panel
+                // The wallpaper ribbon covers the bar too.
+                z: atEdge ? 1 : 0
             }
             EdgeLevels {
                 id: edge
