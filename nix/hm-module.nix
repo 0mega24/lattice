@@ -14,6 +14,7 @@ let
   cfg = config.programs.lattice;
   inherit (lib) types;
   json = (pkgs.formats.json { }).type;
+  toml = pkgs.formats.toml { };
 
   # One option per setting of data/settings.json, so a typo or a wrong value fails the build.
   schema = builtins.fromJSON (builtins.readFile ../data/settings.json);
@@ -84,8 +85,8 @@ in
       default = true;
       description = ''
         Whether the settings panel may change what `settings` sets. When true, `settings` are
-        defaults (`defaults.json`) and a change in the panel wins over them. When false, they are
-        final (`fixed.json`): the panel shows them as fixed. Settings not set here can be changed
+        defaults (`defaults.toml`) and a change in the panel wins over them. When false, they are
+        final (`fixed.toml`): the panel shows them as fixed. Settings not set here can be changed
         in the panel either way.
       '';
     };
@@ -94,7 +95,8 @@ in
   config = lib.mkIf cfg.enable {
     home.packages = [ cfg.package ];
     xdg.configFile = lib.mkIf (set != { }) {
-      "lattice/${if cfg.mutableSettings then "defaults" else "fixed"}.json".text = builtins.toJSON set;
+      "lattice/${if cfg.mutableSettings then "defaults" else "fixed"}.toml".source =
+        toml.generate "lattice.toml" set;
     };
   };
 }

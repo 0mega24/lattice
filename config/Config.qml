@@ -4,10 +4,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "layers.js" as Layers
+import "toml.js" as Toml
 
 // User settings. data/settings.json is the one source of every setting: its type, default, label
-// and help (docs/config.md). Values come in layers: those defaults, then defaults.json, then
-// config.json, then fixed.json; the files reload live. Derived values (wallpaper colours, launch counts) go to
+// and help (docs/config.md). Values come in layers: those defaults, then defaults.toml, then
+// config.toml, then fixed.toml; the files reload live. Derived values (wallpaper colours, launch counts) go to
 // the state file instead, see Store.qml.
 Singleton {
     id: root
@@ -158,20 +159,19 @@ Singleton {
     readonly property var keys: schema.map(s => s.key)
     readonly property string home: Quickshell.env("HOME")
     readonly property string dir: (Quickshell.env("XDG_CONFIG_HOME") || home + "/.config") + "/lattice"
-    // The old shell's settings, read once when Lattice has no config yet.
-    readonly property string legacyPath: (Quickshell.env("XDG_CONFIG_HOME") || home + "/.config") + "/quickshell/settings.json"
-
-    // The parsed defaults.json and config.json; the base is what config.json is saved against.
+    // The parsed defaults.toml and config.toml; the base is what config.toml is saved against.
     property var defaultsData: ({})
     property var userData: ({})
-    // fixed.json: settings that nothing in the shell can change (home-manager, mutableSettings = false).
+    // fixed.toml: settings that nothing in the shell can change (home-manager, mutableSettings = false).
     property var fixedData: ({})
     readonly property var fixed: Layers.fixedKeys(schema, fixedData)
     readonly property var base: Layers.layer(schema, home, defaultsData)
 
-    // config.json has a typo or could not be read: keep it as it is.
+    // The text of config.toml, with the user's comments.
+    property string written: ""
+    // config.toml has a typo or could not be read: keep it as it is.
     property bool broken: false
-    // Set while applying the files, so loading does not write config.json back.
+    // Set while applying the files, so loading does not write config.toml back.
     property bool applying: false
 
     function apply() {
@@ -183,14 +183,16 @@ Singleton {
     }
     function save() {
         if (broken) {
-            console.warn("lattice: config.json could not be read, not saving over it");
+            console.warn("lattice: config.toml could not be read, not saving over it");
             return;
         }
         const values = {};
         for (const key of keys)
             values[key] = root[key];
         userData = Layers.changes(schema, values, base, fixed, userData);
-        store.setText(JSON.stringify(userData, null, 2) + "\n");
+        // In the user's own file: only what changed is touched.
+        written = Toml.write(schema, written || Toml.opening, userData);
+        store.setText(written);
     }
     property Timer saveTimer: Timer {
         interval: 300
@@ -200,7 +202,7 @@ Singleton {
         if (applying)
             return;
         if (fixed.includes(key)) {
-            console.warn("lattice:", key, "is set in fixed.json (Nix) and can not be changed here");
+            console.warn("lattice:", key, "is set in fixed.toml (Nix) and can not be changed here");
             applying = true;
             root[key] = Layers.layer(schema, home, fixedData)[key];
             applying = false;
@@ -209,11 +211,22 @@ Singleton {
     }
     function parse(file, name) {
         try {
-            return JSON.parse(file.text());
+            const data = Toml.parse(schema, file.text());
+            if (mistake.startsWith(name))
+                mistake = "";
+            return data;
         } catch (e) {
-            console.warn("lattice:", name, "is not valid JSON, keeping current settings:", e);
+            mistake = `${name}, ${e.message}`;
+            console.warn(`lattice: ${mistake}; keeping the current settings`);
             return null;
         }
+    }
+    // Said on screen too, once an editor has had the time to finish writing the file.
+    property string mistake: ""
+    onMistakeChanged: mistake ? tell.restart() : tell.stop()
+    property Timer tell: Timer {
+        interval: 1000
+        onTriggered: Quickshell.execDetached(["notify-send", "-a", "Lattice", "Settings not taken", root.mistake])
     }
     // The schema defaults first, so nothing reads an empty setting before the files load.
     Component.onCompleted: {
@@ -234,19 +247,19 @@ Singleton {
         apply();
     }
     property FileView defaultsFile: FileView {
-        path: root.dir + "/defaults.json"
+        path: root.dir + "/defaults.toml"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: root.take("defaultsData", root.parse(this, "defaults.json"))
+        onLoaded: root.take("defaultsData", root.parse(this, "defaults.toml"))
         onLoadFailed: root.take("defaultsData", {})
     }
     property FileView fixedFile: FileView {
-        path: root.dir + "/fixed.json"
+        path: root.dir + "/fixed.toml"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: root.take("fixedData", root.parse(this, "fixed.json"))
+        onLoaded: root.take("fixedData", root.parse(this, "fixed.toml"))
         onLoadFailed: root.take("fixedData", {})
     }
     // home-manager swaps links: a file watch follows the old link's target and sees nothing.
@@ -261,13 +274,15 @@ Singleton {
         }
     }
     property FileView store: FileView {
-        path: root.dir + "/config.json"
+        path: root.dir + "/config.toml"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
         onLoaded: {
-            const data = root.parse(this, "config.json");
+            const data = root.parse(this, "config.toml");
             root.broken = !data;
+            if (data)
+                root.written = text();
             root.userData = data ?? root.userData;
             root.apply();
             root.ready = true;
@@ -277,44 +292,37 @@ Singleton {
         onLoadFailed: error => {
             if (error === FileViewError.FileNotFound) {
                 if (!root.ready)
-                    root.importLegacy();
+                    root.begin();
                 return;
             }
-            console.warn("lattice: could not read config.json, not saving:", FileViewError.toString(error));
+            console.warn("lattice: could not read config.toml, not saving:", FileViewError.toString(error));
             root.broken = true;
             root.ready = true;
         }
         onSaveFailed: console.warn("lattice: could not write", path)
+        // Taken over: nothing reads the JSON file any more.
+        onSaved: if (root.imported) {
+            root.imported = false;
+            Quickshell.execDetached(["mv", root.dir + "/config.json", root.dir + "/config.json.old"]);
+        }
     }
-    // First run: take over the old shell's choices, then write our own file.
-    property FileView legacy: FileView {
-        path: root.legacyPath
+    // First run: take over the settings of config.json, which this file was before it was TOML.
+    property bool imported: false
+    property FileView json: FileView {
+        path: root.dir + "/config.json"
         blockLoading: true
         printErrors: false
     }
-    function importLegacy() {
-        try {
-            const old = JSON.parse(legacy.text());
-            userData = {
-                mode: old.theme === "dynamic-light" || old.theme === "dawn" ? "light" : "dark",
-                wallpaper: old.wallpaper,
-                wallpaperDirectory: old.wallpaperDirectory,
-                wallpaperTransition: old.wallpaperTransition,
-                wallpaperTransitions: old.wallpaperTransitions,
-                terminal: old.terminal,
-                use24Hour: old.use24Hour,
-                doNotDisturb: old.doNotDisturb,
-                idleLock: old.idleLock,
-                lockTimeout: old.lockTimeout,
-                suspendCommand: old.suspendCommand,
-                panelOpacity: old.panelOpacity,
-                nightLight: old.nightLight,
-                nightLightTemp: old.nightLightTemp
-            };
-            apply();
-        } catch (e) {
-            console.warn("lattice: no old settings to import, using defaults:", e);
-        }
+    function begin() {
+        const old = json.text();
+        if (old)
+            try {
+                userData = JSON.parse(old);
+                imported = true;
+                apply();
+            } catch (e) {
+                console.warn("lattice: config.json is not valid JSON, starting with the defaults:", e);
+            }
         ready = true;
         makeDir.running = true;
     }

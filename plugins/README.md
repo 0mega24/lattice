@@ -1,7 +1,7 @@
 # Plugins
 
 A plugin is a folder here. `plugins/<name>/Bar.qml` adds a bar module: put `"plugin:<name>"` in
-the `left` or `right` list of `bar` in `~/.config/lattice/config.json`.
+the `left` or `right` list of `bar` in `~/.config/lattice/config.toml`.
 
 - The root item is shown in the bar. Give it an `implicitWidth`; the bar gives it the group height.
 - Set `property bool shown` to hide the module without leaving a gap.

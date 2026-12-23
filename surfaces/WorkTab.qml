@@ -150,7 +150,7 @@ RowLayout {
             anchors.margins: 16
             spacing: 6
             Head {
-                text: Config.workRepos.length > 0 ? "ready · " + root.ready.length : "ready · set workRepos in config.json"
+                text: Config.workRepos.length > 0 ? "ready · " + root.ready.length : "ready · set workRepos in config.toml"
             }
             Repeater {
                 model: root.ready.slice(0, 10)

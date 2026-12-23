@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "layers.js" as Layers
+import "toml.js" as Toml
 import "fonts.js" as Fonts
 
 // Colours and preferences for the separate lock process. The main shell
@@ -12,7 +13,7 @@ QtObject {
     id: root
     readonly property string home: Quickshell.env("HOME")
     // The settings in the layers of config/Config.qml; the lock runs on its own, so it reads them itself.
-    readonly property var settings: Layers.layer(schema, home, defaultsFile.values, userFile.values, fixedFile.values)
+    readonly property var settings: Layers.layer(schema, home, ...[defaultsFile, userFile, fixedFile].map(f => Toml.settings(schema, f.values)))
     property var schema: []
     property var state: ({})
     readonly property bool light: settings.mode === "light"
@@ -66,16 +67,22 @@ QtObject {
         path: root.configHome + "/lattice/" + name
         printErrors: false
         blockLoading: true
-        onLoaded: values = root.parse(this, {})
+        onLoaded: {
+            try {
+                values = Toml.read(text()).data;
+            } catch (e) {
+                console.warn("lock:", name, e.message);
+            }
+        }
     }
     property Layer defaultsFile: Layer {
-        name: "defaults.json"
+        name: "defaults.toml"
     }
     property Layer userFile: Layer {
-        name: "config.json"
+        name: "config.toml"
     }
     property Layer fixedFile: Layer {
-        name: "fixed.json"
+        name: "fixed.toml"
     }
     property FileView stateFile: FileView {
         path: root.stateHome + "/lattice/state.json"

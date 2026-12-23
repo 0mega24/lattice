@@ -11,7 +11,7 @@ surfaces (no session lock) and checks the password through `Quickshell.Services.
 (`GreeterContext.qml`). The host's compositor, user, session command and fallback are the host's
 job; the contract is in the header of `greeter.qml`.
 
-It reads `$XDG_CONFIG_HOME/lattice/config.json`, `$XDG_STATE_HOME/lattice/state.json` and
+It reads `$XDG_CONFIG_HOME/lattice/config.toml`, `$XDG_STATE_HOME/lattice/state.json` and
 `$HOME/.face`, as the lock does. The host points these at copies the greeter user can read.
 
 ## Consequences

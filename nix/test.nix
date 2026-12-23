@@ -22,11 +22,10 @@ let
         }
       ];
     }).config;
-  # The files written, as attribute sets.
+  # The files written, as attribute sets: what the TOML generator is given.
   files =
     lattice:
-    lib.mapAttrs (_: f: builtins.fromJSON (builtins.unsafeDiscardStringContext f.text))
-      (eval lattice).xdg.configFile;
+    lib.mapAttrs (_: f: f.source.value) (eval lattice).xdg.configFile;
   refused =
     settings: !(builtins.tryEval (builtins.deepSeq (files { inherit settings; }) true)).success;
 
@@ -46,23 +45,23 @@ let
     "nothing set writes no file" = files { } == { };
     "settings are defaults the panel can change" =
       files { inherit settings; } == {
-        "lattice/defaults.json" = settings;
+        "lattice/defaults.toml" = settings;
       };
     "mutableSettings = false fixes them" =
       files {
         inherit settings;
         mutableSettings = false;
       } == {
-        "lattice/fixed.json" = settings;
+        "lattice/fixed.toml" = settings;
       };
     "a path literal goes to the store" =
       lib.hasPrefix builtins.storeDir
-        (files { settings.wallpaper = ../data/settings.json; })."lattice/defaults.json".wallpaper;
+        (files { settings.wallpaper = ../data/settings.json; })."lattice/defaults.toml".wallpaper;
     "every shell default is a valid option value" =
       files {
         settings = lib.listToAttrs (map (s: lib.nameValuePair s.key s.default) schema);
       }
-      ? "lattice/defaults.json";
+      ? "lattice/defaults.toml";
     "an unknown setting is refused" = refused { panelOpactiy = 0.7; };
     "a wrong type is refused" = refused { nightLight = "yes"; };
     "an unknown choice is refused" = refused { mode = "dim"; };
