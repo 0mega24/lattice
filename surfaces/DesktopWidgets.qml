@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import qs.config
@@ -186,27 +185,16 @@ Scope {
         item: machine
         anchors.right: true
         anchors.bottom: true
-        margins.right: 0
-        margins.bottom: 0
-        bleed: 0
+        margins.right: 64 - bleed
+        margins.bottom: 64 - bleed
         Widget {
             id: machine
             wanted: root.has("system") && Shale.isPrimary(root.screen.name)
-            width: 312 + 64 + 88
-            height: readout.implicitHeight + 64 + 72
+            width: 312
+            height: readout.implicitHeight
 
-            // A soft dark ground, so the readout holds on a bright wallpaper; no edge to see.
-            RectangularShadow {
-                anchors.fill: readout
-                radius: Theme.radiusPanel
-                spread: 6
-                blur: 64
-                color: Colors.alpha(root.dark, 0.6)
-            }
             ColumnLayout {
                 id: readout
-                x: 88
-                y: 72
                 width: 312
                 spacing: 12
                 readonly property var shown: SystemStats.top(SystemStats.loads, 4, l => SystemStats.mean(l.key))
@@ -293,22 +281,13 @@ Scope {
                         value: SystemStats.size(SystemStats.free)
                         unit: "free"
                     }
-                    VolumeBlocks {
+                    DriveBars {
                         Layout.fillWidth: true
+                        ink: root.ink
+                        soft: root.soft
+                        edge: root.edge
                         empty: root.trough
-                        tones: [Colors.alpha(root.ink, 0.72), Colors.yellowOnDark, Colors.redOnDark]
-                    }
-                    RowLayout {
-                        id: fullest
-                        readonly property var volume: SystemStats.fullest
-                        spacing: 6
-                        Soft {
-                            text: "fullest"
-                        }
-                        Soft {
-                            text: fullest.volume ? fullest.volume.mount + "  " + Math.round(100 * fullest.volume.used / fullest.volume.total) + " %" : ""
-                            color: root.tones[fullest.volume ? SystemStats.fullLevel(fullest.volume) : 0]
-                        }
+                        tones: [root.mark, Colors.yellowOnDark, Colors.redOnDark]
                     }
                 }
             }
