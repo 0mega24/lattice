@@ -62,6 +62,8 @@ Singleton {
     property string captureCorner
     property string captureEditor
     property real captureDim
+    property string captureEnter
+    property int captureWords
     property real pinSize
     property string screenshotFolder
     property string recordingFolder

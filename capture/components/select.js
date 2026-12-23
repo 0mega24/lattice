@@ -64,3 +64,24 @@ function drag(r, grab, dx, dy, area) {
     return between(r.x + (has("l") ? dx : 0), r.y + (has("t") ? dy : 0),
         r.x + r.width + (has("r") ? dx : 0), r.y + r.height + (has("b") ? dy : 0), area);
 }
+
+// How far a drag may go so that the shape stays: a square for a new rectangle, else the shape r had. Only a corner
+// changes both sides. `from` is where the drag began.
+function keep(r, grab, from, dx, dy, area) {
+    if (grab !== "new" && grab.length !== 2)
+        return { x: dx, y: dy };
+    if (grab === "new" || !r || !r.width || !r.height)
+        r = { x: from.x, y: from.y, width: 0, height: 0 };
+    var ratio = r.width ? r.height / r.width : 1;
+    var right = grab === "new" ? dx >= 0 : grab[1] === "r", down = grab === "new" ? dy >= 0 : grab[0] === "b";
+    var grow = Math.max(right ? dx : -dx, (down ? dy : -dy) / ratio, 1 - r.width);
+    grow = Math.min(grow, right ? area.x + area.width - r.x - r.width : r.x - area.x,
+        (down ? area.y + area.height - r.y - r.height : r.y - area.y) / ratio);
+    return { x: right ? grow : -grow, y: (down ? grow : -grow) * ratio };
+}
+
+// The screen that has most of r.
+function home(r, screens) {
+    var size = function (s) { var c = clip(r, s); return c ? c.width * c.height : 0; };
+    return screens.reduce(function (best, s) { return size(s) > size(best) ? s : best; }, screens[0]);
+}

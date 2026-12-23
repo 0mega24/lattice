@@ -2,12 +2,13 @@
 use crate::ctl;
 use crate::sys::{self, Res};
 use std::fs::{self, File};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
 const USAGE: &str = "usage: run screenshot freeze OUTPUT FILE | full [save|copy|both] [OUTPUT] \
-                     | saved FILE | copied FILE | recorded FILE | keep FILE | edit FILE [satty|gradia]";
+                     | saved FILE | copied FILE | recorded FILE | text FILE | keep FILE | edit FILE [satty|gradia]";
 
 fn new_file() -> Res<PathBuf> {
     let pictures = || sys::env("XDG_PICTURES_DIR").map_or_else(|| sys::home().join("Pictures"), Into::into);
@@ -40,6 +41,22 @@ fn show(file: &str, kind: &str, picture: &str, title: &str) -> Res {
     own.args(["run", "screenshot", "notify", file, picture, title]);
     own.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn()?;
     Ok(())
+}
+
+/// The words in a picture go to the clipboard.
+fn text(file: &str) -> Res {
+    let mut read = Command::new("tesseract");
+    let words = sys::output(read.args([file, "stdout", "--dpi", "150"]), Duration::from_secs(30))?;
+    let words = words.trim();
+    if words.is_empty() {
+        return show(file, "blank", file, "No text found");
+    }
+    let mut copy = Command::new("wl-copy").stdin(Stdio::piped()).spawn()?;
+    copy.stdin.take().ok_or("wl-copy has no input")?.write_all(words.as_bytes())?;
+    if !copy.wait()?.success() {
+        return Err("wl-copy failed".into());
+    }
+    show(file, "text", file, "Text copied")
 }
 
 fn notify(file: &str, picture: &str, title: &str) -> Res {
@@ -85,6 +102,7 @@ pub fn run(args: &[&str]) -> Res {
         ["full", action] => full(action, None),
         ["full", action, output] => full(action, Some(output)),
         [kind @ ("saved" | "copied"), file] => show(file, kind, file, &format!("Screenshot {kind}")),
+        ["text", file] => text(file),
         ["keep", file] => fs::copy(file, new_file()?).map(|_| ()).map_err(Into::into),
         ["edit", file, "gradia"] => {
             if !Command::new("gradia").arg(file).status().is_ok_and(|s| s.success()) {
@@ -104,7 +122,9 @@ pub fn run(args: &[&str]) -> Res {
                 "--init-tool",
                 "brush",
             ]);
-            Err(sys::exec(satty.args(["--copy-command", "wl-copy --type image/png"])))
+            satty.args(["--copy-command", "wl-copy --type image/png"]).status()?;
+            // What was saved in the editor is what gets pasted.
+            copy(Path::new(file))
         }
         ["recorded", file] => {
             if !fs::metadata(file).is_ok_and(|m| m.len() > 0) {

@@ -78,6 +78,8 @@ ShellRoot {
                 muted: Colors.dim.toString(),
                 accent: Colors.accent.toString(),
                 onAccent: Colors.onAccent.toString(),
+                bright: Colors.glassBright.toString(),
+                chosen: Colors.glassChosen.toString(),
                 border: Colors.rule.toString(),
                 red: Colors.red.toString(),
                 green: Colors.green.toString(),
@@ -171,6 +173,10 @@ ShellRoot {
         // when the card shows it.
         function shot(file: string, kind: string): string {
             return Shots.show(file, kind) ? "card" : "";
+        }
+        // A picture on top of the windows, with its upper left corner there (global logical pixels) and that wide.
+        function pin(file: string, x: int, y: int, w: int): void {
+            Shots.pin(file, x, y, w);
         }
         // The keyboard to the card of the last capture.
         function shotKeys(): void {

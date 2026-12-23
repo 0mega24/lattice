@@ -90,7 +90,9 @@ when the configuration is built:
 | `captureCorner` | `"bottom-right"`, `"bottom-left"`, `"top-right"`, `"top-left"` | `"bottom-right"` | Where the card of a finished capture shows. |
 | `captureKeys` | 0 to 30 | `5` | How long the card of a finished capture has the keyboard, so its lit letters work at once. Any other key gives it back. 0: only while the pointer is on the card. |
 | `captureEditor` | `"satty"`, `"gradia"` | `"satty"` | The program that Edit opens a screenshot in. |
-| `captureDim` | 0 to 0.95 | `0.6` | How dark the capture tool makes what is not selected. |
+| `captureDim` | 0 to 0.95 | `0.8` | How dark the capture tool makes what is not selected. |
+| `captureEnter` | `"save"`, `"copy"` | `"save"` | What enter and a double click do with the selection: save a file and copy it, or copy it without a file. The other one has its own key. |
+| `captureWords` | 12 to 40 | `19` | How large the words at the selection are. |
 | `pinSize` | 0.1 to 1 | `0.35` | The most of the screen a pinned screenshot takes at first. Scroll on it to change it. |
 | `screenshotFolder` | path | `""` | The folder for screenshots. Empty: Screenshots in your pictures folder. |
 | `recordingFolder` | path | `""` | The folder for recordings. Empty: Recordings in your videos folder. |

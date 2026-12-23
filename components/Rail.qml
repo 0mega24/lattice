@@ -21,7 +21,6 @@ Item {
         before: root.slant
         radius: Math.min(Theme.radiusPiece, root.width / 2)
         color: Colors.glass
-        edge: Colors.glassEdge
     }
     Piece {
         id: thumb

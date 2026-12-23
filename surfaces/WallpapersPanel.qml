@@ -525,7 +525,6 @@ Item {
                     y: Math.max(8 + (digit - 1) * (height + 4) - slice.y, Math.min(row.height - 8 - height - (2 * root.middle - 1 - digit) * (height + 4) - slice.y, (slice.tall - height) / 2 - (shape.upper + shape.lower) / 4 * (beside ? 1 : -1)))
                     radius: Theme.radiusChip
                     color: Colors.glass
-                    edge: Colors.glassEdge
                     visible: opacity > 0
                     opacity: ShellState.altHeld && !root.editing && slice.ad > 0.5 && digit > 0 && digit < 2 * root.middle ? 1 : 0
                     Behavior on opacity {
@@ -658,7 +657,6 @@ Item {
                 before: -plaque.slant
                 // Dense while pictures go by behind it.
                 color: Colors.alpha(Colors.glass, Math.min(1, Colors.glass.a + Math.abs(row.pos - Math.round(row.pos)) * 2))
-                edge: Colors.glassEdge
             }
             MouseArea {
                 anchors.fill: parent

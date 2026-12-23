@@ -12,7 +12,7 @@ Row {
     property int at: 0
     readonly property bool able: LockTheme.parts.includes("power") && context.action !== undefined
     readonly property string chosen: context.action ?? ""
-    readonly property var acts: [["suspend", "moon", "Sleep", "s"], ["restart", "rotate", "Restart", "r"], ["logout", "log-out", "Log out", "o"], ["poweroff", "power", "Power off", "p"]]
+    readonly property var acts: [["suspend", "moon", "sleep", "s"], ["restart", "rotate", "restart", "r"], ["logout", "log-out", "log out", "o"], ["poweroff", "power", "power off", "p"]]
     readonly property var act: acts.find(a => a[0] === chosen) ?? null
     readonly property var battery: UPower.displayDevice
     // A desktop computer has no battery, or only that of a mouse.
