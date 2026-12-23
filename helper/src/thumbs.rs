@@ -81,14 +81,16 @@ fn facts(file: &str, dir: &Path) -> Res<String> {
     Ok(facts)
 }
 
-/// `thumbs DIR FOLDER` builds what is missing or older than its picture, four at a time, and prints
+/// `thumbs DIR FOLDER|FILE` builds what is missing or older than its picture, four at a time, and prints
 /// the facts, a tab and the path for each as it is ready.
 pub fn run(args: &[&str]) -> Res {
-    let [dir, folder] = args else { return Err("usage: run thumbs DIR FOLDER".into()) };
+    let [dir, folder] = args else { return Err("usage: run thumbs DIR FOLDER|FILE".into()) };
     let dir = Path::new(dir);
     fs::create_dir_all(dir)?;
     let _ = rustix::process::nice(10);
-    let (files, next) = (picture::list(folder), AtomicUsize::new(0));
+    let one = Path::new(folder).is_file();
+    let files = if one { vec![(*folder).to_owned()] } else { picture::list(folder) };
+    let next = AtomicUsize::new(0);
     std::thread::scope(|s| {
         for _ in 0..4 {
             s.spawn(|| {

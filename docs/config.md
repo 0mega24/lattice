@@ -100,8 +100,8 @@ when the configuration is built:
 | `weatherEvery` | 10 to 240 | `30` | How often the weather is read. |
 | `launcherRows` | 1 to 8 | `3` | How many rows rise above the launcher line. The rest scrolls sideways. |
 | `launcherHeight` | 40 to 96 | `56` | How tall the launcher line at the bottom of the screen is. |
-| `launcherGlass` | 0.4 to 1 | `0.86` | How dense the ground of the launcher and of the words in the wallpaper picker is. The windows below it show through the rest. |
-| `launcherBlur` | bool | `true` | Blur the windows below the launcher, as below a terminal. Off, they stay sharp: then make its glass denser. |
+| `launcherGlass` | 0.4 to 1 | `0.75` | How dense the ground of the launcher and of the words in the wallpaper picker is. What is blurred below it shows through the rest. 75 % is what a terminal has. |
+| `launcherBlur` | bool | `true` | Blur what is below the launcher, as below a terminal. Off, the windows stay sharp: then make its glass denser. |
 | `launcherText` | 10 to 24 | `15` | The one size of all words in the launcher. The text size of the shell scales it too. |
 | `launcherGap` | 0 to 400 | `48` | The space between the launcher line and the bottom of the screen. |
 | `sessionHold` | 0 to 3000 | `900` | How long log out, restart and power off are held in the session menu. 0: at once. |
@@ -142,7 +142,7 @@ when the configuration is built:
 | `fontClockSlant` | 0 to 15 | `0` | How far the big clock leans, in degrees. |
 | `fontClockMono` | 0 to 1 | `1` | How close the big clock comes to letters of one width. 0: each letter its own width, 1: all the same. |
 | `wallpaperDirectory` | path | `"~/Pictures"` | The folder the wallpaper picker shows. |
-| `panelOpacity` | 0.3 to 1 | `0.82` | Fill of the panels. 30 % is the least that stays readable over a busy wallpaper. |
+| `panelOpacity` | 0.3 to 1 | `0.82` | Fill of the panels. 30 % is the least that stays readable over a busy wallpaper. With the wallpaper through the glass it is never less than the launcher glass. |
 | `barOpacity` | 0 to 1 | `0.82` | Fill of the floating bar groups and the island; 0 leaves only the blur. |
 | `barStyle` | `"auto"`, `"float"`, `"band"` | `"auto"` | float: separate groups; band: one full-width bar; auto: band while Shale's gapless monocle layout is on. |
 | `reduceMotion` | bool | `false` | Shorten or skip animations. |
@@ -189,6 +189,7 @@ when the configuration is built:
 | `pickerGap` | 0 to 400 | `48` | The space between the wallpaper ribbon and the right edge of the screen. |
 | `wallpaperGlide` | 0 to 4000 | `900` | How long the wallpaper takes to move and zoom to the part you saved in the picker. 0: at once. |
 | `pickerLean` | bool | `true` | The words below the open picture lean with their piece. Off, they stand level. |
+| `glassShows` | `"wallpaper"`, `"windows"` | `"wallpaper"` | What the blur below the bar, the panels, the launcher and the dock shows. The wallpaper gives them its colours, as it does a terminal; the windows are what is really below. |
 | `sessionDim` | 0.2 to 1 | `0.72` | How much the session menu covers what is behind it. |
 
 ## Bar

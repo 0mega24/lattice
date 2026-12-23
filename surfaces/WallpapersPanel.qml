@@ -30,7 +30,6 @@ Item {
     implicitHeight: screenH
     readonly property int side: Math.round(ribbon * 0.055)
 
-    readonly property string thumbDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/lattice/slats"
     readonly property var shaders: ["", "outline", "colonies", "liquid", "wipe", "glitch", "crossfade"]
 
     // Every picture of the folder by name, and what the thumbs helper says of each: { w, h, family, leads }.
@@ -51,7 +50,7 @@ Item {
     readonly property bool inUse: selected !== "" && selected === Config.wallpaper
     // The selected image's own transition, or "" for the default.
     readonly property string ownShader: (Config.wallpaperTransitions[name(selected)] ?? Config.wallpaperTransitions[selected] ?? {}).shader ?? ""
-    readonly property string lead: Wallpapers.leadFor(selected) || (info?.leads[0] ?? "")
+    readonly property string lead: Picture.nearest(info?.leads ?? [], Wallpapers.leadFor(selected))
     // Set after the panel has gone.
     property string pending: ""
     property bool more: false
@@ -336,7 +335,7 @@ Item {
     }
     Child {
         id: thumbs
-        run: [Config.ctl, "run", "thumbs", root.thumbDir, Config.wallpaperDirectory]
+        run: [Config.ctl, "run", "thumbs", Wallpapers.thumbDir, Config.wallpaperDirectory]
         // Lines that come together are taken together.
         property var fresh: ({})
         function take() {
@@ -345,20 +344,10 @@ Item {
         }
         stdout: SplitParser {
             onRead: line => {
-                const [size, colors, path] = line.split("\t");
-                if (!path)
+                const f = Wallpapers.facts(line);
+                if (!f)
                     return;
-                const [w, h] = size.split(" ").map(Number);
-                const counted = colors.split(" ").map(c => ({
-                            count: parseInt(c),
-                            hex: c.slice(c.indexOf("#"))
-                        }));
-                thumbs.fresh[path] = {
-                    w,
-                    h,
-                    family: Picture.family(counted),
-                    leads: Picture.leads(counted)
-                };
+                thumbs.fresh[f.path] = f;
                 Qt.callLater(thumbs.take);
             }
         }
@@ -470,7 +459,7 @@ Item {
                     visible: false
                     asynchronous: true
                     // Far slices load nothing; a picture comes when its facts say it is built.
-                    source: slice.ad < row.count + 1 && root.facts[slice.modelData] ? "file://" + root.thumbDir + "/" + Qt.md5(slice.modelData) + ".jpg" : ""
+                    source: slice.ad < row.count + 1 && root.facts[slice.modelData] ? "file://" + Wallpapers.thumbDir + "/" + Qt.md5(slice.modelData) + ".jpg" : ""
                 }
                 // One with its own frame is drawn from the file: the small picture has only its middle.
                 readonly property var lies: root.lies(modelData)
