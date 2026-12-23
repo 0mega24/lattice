@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.config
+import qs.theme
 import "../components/span.js" as Span
 
 Singleton {
@@ -14,6 +15,58 @@ Singleton {
     function frameFor(path) {
         const all = Config.wallpaperFrames;
         return all[path] ?? all[path.split("/").pop()] ?? null;
+    }
+    // The frame as it is drawn: a new one of the wallpaper in use is reached in one move, not at once.
+    function viewFor(path) {
+        const f = frameFor(path);
+        if (path !== moving || glided === 1)
+            return f;
+        const a = leaves, b = whole(f), mix = (from, to) => from + (to - from) * glided;
+        // The size of the part, not the zoom, goes evenly, so its edges move in straight lines.
+        return {
+            x: mix(a.x, b.x),
+            y: mix(a.y, b.y),
+            zoom: 1 / mix(1 / a.zoom, 1 / b.zoom)
+        };
+    }
+    function whole(f) {
+        return {
+            x: f?.x ?? 0.5,
+            y: f?.y ?? 0.5,
+            zoom: f?.zoom ?? 1
+        };
+    }
+    property string moving: ""
+    property var leaves: null
+    property real glided: 1
+    // What is in place: the wallpaper and its saved frame.
+    property var placed: null
+    readonly property string place: Config.ready && path ? JSON.stringify([path, whole(frameFor(path))]) : ""
+    onPlaceChanged: {
+        const next = place ? JSON.parse(place) : null;
+        if (next && placed && next[0] === placed[0]) {
+            // From where it is now, also in the middle of a move.
+            const f = placed[1], g = glided, a = leaves;
+            leaves = moving === path && g < 1 ? {
+                x: a.x + (f.x - a.x) * g,
+                y: a.y + (f.y - a.y) * g,
+                zoom: 1 / (1 / a.zoom + (1 / f.zoom - 1 / a.zoom) * g)
+            } : f;
+            moving = path;
+            glided = 0;
+            glide.restart();
+        }
+        placed = next;
+    }
+    NumberAnimation {
+        id: glide
+        target: root
+        property: "glided"
+        from: 0
+        to: 1
+        duration: Motion.reduced ? 0 : Motion.at(Config.wallpaperGlide)
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Motion.expressive
     }
     // gowall turns the wallpaper into colors: it rewrites Ghostty's palette (reloaded over
     // D-Bus by the gowall helper) and writes its candidate colors for the seed below.

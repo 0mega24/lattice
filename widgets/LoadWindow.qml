@@ -108,7 +108,7 @@ PanelWindow {
         ShaderEffect {
             anchors.fill: parent
             visible: win.cut
-            readonly property var part: Frame.crop(mapImage.implicitWidth, mapImage.implicitHeight, win.screen?.width ?? 1, win.screen?.height ?? 1, Wallpapers.frameFor(DeepClock.picture))
+            readonly property var part: Frame.crop(mapImage.implicitWidth, mapImage.implicitHeight, win.screen?.width ?? 1, win.screen?.height ?? 1, Wallpapers.viewFor(DeepClock.picture))
             readonly property real share: win.height / Math.max(1, win.screen?.height ?? 1)
             property var source: flat
             property var map: mapImage

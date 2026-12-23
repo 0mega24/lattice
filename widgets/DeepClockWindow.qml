@@ -89,7 +89,7 @@ PanelWindow {
         ShaderEffect {
             anchors.fill: parent
             visible: DeepClock.masked && mapImage.status === Image.Ready
-            readonly property var part: Frame.crop(mapImage.implicitWidth, mapImage.implicitHeight, win.screen?.width ?? 1, win.screen?.height ?? 1, Wallpapers.frameFor(DeepClock.picture))
+            readonly property var part: Frame.crop(mapImage.implicitWidth, mapImage.implicitHeight, win.screen?.width ?? 1, win.screen?.height ?? 1, Wallpapers.viewFor(DeepClock.picture))
             property var source: flat
             property var map: mapImage
             property vector4d place: Qt.vector4d(win.margins.left / win.screen.width, win.margins.top / win.screen.height, win.width / win.screen.width, win.height / win.screen.height)
