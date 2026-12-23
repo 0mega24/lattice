@@ -7,3 +7,4 @@ LockRing 1.0 LockRing.qml
 GreeterContext 1.0 GreeterContext.qml
 LockScene 1.0 LockScene.qml
 LockPrompt 1.0 LockPrompt.qml
+Stream 1.0 Stream.qml

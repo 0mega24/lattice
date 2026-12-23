@@ -162,6 +162,8 @@ ColumnLayout {
         ColumnLayout {
             id: compositor
             readonly property var s: SystemStats.shale
+            readonly property var effects: SystemStats.effects
+            readonly property var windows: Object.values(Shale.windows)
             anchors.fill: parent
             anchors.margins: 14
             anchors.leftMargin: 16
@@ -181,7 +183,7 @@ ColumnLayout {
                     font.pixelSize: Theme.textSmall
                 }
                 Label {
-                    text: compositor.s ? compositor.s.renderer : "no answer"
+                    text: compositor.effects?.renderer ?? "no answer"
                     color: Colors.dim
                     font.pixelSize: Theme.textSmall + 1
                 }
@@ -210,19 +212,19 @@ ColumnLayout {
                 }
                 Stat {
                     label: "windows in view"
-                    value: (compositor.s?.visible ?? 0) + " of " + (compositor.s?.windows ?? 0)
+                    value: compositor.windows.filter(w => w.visible).length + " of " + compositor.windows.length
                 }
                 Stat {
                     label: "blur"
-                    value: compositor.s?.blur ? "on, " + compositor.s.blurStrength : "off"
+                    value: compositor.effects?.blur.enabled ? "on, " + compositor.effects.blur.strength : "off"
                 }
                 Stat {
                     label: "corners"
-                    value: (compositor.s?.corner ?? 0) + " px"
+                    value: (compositor.effects?.corner.configured_radius ?? 0) + " px"
                 }
                 Stat {
                     label: "animations"
-                    value: compositor.s?.animations ? "on" : "off"
+                    value: compositor.effects?.animation.enabled ? "on" : "off"
                 }
             }
             Sparkline {

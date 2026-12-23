@@ -19,7 +19,7 @@ Singleton {
     readonly property var tabWants: ({
             system: " drives",
             storage: " drives",
-            graphics: " clients shale",
+            graphics: " clients",
             processes: " procs"
         })
     readonly property string want: users + detailUsers === 0 ? "" : "fast" + (detailUsers > 0 ? tabWants[Config.dashboardTabs[ShellState.dashTab]] ?? "" : "")
@@ -110,9 +110,30 @@ Singleton {
             byCpu: [],
             byMem: []
         })
-    // Shale compositor state (null when Shale is not reachable).
+    // How Shale draws: {fps, commitAvg, commitMax, blurNodes}, times in ms, and its effects as `query --effects`
+    // tells them. Null without an answer. Measurements, so not in its stream: asked with each reading, while
+    // the tab that shows them is open.
     property var shale: null
+    property var effects: null
     property var fpsHistory: []
+    readonly property bool showsShale: detailUsers > 0 && Config.dashboardTabs[ShellState.dashTab] === "graphics"
+    onShowsShaleChanged: if (showsShale) {
+        Shale.run(["query", "--effects"], answer => effects = answer.ok ? JSON.parse(answer.output) : null);
+        measure();
+    }
+    function measure() {
+        Shale.run(["query", "--perf"], answer => {
+            const perf = answer.ok ? JSON.parse(answer.output) : null;
+            shale = perf && {
+                fps: perf.fps,
+                commitAvg: perf.commit_us.avg / 1000,
+                commitMax: perf.commit_us.max / 1000,
+                blurNodes: perf.blur_nodes_active
+            };
+            if (perf)
+                fpsHistory = fpsHistory.concat([perf.fps]).slice(-points);
+        });
+    }
 
     function formatUptime() {
         const m = Math.floor(uptime / 60);
@@ -183,10 +204,8 @@ Singleton {
         }
         if (d.processes)
             processes = d.processes;
-        if (d.shale !== undefined)
-            shale = d.shale;
-        if (d.shale)
-            fpsHistory = fpsHistory.concat([d.shale.fps]).slice(-points);
+        if (showsShale)
+            measure();
     }
 
     Child {
