@@ -100,7 +100,12 @@ Item {
             const name = app.name.toLowerCase();
             if (term && !matches(`${app.name} ${app.genericName} ${app.keywords.join(" ")} ${app.id}`))
                 continue;
-            const score = (term && name.startsWith(termLower) ? 100 : 0) + (term && name.includes(termLower) ? 50 : 0) + (counts[app.id] || 0);
+            // How well the name fits, and how much the app is used, up to nearly as much: a well used
+            // app wins from a name that fits a little better, not from the exact name.
+            const at = term ? name.indexOf(termLower) : -1;
+            const fit = at < 0 ? 0 : name === termLower ? 8 : at === 0 ? 4 : name[at - 1] === " " ? 3.5 : 2.5;
+            const used = Math.log2(1 + (counts[app.id] || 0));
+            const score = term ? fit + Math.min(3.5, used / 1.5) : used;
             scored.push({
                 app,
                 score

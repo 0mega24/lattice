@@ -115,6 +115,7 @@ Singleton {
     property real accentStrength
     property int radiusPanel
     property bool iconDuotone
+    property real iconColour
     property string keyLabels
     property real textScale
     property string fontSans
