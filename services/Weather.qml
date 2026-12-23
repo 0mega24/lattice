@@ -24,6 +24,16 @@ Singleton {
     readonly property var kind: kinds.find(k => k[0].includes(code)) ?? [[], "󰖐", ""]
     readonly property string glyph: kind[1]
     readonly property string summary: kind[2]
+    // The same as a name in components/icons.js.
+    readonly property string icon: ({
+            "clear": "sun",
+            "partly cloudy": "cloud-sun",
+            "fog": "cloud-fog",
+            "drizzle": "cloud-rain",
+            "rain": "cloud-rain",
+            "snow": "cloud-snow",
+            "storm": "cloud-lightning"
+        })[summary] ?? "cloud"
 
     onEnabledChanged: refresh()
     // After sleep, or offline before: the network needs a moment to come up.

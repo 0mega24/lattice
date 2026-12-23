@@ -8,6 +8,8 @@ Item {
     property string name
     property string about
     property int letters
+    property color ink: Colors.glassInk
+    property color quiet: Colors.glassDim
     readonly property real need: 34 + first.implicitWidth + (about ? 12 + second.implicitWidth : 0)
     anchors.fill: parent
     Label {
@@ -19,7 +21,7 @@ Item {
         textFormat: Text.PlainText
         weight: Font.Bold
         font.pixelSize: root.letters
-        color: Colors.glassInk
+        color: root.ink
     }
     Label {
         id: second
@@ -29,6 +31,6 @@ Item {
         text: root.about
         textFormat: Text.PlainText
         font.pixelSize: root.letters
-        color: Colors.glassDim
+        color: root.quiet
     }
 }
