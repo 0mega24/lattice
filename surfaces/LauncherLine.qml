@@ -209,7 +209,6 @@ Item {
                 width: root.past + root.typeWide - root.gap / 2
                 height: parent.height
                 color: Colors.glass
-                edge: Colors.glassEdge
                 before: Theme.tanChosen
             }
             Label {
@@ -363,7 +362,6 @@ Item {
                             before: Theme.tanChosen
                             // Risen, the chosen one is marked in the sheet, not here too.
                             color: Colors.blend(Colors.glass, Colors.glassChosen, slice.n * (1 - root.rise))
-                            edge: Colors.glassEdge
                         }
                         Piece {
                             x: root.gap / 2
@@ -456,7 +454,6 @@ Item {
                     visible: !row.circle && width > root.px(20)
                     before: Theme.tanChosen
                     color: Colors.glass
-                    edge: Colors.glassEdge
                 }
                 // Nothing found: the place of the chosen one stays marked.
                 Item {
@@ -486,7 +483,6 @@ Item {
                 height: parent.height
                 before: Theme.tanChosen
                 color: Colors.glass
-                edge: Colors.glassEdge
             }
             // The modes, always in the same places: the sign bright, the word dim.
             Grid {

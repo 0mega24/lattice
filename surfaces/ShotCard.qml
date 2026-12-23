@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
@@ -9,12 +8,13 @@ import qs.theme
 import qs.services
 import qs.components
 
-// The last capture, in a corner for a while: edit it, pin it, open its folder. It has the keyboard
-// right after the capture (Config.captureKeys) and while the pointer is on it. Its letters are lit
-// just then, with a ring around it. Any other key gives the keyboard back.
+// The last capture, in a corner for a while, as the open picture of the wallpaper picker: the picture is clear, its words
+// are on a piece of glass below it, and the line between them is the time left. It has the keyboard right after the
+// capture (Config.captureKeys) and while the pointer is on it; any other key gives the keyboard back.
 PanelWindow {
     id: win
     property var shot: null
+    property var actions: []
     readonly property bool open: Shots.card !== null
     readonly property bool low: Config.captureCorner.startsWith("bottom")
     readonly property bool west: Config.captureCorner.endsWith("left")
@@ -28,19 +28,20 @@ PanelWindow {
         right: !west
     }
     margins {
-        top: Theme.barInset
-        bottom: 16
-        left: 16
-        right: 16
+        top: Config.launcherGap
+        bottom: Config.launcherGap
+        left: Config.launcherGap
+        right: Config.launcherGap
     }
-    implicitWidth: 320
-    implicitHeight: Math.max(1, content.implicitHeight + 20)
+    implicitWidth: Math.round(360 * Config.textScale)
+    implicitHeight: photo.height + glass.height + 2 * Config.pieceGap + rest.height
     color: "transparent"
+    exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-shot"
     WlrLayershell.keyboardFocus: keyed ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    // The card keeps its picture while it fades.
+    // The card keeps its picture and its keys while it fades.
     Connections {
         target: Shots
         function onCardChanged() {
@@ -48,7 +49,13 @@ PanelWindow {
                 win.shot = Shots.card;
         }
     }
+    Binding on actions {
+        when: win.open
+        value: Shots.actions
+        restoreMode: Binding.RestoreNone
+    }
     Timer {
+        id: away
         // Starts again for each capture, and when the pointer leaves.
         interval: Config.captureCard * 1000
         running: win.open && !hover.hovered && stamp > 0
@@ -66,15 +73,11 @@ PanelWindow {
         onTriggered: Shots.keys = false
     }
 
-    Rectangle {
+    Item {
         id: face
         anchors.fill: parent
-        radius: Theme.radiusPanel
-        color: Colors.panel
         opacity: win.open ? 1 : 0
         focus: true
-        border.width: win.keyed ? Theme.focusWidth : 0
-        border.color: Colors.accent
         transform: Translate {
             x: (win.west ? -24 : 24) * (1 - face.opacity)
         }
@@ -90,7 +93,7 @@ PanelWindow {
         }
         Keys.onPressed: event => {
             const action = Shots.actions.find(a => a[0] === event.text.toLowerCase());
-            if (event.key === Qt.Key_Escape)
+            if (event.key === Qt.Key_Escape || event.key === Qt.Key_X)
                 Shots.run("close");
             else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
                 Shots.run("open");
@@ -100,93 +103,91 @@ PanelWindow {
                 Shots.keys = false;
             event.accepted = true;
         }
-        ColumnLayout {
-            id: content
-            anchors {
-                left: parent.left
-                right: parent.right
-                top: parent.top
-                margins: 10
+        ClippingRectangle {
+            id: photo
+            width: parent.width
+            height: Math.round(width * 0.61)
+            radius: Theme.radiusPiece
+            color: Colors.raised
+            Image {
+                anchors.fill: parent
+                source: win.shot ? "file://" + (win.shot.kind === "recorded" ? (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/shell-recording-thumb.png" : win.shot.file) + "?" + win.shot.stamp : ""
+                sourceSize.width: 2 * width
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                cache: false
             }
-            spacing: 4
-            ClippingRectangle {
-                Layout.fillWidth: true
-                // As high as the picture wants, in bounds.
-                implicitHeight: Math.max(56, Math.min(190, picture.implicitWidth > 0 ? width * picture.implicitHeight / picture.implicitWidth : 120))
-                radius: Theme.radiusRow
-                color: Colors.layer2
-                Image {
-                    id: picture
-                    anchors.fill: parent
-                    source: win.shot ? "file://" + (win.shot.kind === "recorded" ? (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/shell-recording-thumb.png" : win.shot.file) + "?" + win.shot.stamp : ""
-                    sourceSize.width: 600
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
-                    cache: false
-                }
-                Rectangle {
-                    anchors.centerIn: parent
-                    visible: win.shot?.kind === "recorded"
-                    width: 44
-                    height: 44
-                    radius: Theme.radiusGroup
-                    color: Colors.alpha("black", 0.55)
-                    Icon {
-                        anchors.centerIn: parent
-                        name: "play"
-                        size: 20
-                        color: "white"
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Shots.run("open")
+            }
+        }
+        Rectangle {
+            id: rest
+            property real part: 1
+            anchors.top: photo.bottom
+            anchors.topMargin: Config.pieceGap
+            width: parent.width * part
+            height: 3
+            color: Colors.glassBright
+            // Not a movement but a clock: it runs with the timer of the card.
+            NumberAnimation on part {
+                running: away.running
+                from: 1
+                to: 0
+                duration: away.interval
+            }
+        }
+        Piece {
+            id: glass
+            anchors.top: rest.bottom
+            anchors.topMargin: Config.pieceGap
+            width: parent.width
+            height: words.height + 28
+            color: Colors.glass
+            Column {
+                id: words
+                x: 18
+                y: 13
+                width: parent.width - 36
+                spacing: 6
+                Item {
+                    width: parent.width
+                    height: heading.height
+                    Label {
+                        id: heading
+                        text: ({
+                                saved: "Saved",
+                                copied: "Copied",
+                                recorded: "Recorded",
+                                text: "Text copied",
+                                blank: "No text found"
+                            })[win.shot?.kind] ?? ""
+                        weight: Font.Bold
+                        font.pixelSize: Theme.textTitle
+                        color: Colors.glassInk
+                    }
+                    Label {
+                        anchors.right: parent.right
+                        anchors.baseline: heading.baseline
+                        width: Math.min(implicitWidth, parent.width - heading.width - 16)
+                        text: win.shot?.kind === "saved" || win.shot?.kind === "recorded" ? win.shot.file.split("/").slice(-2, -1)[0] : ""
+                        color: Colors.glassDim
                     }
                 }
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: Shots.run("open")
-                }
-            }
-            Label {
-                Layout.fillWidth: true
-                Layout.topMargin: 6
-                Layout.leftMargin: 4
-                text: Shots.said || text
-                elide: Text.ElideMiddle
-                font.pixelSize: Theme.textSmall
-                color: Colors.dim
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 2
-                Repeater {
-                    model: Shots.card ? Shots.actions : []
-                    Rectangle {
-                        id: action
-                        required property var modelData
-                        Layout.fillWidth: true
-                        implicitHeight: 32
-                        radius: Theme.radiusRow
-                        color: mouse.containsMouse ? Colors.layer3 : "transparent"
-                        Row {
-                            anchors.centerIn: parent
-                            spacing: 6
-                            KeyText {
-                                id: words
-                                words: action.modelData[1]
-                                key: action.modelData[0]
-                                enabled: win.keyed
-                            }
-                            KeyChip {
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: !words.has
-                                enabled: win.keyed
-                                key: action.modelData[0]
-                            }
-                        }
-                        MouseArea {
-                            id: mouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Shots.run(action.modelData[2])
+                Flow {
+                    width: parent.width
+                    spacing: 6
+                    Repeater {
+                        model: win.actions
+                        WordKey {
+                            required property var modelData
+                            key: modelData[0]
+                            words: modelData[1].toLowerCase()
+                            live: win.keyed
+                            run: () => Shots.run(modelData[2])
+                            rightPadding: 8
                         }
                     }
                 }

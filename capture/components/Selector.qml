@@ -30,18 +30,16 @@ import QtQuick
 import QtQuick.Shapes
 import "select.js" as Select
 
-// Lattice: one screen's view of the selection, for region and window mode, in this screen's
-// coordinates; a selection over more screens runs past the edges here. A drag draws a region, a
-// click picks the window under the pointer; then the dots resize it and a drag inside moves it.
+// Lattice: one screen's view of the selection, in this screen's
+// coordinates; a selection over more screens runs past the edges here. A drag draws an area, a click
+// picks the window under the pointer; then its edges resize it, a drag inside moves it, and Shift keeps the shape.
 Item {
     id: root
 
-    property string mode: "region"
     property var windows: []   // { x, y, width, height } on this screen, the topmost last
     property var sel: null     // the selection, also when it is on other screens
     property var area: null    // where a drag may take it
     property bool guiding: false // a drag runs, on this screen or another
-    property var face: null // the font of the size
     property real dimOpacity: 0.6
     property real borderRadius: 10
     property real outlineThickness: 2
@@ -56,18 +54,12 @@ Item {
     property point from
     property var start: null
     readonly property bool dragging: moved && grab !== ""
-    readonly property var hover: mode === "window" && !sel ? windowAt(mouseX, mouseY) : null
+    readonly property var hover: !sel && !grab ? windowAt(mouseX, mouseY) : null
     readonly property var shown: sel ?? hover
-    // The part of the selection on this screen.
-    readonly property var part: sel ? Select.clip(sel, {
-        x: 0,
-        y: 0,
-        width: width,
-        height: height
-    }) : null
 
     signal selected(var rect)
     signal taken
+    signal leave // a right click with nothing selected
 
     function windowAt(x, y) {
         for (let i = windows.length - 1; i >= 0; i--) {
@@ -122,7 +114,7 @@ Item {
         property vector2d screenSize: Qt.vector2d(root.width, root.height)
         // The saved picture has square corners.
         property real borderRadius: root.sel ? 0 : root.borderRadius
-        property real outlineThickness: root.outlineThickness
+        property real outlineThickness: root.sel ? 0 : root.outlineThickness
 
         anchors.fill: parent
         fragmentShader: Qt.resolvedUrl("../shaders/dimming.frag.qsb")
@@ -159,7 +151,7 @@ Item {
         }
     }
     Guides {
-        visible: root.mode === "region" && !root.sel
+        visible: !root.sel
         atX: root.mouseX
         atY: root.mouseY
     }
@@ -174,19 +166,39 @@ Item {
         atY: root.shownY + root.shownHeight
     }
 
+    // A bracket at each corner; at the edge of the screen it stays on the screen.
     Repeater {
-        model: [[0, 0], [0.5, 0], [1, 0], [0, 0.5], [1, 0.5], [0, 1], [0.5, 1], [1, 1]]
-        Rectangle {
+        model: [[0, 0], [1, 0], [1, 1], [0, 1]]
+        Shape {
+            id: corner
             required property var modelData
-            visible: root.sel !== null
-            width: 12
-            height: 12
-            radius: 6
-            color: root.accent
-            border.width: 2
-            border.color: Qt.rgba(0, 0, 0, 0.7)
-            x: root.shownX + root.shownWidth * modelData[0] - 6
-            y: root.shownY + root.shownHeight * modelData[1] - 6
+            readonly property real arm: Math.max(4, Math.min(28, root.shownWidth / 3, root.shownHeight / 3))
+            readonly property int over: 3
+            function held(v, all) {
+                return Math.max(2, Math.min(all - 2, v));
+            }
+            // Not on a screen that the selection does not reach.
+            visible: root.sel !== null && root.shownWidth > 0 && root.shownX < root.width && root.shownX + root.shownWidth > 0 && root.shownY < root.height && root.shownY + root.shownHeight > 0
+            x: held(root.shownX - over + modelData[0] * (root.shownWidth + 2 * over), root.width)
+            y: held(root.shownY - over + modelData[1] * (root.shownHeight + 2 * over), root.height)
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeColor: root.accent
+                strokeWidth: 4
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+                joinStyle: ShapePath.RoundJoin
+                startX: corner.modelData[0] ? -corner.arm : corner.arm
+                startY: 0
+                PathLine {
+                    x: 0
+                    y: 0
+                }
+                PathLine {
+                    x: 0
+                    y: corner.modelData[1] ? -corner.arm : corner.arm
+                }
+            }
         }
     }
 
@@ -211,69 +223,48 @@ Item {
             case "b":
                 return Qt.SizeVerCursor;
             }
-            return root.mode === "window" ? Qt.PointingHandCursor : Qt.CrossCursor;
+            return Qt.CrossCursor;
         }
         onPressed: mouse => {
             root.moved = false;
             if (mouse.button === Qt.RightButton) {
                 root.grab = "";
+                if (!root.sel)
+                    root.leave();
                 root.selected(null);
                 return;
             }
             root.from = Qt.point(mouse.x, mouse.y);
             root.start = root.sel;
-            root.grab = Select.grabAt(root.sel, mouse.x, mouse.y, 10) || (root.mode === "region" ? "new" : "");
+            root.grab = Select.grabAt(root.sel, mouse.x, mouse.y, 10) || "new";
         }
         onPositionChanged: mouse => {
             root.mouseX = mouse.x;
             root.mouseY = mouse.y;
             if (!root.grab)
                 return;
-            const dx = mouse.x - root.from.x, dy = mouse.y - root.from.y;
+            let dx = mouse.x - root.from.x, dy = mouse.y - root.from.y;
             // A click that shakes a little is still a click.
             if (!root.moved && Math.hypot(dx, dy) <= 4)
                 return;
             root.moved = true;
-            root.selected(root.grab === "new" ? Select.between(root.from.x, root.from.y, mouse.x, mouse.y, root.area) : Select.drag(root.start, root.grab, dx, dy, root.area));
+            if (mouse.modifiers & Qt.ShiftModifier) {
+                const kept = Select.keep(root.start, root.grab, root.from, dx, dy, root.area);
+                dx = kept.x;
+                dy = kept.y;
+            }
+            root.selected(root.grab === "new" ? Select.between(root.from.x, root.from.y, root.from.x + dx, root.from.y + dy, root.area) : Select.drag(root.start, root.grab, dx, dy, root.area));
         }
         onReleased: mouse => {
-            if (mouse.button === Qt.LeftButton && root.mode === "window" && !root.grab) {
-                const w = root.windowAt(mouse.x, mouse.y);
-                if (w)
-                    root.selected(w);
-            }
+            const click = mouse.button === Qt.LeftButton && root.grab === "new" && !root.moved;
             root.grab = "";
+            const w = click ? root.windowAt(mouse.x, mouse.y) : null;
+            if (w)
+                root.selected(w);
         }
         onDoubleClicked: mouse => {
             if (mouse.button === Qt.LeftButton && Select.grabAt(root.sel, mouse.x, mouse.y, 0))
                 root.taken();
-        }
-    }
-
-    Rectangle {
-        visible: root.part !== null && root.shownWidth > 20
-        x: Math.max(10, Math.min(root.width - width - 10, (root.part?.x ?? 0) + (root.part?.width ?? 0) / 2 - width / 2))
-        y: {
-            if (root.shownY - height - 10 > 10)
-                return root.shownY - height - 10;
-            if (root.shownY + root.shownHeight + height + 10 < root.height - 10)
-                return root.shownY + root.shownHeight + 10;
-            return (root.part?.y ?? 0) + 10; // no space above or below: inside, at the top
-        }
-        width: labelText.implicitWidth + 16
-        height: labelText.implicitHeight + 8
-        radius: 4
-        color: Qt.rgba(0, 0, 0, 0.7)
-
-        Text {
-            id: labelText
-            anchors.centerIn: parent
-            text: `${Math.round(root.shownWidth)} × ${Math.round(root.shownHeight)}`
-            color: "white"
-            font.pixelSize: 12
-            font.family: root.face?.family ?? "monospace"
-            font.weight: root.face?.weight ?? Font.Normal
-            font.variableAxes: root.face?.axes ?? ({})
         }
     }
 }

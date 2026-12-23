@@ -22,9 +22,11 @@ QtObject {
     readonly property color foreground: palette.foreground || (light ? "#30283b" : "#eaebec")
     readonly property color muted: palette.muted || (light ? "#756a82" : "#aeb4b7")
     readonly property color accent: palette.accent || (light ? "#446d8e" : "#9ebad1")
+    // A key on glass, and the tile of what is chosen (Colors.glassBright, Colors.glassChosen).
+    readonly property color bright: palette.bright || accent
+    readonly property color chosen: palette.chosen || mix(surface, accent, 0.35)
     readonly property color border: palette.border || (light ? "#d1c8df" : "#393f42")
     readonly property color surface: palette.surface || (light ? "#ffffff" : "#1d2122")
-    readonly property color textOnAccent: palette.onAccent || (light ? "#ffffff" : "#132839")
     // The glass of the shell (theme/Colors.qml).
     readonly property color glass: alpha(surface, light ? (1 + (settings.launcherGlass ?? 0.4)) / 2 : settings.launcherGlass ?? 0.4)
     readonly property color red: palette.red || (light ? "#a52c50" : "#ffa0b6")

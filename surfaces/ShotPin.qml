@@ -14,10 +14,11 @@ PanelWindow {
     required property var modelData
     readonly property real ratio: picture.implicitWidth > 0 ? picture.implicitHeight / picture.implicitWidth : 0.6
     // Fits in the set part of the screen, never larger than it was.
-    readonly property real fit: Math.min(screen.width * Config.pinSize, screen.height * Config.pinSize / ratio, picture.implicitWidth || 400)
+    // One made in the capture tool starts where it was taken, as large as it was.
+    readonly property real fit: modelData.width ? modelData.width : Math.min(screen.width * Config.pinSize, screen.height * Config.pinSize / ratio, picture.implicitWidth || 400)
     property real zoom: 1
-    property real left: (screen.width - fit) / 2
-    property real above: (screen.height - fit * ratio) / 2
+    property real left: modelData.x ?? (screen.width - fit) / 2
+    property real above: modelData.y ?? (screen.height - fit * ratio) / 2
     screen: modelData.screen
     anchors {
         left: true

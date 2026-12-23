@@ -8,9 +8,11 @@ Text {
     property string key
     property string words
     property var run: null
+    // Off while the keyboard is elsewhere: the key would do nothing.
+    property bool live: true
     readonly property bool shown: Config.keyLabels !== "alt" || ShellState.altHeld
     textFormat: Text.StyledText
-    text: (shown ? `<font color="${Colors.glassBright}"><b>${key}</b></font>&nbsp;&nbsp;` : "") + words.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    text: (shown ? `<font color="${live ? Colors.glassBright : Colors.glassDim}"><b>${key}</b></font>&nbsp;&nbsp;` : "") + words.replace(/&/g, "&amp;").replace(/</g, "&lt;")
     color: mouse.containsMouse && run ? Colors.glassInk : Colors.glassDim
     font.family: Theme.faces.words.family
     font.weight: Theme.faces.words.weight

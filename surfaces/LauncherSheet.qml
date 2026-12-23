@@ -54,7 +54,6 @@ Item {
             height: root.body
             before: Theme.tanChosen
             color: Colors.glass
-            edge: Colors.glassEdge
         }
     }
 

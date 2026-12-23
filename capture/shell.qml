@@ -25,46 +25,54 @@ Scope {
     id: root
 
     property string activeScreenName: Quickshell.env("HQF_SCREEN") || (Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "")
-    property string mode: ["region", "window", "screen"].indexOf(Quickshell.env("HQF_MODE")) !== -1 ? Quickshell.env("HQF_MODE") : "region"
     // Lattice: record turns the capture into a screen recording, run by the shell.
     property bool recording: Quickshell.env("HQF_KIND") === "record"
     // Not Qt.resolvedUrl: Quickshell blanks URLs outside the config folder.
     readonly property string shellRoot: Quickshell.shellDir.toString().replace(/^file:\/\//, "") + "/.."
     readonly property string latticectl: shellRoot + "/bin/latticectl"
-    readonly property bool tempActive: Quickshell.env("HQF_ACTION") === "temp" || !saved.file
-    property bool editActive: Quickshell.env("HQF_ACTION") === "edit"
-    property bool shareActive: Quickshell.env("HQF_ACTION") === "share"
     property int connectivityStatus: 0 // 1 a phone is there, 2 none is, 3 no kdeconnect-cli
-    property bool optionsOpen: false
-    readonly property var waits: [0, 3, 10]
-    // Lattice: the options of this kind of capture: [key, name, value, changed].
-    readonly property var options: recording ? [["a", "Sound", ({
-                    none: "None",
-                    system: "System",
-                    mic: "Microphone",
-                    both: "System and microphone"
-                })[saved.sound] ?? "None", saved.sound !== "none"], ["d", "Wait first", saved.wait ? saved.wait + " s" : "No", saved.wait > 0], ["f", "Save as", saved.gif ? "GIF" : "MP4", saved.gif]] : [["p", "Pointer", saved.cursor ? "Shown" : "Hidden", saved.cursor], ["d", "Wait first", saved.wait ? saved.wait + " s" : "No", saved.wait > 0], ["k", "Keep a file", saved.file ? "Yes" : "Copy only", !saved.file], ["e", "Edit first", editActive ? "Yes" : "No", editActive]].concat(connectivityStatus === 3 ? [] : [["h", "Send to phone", !shareActive ? "No" : connectivityStatus === 2 ? "No phone found" : "Yes", shareActive]])
-    function option(key) {
+    property bool reads: false // tesseract is there
+    // What to do with the selection: [key, words, off]. The first one is what enter does.
+    readonly property var acts: {
+        if (recording)
+            return [["s", "Start"], ["v", "Picture"]];
+        const save = ["s", "Save"], copy = ["c", "Copy"];
+        const all = (settings.captureEnter === "copy" ? [copy, save] : [save, copy]).concat([["e", "Edit"], ["p", "Pin"]]);
+        if (reads)
+            all.push(["t", "Text"]);
+        all.push(["v", "Video"]);
+        if (connectivityStatus !== 3)
+            all.push(["h", connectivityStatus === 2 ? "No phone" : "Phone", connectivityStatus === 2]);
+        return all;
+    }
+    // The options, which are remembered: [key, words, not as usual].
+    readonly property var facts: {
+        const wait = ["w", saved.wait ? `Wait ${saved.wait} s` : "No wait", saved.wait > 0];
+        return recording ? [["a", "Audio " + ({
+                        none: "off",
+                        system: "system",
+                        mic: "microphone",
+                        both: "both"
+                    })[saved.sound], saved.sound !== "none"], ["f", saved.gif ? "File GIF" : "File MP4", saved.gif], wait] : [["m", saved.cursor ? "Mouse shown" : "Mouse hidden", saved.cursor], wait];
+    }
+    function press(key) {
         const next = (list, now) => list[(list.indexOf(now) + 1) % list.length];
-        if (!options.some(o => o[0] === key))
+        if (capturing)
             return;
-        if (key === "a")
-            saved.sound = next(["none", "system", "mic", "both"], saved.sound);
-        else if (key === "d")
-            saved.wait = next(waits, saved.wait);
-        else if (key === "f")
-            saved.gif = !saved.gif;
-        else if (key === "p")
+        if (key === "v")
+            recording = !recording;
+        else if (key === "q")
+            Qt.quit();
+        else if (key === "w")
+            saved.wait = next([0, 3, 10], saved.wait);
+        else if (key === "m" && !recording)
             saved.cursor = !saved.cursor;
-        else if (key === "k")
-            saved.file = !saved.file;
-        else if (key === "e")
-            editActive = !editActive;
-        else if (key === "h") {
-            shareActive = !shareActive;
-            if (shareActive && !connectivityProcess.running && connectivityStatus !== 0)
-                connectivityProcess.running = true;
-        }
+        else if (key === "a" && recording)
+            saved.sound = next(["none", "system", "mic", "both"], saved.sound);
+        else if (key === "f" && recording)
+            saved.gif = !saved.gif;
+        else if (acts.some(a => a[0] === key && !a[2]))
+            take(key);
     }
     property string lastSavedPath: ""
     property string lastTimestamp: ""
@@ -75,6 +83,7 @@ Scope {
     property var selection: null
     property var windows: []   // global rectangles, the topmost last
     property bool overlaysVisible: true
+    readonly property bool drawing: overlayVariants.instances.some(o => o?.dragging)
 
     function parseTOML(text) {
         let result = {};
@@ -138,40 +147,53 @@ Scope {
         Quickshell.execDetached(["sh", "-c", cmd]);
     }
 
-    function setMode(m) {
-        if (m !== "region")
-            root.selection = null;
-        root.mode = m;
-    }
     // The recorder takes one output, so a recording keeps to the screen with most of the rectangle.
     function fit(rect) {
         return rect && root.recording ? Select.oneScreen(rect, Quickshell.screens) : rect;
     }
     onRecordingChanged: root.selection = fit(root.selection)
+    readonly property var overlay: overlayVariants.instances.find(o => o.modelData.name === activeScreenName) ?? overlayVariants.instances[0]
     function select(rect, adjusted) {
-        if (root.capturing)
-            return;
-        // A moved or resized window is a region.
-        if (adjusted)
-            root.mode = "region";
         // A drag is held in its screen already, and starts with a rectangle of no size.
-        root.selection = adjusted ? rect : fit(rect);
+        if (!capturing)
+            selection = adjusted ? rect : fit(rect);
     }
-    // Take the selection; with none, the window under the pointer or the screen, by mode.
-    function take() {
-        if (root.capturing)
+    function selectScreen() {
+        const s = overlay.modelData;
+        select({
+            x: s.x,
+            y: s.y,
+            width: s.width,
+            height: s.height
+        }, false);
+    }
+    // The next window, the one on top first.
+    function nextWindow(step) {
+        const n = windows.length, now = windows.findIndex(w => selection && ["x", "y", "width", "height"].every(k => w[k] === selection[k]));
+        if (n)
+            select(windows[now < 0 ? n - 1 : (now - step + n) % n], false);
+    }
+    // The arrows move the selection, with shift its lower right corner; ctrl makes the step one pixel.
+    function nudge(dx, dy, sized) {
+        if (selection)
+            select(Select.drag(selection, sized ? "br" : "move", dx, dy, recording ? Select.home(selection, Quickshell.screens) : Select.around(Quickshell.screens)), true);
+    }
+    // Do it with the selection; with none, with the window under the pointer, or the screen.
+    function take(key) {
+        if (capturing)
             return;
-        const overlay = overlayVariants.instances.find(o => o.modelData.name === root.activeScreenName) ?? overlayVariants.instances[0];
-        const r = root.selection ?? (root.mode === "screen" ? overlay.modelData : fit(overlay.hovered));
-        const least = root.recording ? 8 : 2;
-        if (r && r.width >= least && r.height >= least)
-            finish(r);
+        const r = selection ?? fit(overlay.hovered) ?? overlay.modelData;
+        const least = recording ? 8 : 2;
+        if (r.width >= least && r.height >= least)
+            finish(r, key ?? acts[0][0]);
     }
 
     // Lattice: the end of every selection (global logical pixels). A recording hands the
     // area to the shell's recorder once this overlay is gone.
     property var waiting: null
-    function finish(rect) {
+    property string act: "s"
+    function finish(rect, key) {
+        root.act = key;
         if (saved.wait > 0) {
             // The frozen screen goes, and the live one is taken after the wait.
             root.capturing = true;
@@ -185,7 +207,7 @@ Scope {
     function perform(rect) {
         const area = [rect.x, rect.y, rect.width, rect.height].map(v => String(Math.round(v)));
         if (!root.recording)
-            return saveScreenshot(`${area[0]},${area[1]} ${area[2]}x${area[3]}`, Quickshell.screens.filter(s => Select.clip(rect, s)).length > 1);
+            return saveScreenshot(area, `${area[0]},${area[1]} ${area[2]}x${area[3]}`, Quickshell.screens.filter(s => Select.clip(rect, s)).length > 1);
         Quickshell.execDetached(["sh", "-c", 'sleep 0.3; exec "$0" record-rect "$@"', root.latticectl].concat(area, [saved.sound, saved.gif ? "gif" : "mp4"]));
         Qt.quit();
     }
@@ -211,13 +233,14 @@ Scope {
         onTriggered: root.perform(root.waiting)
     }
 
-    function saveScreenshot(geom, seam) {
+    function saveScreenshot(area, geom, seam) {
         const dir = root.settings.screenshotFolder || (Quickshell.env("XDG_PICTURES_DIR") || Quickshell.env("HOME") + "/Pictures") + "/Screenshots";
         const timestamp = Qt.formatDateTime(new Date(), "yyyy-MM-dd_hh-mm-ss");
-        // A copy without a file stays readable for the card until the next one.
-        const file = root.tempActive ? (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/shell-screenshot-last.png" : `${dir}/screenshot-${timestamp}.png`;
+        const runtime = Quickshell.env("XDG_RUNTIME_DIR") || "/tmp", kept = ["s", "e", "h"].includes(root.act);
+        // A copy without a file stays readable for the card until the next one, a pin as long as it is there.
+        const file = kept ? `${dir}/screenshot-${timestamp}.png` : root.act === "p" ? `${runtime}/shell-pin-${Date.now()}.png` : `${runtime}/shell-screenshot-last.png`;
         root.lastTimestamp = timestamp;
-        root.lastSavedPath = root.tempActive ? "" : file;
+        root.lastSavedPath = kept ? file : "";
         const helper = shellEscape(root.latticectl) + " run screenshot", out = shellEscape(file);
 
         // With no -s, grim uses the largest scale of the screens it touches: one screen keeps its
@@ -226,14 +249,21 @@ Scope {
         // screen clear. The frozen screen has the pointer in it already.
         const grim = `timeout 5 grim ${root.waiting && saved.cursor ? "-c " : ""}-l 1 -g ${shellEscape(geom)}` + (seam ? " - | magick - -channel A -threshold 50% -define png:compression-level=1" : "") + ` ${out}`;
         const copy = `wl-copy --type image/png < ${out}`;
-        const share = root.shareActive ? ` && { id=$(kdeconnect-cli -a --id-only | head -n 1); [ -z "$id" ] || { kdeconnect-cli -d "$id" --share ${out} && kdeconnect-cli -d "$id" --send-clipboard; } || true; }` : "";
+        const share = `id=$(kdeconnect-cli -a --id-only | head -n 1); [ -z "$id" ] || { kdeconnect-cli -d "$id" --share ${out} && kdeconnect-cli -d "$id" --send-clipboard; } || true`;
         const tool = shellEscape(theme.annotationTool || root.settings.captureEditor || "satty");
-        const last = root.editActive ? `${helper} edit ${out} ${tool}` : `${helper} ${root.tempActive ? "copied" : "saved"} ${out}`;
+        const last = ({
+                s: `${copy} && ${helper} saved ${out}`,
+                c: `${copy} && ${helper} copied ${out}`,
+                e: `${helper} edit ${out} ${tool} && ${helper} saved ${out}`,
+                h: `${copy} && { ${share}; } && ${helper} saved ${out}`,
+                t: `${helper} text ${out}`,
+                p: `${shellEscape(root.latticectl)} pin ${out} ${area.slice(0, 3).join(" ")}`
+            })[root.act];
 
-        root._pendingCmd = `mkdir -p ${shellEscape(file.slice(0, file.lastIndexOf("/")))} && ${grim} && ${copy}${share} && ${last}`;
+        root._pendingCmd = `mkdir -p ${shellEscape(file.slice(0, file.lastIndexOf("/")))} && ${grim} && ${last}`;
         root.capturing = true;
         captureDelayTimer.start();
-        if (root.editActive)
+        if (root.act === "e" || root.act === "t")
             hideOverlaysTimer.start();
     }
 
@@ -257,8 +287,9 @@ Scope {
     }
 
     Component.onCompleted: {
-        connectivityProcess.running = true;
         readyWatchdog.start();
+        if (Quickshell.env("HQF_MODE") === "screen")
+            selectScreen();
     }
 
     Timer {
@@ -322,7 +353,8 @@ Scope {
     property var paletteTheme: ({})
     function applyTheme() {
         themeObj.source = Object.assign({}, tomlDefault, {
-            dimOpacity: settings.captureDim
+            dimOpacity: settings.captureDim,
+            wordSize: settings.captureWords
         }, paletteTheme, tomlUser);
     }
     FileView {
@@ -347,12 +379,15 @@ Scope {
         onLoaded: {
             try {
                 const p = JSON.parse(text()).palette ?? {};
+                // The words are always on a dark screen, in light mode too.
+                const lead = p.accent ? Qt.color(p.accent) : null;
                 root.paletteTheme = {
-                    accent: p.accent,
+                    accent: lead ? Qt.hsla(Math.max(0, lead.hslHue), Math.min(0.85, lead.hslSaturation * 1.5), 0.76, 1) : undefined,
                     accentText: p.onAccent,
                     barBackground: p.surface ? p.surface + "f2" : undefined,
                     barText: p.foreground,
-                    record: p.red
+                    record: "#ffa0b6",
+                    ink: "#f2f0f4"
                 };
                 for (const k of Object.keys(root.paletteTheme))
                     if (root.paletteTheme[k] === undefined)
@@ -398,7 +433,6 @@ Scope {
         JsonAdapter {
             id: saved
             property bool cursor: false
-            property bool file: true
             property bool gif: false
             property int wait: 0
             property string sound: "none"
@@ -421,8 +455,12 @@ Scope {
     }
 
     Process {
-        id: connectivityProcess
-
+        running: true
+        command: ["sh", "-c", "command -v tesseract"]
+        onExited: code => root.reads = code === 0
+    }
+    Process {
+        running: true
         command: ["sh", "-c", "command -v kdeconnect-cli >/dev/null || exit 3; timeout 5 kdeconnect-cli -a --id-only | grep -q ."]
         onExited: code => {
             root.connectivityStatus = code === 0 ? 1 : code === 3 ? 3 : 2;
@@ -458,112 +496,79 @@ Scope {
             }
             visible: root.overlaysVisible
             cursor: saved.cursor
-            Shortcut {
-                sequence: "Escape"
-                onActivated: root.optionsOpen ? root.optionsOpen = false : root.selection ? root.selection = null : Qt.quit()
-            }
-            Shortcut {
-                sequence: "q"
-                onActivated: Qt.quit()
-            }
-
-            Shortcut {
-                sequence: "r"
-                onActivated: root.setMode("region")
-            }
-
-            Shortcut {
-                sequence: "w"
-                onActivated: root.setMode("window")
-            }
-
-            Shortcut {
-                sequence: "s"
-                onActivated: root.setMode("screen")
-            }
-
-            Shortcut {
-                sequences: ["Return", "Enter"]
-                onActivated: root.take()
-            }
-
-            Shortcut {
-                sequence: "c"
-                onActivated: root.recording = false
-            }
-
-            Shortcut {
-                sequence: "v"
-                onActivated: root.recording = true
-            }
-
-            Shortcut {
-                sequence: "o"
-                onActivated: root.optionsOpen = !root.optionsOpen
-            }
-
-            Repeater {
-                model: ["a", "d", "e", "f", "h", "k", "p"]
-                Item {
-                    id: optionKey
-                    required property string modelData
-                    Shortcut {
-                        sequence: optionKey.modelData
-                        onActivated: root.option(optionKey.modelData)
-                    }
+            Item {
+                focus: true
+                Keys.onPressed: event => {
+                    const shift = event.modifiers & Qt.ShiftModifier, step = event.modifiers & Qt.ControlModifier ? 1 : 10;
+                    const way = ({
+                            [Qt.Key_Left]: [-step, 0],
+                            [Qt.Key_Right]: [step, 0],
+                            [Qt.Key_Up]: [0, -step],
+                            [Qt.Key_Down]: [0, step]
+                        })[event.key];
+                    event.accepted = true;
+                    if (way)
+                        root.nudge(way[0], way[1], shift);
+                    else if (event.key === Qt.Key_Escape && root.selection)
+                        root.selection = null;
+                    else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Q)
+                        Qt.quit();
+                    else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+                        root.take();
+                    else if (event.key === Qt.Key_Space)
+                        root.selectScreen();
+                    else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)
+                        root.nextWindow(event.key === Qt.Key_Tab ? 1 : -1);
+                    else if (!event.isAutoRepeat)
+                        root.press(event.text.toLowerCase());
                 }
             }
 
             Selector {
                 id: selector
 
-                visible: root.mode !== "screen" && overlay.isReady && !root.capturing
+                visible: overlay.isReady && !root.capturing
                 anchors.fill: parent
-                mode: root.mode
                 windows: root.windows.map(overlay.toLocal).filter(w => w.x + w.width / 2 >= 0 && w.x + w.width / 2 < width && w.y + w.height / 2 >= 0 && w.y + w.height / 2 < height)
                 sel: root.selection ? overlay.toLocal(root.selection) : null
                 area: overlay.toLocal(root.recording ? overlay.modelData : Select.around(Quickshell.screens))
-                guiding: overlayVariants.instances.some(o => o?.dragging)
-                face: overlay.themeRef.faces.code ?? null
+                guiding: root.drawing
                 dimOpacity: overlay.themeRef.dimOpacity
                 borderRadius: overlay.themeRef.borderRadius
                 outlineThickness: overlay.themeRef.outlineThickness
                 animations: overlay.themeRef.animations
-                accent: root.recording ? overlay.themeRef.record : overlay.themeRef.accent
+                accent: root.recording ? overlay.themeRef.record : "white"
                 onSelected: rect => root.select(rect ? overlay.toGlobal(rect) : null, grab !== "")
                 onTaken: root.take()
+                onLeave: Qt.quit()
             }
 
-            // Screen mode: the whole screen is the selection; a click takes it.
+            // On the screen that has most of the selection.
+            // Words on the selection itself: it is as dark as the rest then, and only its corners show it.
             Rectangle {
-                visible: root.mode === "screen" && overlay.isReady && !root.capturing
                 anchors.fill: parent
-                color: "transparent"
-                border.width: overlay.isFocused ? 3 : 0
-                border.color: root.recording ? overlay.themeRef.record : overlay.themeRef.accent
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.finish(overlay.modelData)
-                }
+                visible: choices.visible && choices.inside
+                color: "black"
+                opacity: overlay.themeRef.dimOpacity
             }
-
-            ControlBar {
-                visible: overlay.isFocused && overlay.isReady && !root.capturing
-                opacity: selector.dragging ? 0.25 : 1
-                mode: root.mode
+            Choices {
+                id: choices
+                anchors.fill: parent
+                visible: part !== null && overlay.isReady && !root.capturing
+                part: root.selection && Select.home(root.selection, Quickshell.screens).name === overlay.modelData.name ? Select.clip(overlay.toLocal(root.selection), {
+                    x: 0,
+                    y: 0,
+                    width,
+                    height
+                }) : null
+                whole: root.selection
+                pixels: Math.max(1, ...Quickshell.screens.filter(s => root.selection && Select.clip(root.selection, s)).map(s => s.devicePixelRatio))
+                acts: root.acts
+                facts: root.facts
+                drawing: root.drawing
                 recording: root.recording
-                options: root.options
-                open: root.optionsOpen
                 theme: overlay.themeRef
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: overlay.themeRef ? overlay.themeRef.bottomMargin : 60
-                onModeSelected: m => root.setMode(m)
-                onRecordingSelected: on => root.recording = on
-                onOptionPicked: key => root.option(key)
-                onOptionsToggled: root.optionsOpen = !root.optionsOpen
-                onTaken: root.take()
+                onPicked: key => root.press(key)
             }
 
             // Without a hardware cursor the live pointer is part of the screen: hide it from the capture.
@@ -573,18 +578,14 @@ Scope {
                 cursorShape: Qt.BlankCursor
             }
 
-            Item {
-                visible: !root.capturing
-                anchors.fill: parent
-                z: 999
-
-                HoverHandler {
-                    onPointChanged: {
-                        root.activeScreenName = overlay.modelData.name;
-                        if (!selector.grab) {
-                            selector.mouseX = point.position.x;
-                            selector.mouseY = point.position.y;
-                        }
+            // In the window itself: an item over the words would keep the pointer from them.
+            HoverHandler {
+                enabled: !root.capturing
+                onPointChanged: {
+                    root.activeScreenName = overlay.modelData.name;
+                    if (!selector.grab) {
+                        selector.mouseX = point.position.x;
+                        selector.mouseY = point.position.y;
                     }
                 }
             }

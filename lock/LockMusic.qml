@@ -112,7 +112,7 @@ Item {
         LockWords {
             width: parent.width
             text: root.hints ? "space, ← and →" + (root.players.length > 1 ? ", ↓ next player" : "") : [root.player?.trackArtist, root.players.length > 1 && root.player?.identity !== root.player?.trackArtist ? root.player?.identity : ""].filter(s => s).join(", ")
-            color: root.hints ? LockTheme.accent : LockTheme.foreground
+            color: root.hints ? LockTheme.bright : LockTheme.foreground
             MouseArea {
                 anchors.fill: parent
                 enabled: root.players.length > 1
@@ -135,7 +135,7 @@ Item {
                     width: root.timed ? parent.width * Math.min(1, root.player.position / root.player.length) : 0
                     height: parent.height
                     radius: 2
-                    color: LockTheme.accent
+                    color: LockTheme.bright
                 }
             }
             LockWords {

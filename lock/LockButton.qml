@@ -1,6 +1,6 @@
 import QtQuick
 
-// An icon to click, with a word beside it when it has one, and its key.
+// An icon to click, with its key and a word beside it when it has them. What is chosen is on a tile, as in the launcher.
 Item {
     id: root
     property string icon
@@ -17,9 +17,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 10
-        color: root.lit ? LockTheme.accent : LockTheme.alpha(LockTheme.foreground, area.containsMouse || root.at ? 0.14 : 0)
-        border.width: root.at ? 2 : 0
-        border.color: LockTheme.accent
+        color: root.lit || root.at ? LockTheme.chosen : LockTheme.alpha(LockTheme.foreground, area.containsMouse ? 0.12 : 0)
     }
     Row {
         id: row
@@ -29,20 +27,19 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             name: root.icon
             size: 20
-            color: root.lit ? LockTheme.textOnAccent : LockTheme.foreground
-        }
-        LockWords {
-            visible: root.word !== ""
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.word
-            color: root.lit ? LockTheme.textOnAccent : LockTheme.foreground
+            color: LockTheme.foreground
         }
         LockWords {
             visible: root.key !== ""
             anchors.verticalCenter: parent.verticalCenter
             text: root.key
-            font.pixelSize: 13
-            color: root.lit ? LockTheme.textOnAccent : LockTheme.accent
+            strong: true
+            color: LockTheme.bright
+        }
+        LockWords {
+            visible: root.word !== ""
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.word
         }
     }
     MouseArea {
