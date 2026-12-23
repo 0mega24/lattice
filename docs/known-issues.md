@@ -18,7 +18,5 @@
   again. It happens with and without the small widget surfaces; restart the shell after replugging before editing QML.
 - 2026-12-22: a shell that runs from a clone and is older than this line reloads in the middle of a `git pull` and can
   stay half loaded: "Failed to open file" in the log, no launcher results, a plain desktop. Pull again or restart it.
-- The desktop readout needs the Shale rule `quickshell-widgets` with `blur = false` before the `*quickshell*` rule: with blur
-  its soft shadow turns into a hard dark shape.
 - The launcher adds the raw launch count to the match score, so a much-used app can beat an exact prefix match.
 - gowall can not read WebP, so a WebP wallpaper (also one named `.jpg`) keeps the colours of the one before.
