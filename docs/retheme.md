@@ -35,7 +35,9 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
    `launcherBlur`), a thin line around it, ink and one muted tone for words. The accent is only for keys, signs and
    icons; what is chosen has the container tone (`Colors.glassChosen`), never light or loud. Check over several wallpapers.
    A scroll bar is a slim piece of its own (`Rail`) with the slant of the pieces beside it, never a line laid on one.
-   A mode does not straighten or shrink what is there: it grows out of it (the frame edit of the picker).
+   A mode does not shrink what is there: it grows out of it. In the frame edit of the picker only the edited picture
+   stands straight; the others and the words keep their slant, wedges stay open between them.
+   Scrolling follows the wheel, the fingers or the bar without steps, and glides to the nearest one when let go (`Follow`).
    Words on a slanted piece may lean with it.
 5. Small and calm: three rows at most, words hold still, nothing overlaps, nothing is shown twice.
 6. Soft like the user's windows: round corners (`pieceRadius` 14) and gaps with the desktop in them (`pieceGap` 8). A part
@@ -46,6 +48,6 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
 
 - Sixth opinion (2026-12-23): the frame edit straightened and shrank everything, the upright scroll bars did not fit, the
   words should lean. Built, waits for the look. The user wants these two right before any other part.
-- Seventh opinion (2026-12-23): the sheet of the launcher scrolls sideways, not up. Built for all its modes, waits for
-  the look.
+- Seventh opinion (2026-12-23): the sheet of the launcher scrolls sideways. Eighth: smooth scrolling that glides to the
+  nearest one, the bar of the picker the other way round, the edited picture straight. Built, waits for the look.
 - After that: part 3, the lock screen with the dial from the bottom edge.

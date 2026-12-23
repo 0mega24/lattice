@@ -80,7 +80,21 @@ Item {
         if (!n)
             return;
         row.at = circle ? row.at + by : i;
+        row.goal = row.at;
         selected = order[i];
+    }
+    // Any part of a step, for a wheel, fingers or the bar; the nearest picture is the chosen one.
+    function scroll(by) {
+        const n = order.length;
+        if (!n)
+            return;
+        row.goal = circle ? row.goal + by : Math.max(0, Math.min(n - 1, row.goal + by));
+        row.at = Math.round(row.goal);
+        selected = order[(row.at % n + n) % n];
+    }
+    // Let go: on to the nearest one.
+    function rest() {
+        row.goal = row.at;
     }
     // The steps from the selected picture to place i.
     function steps(i) {
@@ -97,6 +111,7 @@ Item {
             selected = order[0];
         row.slide = false;
         row.at = order.indexOf(selected);
+        row.goal = row.at;
         row.slide = true;
     }
     onOrderChanged: settle()
@@ -143,6 +158,7 @@ Item {
             return;
         const saved = Wallpapers.frameFor(selected) ?? {};
         setFrame(saved.x ?? 0.5, saved.y ?? 0.5, saved.zoom ?? 1);
+        rest();
         // Escape has to reach this item before the window, which would close the panel.
         root.forceActiveFocus();
     }
@@ -329,8 +345,7 @@ Item {
     }
 
     WheelHandler {
-        // A touchpad sends many small steps: one picture per full notch.
-        property real turned: 0
+        // One notch is one picture; the small steps of a touchpad move it as far as the fingers go.
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onWheel: w => {
             const d = w.angleDelta.y || w.angleDelta.x;
@@ -338,12 +353,12 @@ Item {
                 root.zoom(d);
                 return;
             }
-            turned += d;
-            const n = Math.trunc(turned / 120);
-            turned -= n * 120;
-            if (n)
-                root.move(-n);
+            // Fingers take the folded pictures along as if they lay under them.
+            const px = w.phase !== Qt.NoScrollPhase ? w.pixelDelta.y || w.pixelDelta.x : 0;
+            root.scroll(px ? -px / row.heights[1] : -d / 120);
         }
+        onActiveChanged: if (!active)
+            root.rest()
     }
 
     // Beside the pictures is outside.
@@ -358,15 +373,14 @@ Item {
         width: root.ribbon
         height: parent.height
         property int at: 0
-        property real pos: at
+        // Where it goes: a whole place at rest, anywhere while it is scrolled.
+        property real goal: 0
+        readonly property real pos: chase.value
         property bool slide: false
-        Behavior on pos {
-            enabled: row.slide
-            NumberAnimation {
-                duration: Motion.slow1
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Motion.enter
-            }
+        Follow {
+            id: chase
+            goal: row.goal
+            slide: row.slide
         }
         // 1 while a frame is edited: all of the open picture shows.
         property real wide: root.editing && whole.status === Image.Ready ? 1 : 0
@@ -377,6 +391,9 @@ Item {
                 easing.bezierCurve: Motion.expressive
             }
         }
+        // The straight picture of the frame edit needs this much more room at the end of a slanted cut.
+        readonly property real lift: Theme.tanChosen * Math.min(view.most, width) / 2 * wide
+        readonly property real drop: Math.max(0, lift - rail.height - seam)
         // How far the right end of the cut that is `e` steps from the middle is above its left end.
         function cut(e) {
             return Theme.cut(e) * width;
@@ -416,8 +433,9 @@ Item {
                 }
                 readonly property real ad: Math.abs(d)
                 readonly property real open: Math.max(0, 1 - ad)
-                // The part of its place that the picture fills: the words have the rest.
-                readonly property real tall: Math.max(1, height - open * (rail.height + plaque.height + 2 * row.seam))
+                // The part of its place that the picture fills: the words have the rest. On the way it soon takes all, and goes
+                // by behind the words, so no hole opens between two pictures.
+                readonly property real tall: Math.max(1, height - open * open * open * (rail.height + plaque.height + 2 * row.seam))
                 visible: ad < row.count
                 // A steep cut never runs over a picture nearer to the chosen one.
                 z: -ad
@@ -425,7 +443,7 @@ Item {
                 height: visible ? Math.max(1, row.between(row.heights, ad) - row.seam) : 1
                 // Slices farther from the middle come in later.
                 x: (1 - root.shown) * ad * 60
-                y: row.height / 2 + (visible ? Math.sign(d) * row.between(row.middles, ad) : 0) - height / 2
+                y: row.height / 2 + (visible ? Math.sign(d) * row.between(row.middles, ad) : 0) - height / 2 + (d < 0 ? -row.lift : row.drop) * Math.min(1, ad)
                 Image {
                     id: picture
                     visible: false
@@ -476,7 +494,8 @@ Item {
             }
         }
 
-        // While a frame is moved: the open picture grows out to the left until all of it shows, as tall as before.
+        // While a frame is moved: the open picture straightens and grows out to the left until all of it shows, as tall as
+        // before. The others and the words keep their slant and make a little room.
         // The bright part is what the screen shows.
         Image {
             id: whole
@@ -500,28 +519,27 @@ Item {
             property vector2d full: Qt.vector2d(width, height)
             readonly property var crop: root.info && root.lastFrame ? Frame.crop(root.info.w, root.info.h, root.screenW, root.screenH, root.lastFrame) : [0, 0, 1, 1]
             property vector4d shows: Qt.vector4d(crop[0], crop[1], crop[2], crop[3])
-            property real upper: Theme.tanChosen * width
+            property real upper: Theme.tanChosen * width * (1 - row.wide)
             property real lower: upper
-            property real lean: Theme.tanChosen * row.wide
             property real amount: row.wide
             property real radius: Theme.radiusPiece
             property var source: whole
             visible: row.wide > 0
             width: body.x
             height: body.y + upper
-            // A wide one keeps its right end, a narrow one its middle; both stay on the line of the cut.
+            // A wide one keeps its right end, a narrow one its middle.
             x: Math.min(row.width - width, (row.width - width) / 2)
-            y: row.photoY + (row.photo - height) / 2 + (row.width / 2 - x - width / 2) * Theme.tanChosen
-            fragmentShader: Qt.resolvedUrl("../components/shaders/wide.frag.qsb")
+            y: row.photoY + (row.photo - height) / 2 + (row.width / 2 - x - width / 2) * Theme.tanChosen * (1 - row.wide)
+            fragmentShader: Qt.resolvedUrl("../components/shaders/whole.frag.qsb")
             MouseArea {
                 anchors.fill: parent
                 enabled: root.editing
                 property point last
                 cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                 onPressed: m => last = Qt.point(m.x, m.y)
-                // The bright part follows the pointer, along the lean of the picture.
+                // The bright part follows the pointer.
                 onPositionChanged: m => {
-                    const dx = m.x - last.x, dy = m.y - last.y + dx * view.lean;
+                    const dx = m.x - last.x, dy = m.y - last.y;
                     root.setFrame(root.frame.x + dx / view.drawn.x, root.frame.y + dy / view.drawn.y, root.frame.zoom);
                     last = Qt.point(m.x, m.y);
                 }
@@ -541,26 +559,27 @@ Item {
             height: thick
             y: row.photoY + row.photo + row.seam
             visible: many > 0
-            opacity: 1 - 0.6 * row.wide
+            opacity: 1 - row.wide
             Rail {
-                // On its side, the first one at the left.
+                // On its side, the first one at the right: that end is the upper one, as the first picture is.
                 anchors.centerIn: parent
                 width: rail.thick
                 height: rail.width
-                rotation: -90
+                rotation: 90
                 slant: -Theme.tanChosen
                 enabled: !root.editing
                 share: 1 / Math.max(1, rail.many)
-                at: (root.places[root.selected] ?? 0) / Math.max(1, rail.many - 1)
-                Behavior on at {
-                    enabled: row.slide
-                    Glide {}
+                // From the last one on to the first it goes back over the whole way.
+                at: {
+                    const n = rail.many, p = n ? (row.pos % n + n) % n : 0;
+                    return p > n - 1 ? n - p : p / Math.max(1, n - 1);
                 }
                 onAsked: t => {
-                    const by = root.steps(Math.round(t * (rail.many - 1)));
-                    if (by)
-                        root.move(by);
+                    const n = rail.many, d = t * (n - 1) - (row.goal % n + n) % n;
+                    // The short way round.
+                    root.scroll(!root.circle || Math.abs(d) <= n / 2 ? d : d - Math.sign(d) * n);
                 }
+                onReleased: root.rest()
             }
         }
 
@@ -572,7 +591,7 @@ Item {
             readonly property real lean: Config.pickerLean ? slant : 0
             // How far a cut is from its middle at the ends of the piece.
             readonly property real rise: slant * width / 2
-            y: (row.height + row.openHeight - row.seam) / 2 - height
+            y: (row.height + row.openHeight - row.seam) / 2 - height + row.drop
             width: row.width
             height: words.height + 34 + (lean ? 0 : rise * 1.3)
             Behavior on height {
@@ -586,7 +605,8 @@ Item {
                 height: parent.width
                 rotation: 90
                 before: -plaque.slant
-                color: Colors.glass
+                // Dense while pictures go by behind it.
+                color: Colors.alpha(Colors.glass, Math.min(1, Colors.glass.a + Math.abs(row.pos - Math.round(row.pos)) * 2))
                 edge: Colors.glassEdge
             }
             MouseArea {

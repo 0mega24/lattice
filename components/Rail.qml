@@ -2,7 +2,8 @@ import QtQuick
 import qs.theme
 
 // A scroll bar as a slim piece of its own, with the slant of the pieces beside it. `share` is how much of the
-// list shows, `at` where that is (0 first, 1 last). A press or a drag asks for a place. Turn it for a level one.
+// list shows, `at` where that is (0 first, 1 last). A press or a drag asks for a place, any in between, and
+// `released` says that it is over. Turn it for a level one.
 Item {
     id: root
     property real slant: Theme.tanChosen
@@ -11,6 +12,7 @@ Item {
     // How far the bar goes on past both ends of the way.
     property real past: 0
     signal asked(real at)
+    signal released
     width: 10
     Piece {
         anchors.fill: parent
@@ -22,6 +24,7 @@ Item {
         edge: Colors.glassEdge
     }
     Piece {
+        id: thumb
         readonly property int inset: 3
         readonly property real room: root.height - 2 * inset
         width: root.width - 2 * inset
@@ -46,10 +49,18 @@ Item {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         preventStealing: true
+        // Where on the thumb it was taken; a press beside it brings its middle there.
+        property real grip: 0
         function go(y) {
-            root.asked(Math.max(0, Math.min(1, y / height)));
+            root.asked(Math.max(0, Math.min(1, (y - grip - thumb.inset) / Math.max(1, thumb.room - thumb.height))));
         }
-        onPressed: m => go(m.y)
+        onPressed: m => {
+            const on = m.y - thumb.y;
+            grip = on >= 0 && on <= thumb.height ? on : thumb.height / 2;
+            go(m.y);
+        }
+        onReleased: root.released()
+        onCanceled: root.released()
         onPositionChanged: m => {
             if (pressed)
                 go(m.y);
