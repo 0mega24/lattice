@@ -51,7 +51,7 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
 - Do not declare a property that QtQuick declares FINAL (`top`, ...): the config fails to load.
 - Layer-shell namespaces keep the `quickshell-` prefix. Shale rules (`~/.config/shale/rules.lua`) match it.
 - Colours: only red, green and yellow are fixed. All other roles come from Colors.qml.
-- Shapes: rows r6, chips r4, groups r12, panels r14 by default (`radiusPanel` sets all four), nested corners concentric (`Theme.inner`). No pills;
+- Shapes: rows r6, chips r4, groups r12, panels r14 by default (`radiusPanel` sets all four), nested corners concentric (`Theme.inner`); the slanted pieces r14 with an 8 px gap (`pieceRadius`, `pieceGap`). No pills;
   focus is a 2 px accent ring. Icons are Lucide names from `components/icons.js`. `tests/style.mjs` checks this.
 - A new setting goes in `data/settings.json` and as a typed property with no default in `Config.qml`
   (`tests/config.mjs` checks both), then `make docs`. The home-manager option comes from the schema too (`nix/hm-module.nix`). A setting with a section gets its settings row from the

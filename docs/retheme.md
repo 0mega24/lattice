@@ -29,10 +29,12 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
 3. Clear dark glass that shows the windows; no frosted cards.
 4. The wallpaper's colour is in words and icons, not in the ground.
 5. Small and calm: three rows at most, words hold still, nothing overlaps, nothing is shown twice.
-6. Keys and mouse both work; every look is a setting (Nix, file, settings page).
+6. Soft like the user's windows: round corners (`pieceRadius` 14) and gaps with the desktop in them (`pieceGap` 8). A part
+   that runs along an edge goes the whole way and stands 48 px off it.
+7. Keys and mouse both work; every look is a setting (Nix, file, settings page).
 
 ## Next
 
-- Second opinion on the picker and the launcher (2026-12-23): the launcher is good; the picker further from the right
-  edge and full height; a tiny slant on everything that is chosen. Built, live, waits for the user's look.
+- Third opinion on the picker and the launcher (2026-12-23): the launcher as far off the bottom as the picker is off the
+  right, and edge to edge; round corners and gaps, as the user's windows have. Built, waits for the user's look.
 - After that: part 3, the lock screen with the dial from the bottom edge.

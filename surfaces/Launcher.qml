@@ -59,9 +59,9 @@ PanelWindow {
     }
     LauncherLine {
         id: line
-        // A little off the edges of the screen.
+        // From one side of the screen to the other, off its bottom.
         anchors.fill: parent
-        anchors.margins: Config.launcherGap
+        anchors.bottomMargin: Config.launcherGap
         open: 0
     }
 }

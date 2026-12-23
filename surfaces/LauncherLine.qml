@@ -41,7 +41,7 @@ Item {
     Behavior on rise {
         Glide {}
     }
-    property real sheetTall: up ? sheet.implicitHeight + 14 : 0
+    property real sheetTall: up ? sheet.implicitHeight : 0
     Behavior on sheetTall {
         Glide {}
     }
@@ -109,14 +109,15 @@ Item {
         field.forceActiveFocus();
     }
 
-    // One quiet, dark glass; the windows below show through all of it.
-    Rectangle {
+    // Round pieces of quiet, dark glass with gaps between them, from one side of the screen to the other: the
+    // typed words, each hit, the modes, and above them the columns of the sheet. The first and the last run out of the screen.
+    readonly property real gap: Config.pieceGap
+    readonly property real past: Theme.radiusPiece + root.tall
+    Item {
         id: ground
         width: parent.width
-        height: root.tall + root.sheetTall
+        height: root.tall + root.sheetTall + root.gap
         y: parent.height - height * root.open + Config.launcherGap * (1 - root.open)
-        color: Colors.glass
-        clip: true
         MouseArea {
             anchors.fill: parent
         }
@@ -136,10 +137,9 @@ Item {
 
         LauncherSheet {
             id: sheet
-            x: 18
-            width: parent.width - 36
-            height: implicitHeight
-            y: parent.height - root.tall - 6 - height
+            width: parent.width
+            height: root.sheetTall
+            y: parent.height - root.tall - root.gap - height
             visible: root.rise > 0.01
             opacity: root.rise
             results: root.results
@@ -156,20 +156,20 @@ Item {
             onPicked: i => root.run(i)
             onScrolled: r => root.go(Math.min(root.many - 1, (r + (root.index >= (sheet.first + 1) * columns ? 1 : 0)) * columns + root.index % columns))
         }
-        Rectangle {
-            width: parent.width
-            y: parent.height - root.tall - 1
-            height: 1
-            color: Colors.accent
-            opacity: 0.25 * root.rise
-        }
-
         Item {
             id: line
             y: parent.height - root.tall
             width: parent.width
             height: root.tall
 
+            Piece {
+                x: -root.past
+                width: root.past + root.typeWide - root.gap / 2
+                height: parent.height
+                color: Colors.glass
+                // As the chosen one's own cut when that stands next to it.
+                after: root.many ? Theme.cut((row.pos * row.part - row.scroll) / row.part + 0.5) : Theme.tanChosen
+            }
             Label {
                 use: "typed"
                 x: 24
@@ -244,16 +244,6 @@ Item {
                     font.pixelSize: Theme.textTitle
                 }
             }
-            Cut {
-                x: root.typeWide - 1
-                width: 2
-                height: parent.height
-                color: Colors.glassSeam
-                opacity: 1 - root.rise
-                // As the chosen one's own cut when that stands next to it.
-                tan: root.many ? Theme.cut((row.pos * row.part - row.scroll) / row.part + 0.5) : Theme.tanChosen
-            }
-
             // The hits: folded to their icons, the chosen one open. More than fit go round in a circle.
             Item {
                 id: row
@@ -261,7 +251,10 @@ Item {
                 width: Math.max(0, root.hintsAt - root.typeWide)
                 height: parent.height
                 readonly property real part: root.px(60)
-                readonly property real openWide: root.px(from.mode === "=" ? 420 : 240)
+                // The chosen one takes what is left over, so a line that is full ends with a whole piece.
+                readonly property real room: root.hintsAt - root.typeTo
+                readonly property real least: root.px(from.mode === "=" ? 420 : 240)
+                readonly property real openWide: least + (from.mode ? 0 : Math.max(0, room - least) % part)
                 readonly property bool circle: root.many * part > root.hintsAt - root.px(58) + part
                 property bool slide: true
                 property real pos: root.at
@@ -284,7 +277,7 @@ Item {
                     Glide {}
                 }
                 function follow() {
-                    const here = root.at * part, room = root.hintsAt - root.typeTo;
+                    const here = root.at * part;
                     const s = Math.max(here + openWide + part - room, Math.min(aim, here - part));
                     aim = circle ? s : Math.max(0, Math.min(s, root.many * part + openWide - part - room));
                 }
@@ -320,23 +313,23 @@ Item {
                         readonly property real before: Theme.cut(k - row.pos - 0.5)
                         readonly property real after: Theme.cut(k - row.pos + 0.5)
                         Piece {
-                            x: 1
-                            width: Math.max(1, parent.width - 2)
+                            x: root.gap / 2
+                            width: Math.max(1, parent.width - root.gap)
                             height: parent.height
                             before: slice.before
                             after: slice.after
-                            visible: opacity > 0
-                            color: slice.n > 0 ? Colors.glassChosen : Colors.accent
                             // Risen, the chosen one is marked in the sheet, not here too.
-                            opacity: Math.max(slice.n, touch.containsMouse ? 0.14 : 0) * (1 - root.rise)
+                            color: Colors.blend(Colors.glass, Colors.glassChosen, slice.n * (1 - root.rise))
                         }
-                        Cut {
-                            x: parent.width - 1
-                            width: 2
+                        Piece {
+                            x: root.gap / 2
+                            width: Math.max(1, parent.width - root.gap)
                             height: parent.height
-                            color: Colors.glassSeam
-                            opacity: 1 - row.fold
-                            tan: slice.after
+                            before: slice.before
+                            after: slice.after
+                            color: Colors.accent
+                            opacity: 0.14 * (1 - root.rise)
+                            visible: touch.containsMouse && slice.n < 0.5
                         }
                         Mark {
                             hit: slice.hit
@@ -411,16 +404,27 @@ Item {
                         }
                     }
                 }
+                // Behind a few hits, or none, the line goes on.
+                Piece {
+                    readonly property real from: root.many ? (root.many - 1) * row.thin + row.thin + row.extra - row.scroll * (1 - row.fold) : nothing.text !== "" ? nothing.parent.width : 0
+                    x: from + root.gap / 2
+                    width: row.width - from - root.gap
+                    height: parent.height
+                    visible: !row.circle && width > root.px(20)
+                    before: root.many ? Theme.cut(root.many - 0.5 - row.pos) : Theme.tanChosen
+                    after: Theme.tan
+                    color: Colors.glass
+                }
                 // Nothing found: the place of the chosen one stays marked.
                 Item {
                     visible: !root.many && nothing.text !== ""
                     width: Math.max(row.openWide, nothing.implicitWidth + 48)
                     height: parent.height
-                    Cut {
-                        x: 1
-                        width: parent.width - 2
+                    Piece {
+                        x: root.gap / 2
+                        width: parent.width - root.gap
                         height: parent.height
-                        tan: Theme.cut(0.5)
+                        before: Theme.tanChosen
                         color: Colors.glassChosen
                     }
                     Label {
@@ -433,6 +437,14 @@ Item {
                 }
             }
 
+            Piece {
+                x: root.hintsAt + root.gap / 2
+                width: root.width - x + root.past
+                height: parent.height
+                before: row.circle || root.up || !root.many ? endCut : Theme.tan
+                readonly property real endCut: root.up ? Theme.cut(0.5) : Theme.tan
+                color: Colors.glass
+            }
             // The modes, always in the same places: the sign bright, the word dim.
             Grid {
                 id: modes

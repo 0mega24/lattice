@@ -39,6 +39,10 @@ Singleton {
     function mix(a, b, t) {
         return Qt.rgba(a.r * (1 - t) + b.r * t, a.g * (1 - t) + b.g * t, a.b * (1 - t) + b.b * t, 1);
     }
+    // Between two colours, their density too.
+    function blend(a, b, t) {
+        return alpha(mix(a, b, t), a.a * (1 - t) + b.a * t);
+    }
     function alpha(c, a) {
         return Qt.rgba(c.r, c.g, c.b, a);
     }
