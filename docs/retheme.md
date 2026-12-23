@@ -52,5 +52,6 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
   nearest one, the bar of the picker the other way round, the edited picture straight. Ninth: the frame goes round
   the corners of the picture; lanes fill from the top down, three high, all as wide. Tenth: the ribbon shows
   the part of a picture that its frame chose; alt with a digit in the picker. Eleventh: one
-  text size in the whole launcher (`launcherText`). Built, waits for the look.
+  text size in the whole launcher (`launcherText`). Twelfth: the desktop moves
+  and zooms to a saved frame (`wallpaperGlide`). Built, waits for the look.
 - After that: part 3, the lock screen with the dial from the bottom edge.

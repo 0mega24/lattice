@@ -198,7 +198,7 @@ Variants {
         // offset and scale in texture coordinates. A shader gets the whole texture.
         // The map has its own size but the frame of the wallpaper it belongs to: `path`.
         function crop(image, path, screen) {
-            const c = Frame.crop(image.implicitWidth, image.implicitHeight, screen?.[2] ?? win.width, screen?.[3] ?? win.height, Wallpapers.frameFor(path ?? image.source.toString().replace("file://", "")));
+            const c = Frame.crop(image.implicitWidth, image.implicitHeight, screen?.[2] ?? win.width, screen?.[3] ?? win.height, Wallpapers.viewFor(path ?? image.source.toString().replace("file://", "")));
             return Qt.vector4d(c[0], c[1], c[2], c[3]);
         }
         function frameMap(next) {
@@ -299,7 +299,8 @@ Variants {
         ShaderEffect {
             id: ripple
             anchors.fill: parent
-            visible: win.front.status === Image.Ready
+            // Also while the picture at rest is read again, larger, for a new zoom.
+            visible: win.front.status === Image.Ready || win.front.implicitWidth > 0
             property Item from: a
             property Item to: a
             property real swept: 1
@@ -397,6 +398,7 @@ Variants {
         sourceSize.width: win.width * decode
         sourceSize.height: win.height * decode
         visible: false
+        retainWhileLoading: true
         onStatusChanged: {
             if (status === Image.Ready)
                 win.sync();
