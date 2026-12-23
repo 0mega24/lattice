@@ -6,9 +6,9 @@ import Quickshell
 // The lock screen: your session out of focus with the big clock pulled in front of it, the password beside the clock,
 // the date below it, and two pieces of glass at the edge: the music, and the machine (battery, messages, power).
 // Nothing has a fixed place. It follows from where the wallpaper puts the clock:
-// - the clock and the login card are one group, with its middle where the wallpaper has room for the clock, or in the
-//   middle of the screen when it has no place for one; it stays off the edges, and the clock shrinks when both do not fit;
-// - the card is on the side of the clock where the screen has more room;
+// - the clock stays exactly there; it moves or shrinks only when the screen would cut it, or the login does not fit beside it;
+// - the login is to the right of the clock, or to the left when there is no room on the right;
+// - without a place for the clock, the clock and the login stand in the middle of the screen together;
 // - the pieces of glass are at the bottom, or at the top when the clock leaves more room there.
 Item {
     id: root
@@ -39,14 +39,16 @@ Item {
     readonly property real wantY: (follow ? scene.place.y : 0.45) * height
     readonly property real wantCap: scene.place.size * height
     readonly property real space: Math.round(clamp(wantCap * 0.22, 36, 88))
-    // The group stands further from the sides than the pieces of glass.
-    readonly property real side: Math.round(Math.max(off, width * 0.05))
-    readonly property real cap: Math.min(wantCap, (width - 2 * side - space - entry.width) / scene.aspect)
+    readonly property real beside: space + entry.width + off
+    readonly property real cap: Math.min(wantCap, (width - off - beside) / scene.aspect)
     readonly property real clockWide: cap * scene.aspect
-    readonly property real group: clockWide + space + entry.width
-    readonly property real groupX: Math.round(clamp(wantX - group / 2, side, width - side - group))
-    readonly property bool rightward: wantX <= width * 0.6
-    readonly property real clockX: Math.round(groupX + clockWide / 2 + (rightward ? 0 : entry.width + space))
+    readonly property bool rightward: !follow || wantX + clockWide / 2 + beside <= width || wantX <= width / 2
+    readonly property real clockX: {
+        if (!follow)
+            return width / 2 - (space + entry.width) / 2;
+        const start = clockWide / 2 + (rightward ? off : beside), end = width - clockWide / 2 - (rightward ? beside : off);
+        return clamp(wantX, start, end);
+    }
     // The date below the clock.
     readonly property real foot: Math.round(clamp(cap * 0.12, 16, 32))
     readonly property real words: Math.round(clamp(cap * 0.085, 15, 26))
@@ -140,9 +142,6 @@ Item {
         visible: root.prompt
         opacity: root.rise
         Glass {
-            on: entry
-        }
-        Glass {
             on: musicBox
         }
         Glass {
@@ -162,10 +161,12 @@ Item {
 
     LockPrompt {
         id: entry
-        x: root.rightward ? root.groupX + root.group - width : root.groupX
+        x: Math.round(root.clockX + (root.rightward ? root.clockWide / 2 + root.space : -root.clockWide / 2 - root.space - width))
         y: Math.round(root.clockY - height / 2)
         width: implicitWidth
-        height: Math.max(implicitHeight, root.cap)
+        height: implicitHeight
+        ink: scene.ink
+        shaded: scene.picture
         ringTall: Math.round(root.clamp(root.wantCap * 0.5, 104, 280) * (LockTheme.settings.lockRingSize ?? 1))
         opacity: root.rise
         visible: root.prompt
@@ -194,12 +195,14 @@ Item {
             font.pixelSize: root.words
             strong: true
             color: scene.ink
+            shaded: scene.picture
         }
         LockWords {
             visible: LockTheme.parts.includes("weather") && text !== ""
             text: LockTheme.desktop.weather ?? ""
             font.pixelSize: Math.max(15, Math.round(root.words * 0.72))
             color: scene.ink
+            shaded: scene.picture
         }
     }
 

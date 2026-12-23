@@ -9,11 +9,11 @@ Item {
     id: root
     // Ctrl is down: the keys show instead of the artist.
     property bool hints: false
-    readonly property var players: Mpris.players.values.filter(p => p.trackTitle && p.playbackState !== MprisPlaybackState.Stopped)
+    readonly property var players: Mpris.players.values.filter(p => p.trackTitle)
     readonly property var playing: players.find(p => p.isPlaying) ?? null
     property var last: null
     property var chosen: null
-    readonly property var player: [chosen, playing, last].find(p => p && players.includes(p)) ?? players[0] ?? null
+    readonly property var player: [chosen, playing, last].find(p => p && players.includes(p)) ?? players.find(p => p.playbackState === MprisPlaybackState.Paused) ?? players[0] ?? null
     readonly property bool asked: player !== null
     readonly property bool timed: (player?.lengthSupported ?? false) && (player?.positionSupported ?? false) && player.length > 0
     onPlayingChanged: if (playing)

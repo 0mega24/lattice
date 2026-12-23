@@ -4,7 +4,7 @@ import QtQuick.Controls as Controls
 import Quickshell
 import Quickshell.Widgets
 
-// The login card beside the clock, one stack: a ring in which each letter lights an arc, or dashes that rise; who it is;
+// The login beside the clock, one stack: a ring in which each letter lights an arc, or dashes that rise; who it is;
 // and what to do. The field itself is invisible, and shows for prompts that echo, such as one-time codes.
 Item {
     id: root
@@ -15,9 +15,11 @@ Item {
     property var act: null
     readonly property bool ringed: LockTheme.settings.lockPrompt !== "dashes"
     property real ringTall: 150
+    property color ink: LockTheme.foreground
+    property bool shaded: false
     readonly property real words: Math.round(Math.max(18, Math.min(36, ringTall * 0.15)))
-    implicitWidth: Math.round(Math.max(240, ringTall * 1.75))
-    implicitHeight: Math.round(stack.height + 2 * 28)
+    implicitWidth: Math.round(Math.max(180, ringTall * 1.3))
+    implicitHeight: stack.height
     readonly property int typed: password.text.length
     readonly property bool busy: context.checking ?? (context.busy && !context.responseRequired)
     readonly property bool failed: context.status.startsWith("Authentication failed") || context.status.startsWith("Authentication error")
@@ -82,7 +84,7 @@ Item {
     Column {
         id: stack
         anchors.centerIn: parent
-        width: parent.width - 32
+        width: parent.width
         Loader {
             id: drawn
             anchors.horizontalCenter: parent.horizontalCenter
@@ -98,6 +100,8 @@ Item {
             text: root.act ? root.act[2] : Quickshell.env("USER") || ""
             font.pixelSize: root.words
             strong: true
+            color: root.ink
+            shaded: root.shaded
         }
         Item {
             width: 1
@@ -123,7 +127,8 @@ Item {
                     return "Password to " + root.act[2].toLowerCase();
                 return root.echo ? root.context.status : root.preview ? "Preview, not locked" : "Type your password";
             }
-            color: bad ? LockTheme.red : LockTheme.foreground
+            color: bad ? LockTheme.red : root.ink
+            shaded: root.shaded
         }
         Item {
             anchors.horizontalCenter: parent.horizontalCenter

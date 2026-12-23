@@ -24,9 +24,9 @@ behind the subject of the wallpaper, the weather, and how many notifications wai
   desktop. It takes nine tenths of the time that logind gives (`InhibitDelayMaxSec`, 5 s) (2026-12-23).
 - `lock-session` passes the screen's underscan in `QS_LOCK_INSETS`.
 
-- 2026-12-23: the clock is in front of the blurred session, with the login card beside it, and the rest is placed by
+- 2026-12-23: the clock is in front of the blurred session, with the login beside it, and the rest is placed by
   rules from the wallpaper's clock place (`lock/LockSurface.qml`). The desktop's own clock is taken out of the picture
-  (`unclock.frag`), so it is not there twice.
+  (`undigit.frag`), so it is not there twice.
 - 2026-12-23: the power menu runs nothing by itself. A chosen act waits in `LockContext.action`, and the next right
   password does it instead of unlocking; the session stays locked. Escape or 30 s without a key drops it. The login
   screen has no such menu.

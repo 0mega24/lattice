@@ -66,6 +66,8 @@ PanelWindow {
             id: shaded
             anchors.fill: parent
             source: time
+            // The window has room for the shadow. The automatic padding keeps an old size after a screen change.
+            autoPaddingEnabled: false
             visible: !DeepClock.masked
             shadowEnabled: Config.clockShadow > 0
             shadowOpacity: Config.clockShadow

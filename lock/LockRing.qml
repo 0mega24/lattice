@@ -10,7 +10,7 @@ Item {
     property bool failed: false
     property real thickness: 7
     readonly property real radius: width / 2 - thickness / 2 - 1
-    readonly property color idle: Qt.rgba(LockTheme.surface.r, LockTheme.surface.g, LockTheme.surface.b, 0.75)
+    readonly property color idle: LockTheme.alpha(LockTheme.foreground, 0.24)
     readonly property color typing: Qt.rgba(LockTheme.accent.r, LockTheme.accent.g, LockTheme.accent.b, 0.3)
     implicitWidth: 156
     implicitHeight: 156
