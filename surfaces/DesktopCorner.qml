@@ -7,11 +7,13 @@ import Quickshell.Wayland
 PanelWindow {
     id: root
     default property alias content: holder.data
-    property Item item
+    // Has `wanted`: whether it has anything to show here.
+    property var item
     // Room around the item for the text outline.
     property int bleed: 4
 
-    visible: item.opacity > 0 && item.width > 0 && item.height > 0
+    // Not by its size: a layout in a hidden window is never measured, so it would stay hidden.
+    visible: item.wanted && item.opacity > 0
     implicitWidth: Math.max(1, item.width + 2 * bleed)
     implicitHeight: Math.max(1, item.height + 2 * bleed)
     color: "transparent"
