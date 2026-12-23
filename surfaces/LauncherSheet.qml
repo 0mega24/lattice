@@ -89,8 +89,8 @@ Item {
                     height: parent.height - 2
                     y: 1
                     tan: one.on && Config.launcherStraight ? 0 : Theme.tan
-                    color: Colors.accent
-                    opacity: one.on ? 0.34 : over.containsMouse ? 0.14 : 0
+                    color: one.on ? Colors.glassChosen : Colors.accent
+                    opacity: one.on ? 1 : over.containsMouse ? 0.14 : 0
                 }
                 Mark {
                     hit: one.hit

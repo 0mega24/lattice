@@ -330,9 +330,9 @@ Item {
                             before: slice.before
                             after: slice.after
                             visible: opacity > 0
-                            color: Colors.accent
+                            color: slice.n > 0 ? Colors.glassChosen : Colors.accent
                             // Risen, the chosen one is marked in the sheet, not here too.
-                            opacity: (0.34 * slice.n + (touch.containsMouse ? 0.12 : 0)) * (1 - root.rise)
+                            opacity: Math.max(slice.n, touch.containsMouse ? 0.14 : 0) * (1 - root.rise)
                         }
                         Cut {
                             x: parent.width - 1
@@ -425,8 +425,7 @@ Item {
                         width: parent.width - 2
                         height: parent.height
                         tan: root.cut(0.5)
-                        color: Colors.accent
-                        opacity: 0.34
+                        color: Colors.glassChosen
                     }
                     Label {
                         id: nothing

@@ -7,7 +7,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 |---|---|---|---|
 | 1 | Bar | done | floating groups, band in monocle, config.bar modules |
 | 2 | Island | partial | level, track, rec, notification, media; lyrics line todo |
-| 3 | Launcher | partial | prefix modes done; preview pane, desktop actions todo |
+| 3 | Launcher | partial | one see-through line at the bottom of the main screen (super+d), a little off the edge (`launcherGap`); `^` or up lifts all apps, the prefix modes rise as a sheet, the chosen one is straight (`launcherStraight`); preview pane, desktop actions todo |
 | 4 | Controls | done | power row needs power-profiles-daemon (not installed) |
 | 5 | Settings hub | done | sections 1 to 6, / searches; every setting of data/settings.json: colours, sizes, motion, times, warnings, widgets, lock, capture |
 | 6 | Displays | done | own panel (super+alt+p, controls → e): drag map, row keys, h/l cycle, ⇧hjkl nudge, t test, y keep, n revert; layouts in ~/.config/lattice |

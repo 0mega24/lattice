@@ -77,6 +77,8 @@ Singleton {
     readonly property color glassDim: tone(0.3, light ? 0.28 : 0.75)
     readonly property color glassFaint: tone(0.25, light ? 0.38 : 0.6)
     readonly property color glassBright: Qt.hsla(Math.max(0, accent.hslHue), Math.min(0.85, accent.hslSaturation * 1.5), light ? 0.3 : 0.76, 1)
+    // The ground of what is chosen: not see-through, so its words read over any window.
+    readonly property color glassChosen: mix(tone(0.3, light ? 0.95 : 0.055), accent, 0.36)
     readonly property color glassSeam: Qt.rgba(0, 0, 0, light ? 0.18 : 0.42)
 
     readonly property color panel: alpha(layer1, Config.panelOpacity)

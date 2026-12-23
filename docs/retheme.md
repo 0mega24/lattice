@@ -7,8 +7,8 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
 ## Parts
 
 - [x] Font: Recursive, each use adjustable (PR 47)
-- [x] 1 Wallpaper picker (tay.27), live; changes asked, see below
-- [ ] 2 Launcher (tay.28): design approved as a prototype; the port is on branch `launcher`, not live
+- [x] 1 Wallpaper picker (tay.27), live, second version waits for the opinion
+- [x] 2 Launcher (tay.28), live, waits for the opinion
 - [ ] 3 Lock screen with the dial from the bottom edge (tay.29; option C liked)
 - [ ] 4 Screenshot tool, words at the selection (tay.30; liked)
 - [ ] 5 Bar and island (tay.31)
@@ -33,8 +33,6 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
 
 ## Next
 
-- Picker: the chosen picture not slanted, the others slanted; a little narrower; a little off the screen edge.
-  The user calls the straight one "just an idea": show it live. First values: 540 px on the laptop (was 640), 12 px off.
-- Launcher: the same rule for the chosen app. Whether it floats off the edge is open; first try: yes, 12 px, a setting.
-  Done: all modes open and photograph well at 1920x1200 with 30 windows, no overlaps found, `make check` passes.
-  Not done: scrolling to the ends, the mouse, launching, closing, 3840x2160 and 1366x768, light mode, IPC toggle.
+- The user tries the picker (PR 49) and the launcher, both live: the chosen one straight, the rest slanted, 12 px
+  off the edge. Settings: `pickerStraight`, `pickerGap`, `launcherStraight`, `launcherGap`.
+- After that opinion: part 3, the lock screen with the dial from the bottom edge.
