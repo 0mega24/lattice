@@ -31,7 +31,7 @@ Item {
     readonly property string thumbDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/lattice/slats"
     readonly property var shaders: ["", "outline", "colonies", "liquid", "wipe", "glitch", "crossfade"]
 
-    // Every picture of the folder by name, and what scripts/thumbs says of each: { w, h, family, leads }.
+    // Every picture of the folder by name, and what the thumbs helper says of each: { w, h, family, leads }.
     property var paths: []
     property var facts: ({})
     property int family: -1 // -1: all
@@ -249,7 +249,7 @@ Item {
             event.accepted = false;
     }
 
-    // The names come at once; the pictures and their facts as scripts/thumbs has them ready.
+    // The names come at once; the pictures and their facts as the thumbs helper has them ready.
     FolderListModel {
         id: files
         folder: "file://" + Config.wallpaperDirectory
@@ -277,7 +277,7 @@ Item {
     }
     Process {
         id: thumbs
-        command: [Qt.resolvedUrl("../scripts/thumbs").toString().replace("file://", ""), root.thumbDir, Config.wallpaperDirectory]
+        command: [Config.ctl, "run", "thumbs", root.thumbDir, Config.wallpaperDirectory]
         // Lines that come together are taken together.
         property var fresh: ({})
         function take() {

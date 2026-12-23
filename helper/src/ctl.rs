@@ -1,0 +1,177 @@
+//! What Shale binds and scripts call.
+use crate::sys::{self, Res};
+use crate::{lock, setup};
+use rustix::process::{Pid, Signal};
+use serde_json::Value;
+use std::process::{Command, ExitCode, Stdio};
+use std::time::Duration;
+
+const USAGE: &str = "\
+latticectl start | restart | stop | lock | suspend | sleep-lock
+latticectl doctor | setup [--yes]
+latticectl open PANEL | launcher [QUERY] | close | wallpaper FILE [SHADER]
+latticectl screenshot [region | window | screen | record | full | pick] | record | shot-keys
+latticectl authix [toggle | open | close | lock | status | accounts | copy NAME | add SOURCE | search QUERY]
+latticectl FUNCTION [ARGS]     any other function of the running shell
+latticectl run HELPER [ARGS]   a helper of the shell";
+
+fn instances() -> String {
+    sys::output(sys::qs().args(["list", "--all"]), Duration::from_secs(5)).unwrap_or_default()
+}
+
+/// The Lattice shells on this display, from any folder: after an update the running shell is in
+/// another Nix store path than this program. With no display (ssh), the shells on all displays.
+fn shells() -> Vec<Pid> {
+    let display = sys::env("WAYLAND_DISPLAY").map(|d| format!("wayland/{d}"));
+    let (mut pid, mut ours, mut out) = (None, false, Vec::new());
+    for line in instances().lines() {
+        let Some((name, value)) = line.trim().split_once(": ") else { continue };
+        match name {
+            "Process ID" => pid = value.trim().parse().ok().and_then(Pid::from_raw),
+            "Config path" => ours = value.trim().ends_with("/lattice/shell.qml"),
+            "Display connection" if ours && display.as_ref().is_none_or(|d| d == value.trim()) => {
+                out.extend(pid);
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// By process number: `qs kill` lets the crash supervisor of 0.3.2 start the shell again.
+fn stop() -> Res {
+    let shells = shells();
+    for pid in &shells {
+        sys::signal(*pid, Signal::TERM);
+    }
+    for pid in shells {
+        if !sys::ends(pid, Duration::from_secs(3))? {
+            sys::signal(pid, Signal::KILL);
+        }
+    }
+    Ok(())
+}
+
+fn sleep_lock() -> Res {
+    let mut own = sys::myself()?;
+    own.args(["run", "sleep-lock"]);
+    sys::detach(&own)
+}
+
+fn shell() -> Res<Command> {
+    let mut qs = sys::qs();
+    qs.args(["-n", "-d", "-p"]).arg(sys::root()?);
+    Ok(qs)
+}
+
+fn ask(pid: Pid, call: &[&str]) -> Res<String> {
+    let mut qs = sys::qs();
+    qs.args(["ipc", "--pid", &pid.as_raw_nonzero().to_string(), "call"]).args(call);
+    sys::output(&mut qs, Duration::from_secs(10))
+}
+
+/// Calls a function of the running shell, and starts the shell first when none runs.
+fn ipc(call: &[&str]) -> Res<ExitCode> {
+    if shells().is_empty() {
+        shell()?.status()?;
+    }
+    for _ in 0..30 {
+        if let Some(text) = shells().first().and_then(|pid| ask(*pid, call).ok()) {
+            print!("{text}");
+            return Ok(ExitCode::SUCCESS);
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    Err("lattice did not answer".into())
+}
+
+/// Shows a finished capture as a card. False when the shell is not there or has the card off.
+pub fn shot(file: &str, kind: &str) -> bool {
+    let answer = |pid: &Pid| ask(*pid, &["lattice", "shot", file, kind]).ok();
+    shells().first().and_then(answer).is_some_and(|text| text.trim() == "card")
+}
+
+/// Quickshell names screens by connector, Shale by a name of its own.
+fn focused() -> Res<String> {
+    let mut shalec = sys::shalec()?;
+    let text = sys::output(shalec.args(["query", "-M", "-m", "focused", "--json"]), Duration::from_secs(2))?;
+    let answer: Value = serde_json::from_str(&text)?;
+    let screen = answer.get(0).unwrap_or(&answer);
+    Ok(screen["connector"].as_str().unwrap_or_default().to_owned())
+}
+
+/// region, window, screen and record are the capture tool in capture/, which ends after one capture.
+/// full and pick are in the shell.
+fn screenshot(mode: &str) -> Res<ExitCode> {
+    let (mode, kind) = if mode == "record" { ("region", "record") } else { (mode, "shot") };
+    if !["region", "window", "screen"].contains(&mode) {
+        return ipc(&["lattice", "screenshot", mode]);
+    }
+    let folder = sys::root()?.join("capture");
+    let mine = format!("Config path: {}", folder.join("shell.qml").display());
+    if instances().lines().any(|line| line.trim() == mine) {
+        return Ok(ExitCode::SUCCESS);
+    }
+    let mut qs = sys::qs();
+    qs.args(["-n", "-p"]).arg(folder);
+    qs.env("HQF_MODE", mode).env("HQF_KIND", kind).env("HQF_SCREEN", focused().unwrap_or_default());
+    sys::detach(&qs)?;
+    Ok(ExitCode::SUCCESS)
+}
+
+fn suspend() -> Res<ExitCode> {
+    let mut ask = sys::qs();
+    ask.args(["ipc", "-p"]).arg(sys::root()?.join("lock")).args(["call", "lock", "suspend"]);
+    if ask.stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success()) {
+        return Ok(ExitCode::SUCCESS);
+    }
+    let mut own = sys::myself()?;
+    Err(sys::exec(own.arg("lock").env("QS_SUSPEND_AFTER_LOCK", "1")))
+}
+
+pub fn run(action: &str, args: &[&str]) -> Res<ExitCode> {
+    let first = args.first().copied();
+    let done = |result: Res| result.map(|()| ExitCode::SUCCESS);
+    match action {
+        "start" | "restart" => {
+            stop()?;
+            if let Err(error) = sleep_lock() {
+                eprintln!("sleep-lock: {error}");
+            }
+            Err(sys::exec(&mut shell()?))
+        }
+        "stop" => done(stop()),
+        "lock" => lock::run(first == Some("--preview")),
+        "suspend" => suspend(),
+        "sleep-lock" => done(sleep_lock()),
+        "doctor" => setup::doctor(),
+        "setup" => setup::setup(args),
+        "launcher" => ipc(&["lattice", "launcher", first.unwrap_or_default()]),
+        // The second is the transition, for this change only.
+        "wallpaper" => {
+            let file = std::fs::canonicalize(first.ok_or("usage: latticectl wallpaper FILE [SHADER]")?)?;
+            ipc(&["lattice", "wallpaper", &file.to_string_lossy(), args.get(1).unwrap_or(&"")])
+        }
+        "screenshot" => screenshot(first.unwrap_or("region")),
+        // X Y W H, then the sound (none, system, mic, both) and the format (mp4, gif).
+        "record-rect" => {
+            let [x, y, w, h, rest @ ..] = args else {
+                return Err("usage: latticectl record-rect X Y W H [SOUND] [FORMAT]".into());
+            };
+            let (sound, format) = (rest.first().unwrap_or(&"none"), rest.get(1).unwrap_or(&"mp4"));
+            ipc(&["lattice", "recordRect", x, y, w, h, sound, format])
+        }
+        // The keyboard to the card of the last capture, without the mouse.
+        "shot-keys" => ipc(&["lattice", "shotKeys"]),
+        "authix" | "totp" => match args {
+            [name @ ("copy" | "add" | "search"), rest @ ..] => ipc(&["authix", name, &rest.join(" ")]),
+            [] => ipc(&["authix", "toggle"]),
+            [name, ..] => ipc(&["authix", name]),
+        },
+        "help" | "--help" | "-h" => {
+            println!("{USAGE}");
+            Ok(ExitCode::SUCCESS)
+        }
+        _ => ipc(&[&["lattice", action], args].concat()),
+    }
+}

@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.config
 
 // Shale's live bindings (`shalec wm --binds`), with a readable label and a
 // group for each. Refreshed every time something asks, so it never goes stale.
@@ -49,7 +50,7 @@ Singleton {
     }
     Process {
         id: proc
-        command: [Qt.resolvedUrl("../scripts/shalec").toString().replace("file://", ""), "wm", "--binds"]
+        command: [Config.ctl, "run", "shalec", "wm", "--binds"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const out = [];

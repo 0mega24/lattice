@@ -1,7 +1,7 @@
-// Runs bin/latticectl from a copy with a fake scripts/qs, so it never meets the real shell. The
+// Runs bin/latticectl from a copy with a fake qs, so it never meets the real shell. The
 // fake lists shells of two store paths and of another display; each is a sleep process.
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,10 +12,10 @@ const procs = [];
 try {
     const repo = join(dir, "new/share/lattice");
     mkdirSync(join(repo, "bin"), { recursive: true });
-    mkdirSync(join(repo, "scripts"));
-    cpSync(fileURLToPath(new URL("../bin/latticectl", import.meta.url)), join(repo, "bin/latticectl"));
-    const list = join(dir, "list"), log = join(dir, "log");
-    writeFileSync(join(repo, "scripts/qs"), `#!/bin/sh
+    writeFileSync(join(repo, "shell.qml"), "");
+    copyFileSync(fileURLToPath(new URL("../bin/latticectl", import.meta.url)), join(repo, "bin/latticectl"));
+    const list = join(dir, "list"), log = join(dir, "log"), qs = join(dir, "qs");
+    writeFileSync(qs, `#!/bin/sh
 [ "$1" = list ] && exec cat "${list}"
 echo "$*" >> "${log}"
 `, { mode: 0o755 });
@@ -34,7 +34,7 @@ echo "$*" >> "${log}"
             return false;
         }
     };
-    const ctl = (...args) => spawnSync("sh", [join(repo, "bin/latticectl"), ...args], { encoding: "utf8", timeout: 20000, env: { ...process.env, WAYLAND_DISPLAY: "wayland-0" } });
+    const ctl = (...args) => spawnSync(join(repo, "bin/latticectl"), args, { encoding: "utf8", timeout: 20000, env: { ...process.env, WAYLAND_DISPLAY: "wayland-0", LATTICE_QS: qs } });
 
     const old = shell("/nix/store/old-lattice/share/lattice/shell.qml", "wayland-0");
     const nested = shell("/nix/store/old-lattice/share/lattice/shell.qml", "wayland-1");

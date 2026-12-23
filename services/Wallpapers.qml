@@ -16,12 +16,10 @@ Singleton {
         return all[path] ?? all[path.split("/").pop()] ?? null;
     }
     // gowall turns the wallpaper into colors: it rewrites Ghostty's palette (reloaded over
-    // D-Bus by scripts/ghostty-reload) and writes its candidate colors for the seed below.
+    // D-Bus by the gowall helper) and writes its candidate colors for the seed below.
     // The terminal follows the shell's light/dark mode (gowall's own "auto" would follow the
     // desktop portal instead). One config ($HOME/.config/gowall) serves both modes.
-    readonly property string ghosttyReload: Qt.resolvedUrl("../scripts/ghostty-reload").toString().replace("file://", "")
-    // gowall also writes Neovim's "gowall" colorscheme; this reloads it in running instances.
-    readonly property string nvimReload: Qt.resolvedUrl("../scripts/nvim-reload").toString().replace("file://", "")
+    // gowall also writes Neovim's "gowall" colorscheme, reloaded in running instances.
     readonly property string gowall: "gowall" // from PATH: the AUR package on Artix, the gowall flake on NixOS
     readonly property string mode: Config.mode
     // Must match the quickshell template's target (gowall targets allow only $HOME there).
@@ -100,7 +98,7 @@ Singleton {
     }
     // With two or more screens on, the side screens follow the primary's wallpaper in the look
     // Config.sideWallpaper. Some looks need a drawn picture: screen name -> file, empty with one
-    // screen. scripts/spans draws them: the saved wallpaper's first, then the rest of the
+    // screen. the spans helper draws them: the saved wallpaper's first, then the rest of the
     // picker's folder.
     property var spans: ({})
     // Drawn pictures of the folder for `spanKey`: wallpaper -> folder of its files. A side screen
@@ -114,7 +112,6 @@ Singleton {
         return path.startsWith(spanDir) ? spanBase : path;
     }
     readonly property string spanDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/lattice/span/"
-    readonly property string spansScript: Qt.resolvedUrl("../scripts/spans").toString().replace("file://", "")
     // The look to draw, or "" when every screen shows the wallpaper itself.
     readonly property string spanLook: {
         if (!multi || Config.sideWallpaper === "same")
@@ -187,7 +184,7 @@ Singleton {
         onFinished: root.crossed()
     }
     function spanCommand(target) {
-        return [spansScript, spanDir, JSON.stringify(layout), JSON.stringify(Config.wallpaperFrames), spanLook, target];
+        return [Config.ctl, "run", "spans", spanDir, JSON.stringify(layout), JSON.stringify(Config.wallpaperFrames), spanLook, target];
     }
     property bool spanPending: false
     onSpanKeyChanged: {
@@ -298,9 +295,7 @@ Singleton {
             pending = true;
             return;
         }
-        // gowall reads PNG and JPEG only: it gets a PNG of any other picture.
-        const other = !/\.(png|jpe?g)$/i.test(path), copy = (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/lattice/gowall.png";
-        extractor.command = ["sh", "-c", (other ? 'mkdir -p "${7%/*}" && magick "$2[0]" -resize "1920x1920>" "png:$7" && set -- "$1" "$7" "$3" "$4" "$5" "$6" && ' : "") + '"$1" apply --mode "$5" -- "$2" >/dev/null && { "$4"; "$6" >/dev/null 2>&1 & cat "$3"; }', "sh", gowall, path, gowallColors, ghosttyReload, mode, nvimReload, copy];
+        extractor.command = [Config.ctl, "run", "gowall", gowall, path, mode, gowallColors];
         extractor.running = true;
     }
     property Connections ready: Connections {

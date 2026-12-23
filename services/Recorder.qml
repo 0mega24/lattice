@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 
-// Screen recording state. The recording itself runs in scripts/record,
+// Screen recording state. The recording itself runs in the record helper,
 // detached from the shell, so reloading or restarting the shell never cuts a
 // recording short. This service only starts/stops it and watches its state file.
 Singleton {
@@ -16,7 +16,6 @@ Singleton {
     property rect region: Qt.rect(0, 0, 0, 0)
     property string error: ""
     readonly property bool stopping: stopper.running
-    readonly property string script: Qt.resolvedUrl("../scripts/record").toString().replace("file://", "")
 
     function format(seconds) {
         const m = Math.floor(seconds / 60), s = seconds % 60;
@@ -31,7 +30,7 @@ Singleton {
         h = Math.max(2, Math.round(h) - Math.round(h) % 2);
         error = "";
         region = Qt.rect(Math.round(x), Math.round(y), w, h);
-        Quickshell.execDetached(["env", "RECORD_DIR=" + Config.recordingFolder, "GIF_RATE=" + Config.gifRate, "GIF_WIDTH=" + Config.gifWidth, script, "start", region.x + "," + region.y + " " + w + "x" + h, sound || "none", format || "mp4"]);
+        Quickshell.execDetached(["env", "RECORD_DIR=" + Config.recordingFolder, "GIF_RATE=" + Config.gifRate, "GIF_WIDTH=" + Config.gifWidth, Config.ctl, "run", "record", "start", region.x + "," + region.y + " " + w + "x" + h, sound || "none", format || "mp4"]);
         recording = true;
         startedAt = Date.now();
     }
@@ -71,10 +70,10 @@ Singleton {
     }
     Process {
         id: stopper
-        command: [root.script, "stop"]
+        command: [Config.ctl, "run", "record", "stop"]
         onExited: (code, exitStatus) => {
             if (code !== 0)
-                root.error = "Could not stop recording. Try scripts/record stop in a terminal.";
+                root.error = "Could not stop recording. Try latticectl run record stop in a terminal.";
             state.reload();
         }
     }

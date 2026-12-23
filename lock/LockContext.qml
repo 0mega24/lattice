@@ -43,7 +43,7 @@ QtObject {
         status = "Enter your password to unlock";
     }
     property PamContext pam: PamContext {
-        // scripts/lock-session picks the service (see its pam_service); without it, the shipped one.
+        // latticectl picks the service (pam_service in helper/src/lock.rs); without it, the shipped one.
         config: Quickshell.env("QS_LOCK_PAM_SERVICE") || "quickshell"
         configDirectory: Quickshell.env("QS_LOCK_PAM_DIR") || Qt.resolvedUrl("pam").toString().replace("file://", "")
         // PamContext uses the current process user by default.

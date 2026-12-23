@@ -64,7 +64,7 @@ ShellRoot {
             })
     }
     // Apps and the lock follow the palette: resolved colours go to the state
-    // file, Spotify and Vesktop get theirs from the theme scripts.
+    // file, Spotify and Vesktop get theirs from the colours helper.
     Timer {
         id: paletteSync
         interval: 800
@@ -84,10 +84,7 @@ ShellRoot {
                 yellow: Colors.yellow.toString()
             };
             Store.palette = p;
-            const script = name => Qt.resolvedUrl("scripts/" + name).toString().replace("file://", "");
-            Quickshell.execDetached([script("spicetify-colors"), p.background, p.surface, p.raised, p.foreground, p.muted, p.accent, p.onAccent, p.container, p.border, p.red]);
-            Quickshell.execDetached([script("vesktop-colors"), p.background, p.surface, p.raised, p.foreground, p.muted, p.accent, p.onAccent, p.container, p.border, p.red, p.green, p.yellow]);
-            Quickshell.execDetached([script("color-scheme"), Colors.light ? "light" : "dark"]);
+            Quickshell.execDetached([Config.ctl, "run", "colours", Colors.light ? "light" : "dark", JSON.stringify(p)]);
         }
     }
     Connections {
@@ -170,7 +167,7 @@ ShellRoot {
         function screenshot(mode: string): void {
             ShellState.screenshot(mode);
         }
-        // A finished capture (scripts/screenshot): kind is saved, copied or recorded. Answers "card"
+        // A finished capture (the screenshot helper): kind is saved, copied or recorded. Answers "card"
         // when the card shows it.
         function shot(file: string, kind: string): string {
             return Shots.show(file, kind) ? "card" : "";
@@ -184,7 +181,7 @@ ShellRoot {
             if (Recorder.recording)
                 Recorder.stop();
             else
-                Quickshell.execDetached([Qt.resolvedUrl("bin/latticectl").toString().replace("file://", ""), "screenshot", "record"]);
+                Quickshell.execDetached([Config.ctl, "screenshot", "record"]);
         }
         // The capture tool's recording: an area in global logical pixels.
         // sound: none, system, mic or both. format: mp4 or gif.
@@ -194,7 +191,7 @@ ShellRoot {
         function lock(): void {
             Session.lock();
         }
-        // The machine woke from sleep (scripts/sleep-lock).
+        // The machine woke from sleep (the sleep-lock helper).
         function wake(): void {
             Clock.wake();
         }

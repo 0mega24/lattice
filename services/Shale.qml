@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.config
 
 Singleton {
     id: root
@@ -110,10 +111,10 @@ Singleton {
         return monitors.find(m => m.id === output?.id)?.monocle ?? false;
     }
     function focus(screenName, desktop) {
-        Quickshell.execDetached([Qt.resolvedUrl("../scripts/shalec").toString().replace("file://", ""), "desktop", screenName + "/" + desktop, "-f"]);
+        Quickshell.execDetached([Config.ctl, "run", "shalec", "desktop", screenName + "/" + desktop, "-f"]);
     }
     property Process windowQuery: Process {
-        command: [Qt.resolvedUrl("../scripts/shalec").toString().replace("file://", ""), "query", "--windows", "--json"]
+        command: [Config.ctl, "run", "shalec", "query", "--windows", "--json"]
         onExited: if (root.windowsStale)
             root.queryWindows()
         stdout: StdioCollector {
@@ -158,14 +159,14 @@ Singleton {
     readonly property string geometry: Quickshell.screens.map(s => [s.name, s.x, s.y, s.width, s.height, s.devicePixelRatio].join()).join(" ")
     onGeometryChanged: queryOutputs()
     property Process initial: Process {
-        command: [Qt.resolvedUrl("../scripts/shalec").toString().replace("file://", ""), "wm", "-g"]
+        command: [Config.ctl, "run", "shalec", "wm", "-g"]
         running: true
         stdout: SplitParser {
             onRead: line => root.parseReport(line)
         }
     }
     property Process subscription: Process {
-        command: [Qt.resolvedUrl("../scripts/shalec").toString().replace("file://", ""), "subscribe"]
+        command: [Config.ctl, "run", "shalec", "subscribe"]
         running: true
         onStarted: {
             root.queryOutputs();
@@ -184,7 +185,7 @@ Singleton {
         }
     }
     property Process outputQuery: Process {
-        command: [Qt.resolvedUrl("../scripts/shalec").toString().replace("file://", ""), "query", "-M", "--json"]
+        command: [Config.ctl, "run", "shalec", "query", "-M", "--json"]
         onExited: if (root.outputsStale)
             root.queryOutputs()
         stdout: StdioCollector {

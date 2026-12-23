@@ -1,5 +1,5 @@
 .pragma library
-// What the colours of a picture say: [{ count, hex }], as scripts/thumbs counts them.
+// What the colours of a picture say: [{ count, hex }], as the thumbs helper counts them.
 
 function rgb(hex) {
     return [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255);

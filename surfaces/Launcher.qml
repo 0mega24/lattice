@@ -47,7 +47,7 @@ Item {
             "!": "do it"
         })
     readonly property var selectedResult: results[current] ?? null
-    readonly property string latticectl: Qt.resolvedUrl("../bin/latticectl").toString().replace("file://", "")
+    readonly property string latticectl: Config.ctl
     implicitHeight: panel.implicitHeight
 
     // Each result: { label, value, icon | image, run() }.

@@ -112,7 +112,7 @@ PanelWindow {
     // windows show too (as they last drew).
     Process {
         id: shots
-        command: [Qt.resolvedUrl("../scripts/window-shots").toString().replace("file://", ""), (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/quickshell-windows"]
+        command: [Config.ctl, "run", "windows", (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/quickshell-windows"]
         stdout: StdioCollector {
             onStreamFinished: {
                 let list = [];

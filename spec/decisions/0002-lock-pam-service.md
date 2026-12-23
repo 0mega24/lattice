@@ -9,7 +9,7 @@ The lock (`lock/`, a separate Quickshell process) checked passwords with its own
 could not be unlocked. A home-manager module cannot write `/etc/pam.d`; only the system config can.
 
 ## Decision
-`scripts/lock-session` picks the service (`pam_service`) and passes it to the lock in
+`latticectl lock` picks the service (`pam_service`) and passes it to the lock in
 `QS_LOCK_PAM_SERVICE` and `QS_LOCK_PAM_DIR`. The first that applies:
 
 1. `/etc/pam.d/lattice`, a service of the system. On NixOS: `security.pam.services.lattice = {};`.

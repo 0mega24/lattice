@@ -62,7 +62,7 @@ Singleton {
     Component.onCompleted: run("query")
     Process {
         id: worker
-        command: ["python3", Qt.resolvedUrl("../scripts/displays.py").toString().replace("file://", "")]
+        command: [Config.ctl, "run", "displays"]
         stdinEnabled: true
         onStarted: write(root.request)
         stdout: StdioCollector {

@@ -6,7 +6,7 @@ import qs.config
 import qs.theme
 
 // The machine, part by part: one entry for each processor, graphics card, drive and share it really has.
-// One long-lived sampler (scripts/stats.py) feeds it. `users` (bar, desktop widget) want a reading every
+// One long-lived sampler (`latticectl run stats`) feeds it. `users` (bar, desktop widget) want a reading every
 // 2 s, `detailUsers` (the dashboard) also what its open tab shows. With only `watchers` (the bar's
 // busy and full parts) there is a reading every 10 s.
 Singleton {
@@ -15,7 +15,7 @@ Singleton {
     property int detailUsers: 0
     property int watchers: 0
     readonly property bool active: users + detailUsers + watchers > 0 && !Shale.away
-    // What each dashboard tab needs on top of the loads; see the words in stats.py.
+    // What each dashboard tab needs on top of the loads; see the words in helper/src/stats/mod.rs.
     readonly property var tabWants: ({
             system: " drives",
             storage: " drives",
@@ -193,7 +193,7 @@ Singleton {
         id: sampler
         running: root.active
         stdinEnabled: true
-        command: ["python3", "-u", Qt.resolvedUrl("../scripts/stats.py").toString().replace("file://", "")]
+        command: [Config.ctl, "run", "stats"]
         function sendWant() {
             if (running)
                 write(root.want + "\n");

@@ -7,13 +7,16 @@ Status: in daily use (started by `~/.config/shale/autostart.lua`). Feature state
 
 ## Build and test
 
-QML loads at run time: there is no compile step. The verbs enter the dev shell (`nix develop`: Qt 6
+QML loads at run time: there is no compile step. `helper/` (Rust: `latticectl` and every helper) is the one
+part that is built: `make build` does it through Nix, on the remote builder, and links it as
+`.runtime/helper`; `bin/latticectl` is a link to that. Run it after a pull that changes `helper/`, before the shell reloads if you can. The verbs enter the dev shell (`nix develop`: Qt 6
 `qmlformat` and `qsb`, `node`, `python3`) when you are not in it. The running
 shell uses the system Quickshell (`/usr/bin/qs`) when there is one: see `scripts/qs`.
 
 | Job | Command |
 |---|---|
-| Compile changed shaders (`.frag` to `.qsb`) | `make build` |
+| Build latticectl and changed shaders (`.frag` to `.qsb`) | `make build` |
+| Work on `helper/` (on a dev VM, not the laptop) | `nix develop .#helper`, then `cargo clippy --all-targets` and `cargo test` in `helper/` |
 | Regenerate `docs/config.md` from `data/settings.json` | `make docs` |
 | Call the running shell | `bin/latticectl <ipc function> [args]`, for example `latticectl open controls` |
 | Check the tools and config files; first setup (config folder, Shale autostart lines) | `bin/latticectl doctor`; `bin/latticectl setup [--yes]` |
@@ -34,9 +37,9 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
 | `components/` | Shared parts. Every surface is a `Panel` of `Entry` rows with key chips. `icons.js` is the one Lucide icon set. |
 | `widgets/` | The desktop widgets: one window each (`WidgetWindow`), one file per kind. Places, selection and edit mode are in `services/Widgets.qml`. A new kind: add it to `Widgets.kinds` and to the map in `WidgetWindow`. |
 | `surfaces/` | Bar, Island, PanelHost (container transform) and the panels it hosts. |
-| `lock/` | Separate Quickshell process for the session lock, started by `scripts/lock-session`; `greeter.qml` is the login screen (decision 0003). Its own config root: `lock/icons.js` links to `components/icons.js`. PAM service: `pam_service` in `scripts/lock-session` (decision 0002). |
-| `bin/latticectl` | Entry point for Shale binds and scripts. |
-| `scripts/` | Helpers (stats, capture, lock session, colour sync). |
+| `lock/` | Separate Quickshell process for the session lock, started by `latticectl lock`; `greeter.qml` is the login screen (decision 0003). Its own config root: `lock/icons.js` links to `components/icons.js`. PAM service: `pam_service` in `helper/src/lock.rs` (decision 0002). |
+| `helper/` | `latticectl` (decision 0007): what Shale binds and scripts call, and the helpers, which the shell starts as `[Config.ctl, "run", NAME, ...]`: stats, network, displays, windows, thumbs, spans, colours, gowall, record, screenshot, lock-capture, sleep-lock. |
+| `scripts/` | `wallmap` (Python: it runs a model), generators for `data/` and `docs/`, `qs`. |
 | `plugins/` | Scoped plugins (`plugin:<name>` in Config.bar); see `plugins/README.md`. |
 | `data/` | `settings.json`: every setting (type, default, label, row key, help); the settings panel rows and `docs/config.md` come from it. `tools.json`: each external command, its nixpkgs package and the feature it enables (the package and `latticectl doctor` read it). `symbols.json`. |
 
@@ -65,7 +68,7 @@ the IPC functions that Shale binds call, or the lock process.
 
 ## Orchestration
 
-- No compile: work and the merge check run on the laptop.
+- Work and the merge check run on the laptop; Nix sends the build of `helper/` to the remote builder.
 - Merge check: `make check`, then a load of the shell with no "Failed to load" in its log.
 - The running shell is `~/projects/lattice` on `main`. To test a branch live, bring it to `main` or restart
   the shell from the worktree (`bin/latticectl stop`, then `qs -n -d -p <worktree>`), and return to `main` after.
