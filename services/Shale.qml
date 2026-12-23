@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import qs.config
 import "messages.js" as Messages
 
 // What Shale shows, from its event stream: maps by id, and a new object only for a part that changed. The
@@ -87,6 +88,11 @@ Singleton {
     function showWorkspace(workspace) {
         const section = workspace.sections.includes(focus.section) ? focus.section : workspace.sections[0];
         run(["desktop", "0x" + section.toString(16), "-f"]);
+    }
+    // What may be written for a window. Empty for a private one: a recording has it black, but has the text of the
+    // shell. The caller then names the app.
+    function titleOf(window) {
+        return window?.private && Config.hidePrivateTitles ? "" : window?.title ?? "";
     }
     function focusWindow(id) {
         run(["node", String(id), "-f"]);

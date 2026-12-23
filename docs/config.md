@@ -93,6 +93,7 @@ when the configuration is built:
 | `captureDim` | 0 to 0.95 | `0.6` | How dark the capture tool makes what is not selected. |
 | `pinSize` | 0.1 to 1 | `0.35` | The most of the screen a pinned screenshot takes at first. Scroll on it to change it. |
 | `screenshotFolder` | path | `""` | The folder for screenshots. Empty: Screenshots in your pictures folder. |
+| `hidePrivateTitles` | bool | `true` | A window that Shale keeps out of recordings and screenshots (its rule `capture = false`) shows the name of its app in place of its title, in the bar and wherever the shell lists windows. |
 | `recordingFolder` | path | `""` | The folder for recordings. Empty: Recordings in your videos folder. |
 | `gifRate` | 5 to 30 | `12` | Frames per second of a recording saved as GIF. |
 | `gifWidth` | 200 to 2560 | `900` | The most a recording saved as GIF is wide. |

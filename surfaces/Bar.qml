@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Wayland
 import Quickshell.Services.UPower
 import Quickshell.Services.SystemTray
 import qs.config
@@ -270,10 +269,9 @@ Item {
         Group {
             id: win
             band: root.band
-            readonly property var toplevel: ToplevelManager.activeToplevel
-            readonly property string title: toplevel?.title ?? ""
-            readonly property string appId: toplevel?.appId ?? ""
-            shown: title !== "" && root.width > 1000
+            readonly property var focused: Shale.windows[Shale.focus.window] ?? null
+            readonly property var entry: DesktopEntries.heuristicLookup(focused?.app_id ?? "")
+            shown: (focused?.title ?? "") !== "" && root.width > 1000
             implicitWidth: Math.min(winRow.implicitWidth + 2 * Theme.gap + 4, root.width * Config.barTitle)
             RowLayout {
                 id: winRow
@@ -283,11 +281,11 @@ Item {
                 spacing: Theme.gap
                 AppIcon {
                     size: 16
-                    source: Quickshell.iconPath(DesktopEntries.heuristicLookup(win.appId)?.icon ?? "", true) || Quickshell.iconPath("application-x-executable", true)
+                    source: Quickshell.iconPath(win.entry?.icon ?? "", true) || Quickshell.iconPath("application-x-executable", true)
                 }
                 Label {
                     Layout.fillWidth: true
-                    text: Theme.clip(win.title)
+                    text: Theme.clip(Shale.titleOf(win.focused) || win.entry?.name || (win.focused?.app_id ?? ""))
                     color: Colors.dim
                     font.pixelSize: Theme.textSmall + 1
                 }

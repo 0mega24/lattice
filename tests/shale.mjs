@@ -48,7 +48,7 @@ const full = { type: "full", revision: 1, screens: { 1: screen }, workspaces: {}
 mkdirSync(join(dir, "services"));
 for (const file of ["Shale.qml", "Stream.qml", "messages.js"])
     cpSync(join(repo, "services", file), join(dir, "services", file));
-cpSync(join(repo, "tests/shale/shell.qml"), join(dir, "shell.qml"));
+cpSync(join(repo, "tests/shale"), dir, { recursive: true });
 // No Shale yet: the first connection is refused.
 const qs = spawn(join(repo, "scripts/qs"), ["-p", dir], { env: { ...process.env, SHALE_STREAM: path, XDG_RUNTIME_DIR: dir, XDG_CACHE_HOME: dir, QT_QPA_PLATFORM: "offscreen" } });
 const log = [];
@@ -89,6 +89,11 @@ try {
     // A new title reaches the windows and nothing that the bar reads. A field and a type of a later Shale do no harm.
     assert.deepEqual(await changes({ type: "patch", revision: 2, colour: { 1: {} }, windows: { 7: { ...win, title: "b", later: 1 } } }), { windows: { 7: { ...win, title: "b", later: 1 } } });
     assert.deepEqual(await changes({ type: "news", windows: { 7: null } }), {});
+    // The title of a private window is there and is not written.
+    for (const [hidden, written] of [[true, ""], [false, "bank"]]) {
+        const now = { ...win, title: "bank", private: hidden };
+        assert.deepEqual(await changes({ type: "patch", windows: { 7: now } }), { windows: { 7: now }, written });
+    }
     // A patch that repeats what is there.
     assert.deepEqual(await changes({ type: "patch", revision: 3, sections: { 2: section } }), {});
     assert.deepEqual(await changes({ type: "patch", revision: 4, windows: { 7: null } }), { windows: {}, used: {}, covered: {} });

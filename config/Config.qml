@@ -62,6 +62,7 @@ Singleton {
     property real captureDim
     property real pinSize
     property string screenshotFolder
+    property bool hidePrivateTitles
     property string recordingFolder
     property int gifRate
     property int gifWidth
