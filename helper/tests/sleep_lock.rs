@@ -2,8 +2,9 @@
 #![expect(clippy::unwrap_used, clippy::expect_used, reason = "a test stops at the first surprise")]
 use std::fs::{self, File};
 use std::io::{PipeReader, Read, pipe};
-use std::os::unix::fs::{PermissionsExt, symlink};
-use std::os::unix::net::UnixListener;
+use std::os::unix::fs::symlink;
+use std::os::unix::net::{UnixListener, UnixStream};
+use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -40,14 +41,9 @@ impl World {
         let dir = std::env::temp_dir().join(format!("sleep-lock-{name}-{}", std::process::id()));
         fs::create_dir_all(dir.join("shell/bin")).unwrap();
         File::create(dir.join("shell/shell.qml")).unwrap();
-        fs::copy(env!("CARGO_BIN_EXE_latticectl"), dir.join("shell/bin/latticectl")).unwrap();
-        // The lock is a sleep that leaves its process number.
+        // A link: a program that was just written can be busy, while another test starts a process.
+        symlink(env!("CARGO_BIN_EXE_latticectl"), dir.join("shell/bin/latticectl")).unwrap();
         let at = dir.display();
-        let qs = format!(
-            "#!/bin/sh\ncase \"$*\" in\n*status) [ -s {at}/locked ] && echo locked ;;\n\"-n -p \"*) echo $$ > {at}/locked; exec sleep 60 ;;\nesac\n"
-        );
-        fs::write(dir.join("qs"), qs).unwrap();
-        fs::set_permissions(dir.join("qs"), fs::Permissions::from_mode(0o755)).unwrap();
         let address = format!("unix:path={at}/bus");
         let config = format!(
             "<busconfig><type>session</type><listen>{address}</listen><policy context=\"default\">\
@@ -59,7 +55,7 @@ impl World {
             .arg(format!("--config-file={at}/bus.conf"))
             .spawn()
             .expect("dbus-daemon");
-        soon("the bus", || dir.join("bus").exists().then_some(()));
+        soon("the bus", || UnixStream::connect(dir.join("bus")).ok());
         let (sender, delays) = channel();
         let logind = connection::Builder::address(address.as_str())
             .unwrap()
@@ -84,7 +80,7 @@ impl World {
             .env("DBUS_SYSTEM_BUS_ADDRESS", &self.address)
             .env("XDG_RUNTIME_DIR", &self.dir)
             .env("WAYLAND_DISPLAY", session)
-            .env("LATTICE_QS", self.dir.join("qs"))
+            .env("LATTICE_QS", concat!(env!("CARGO_MANIFEST_DIR"), "/tests/qs"))
             .spawn()
             .unwrap()
     }
@@ -193,11 +189,10 @@ fn the_lock_stays_when_it_ends() {
 fn it_takes_over_from_older_ones() {
     let world = World::new("older");
     let _session = world.session("wayland-0");
-    let script = world.dir.join("scripts/sleep-lock");
-    fs::create_dir(world.dir.join("scripts")).unwrap();
+    let script = world.dir.join("python/scripts/sleep-lock");
+    fs::create_dir_all(world.dir.join("python/scripts")).unwrap();
     fs::write(&script, "read line\n").unwrap();
-    symlink("/bin/sh", world.dir.join("python3")).unwrap();
-    let mut python = Command::new(world.dir.join("python3"))
+    let mut python = Command::new("sh")
         .arg(&script)
         .env("XDG_RUNTIME_DIR", &world.dir)
         .stdin(Stdio::piped())
@@ -209,8 +204,10 @@ fn it_takes_over_from_older_ones() {
 
     let mut helper = world.helper("wayland-0");
     let _delay = world.delay();
-    ends("the helper in Python", &mut python);
-    ends("the helper with the old file", &mut rust);
+    for (old, name) in [(&mut python, "the helper in Python"), (&mut rust, "the helper with the old file")] {
+        ends(name, old);
+        assert_eq!(old.wait().unwrap().signal(), Some(15), "{name} was stopped, it did not end by itself");
+    }
     helper.kill().unwrap();
     helper.wait().unwrap();
 }
