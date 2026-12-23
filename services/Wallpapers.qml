@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 import qs.theme
+import "../components/picture.js" as Picture
 import "../components/span.js" as Span
 
 Singleton {
@@ -69,7 +70,7 @@ Singleton {
         easing.bezierCurve: Motion.expressive
     }
     // gowall turns the wallpaper into colors: it rewrites Ghostty's palette (reloaded over
-    // D-Bus by the gowall helper) and writes its candidate colors for the seed below.
+    // D-Bus by the gowall helper) and writes its base tone, which the layers take.
     // The terminal follows the shell's light/dark mode (gowall's own "auto" would follow the
     // desktop portal instead). One config ($HOME/.config/gowall) serves both modes.
     // gowall also writes Neovim's "gowall" colorscheme, reloaded in running instances.
@@ -78,29 +79,8 @@ Singleton {
     // Must match the quickshell template's target (gowall targets allow only $HOME there).
     readonly property string gowallColors: Quickshell.env("HOME") + "/.local/state/gowall/quickshell.json"
 
-    function pick(text) {
-        let colors;
-        try {
-            colors = JSON.parse(text).candidates || [];
-        } catch (e) {
-            console.warn("gowall output unreadable:", e);
-            return null;
-        }
-        let best = null, bestScore = -1;
-        for (const cand of colors) {
-            const c = Qt.color(cand.hex);
-            const l = c.hslLightness, s = c.hslSaturation;
-            const usable = l > 0.12 && l < 0.88 ? 1 : 0.15;
-            const score = cand.share * (0.15 + s * s) * usable * (1 - Math.abs(l - 0.5));
-            if (score > bestScore) {
-                bestScore = score;
-                best = cand.hex;
-            }
-        }
-        return best;
-    }
-    // A colour chosen in the picker leads the palette in place of the pick above ("" for the
-    // pick again). Kept by file name, like the frames.
+    // A colour chosen in the picker leads the palette in place of the first one of the picture ("" for
+    // the first again). Kept by file name, like the frames.
     function leadFor(path) {
         return Store.wallpaperLeads[path.split("/").pop()] ?? "";
     }
@@ -115,7 +95,7 @@ Singleton {
         if (target !== path)
             return;
         if (hex)
-            Store.seedColor = Store.seedLight = hex;
+            Store.seedColor = hex;
         else
             extract();
     }
@@ -125,29 +105,6 @@ Singleton {
         } catch (e) {
             return null;
         }
-    }
-    // Darkening a light pastel for the light theme turns it muddy (peach becomes rust),
-    // so the light accent is picked separately: the most colourful wallpaper colour
-    // near reading-text lightness.
-    function pickLight(text) {
-        let colors;
-        try {
-            colors = JSON.parse(text).candidates || [];
-        } catch (e) {
-            return null;
-        }
-        let best = null, bestScore = -1;
-        for (const cand of colors) {
-            const c = Qt.color(cand.hex);
-            const chroma = Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b);
-            const d = (c.hslLightness - 0.45) / 0.18;
-            const score = cand.share * (0.005 + chroma * chroma) * Math.exp(-d * d);
-            if (score > bestScore) {
-                bestScore = score;
-                best = cand.hex;
-            }
-        }
-        return best;
     }
     // With two or more screens on, the side screens follow the primary's wallpaper in the look
     // Config.sideWallpaper. Some looks need a drawn picture: screen name -> file, empty with one
@@ -350,6 +307,52 @@ Singleton {
         }
         extractor.command = [Config.ctl, "run", "gowall", gowall, path, mode, gowallColors];
         extractor.running = true;
+        if (!leadFor(path))
+            counter.count();
+    }
+    // The small pictures of the picker, with what their colours are.
+    readonly property string thumbDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/lattice/slats"
+    // A line of the thumbs helper: { path, w, h, family, leads }, or null.
+    function facts(line) {
+        const [size, colours, path] = line.split("\t");
+        if (!path)
+            return null;
+        const [w, h] = size.split(" ").map(Number);
+        const counted = colours.split(" ").map(c => ({
+                    count: parseInt(c),
+                    hex: c.slice(c.indexOf("#"))
+                }));
+        return {
+            path,
+            w,
+            h,
+            family: Picture.family(counted),
+            leads: Picture.leads(counted)
+        };
+    }
+    // The accent of a wallpaper without a chosen colour is the first square of its card in the picker.
+    Process {
+        id: counter
+        function count() {
+            // One for another picture still runs: this one follows it.
+            if (running)
+                return;
+            command = [Config.ctl, "run", "thumbs", root.thumbDir, root.path];
+            running = true;
+        }
+        stdout: SplitParser {
+            onRead: line => {
+                const f = root.facts(line);
+                if (f?.path === root.path && !root.leadFor(f.path) && f.leads.length)
+                    Store.seedColor = f.leads[0];
+            }
+        }
+        stderr: StdioCollector {
+            onStreamFinished: if (text)
+                console.warn(text)
+        }
+        onExited: if (command[4] !== root.path && !root.leadFor(root.path))
+            Qt.callLater(count)
     }
     property Connections ready: Connections {
         target: Config
@@ -420,12 +423,8 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const lead = root.leadFor(root.path);
-                const seed = lead || root.pick(text);
-                if (seed)
-                    Store.seedColor = seed;
-                const light = lead || root.pickLight(text);
-                if (light)
-                    Store.seedLight = light;
+                if (lead)
+                    Store.seedColor = lead;
                 const base = root.base(text);
                 if (base)
                     Store.baseColor = base;

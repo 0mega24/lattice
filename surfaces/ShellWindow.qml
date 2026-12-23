@@ -139,7 +139,7 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
         visible: !scope.fullscreenHere || scope.interactive
         WlrLayershell.layer: WlrLayer.Top
-        WlrLayershell.namespace: "quickshell-shell"
+        WlrLayershell.namespace: "quickshell-main"
         WlrLayershell.keyboardFocus: scope.interactive ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         mask: Region {

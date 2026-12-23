@@ -28,11 +28,11 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
    (`pickerSlant`). Small things (colour squares, thin bars) are not slanted and round at once. A round corner inside
    another has the same centre.
 2. A part belongs to one edge of the screen, comes from there and floats a little off it.
-3. Glass that shows the windows as a soft blur, as the terminals do.
+3. Glass as the terminals have it: their dark tone, 75 % dense, over a blur of the wallpaper, so its colours come through
+   everywhere (`glassShows`; the shell gives Shale the rule for it). Never a grey fill: that was "bland".
 4. Nothing is laid over a picture, no gradient either: its words have their own piece.
    Colours and glass as in the user's own programs (terminal, Zed, Discord, Spotify), which get the same palette: a
-   raised surface of the wallpaper's base colour, 86 % dense over a blur of the windows (`launcherGlass`,
-   `launcherBlur`), a thin line around it, ink and one muted tone for words. The accent is only for keys, signs and
+   dark surface of the wallpaper's base colour (`launcherGlass`, `launcherBlur`), a thin line around it, ink and one muted tone for words. The accent is only for keys, signs and
    icons; what is chosen has the container tone (`Colors.glassChosen`), never light or loud. Check over several wallpapers.
    A scroll bar is a slim piece of its own (`Rail`) with the slant of the pieces beside it, never a line laid on one.
    A mode does not shrink what is there: it grows out of it. In the frame edit of the picker only the edited picture
@@ -53,5 +53,6 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
   the corners of the picture; lanes fill from the top down, three high, all as wide. Tenth: the ribbon shows
   the part of a picture that its frame chose; alt with a digit in the picker. Eleventh: one
   text size in the whole launcher (`launcherText`). Twelfth: the desktop moves
-  and zooms to a saved frame (`wallpaperGlide`). Built, waits for the look.
+  and zooms to a saved frame (`wallpaperGlide`). Thirteenth: the glass of the terminal for everything, and the first square of the card
+  is the accent of a picture without a chosen colour. Built, waits for the look.
 - After that: part 3, the lock screen with the dial from the bottom edge.
