@@ -3,25 +3,26 @@
 #   screenshot freeze OUTPUT FILE          capture one output to FILE
 #   screenshot full ACTION [OUTPUT]         capture immediately, no picker;
 #                                           ACTION = save | copy | both
-#   screenshot saved FILE                   notify about a saved and copied capture
-#   screenshot recorded FILE                notify about a finished recording
+#   screenshot saved|copied|recorded FILE   show a finished capture: the shell's card, or a notification
+#   screenshot keep FILE                    save a picture that was only copied
+#   screenshot edit FILE [satty|gradia]     draw on it; the file is written over
 set -eu
-directory="${SCREENSHOT_DIR:-$HOME/Pictures/Screenshots}"
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+directory="${SCREENSHOT_DIR:-${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots}"
 
-notify() {
-    file=$1 saved=$2
+# The card of the shell (surfaces/ShotCard.qml); a notification when the shell is not there or has
+# the card off. show FILE KIND PICTURE TITLE
+show() {
+    [ "$("$here/../bin/latticectl" shot "$1" "$2" 2>/dev/null)" = card ] && return 0
+    file=$1 picture=$3 title=$4
     # Runs detached: notify-send -A waits for the user's choice.
     (
-        if [ "$saved" = 1 ]; then
-            choice=$(notify-send -a Screenshot -i "$file" -A open=Open -A folder="Show folder" \
-                "Screenshot saved" "${file##*/}${3:+ · copied}") || exit 0
-            case "$choice" in
-                open) xdg-open "$file" ;;
-                folder) xdg-open "${file%/*}" ;;
-            esac
-        else
-            notify-send -a Screenshot -i "$file" "Screenshot copied" "Paste it anywhere"
-        fi
+        choice=$(notify-send -a Screenshot -i "$picture" -A open=Open -A folder="Show folder" \
+            "$title" "${file##*/}") || exit 0
+        case "$choice" in
+            open) xdg-open "$file" ;;
+            folder) xdg-open "${file%/*}" ;;
+        esac
     ) >/dev/null 2>&1 &
 }
 
@@ -33,15 +34,14 @@ deliver() {
             keep="${XDG_RUNTIME_DIR:-/tmp}/shell-screenshot-last.png"
             mv -- "$image" "$keep"
             wl-copy --type image/png < "$keep"
-            notify "$keep" 0
+            show "$keep" copied "$keep" "Screenshot copied"
             ;;
         save|both)
             mkdir -p "$directory"
             file="$directory/Screenshot_$stamp.png"
             mv -- "$image" "$file"
-            copied=
-            if [ "$action" = both ]; then wl-copy --type image/png < "$file"; copied=1; fi
-            notify "$file" 1 "$copied"
+            if [ "$action" = both ]; then wl-copy --type image/png < "$file"; fi
+            show "$file" saved "$file" "Screenshot saved"
             printf '%s\n' "$file"
             ;;
         *) echo "unknown action: $action" >&2; exit 2 ;;
@@ -57,20 +57,24 @@ case "${1:-}" in
         if [ -n "${3:-}" ]; then grim -o "$3" -l 1 "$out"; else grim -l 1 "$out"; fi
         deliver "$out" "${2:-both}"
         ;;
-    saved) notify "$2" 1 1 ;;
+    saved | copied) show "$2" "$1" "$2" "Screenshot $1" ;;
+    keep)
+        mkdir -p "$directory"
+        cp -- "$2" "$directory/Screenshot_$(date +%Y-%m-%d_%H-%M-%S).png"
+        ;;
+    edit)
+        file=$2
+        case "${3:-satty}" in
+            gradia) gradia "$file" || flatpak run be.alexandervanhee.gradia "$file" ;;
+            *) satty --filename "$file" --output-filename "$file" --early-exit --init-tool brush --copy-command "wl-copy --type image/png" ;;
+        esac
+        ;;
     recorded)
         file=$2
         [ -s "$file" ] || { notify-send -a "Screen recorder" "Recording failed" "No video was written"; exit 1; }
         thumb="${XDG_RUNTIME_DIR:-/tmp}/shell-recording-thumb.png"
-        ffmpeg -loglevel error -y -i "$file" -frames:v 1 -vf scale=320:-1 "$thumb" 2>/dev/null || thumb=video-x-generic
-        (
-            choice=$(notify-send -a "Screen recorder" -i "$thumb" -A open=Open -A folder="Show folder" \
-                "Recording saved" "${file##*/}") || exit 0
-            case "$choice" in
-                open) xdg-open "$file" ;;
-                folder) xdg-open "${file%/*}" ;;
-            esac
-        ) >/dev/null 2>&1 &
+        ffmpeg -loglevel error -y -i "$file" -frames:v 1 -vf scale=600:-1 "$thumb" 2>/dev/null || thumb=video-x-generic
+        show "$file" recorded "$thumb" "Recording saved"
         ;;
-    *) echo "usage: screenshot {freeze OUTPUT FILE|full [ACTION] [OUTPUT]|saved FILE|recorded FILE}" >&2; exit 2 ;;
+    *) echo "usage: screenshot {freeze OUTPUT FILE|full [ACTION] [OUTPUT]|saved FILE|copied FILE|recorded FILE|keep FILE|edit FILE [satty|gradia]}" >&2; exit 2 ;;
 esac

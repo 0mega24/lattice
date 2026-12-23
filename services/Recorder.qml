@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.config
 
 // Screen recording state. The recording itself runs in scripts/record,
 // detached from the shell, so reloading or restarting the shell never cuts a
@@ -22,7 +23,7 @@ Singleton {
         return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
     }
     // Region in global logical coordinates, as wf-recorder's -g expects.
-    function start(x, y, w, h) {
+    function start(x, y, w, h, sound, format) {
         if (recording)
             return;
         // H.264 with 4:2:0 chroma needs even dimensions.
@@ -30,7 +31,7 @@ Singleton {
         h = Math.max(2, Math.round(h) - Math.round(h) % 2);
         error = "";
         region = Qt.rect(Math.round(x), Math.round(y), w, h);
-        Quickshell.execDetached([script, "start", region.x + "," + region.y + " " + w + "x" + h]);
+        Quickshell.execDetached(["env", "RECORD_DIR=" + Config.recordingFolder, "GIF_RATE=" + Config.gifRate, "GIF_WIDTH=" + Config.gifWidth, script, "start", region.x + "," + region.y + " " + w + "x" + h, sound || "none", format || "mp4"]);
         recording = true;
         startedAt = Date.now();
     }

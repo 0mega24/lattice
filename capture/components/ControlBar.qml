@@ -1,166 +1,274 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
+import "icons.js" as Icons
 
-// Lattice: the capture bar. Left, what to capture (region, window, screen);
-// then record, which turns the capture into a screen recording; then the
-// options of a screenshot (show the pointer, edit it, copy only), which hide while recording.
-Rectangle {
+// The capture bar: a picture or a recording, of what, and take it. The rest is behind Options, whose
+// keys also work while they are closed.
+Item {
     id: root
 
     property string mode: "region"
     property bool recording: false
-    property bool cursorActive: false
-    property bool editActive: false
-    property bool tempActive: false
+    property bool open: false
+    // [key, name, value, changed from the default]
+    property var options: []
     property var theme: null
     readonly property color text: theme ? theme.barText : "white"
-    readonly property color red: "#ffa0b6"
+    readonly property color ground: theme ? theme.barBackground : "black"
+    readonly property color accent: theme ? (recording ? theme.record : theme.accent) : "white"
+    readonly property string font: theme ? theme.font : "sans"
 
     signal modeSelected(string mode)
-    signal recordToggled
-    signal cursorToggled
-    signal editToggled
-    signal tempToggled
+    signal recordingSelected(bool on)
+    signal optionPicked(string key)
+    signal optionsToggled
+    signal taken
 
-    height: 44
-    width: row.implicitWidth + 8
-    radius: 12
-    color: theme ? theme.barBackground : "transparent"
-    layer.enabled: true
-    layer.effect: MultiEffect {
-        shadowEnabled: true
-        shadowColor: "#99000000"
-        shadowBlur: 0.8
-        shadowVerticalOffset: 4
+    function tint(a) {
+        return Qt.rgba(text.r, text.g, text.b, a);
     }
-    Behavior on width {
-        NumberAnimation {
-            duration: 180
-            easing.type: Easing.OutCubic
+
+    height: 48
+    width: row.implicitWidth + 12
+
+    // Nothing under the bar is selected by a click on it.
+    MouseArea {
+        anchors.fill: parent
+        hoverEnabled: true
+    }
+
+    component Ground: Rectangle {
+        radius: 14
+        color: root.ground
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: "#99000000"
+            shadowBlur: 0.8
+            shadowVerticalOffset: 4
         }
     }
+    component Words: Text {
+        color: root.text
+        font.pixelSize: 14
+        font.family: root.font
+        textFormat: Text.PlainText
+    }
+    component Key: Words {
+        color: root.accent
+        font.pixelSize: 11
+        font.family: root.theme ? root.theme.fontMono : "monospace"
+    }
 
-    // One segment: an icon, a label and its key. `on` fills it.
-    component Segment: Rectangle {
-        id: seg
+    // One part: an icon or words, and its key.
+    component Part: Rectangle {
+        id: part
         property string icon
         property string label
         property string key
         property bool on: false
-        property color fill: root.theme ? root.theme.accent : "white"
-        property color onText: root.theme ? root.theme.accentText : "black"
         signal clicked
         width: content.implicitWidth + 24
         height: 36
-        radius: 8 // concentric: the bar's 12 minus the 4 px inset
-        color: on ? fill : hover.hovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
-        Behavior on color {
-            ColorAnimation {
-                duration: 140
-            }
-        }
-        HoverHandler {
-            id: hover
+        radius: 8 // concentric: the bar's 14 minus the 6 px inset
+        color: root.tint(on ? 0.14 : mouse.containsMouse ? 0.07 : 0)
+        MouseArea {
+            id: mouse
+            anchors.fill: parent
+            hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-        }
-        TapHandler {
-            onTapped: seg.clicked()
+            onClicked: part.clicked()
         }
         Row {
             id: content
             anchors.centerIn: parent
             spacing: 8
-            Text {
+            Shape {
+                visible: part.icon !== ""
                 anchors.verticalCenter: parent.verticalCenter
-                text: seg.icon + "  " + seg.label
-                color: seg.on ? seg.onText : root.text
-                font.weight: seg.on ? Font.Bold : Font.Medium
-                font.pixelSize: 14
-                font.family: "0xProto Nerd Font Propo"
+                width: visible ? 18 : 0
+                height: 18
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    strokeColor: root.tint(part.on ? 1 : 0.7)
+                    strokeWidth: 1.75
+                    fillColor: "transparent"
+                    capStyle: ShapePath.RoundCap
+                    joinStyle: ShapePath.RoundJoin
+                    scale: Qt.size(0.75, 0.75)
+                    PathSvg {
+                        path: Icons.path(part.icon)
+                    }
+                }
             }
-            KeyChip {
+            Words {
                 anchors.verticalCenter: parent.verticalCenter
-                key: seg.key
-                active: seg.on
-                theme: root.theme
+                visible: text !== ""
+                text: part.label
+                color: root.tint(part.on ? 1 : 0.7)
+            }
+            Key {
+                anchors.verticalCenter: parent.verticalCenter
+                text: part.key
             }
         }
     }
-    // A thin rule between groups, with room on both sides.
     component Gap: Item {
-        width: 17
+        width: 13
         height: 36
         Rectangle {
             anchors.centerIn: parent
             width: 1
-            height: 20
-            color: root.text
-            opacity: 0.15
+            height: 18
+            color: root.tint(0.15)
         }
     }
 
+    Ground {
+        anchors.fill: parent
+    }
     Row {
         id: row
-        x: 4
+        x: 6
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
-        Segment {
-            icon: "󰒉"
-            label: "Region"
-            key: "r"
-            on: root.mode === "region"
-            onClicked: root.modeSelected("region")
+        Part {
+            label: "Screenshot"
+            key: "c"
+            on: !root.recording
+            onClicked: root.recordingSelected(false)
         }
-        Segment {
-            icon: "󱂬"
-            label: "Window"
-            key: "w"
-            on: root.mode === "window"
-            onClicked: root.modeSelected("window")
-        }
-        Segment {
-            icon: "󰍹"
-            label: "Screen"
-            key: "s"
-            on: root.mode === "screen"
-            onClicked: root.modeSelected("screen")
-        }
-        Gap {}
-        Segment {
-            icon: "󰑊"
+        Part {
             label: "Record"
             key: "v"
             on: root.recording
-            fill: root.red
-            onText: "#3a0d18"
-            onClicked: root.recordToggled()
+            onClicked: root.recordingSelected(true)
         }
-        Gap {
-            visible: !root.recording
+        Gap {}
+        Repeater {
+            model: [["region", "crop", "r"], ["window", "app-window", "w"], ["screen", "monitor", "s"]]
+            Part {
+                required property var modelData
+                icon: modelData[1]
+                key: modelData[2]
+                on: root.mode === modelData[0]
+                onClicked: root.modeSelected(modelData[0])
+            }
         }
-        Segment {
-            visible: !root.recording
-            icon: "󰇀"
-            label: "Cursor"
-            key: "p"
-            on: root.cursorActive
-            onClicked: root.cursorToggled()
+        Gap {}
+        Part {
+            id: more
+            // What is not as usual shows without opening it.
+            readonly property string changed: root.options.filter(o => o[3]).map(o => o[2]).join(", ")
+            label: changed || "Options"
+            key: "o"
+            on: root.open
+            onClicked: root.optionsToggled()
         }
-        Segment {
-            visible: !root.recording
-            icon: "󰏫"
-            label: "Edit"
-            key: "e"
-            on: root.editActive
-            onClicked: root.editToggled()
+        Item {
+            width: 4
+            height: 36
         }
-        Segment {
-            visible: !root.recording
-            icon: "󰅇"
-            label: "Copy only"
-            key: "c"
-            on: root.tempActive
-            onClicked: root.tempToggled()
+        Rectangle {
+            width: takeRow.implicitWidth + 30
+            height: 36
+            radius: 8
+            color: takeMouse.containsMouse ? Qt.lighter(root.accent, 1.08) : root.accent
+            Row {
+                id: takeRow
+                anchors.centerIn: parent
+                spacing: 8
+                Words {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.recording ? "Start" : "Take"
+                    font.weight: Font.DemiBold
+                    color: root.recording ? "#3a0d18" : root.theme?.accentText ?? "black"
+                }
+                Key {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "enter"
+                    opacity: 0.7
+                    color: root.recording ? "#3a0d18" : root.theme?.accentText ?? "black"
+                }
+            }
+            MouseArea {
+                id: takeMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.taken()
+            }
+        }
+    }
+
+    Item {
+        id: menu
+        visible: opacity > 0
+        opacity: root.open ? 1 : 0
+        width: 300
+        height: list.implicitHeight + 12
+        x: Math.max(0, Math.min(root.width - width, row.x + more.x + more.width / 2 - width / 2))
+        y: -height - 10 + (root.open ? 0 : 8)
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 140
+            }
+        }
+        Behavior on y {
+            NumberAnimation {
+                duration: 140
+                easing.type: Easing.OutCubic
+            }
+        }
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+        }
+        Ground {
+            anchors.fill: parent
+        }
+        Column {
+            id: list
+            x: 6
+            y: 6
+            width: parent.width - 12
+            Repeater {
+                model: root.options
+                Rectangle {
+                    id: option
+                    required property var modelData
+                    width: list.width
+                    height: 34
+                    radius: 8
+                    color: root.tint(optionMouse.containsMouse ? 0.07 : 0)
+                    Key {
+                        x: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: option.modelData[0]
+                    }
+                    Words {
+                        x: 34
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: option.modelData[1]
+                    }
+                    Words {
+                        anchors.right: parent.right
+                        anchors.rightMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: option.modelData[2]
+                        color: option.modelData[3] ? root.accent : root.tint(0.6)
+                    }
+                    MouseArea {
+                        id: optionMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.optionPicked(option.modelData[0])
+                    }
+                }
+            }
         }
     }
 }
