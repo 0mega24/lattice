@@ -315,7 +315,7 @@ PanelWindow {
                             }
                             Label {
                                 Layout.fillWidth: true
-                                text: card.win?.title ?? ""
+                                text: Shale.titleOf(card.win)
                                 color: Colors.dim
                             }
                             Label {

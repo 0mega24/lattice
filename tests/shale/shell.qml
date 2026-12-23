@@ -18,6 +18,8 @@ ShellRoot {
         }
         function onWindowsChanged() {
             root.say("windows", Shale.windows);
+            if ("private" in (Shale.windows[7] ?? {}))
+                root.say("written", Shale.titleOf(Shale.windows[7]));
             const title = Shale.windows[7]?.title ?? "";
             if (title.startsWith("run "))
                 Shale.run(title.slice(4).split(" "), answer => root.say("answer", answer));

@@ -111,7 +111,7 @@ Scope {
                         }
                         Label {
                             Layout.fillWidth: true
-                            text: label.window?.title || label.entry?.name || (label.window?.app_id ?? "")
+                            text: Shale.titleOf(label.window) || label.entry?.name || (label.window?.app_id ?? "")
                             textFormat: Text.PlainText
                             font.pixelSize: Theme.textSmall
                         }

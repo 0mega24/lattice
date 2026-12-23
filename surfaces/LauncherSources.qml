@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
 import qs.config
 import qs.services
 
@@ -60,15 +59,18 @@ Item {
                 }));
     }
     function windows() {
-        return ToplevelManager.toplevels.values.filter(t => !words || matches(`${t.title} ${t.appId}`)).map(t => {
-            const entry = DesktopEntries.heuristicLookup(t.appId);
+        // A window in the scratchpad takes no focus by its id.
+        return Object.values(Shale.windows).filter(w => w.mode !== "scratch" && (!words || matches(`${w.title} ${w.app_id}`))).map(w => {
+            const entry = DesktopEntries.heuristicLookup(w.app_id);
+            const app = entry?.name ?? w.app_id;
+            const title = Shale.titleOf(w);
             return {
-                name: t.title || t.appId,
-                note: entry?.name ?? t.appId,
+                name: title || app,
+                note: app,
                 // What enter does; a long title in full, as the sheet cuts it.
-                more: t.title.length > 60 ? t.title : `go to this ${entry?.name ?? t.appId} window`,
+                more: title.length > 60 ? title : `go to this ${app} window`,
                 icon: entry?.icon ?? "",
-                run: () => t.activate()
+                run: () => Shale.focusWindow(w.id)
             };
         });
     }

@@ -102,7 +102,7 @@ Variants {
                         }
                         Label {
                             Layout.fillWidth: true
-                            text: card.window?.title || card.entry?.name || (card.window?.app_id ?? "")
+                            text: Shale.titleOf(card.window) || card.entry?.name || (card.window?.app_id ?? "")
                             textFormat: Text.PlainText
                             font.pixelSize: Theme.textSmall
                             color: card.chosen ? Colors.onAccent : Colors.ink
