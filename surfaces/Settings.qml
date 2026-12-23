@@ -443,6 +443,10 @@ Item {
                         }
                         SettingGroup {
                             section: "bar"
+                            group: "island"
+                        }
+                        SettingGroup {
+                            section: "bar"
                             group: "how long things show"
                         }
                         SettingGroup {

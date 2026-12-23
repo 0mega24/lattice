@@ -15,7 +15,7 @@ here and on the page, then the next part. Beads: epic lattice-tay.
 - [x] 2 Launcher (tay.28), live, approved
 - [x] 3 Lock screen (tay.29), live, approved
 - [x] 4 Screenshot tool (tay.30), live (PR 83), waits for an opinion
-- [ ] 5 Bar and island (tay.31): island built on `rebuild`, bar after the new Shale
+- [ ] 5 Bar and island (tay.31): island live, bar after the new Shale
 - [ ] 6 Controls, Wi-Fi, Bluetooth, sound (tay.32)
 - [ ] 7 Notifications (tay.33)
 - [ ] 8 Dashboard and system readout (tay.34)
@@ -30,7 +30,7 @@ here and on the page, then the next part. Beads: epic lattice-tay.
 - `rebuild` has only the finished parts: picker, launcher, lock, screenshot tool, and the part that is being built. Everything
   new is built and tested there, so the old parts do not lead it. It never goes to `main` as it is.
 - `main` is what runs. It keeps the old parts, so no feature is missing, until their new version is there. A new part goes
-  over when it stands without an old one: the island waits for the new bar, it is not put into the old one.
+  over as soon as it works there, also beside old ones (the island in the old bar): the user judges a part by using it.
 
 ## Design language
 
@@ -85,7 +85,7 @@ screenshot tool.
 ## Next
 
 1. Done: part 4 (PR 83) and the faults of the feature check (PR 84).
-2. The island, the first half of part 5: built on `rebuild`, waits for an opinion. Asked for on 2026-12-23: it changes in its
+2. The island, the first half of part 5: live beside the old bar groups, waits for an opinion. Asked for on 2026-12-23: it changes in its
    place, as the old one, and nothing pops up below it. One row of launcher glass: the cover as a slice, then the clock,
    which opens for a level, a message or a new song. Under the pointer the song opens in areas: cover, words, line, controls.
    Tiled the bar floats; in monocle it is one solid bar with the window (`barSolid`); it can hide in monocle or on the other

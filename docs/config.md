@@ -147,6 +147,8 @@ when the configuration is built:
 | `panelOpacity` | 0.3 to 1 | `0.82` | Fill of the panels. 30 % is the least that stays readable over a busy wallpaper. |
 | `barOpacity` | 0 to 1 | `0.82` | Fill of the floating bar groups and the island; 0 leaves only the blur. |
 | `barStyle` | `"auto"`, `"float"`, `"band"` | `"auto"` | float: separate groups; band: one full-width bar; auto: band while Shale's gapless monocle layout is on. |
+| `barSolid` | 0 to 1 | `1` | How solid the bar from side to side is, in monocle and where it hides. 1: nothing shows through. |
+| `barHide` | `"monocle"`, `"side"` | `[]` | Where the bar takes no room: it comes over the window while the pointer is at the top edge, and goes again after hideDelay. |
 | `reduceMotion` | bool | `false` | Shorten or skip animations. |
 | `sideWallpaper` | `"place"`, `"horizon"`, `"facets"`, `"mist"`, `"same"` | `"place"` | What the other screens show. horizon: the wallpaper's edge stretched outwards in low poly; facets: the photo mirrored and breaking into low poly; mist: the edge melting into soft, darker light; same: the whole wallpaper; place: horizon beside the primary, the whole wallpaper above or below it. |
 | `wallpaperCrossing` | `"match"`, `"stretch"`, `"shards"`, `"wave"`, `"fade"`, `"together"`, `"separate"` | `"match"` | How a new wallpaper crosses from the primary to the other screens. stretch: its edge pulled outwards; shards: triangles turning over; wave: the front of the primary's transition carries on; fade: a soft fade; together: every screen plays the primary's transition at once; separate: each screen plays its own when its picture is ready; match: the one that suits sideWallpaper. |
@@ -205,6 +207,12 @@ when the configuration is built:
 | `barGap` | 0 to 24 | `4` | The space between the bar, the edge of the screen and its groups. |
 | `windowGap` | 0 to 24 | `4` | The outer window gap of Shale (window_gap in its config), so the bar without gaps covers it. |
 | `barTitle` | 0.05 to 0.5 | `0.25` | The most of the screen's width the window title takes in the bar. |
+| `islandClock` | 10 to 28 | `18` | The time in the island, and the number of a level. |
+| `islandText` | 10 to 24 | `15` | The date and all other words in the island. |
+| `islandDate` | text | `"ddd d MMM"` | How the date is written, as Qt.formatDate takes it: ddd Wed, d 23, MMM Dec, MM 12, yyyy 2026. Empty: no date. |
+| `islandCover` | 0 to 160 | `50` | The slice of the cover beside the clock while there is a song. 0: none; then only latticectl island opens the song. |
+| `islandHeight` | 32 to 96 | `56` | How tall a message gets under the pointer. |
+| `islandSong` | 80 to 240 | `128` | How tall the open song is, with its cover and controls. |
 | `levelTime` | 0.5 to 10 | `1.6` | How long a changed level stays in the island. |
 | `trackTime` | 0 to 30 | `4` | How long a new song stays in the island. 0: not at all. |
 | `toastTime` | 1 to 30 | `4.5` | How long a notification stays in the island. It stays in the list. |

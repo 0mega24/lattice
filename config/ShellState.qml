@@ -24,7 +24,7 @@ Singleton {
     property bool levelMuted: false
     property int levelSerial: 0
     property int trackPeekSerial: 0
-    property bool islandHover: false
+    property int islandSerial: 0 // `latticectl island`
     property bool edgeOpen: false
     property int dashTab: 0
     // Search text the authenticator starts with (IPC `authix search`).

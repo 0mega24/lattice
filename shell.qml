@@ -139,6 +139,10 @@ ShellRoot {
         function track(): void {
             ShellState.trackPeekSerial++;
         }
+        // The song with its controls, open or closed.
+        function island(): void {
+            ShellState.islandSerial++;
+        }
         function media(action: string): void {
             Media.command(action);
         }
