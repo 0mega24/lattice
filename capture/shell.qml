@@ -73,8 +73,9 @@ Scope {
     // The selection: { x, y, width, height } in global logical pixels, over one or more screens.
     // It stays until it is taken.
     property var selection: null
-    // Every screen has its picture. Only then the overlays take the keyboard.
+    // Every screen that is on has its picture. Only then the overlays take the keyboard.
     property bool frozen: false
+    readonly property var dark: (Quickshell.env("HQF_DARK") || "").split(",")
     // Global rectangles, the topmost last, as they were when the capture began.
     readonly property var windows: JSON.parse(Quickshell.env("HQF_WINDOWS") || "[]")
     property bool overlaysVisible: true
@@ -266,12 +267,13 @@ Scope {
 
     Timer {
         id: readyWatchdog
-        interval: 4000
+        // Only for a capture that is broken: a slow screen gets its time.
+        interval: 15000
         repeat: false
         onTriggered: {
             for (const w of overlayVariants.instances) {
                 if (w && w.isReady) {
-                    root.frozen = true; // a screen that is off gives no picture: Escape must work all the same
+                    root.frozen = true; // Escape must work all the same
                     return;
                 }
             }
@@ -431,7 +433,7 @@ Scope {
             property var themeRef: root.theme
             targetScreen: modelData
             takesKeys: root.frozen
-            onIsReadyChanged: if (overlayVariants.instances.every(o => o?.isReady))
+            onIsReadyChanged: if (overlayVariants.instances.every(o => o?.isReady || root.dark.includes(o?.modelData.name)))
                 root.frozen = true
             readonly property var hovered: selector.hover ? toGlobal(selector.hover) : null
             readonly property bool dragging: selector.dragging

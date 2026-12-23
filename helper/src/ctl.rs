@@ -161,12 +161,20 @@ fn boxes(state: &Value) -> Vec<&Value> {
     front_first.rev().map(|id| &state["windows"][id.to_string()]["box"]).filter(|b| b.is_object()).collect()
 }
 
-/// What the capture tool needs of Shale: the connector of the focused screen, and the windows as JSON.
-fn view() -> Res<(String, String)> {
-    let shale = Shale::connect(Duration::from_secs(1))?;
+/// What the capture tool needs of Shale: the connector of the focused screen, those of the screens that are
+/// switched off (they give no picture), and the windows as JSON.
+fn view() -> Res<[(&'static str, String); 3]> {
+    let mut shale = Shale::connect(Duration::from_secs(1))?;
+    // The stream has no word on power.
+    let screens: Vec<Value> = serde_json::from_str(&shale.run(&["query", "-M", "--json"])?)?;
+    let dark = screens.iter().filter(|s| s["enabled"] == false).filter_map(|s| s["connector"].as_str());
     let focused = &shale.state["focus"]["monitor"];
     let screen = shale.monitors().find(|s| s["id"] == *focused).and_then(|s| s["connector"].as_str());
-    Ok((screen.unwrap_or_default().to_owned(), serde_json::to_string(&boxes(&shale.state))?))
+    Ok([
+        ("HQF_SCREEN", screen.unwrap_or_default().to_owned()),
+        ("HQF_DARK", dark.collect::<Vec<_>>().join(",")),
+        ("HQF_WINDOWS", serde_json::to_string(&boxes(&shale.state))?),
+    ])
 }
 
 /// region, window, screen and record are the capture tool in capture/, which ends after one capture.
@@ -185,8 +193,7 @@ fn screenshot(mode: &str) -> Res<ExitCode> {
     qs.args(["-n", "-p"]).arg(folder);
     qs.env("HQF_MODE", mode).env("HQF_KIND", kind);
     // It can do without: then a click does not pick a window.
-    let (screen, windows) = view().unwrap_or_default();
-    qs.env("HQF_SCREEN", screen).env("HQF_WINDOWS", windows);
+    qs.envs(view().into_iter().flatten());
     sys::detach(&qs)?;
     Ok(ExitCode::SUCCESS)
 }
