@@ -91,9 +91,10 @@ Column {
                     visible: face.status !== Image.Ready
                     text: (Quickshell.env("USER") || "?").charAt(0).toUpperCase()
                     color: LockTheme.accent
-                    font.family: LockTheme.font
+                    font.family: LockTheme.faces.title.family
+                    font.weight: LockTheme.faces.title.weight
+                    font.variableAxes: LockTheme.faces.title.axes
                     font.pixelSize: 44
-                    font.weight: Font.Bold
                 }
                 Image {
                     id: face
@@ -165,7 +166,9 @@ Column {
             anchors.rightMargin: 20
             opacity: root.echo ? 1 : 0
             color: LockTheme.foreground
-            font.family: LockTheme.font
+            font.family: LockTheme.faces.typed.family
+            font.weight: LockTheme.faces.typed.weight
+            font.variableAxes: LockTheme.faces.typed.axes
             font.pixelSize: 15
             background: null
             padding: 0
@@ -216,7 +219,9 @@ Column {
             return root.echo ? root.context.status : root.preview ? "Preview, not locked" : "Type your password";
         }
         color: bad ? LockTheme.red : root.ink
-        font.family: LockTheme.font
+        font.family: LockTheme.faces.words.family
+        font.weight: LockTheme.faces.words.weight
+        font.variableAxes: LockTheme.faces.words.axes
         font.pixelSize: 14
     }
 }

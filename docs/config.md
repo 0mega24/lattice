@@ -82,8 +82,31 @@ when the configuration is built:
 | `iconColour` | 0 to 1 | `0.35` | How much of its own colour an app icon keeps in two tones. 0 leaves only the wallpaper's. |
 | `keyLabels` | `"quiet"`, `"chips"`, `"alt"` | `"quiet"` | How panels show their keys: a letter lit in the word or at the end of the row, a chip before every row, or nothing until alt is held. The keys always work. |
 | `textScale` | 0.8 to 1.4 | `1` | Scales every text size of the shell. |
-| `fontSans` | text | `"0xProto Nerd Font Propo"` | The font for words. The default matches the terminal (ghostty). |
-| `fontMono` | text | `"0xProto Nerd Font Mono"` | The font for keys and numbers. |
+| `fontSans` | text | `"Recursive"` | The font for words, titles and typed text. Recursive comes with the shell; the settings below shape it for each use. Another font takes what it has of them. |
+| `fontMono` | text | `"Recursive"` | The font for keys and code. |
+| `fontWordsWeight` | 300 to 1000 | `420` | How bold words are, from 300 to 1000. |
+| `fontWordsRound` | 0 to 1 | `0` | How round and casual the letters of words are. |
+| `fontWordsSlant` | 0 to 15 | `0` | How far words lean, in degrees. |
+| `fontWordsMono` | 0 to 1 | `0.3` | How close words come to letters of one width. 0: each letter its own width, 1: all the same. |
+| `fontTitleWeight` | 300 to 1000 | `720` | How bold titles and what is chosen are, from 300 to 1000. |
+| `fontTitleRound` | 0 to 1 | `0` | How round and casual the letters of titles and what is chosen are. |
+| `fontTitleSlant` | 0 to 15 | `0` | How far titles and what is chosen lean, in degrees. |
+| `fontTitleMono` | 0 to 1 | `0.2` | How close titles and what is chosen come to letters of one width. 0: each letter its own width, 1: all the same. |
+| `fontTypedWeight` | 300 to 1000 | `560` | How bold what you type is, from 300 to 1000. |
+| `fontTypedRound` | 0 to 1 | `0` | How round and casual the letters of what you type are. |
+| `fontTypedSlant` | 0 to 15 | `0` | How far what you type leans, in degrees. |
+| `fontTypedMono` | 0 to 1 | `0.3` | How close what you type comes to letters of one width. 0: each letter its own width, 1: all the same. |
+| `fontKeyWeight` | 300 to 1000 | `640` | How bold keys are, from 300 to 1000. |
+| `fontKeyRound` | 0 to 1 | `0` | How round and casual the letters of keys are. |
+| `fontKeySlant` | 0 to 15 | `0` | How far keys lean, in degrees. |
+| `fontKeyMono` | 0 to 1 | `0.3` | How close keys come to letters of one width. 0: each letter its own width, 1: all the same. |
+| `fontCodeWeight` | 300 to 1000 | `400` | How bold code and one-time codes are, from 300 to 1000. |
+| `fontCodeRound` | 0 to 1 | `0` | How round and casual the letters of code and one-time codes are. |
+| `fontCodeSlant` | 0 to 15 | `0` | How far code and one-time codes lean, in degrees. |
+| `fontCodeMono` | 0 to 1 | `1` | How close code and one-time codes come to letters of one width. 0: each letter its own width, 1: all the same. |
+| `fontClockRound` | 0 to 1 | `0` | How round and casual the letters of the big clock are. |
+| `fontClockSlant` | 0 to 15 | `0` | How far the big clock leans, in degrees. |
+| `fontClockMono` | 0 to 1 | `1` | How close the big clock comes to letters of one width. 0: each letter its own width, 1: all the same. |
 | `wallpaperDirectory` | path | `"~/Pictures"` | The folder the wallpaper picker shows. |
 | `panelOpacity` | 0.3 to 1 | `0.82` | Fill of the panels. 30 % is the least that stays readable over a busy wallpaper. |
 | `barOpacity` | 0 to 1 | `0.82` | Fill of the floating bar groups and the island; 0 leaves only the blur. |

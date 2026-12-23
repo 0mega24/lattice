@@ -42,9 +42,8 @@ Rectangle {
             // A filled button has no second colour for the letter.
             litColor: root.kind === "secondary" ? Colors.accent : root.tint
             visible: text !== ""
-            mono: true
             font.pixelSize: Theme.textSmall
-            font.weight: root.kind === "primary" ? Font.DemiBold : Font.Normal
+            weight: root.kind === "primary" ? Font.DemiBold : Font.Normal
             color: root.tint
         }
         KeyChip {

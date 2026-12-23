@@ -14,18 +14,17 @@ ColumnLayout {
     spacing: DeepClock.on ? 0 : 6
     Label {
         text: DeepClock.on ? Qt.formatDate(Clock.date, "dddd") : DeepClock.text
-        mono: !DeepClock.on
+        use: DeepClock.on ? "title" : "clock"
         font.pixelSize: DeepClock.on ? 34 : 96
-        font.weight: Font.Bold
+        weight: Font.Bold
         color: Colors.shade(Colors.baseSat * 0.6, 0.95)
         style: Text.Outline
         styleColor: root.edge
     }
     Label {
         text: DeepClock.on ? Qt.formatDate(Clock.date, "d MMMM") : Qt.formatDate(Clock.date, "dddd d MMMM").toLowerCase()
-        mono: !DeepClock.on
         font.pixelSize: DeepClock.on ? Theme.textLarge : Theme.textTitle
-        font.weight: Font.DemiBold
+        weight: Font.DemiBold
         color: Colors.shade(Colors.baseSat * 0.8, 0.86)
         style: Text.Outline
         styleColor: root.edge

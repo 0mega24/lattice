@@ -26,7 +26,7 @@ ColumnLayout {
         Label {
             text: parent.value
             color: parent.tint
-            font.weight: Font.DemiBold
+            weight: Font.DemiBold
         }
         Label {
             text: parent.label
@@ -69,7 +69,7 @@ ColumnLayout {
                     spacing: 8
                     Label {
                         text: gpu.info.name
-                        font.weight: Font.DemiBold
+                        weight: Font.DemiBold
                     }
                     Label {
                         Layout.fillWidth: true
@@ -172,7 +172,7 @@ ColumnLayout {
                 spacing: 8
                 Label {
                     text: "Shale"
-                    font.weight: Font.DemiBold
+                    weight: Font.DemiBold
                 }
                 Label {
                     Layout.fillWidth: true

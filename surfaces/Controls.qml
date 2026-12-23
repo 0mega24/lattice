@@ -30,7 +30,6 @@ Panel {
         Label {
             x: 158
             text: Audio.muted ? "off" : Audio.volume
-            mono: true
             height: 12
             reserve: "100"
         }
@@ -50,7 +49,6 @@ Panel {
         Label {
             x: 158
             text: Brightness.percent
-            mono: true
             height: 12
             reserve: "100"
         }
@@ -70,7 +68,6 @@ Panel {
         Label {
             x: 158
             text: Audio.micMuted ? "off" : Audio.micVolume
-            mono: true
             height: 12
             reserve: "100"
         }

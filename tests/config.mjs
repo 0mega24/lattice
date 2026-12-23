@@ -85,6 +85,12 @@ for (const s of schema) {
     assert.equal(m[2], undefined, `Config.qml: ${s.key} has a default; it belongs in data/settings.json`);
 }
 
+// Each group is on the settings page: a group nobody placed has rows nobody can find.
+const page = read("surfaces/Settings.qml");
+const placed = new Set([...page.matchAll(/section: "([^"]+)"\s+group: "([^"]+)"/g)].map(m => m[1] + "/" + m[2]));
+for (const s of schema.filter(s => s.section))
+    assert.ok(placed.has(s.section + "/" + s.group), `Settings.qml: no group "${s.group}" in ${s.section} (${s.key})`);
+
 // An object setting keeps the default of each key it does not set: `bar.left` alone leaves the right side.
 const bar = [{ key: "bar", type: "object", default: { left: ["a"], right: ["b"] } }];
 assert.deepEqual(layer(bar, "/home/u", { bar: { left: ["c"] } }).bar, { left: ["c"], right: ["b"] });

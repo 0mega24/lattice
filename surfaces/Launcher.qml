@@ -348,7 +348,6 @@ Item {
                     Layout.margins: Theme.gap
                     text: root.prefix === "=" ? "type an expression" : root.prefix === ">" ? "type a command" : root.prefix === ":" ? "type a symbol name" : "no match"
                     color: Colors.faint
-                    mono: true
                     font.pixelSize: Theme.textSmall
                 }
             }
@@ -381,7 +380,7 @@ Item {
                         Layout.fillWidth: true
                         text: root.selectedResult?.label ?? ""
                         font.pixelSize: Theme.textLarge
-                        font.weight: Font.DemiBold
+                        weight: Font.DemiBold
                         wrapMode: Text.Wrap
                         maximumLineCount: 3
                     }
@@ -403,7 +402,6 @@ Item {
                         }
                         Label {
                             text: root.verbs[root.prefix] ?? "open"
-                            mono: true
                             font.pixelSize: Theme.textSmall
                             color: Colors.dim
                             height: 18

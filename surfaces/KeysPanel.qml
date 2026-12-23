@@ -78,7 +78,6 @@ Item {
                 leftPadding: Theme.gap + 2
                 verticalAlignment: Text.AlignBottom
                 text: section
-                mono: true
                 font.pixelSize: Theme.textHint
                 color: Colors.faint
             }
@@ -96,7 +95,7 @@ Item {
                 onActivated: root.run(index)
                 Label {
                     text: row.modelData.keys
-                    mono: true
+                    use: "key"
                     font.pixelSize: Theme.textSmall
                     color: Colors.accent
                 }

@@ -2,13 +2,18 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import qs.config
+import "../config/fonts.js" as Fonts
 
-// Lattice tokens: Carbon structure (8 px grid, 0xProto, flat layers, 2 px
+// Lattice tokens: Carbon structure (8 px grid, flat layers, 2 px
 // focus), Material colour (Colors.qml) and motion (Motion.qml).
 Singleton {
     // Fonts, sizes and corners are settings (data/settings.json); the grid is fixed.
-    readonly property string sans: Config.fontSans
-    readonly property string mono: Config.fontMono
+    // A font for each use, words, title, typed, key, code and clock: { family, axes, weight }; Label takes
+    // them. The bundled font is loaded here, so nothing has to be installed.
+    readonly property var faces: Fonts.faces(Config)
+    FontLoader {
+        source: "file://" + Quickshell.shellDir + "/fonts/Recursive.ttf"
+    }
 
     readonly property int grid: 8
     readonly property int mini: 2

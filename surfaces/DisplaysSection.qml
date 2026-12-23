@@ -290,7 +290,6 @@ ColumnLayout {
                     x: 8
                     y: 6
                     text: String(monitor.index + 1)
-                    mono: true
                     font.pixelSize: Theme.textHint
                     color: monitor.chosen ? Colors.accent : Colors.faint
                 }
@@ -302,14 +301,13 @@ ColumnLayout {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         text: monitor.output.connector
-                        font.weight: Font.DemiBold
+                        weight: Font.DemiBold
                         color: monitor.chosen ? Colors.accent : Colors.ink
                     }
                     Label {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         text: monitor.mirrorOf ? "mirrors " + monitor.mirrorOf : monitor.output.width + "×" + monitor.output.height
-                        mono: true
                         font.pixelSize: Theme.textHint
                         color: monitor.mirrorOf ? Colors.accent : Colors.dim
                     }
@@ -341,7 +339,6 @@ ColumnLayout {
             anchors.centerIn: parent
             visible: root.draft.length === 0
             text: Displays.refreshing ? "reading displays" : "no displays"
-            mono: true
             color: Colors.faint
         }
     }
@@ -351,7 +348,7 @@ ColumnLayout {
         Layout.topMargin: Theme.gap
         Layout.leftMargin: Theme.gap + 2
         text: root.selected ? (root.selected.description || root.selected.connector) : "no screen selected"
-        font.weight: Font.DemiBold
+        weight: Font.DemiBold
     }
     Entry {
         key: "e"
@@ -422,7 +419,6 @@ ColumnLayout {
         Label {
             Layout.fillWidth: true
             text: Displays.pending ? "keep this layout? reverts in " + Displays.remaining + " s" : root.dirty ? "unsaved changes" : Displays.hasSaved ? "saved · restores on reconnect" : "no saved layout for these screens"
-            mono: true
             font.pixelSize: Theme.textSmall
             color: Displays.pending ? Colors.yellow : Colors.dim
         }

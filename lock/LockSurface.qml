@@ -28,8 +28,12 @@ Item {
     readonly property real sideWidth: Math.max(120, (width - entry.width) / 2 - 2 * edge)
 
     component Words: Text {
+        property bool strong: false
+        readonly property var face: strong ? LockTheme.faces.title : LockTheme.faces.words
         color: scene.ink
-        font.family: LockTheme.font
+        font.family: face.family
+        font.weight: face.weight
+        font.variableAxes: face.axes
         font.pixelSize: 15
         textFormat: Text.PlainText
         elide: Text.ElideRight
@@ -90,7 +94,7 @@ Item {
                 width: parent.width
                 text: Qt.formatDate(day.date, "dddd")
                 font.pixelSize: 32
-                font.weight: Font.DemiBold
+                strong: true
             }
             Words {
                 width: parent.width
@@ -128,7 +132,7 @@ Item {
                     visible: media.playing
                     text: root.player?.trackTitle ?? ""
                     font.pixelSize: 16
-                    font.weight: Font.DemiBold
+                    strong: true
                 }
                 Words {
                     anchors.right: parent.right

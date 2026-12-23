@@ -104,12 +104,12 @@ Item {
             Label {
                 Layout.fillWidth: true
                 text: root.title
-                font.weight: Font.DemiBold
+                weight: Font.DemiBold
             }
             Label {
                 visible: root.shortcut !== ""
                 text: root.shortcut
-                mono: true
+                use: "key"
                 font.pixelSize: Theme.textHint
                 color: Colors.faint
             }

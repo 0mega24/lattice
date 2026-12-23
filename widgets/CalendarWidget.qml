@@ -39,7 +39,7 @@ ColumnLayout {
                     visible: cell.number > 0
                     text: cell.number
                     font.pixelSize: Theme.textSmall
-                    font.weight: cell.today ? Font.Bold : Font.Normal
+                    weight: cell.today ? Font.Bold : Font.Normal
                     color: cell.today ? Colors.onAccent : cell.index % 7 > 4 ? Colors.dim : Colors.ink
                 }
             }

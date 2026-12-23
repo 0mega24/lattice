@@ -57,8 +57,7 @@ Rectangle {
         Label {
             Layout.alignment: Qt.AlignHCenter
             text: level.muted ? "off" : Math.round(level.value * 100)
-            mono: true
-            font.weight: Font.DemiBold
+            weight: Font.DemiBold
             font.pixelSize: Theme.textSmall
         }
         Icon {

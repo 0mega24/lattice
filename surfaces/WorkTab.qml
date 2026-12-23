@@ -29,7 +29,7 @@ RowLayout {
     component Head: Label {
         color: Colors.dim
         font.pixelSize: Theme.textSmall
-        font.weight: Font.DemiBold
+        weight: Font.DemiBold
     }
 
     Timer {
@@ -135,7 +135,6 @@ RowLayout {
                             id: machineName
                             anchors.centerIn: parent
                             text: parent.modelData.name
-                            mono: true
                             font.pixelSize: Theme.textHint
                         }
                     }
@@ -161,7 +160,6 @@ RowLayout {
                     spacing: 8
                     Label {
                         text: "P" + parent.modelData.priority
-                        mono: true
                         font.pixelSize: Theme.textHint
                         color: parent.modelData.priority <= 1 ? Colors.yellow : Colors.faint
                     }
@@ -172,7 +170,6 @@ RowLayout {
                     }
                     Label {
                         text: parent.modelData.repo
-                        mono: true
                         font.pixelSize: Theme.textHint
                         color: Colors.faint
                     }
@@ -203,7 +200,9 @@ RowLayout {
                 TextArea {
                     id: notes
                     color: Colors.ink
-                    font.family: Theme.mono
+                    font.family: Theme.faces.code.family
+                    font.weight: Theme.faces.code.weight
+                    font.variableAxes: Theme.faces.code.axes
                     font.pixelSize: Theme.textSmall + 1
                     wrapMode: TextEdit.Wrap
                     selectionColor: Colors.selected

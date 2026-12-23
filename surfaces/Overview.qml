@@ -227,7 +227,6 @@ PanelWindow {
                     Label {
                         text: deskCard.modelData.name + (deskCard.isCurrent ? " · current" : "")
                         color: deskCard.isCurrent ? Colors.accent : Colors.dim
-                        font.family: Theme.mono
                         font.pixelSize: Theme.textSmall
                     }
                 }
@@ -319,7 +318,7 @@ PanelWindow {
                             }
                             Label {
                                 text: DesktopEntries.heuristicLookup(card.modelData.appId)?.name ?? card.modelData.appId
-                                font.weight: Font.DemiBold
+                                weight: Font.DemiBold
                             }
                             Label {
                                 Layout.fillWidth: true
@@ -329,7 +328,6 @@ PanelWindow {
                             Label {
                                 text: card.modelData.desk
                                 color: Colors.dim
-                                font.family: Theme.mono
                                 font.pixelSize: Theme.textSmall
                             }
                         }

@@ -31,7 +31,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.leftMargin: 6
             text: root.stack.length > 1 ? root.menu?.text ?? "" : ShellState.trayItem?.tooltipTitle || ShellState.trayItem?.title || "Menu"
-            font.weight: Font.DemiBold
+            weight: Font.DemiBold
             font.pixelSize: Theme.textLarge
         }
     }

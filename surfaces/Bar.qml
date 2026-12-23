@@ -237,9 +237,8 @@ Item {
                         Label {
                             anchors.centerIn: parent
                             text: cellItem.modelData.name
-                            mono: true
                             font.pixelSize: Theme.textSmall
-                            font.weight: cellItem.isActive ? Font.DemiBold : Font.Normal
+                            weight: cellItem.isActive ? Font.DemiBold : Font.Normal
                             color: cellItem.isActive ? Colors.onAccent : cellItem.state === "u" ? Colors.red : cellItem.state === "o" ? Colors.ink : Colors.faint
                         }
                         MouseArea {
@@ -321,7 +320,6 @@ Item {
                 }
                 Label {
                     text: Recorder.format(Recorder.elapsed) + " stop"
-                    mono: true
                     font.pixelSize: Theme.textSmall
                     color: Colors.red
                 }
@@ -415,7 +413,6 @@ Item {
                     }
                     Label {
                         text: Audio.volume
-                        mono: true
                         font.pixelSize: Theme.textSmall
                         color: Audio.muted ? Colors.faint : Colors.ink
                     }
@@ -440,7 +437,6 @@ Item {
                     }
                     Label {
                         text: Math.round((status.battery?.percentage ?? 0) * 100)
-                        mono: true
                         font.pixelSize: Theme.textSmall
                     }
                 }
@@ -474,7 +470,6 @@ Item {
                 }
                 Label {
                     text: Math.round(Weather.temperature) + "°"
-                    mono: true
                     font.pixelSize: Theme.textSmall
                 }
             }
@@ -547,7 +542,6 @@ Item {
                 Label {
                     visible: stats.numbers
                     text: Math.round(SystemStats.cpu) + "%"
-                    mono: true
                     font.pixelSize: Theme.textSmall
                 }
                 Glyph {
@@ -560,7 +554,6 @@ Item {
                 Label {
                     visible: stats.numbers
                     text: SystemStats.memUsed.toFixed(1) + "G"
-                    mono: true
                     font.pixelSize: Theme.textSmall
                 }
                 // A part shows up only while it is busy or nearly full.
@@ -584,7 +577,6 @@ Item {
                         Label {
                             text: part.info.value
                             color: [Colors.ink, Colors.yellow, Colors.red][part.info.level]
-                            mono: true
                             font.pixelSize: Theme.textSmall
                         }
                     }

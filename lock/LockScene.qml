@@ -103,8 +103,9 @@ Item {
     TextMetrics {
         id: digits
         font {
-            family: LockTheme.clockFont
-            weight: LockTheme.settings.clockWeight ?? 700
+            family: LockTheme.faces.clock.family
+            weight: LockTheme.faces.clock.weight
+            variableAxes: LockTheme.faces.clock.axes
             pixelSize: 100
         }
         text: "0"
@@ -138,6 +139,7 @@ Item {
             color: root.ink
             font.family: digits.font.family
             font.weight: digits.font.weight
+            font.variableAxes: digits.font.variableAxes
             font.pixelSize: face.pixels
             font.letterSpacing: face.pixels * (LockTheme.settings.clockSpacing ?? 0)
         }

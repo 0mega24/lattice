@@ -153,9 +153,8 @@ ColumnLayout {
                 }
                 Label {
                     text: Qt.formatDateTime(Clock.date, Config.use24Hour ? "HH:mm" : "h:mm")
-                    mono: true
                     font.pixelSize: 40
-                    font.weight: Font.Bold
+                    weight: Font.Bold
                 }
                 Label {
                     text: Qt.formatDateTime(Clock.date, "dddd\nd MMMM").toLowerCase()
@@ -166,7 +165,6 @@ ColumnLayout {
                 }
                 Label {
                     text: "up " + SystemStats.formatUptime()
-                    mono: true
                     font.pixelSize: Theme.textSmall
                     color: Colors.dim
                 }
@@ -213,7 +211,7 @@ ColumnLayout {
                     Label {
                         Layout.fillWidth: true
                         text: Qt.formatDate(calendar.month, "MMMM yyyy")
-                        font.weight: Font.DemiBold
+                        weight: Font.DemiBold
                     }
                     Button {
                         implicitWidth: 24
@@ -244,9 +242,9 @@ ColumnLayout {
                         Label {
                             required property string modelData
                             Layout.fillWidth: true
+                            Layout.preferredWidth: 1
                             horizontalAlignment: Text.AlignHCenter
                             text: modelData
-                            mono: true
                             color: Colors.faint
                             font.pixelSize: Theme.textSmall
                         }
@@ -257,6 +255,7 @@ ColumnLayout {
                             id: dayCell
                             required property var modelData
                             Layout.fillWidth: true
+                            Layout.preferredWidth: 1
                             Layout.fillHeight: true
                             implicitHeight: 22
                             radius: Theme.radiusChip
@@ -264,9 +263,8 @@ ColumnLayout {
                             Label {
                                 anchors.centerIn: parent
                                 text: dayCell.modelData.day
-                                mono: true
                                 font.pixelSize: Theme.textSmall
-                                font.weight: dayCell.modelData.today ? Font.Bold : Font.Normal
+                                weight: dayCell.modelData.today ? Font.Bold : Font.Normal
                                 color: dayCell.modelData.today ? Colors.onAccent : dayCell.modelData.inMonth ? Colors.ink : Colors.faint
                             }
                         }
@@ -339,7 +337,7 @@ ColumnLayout {
                             Layout.fillWidth: true
                             text: media.player ? Media.title || "unknown title" : "nothing playing"
                             color: media.player ? Colors.ink : Colors.dim
-                            font.weight: Font.DemiBold
+                            weight: Font.DemiBold
                             elide: Text.ElideRight
                             wrapMode: Text.WordWrap
                             maximumLineCount: 2
@@ -409,8 +407,7 @@ ColumnLayout {
                     Label {
                         visible: Weather.ready
                         text: Math.round(Weather.temperature) + "°"
-                        mono: true
-                        font.weight: Font.DemiBold
+                        weight: Font.DemiBold
                     }
                     Label {
                         Layout.fillWidth: true
@@ -491,7 +488,7 @@ ColumnLayout {
                 Label {
                     Layout.fillWidth: true
                     text: "Processes"
-                    font.weight: Font.DemiBold
+                    weight: Font.DemiBold
                 }
                 Label {
                     Layout.rightMargin: 5
@@ -622,10 +619,9 @@ ColumnLayout {
     component Head: Label {
         color: Colors.dim
         font.pixelSize: Theme.textSmall
-        font.weight: Font.DemiBold
+        weight: Font.DemiBold
     }
     component Mono: Label {
-        font.family: Theme.mono
         font.pixelSize: Theme.textSmall
     }
     WorkTab {

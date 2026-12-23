@@ -80,12 +80,11 @@ Panel {
                     text: group.modelData.app
                     color: Colors.dim
                     font.pixelSize: Theme.textSmall
-                    font.weight: Font.DemiBold
+                    weight: Font.DemiBold
                 }
                 Label {
                     visible: group.modelData.items.length > 1
                     text: group.modelData.items.length
-                    mono: true
                     font.pixelSize: Theme.textHint
                     color: Colors.faint
                 }
@@ -136,12 +135,11 @@ Panel {
                                 Label {
                                     Layout.fillWidth: true
                                     text: card.modelData.summary || card.modelData.appName || "notification"
-                                    font.weight: Font.DemiBold
+                                    weight: Font.DemiBold
                                     color: card.critical ? Colors.red : Colors.ink
                                 }
                                 Label {
                                     text: Qt.formatTime(new Date(card.modelData.time), "HH:mm")
-                                    mono: true
                                     font.pixelSize: Theme.textHint
                                     color: Colors.faint
                                 }

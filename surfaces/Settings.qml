@@ -39,6 +39,7 @@ Item {
                         found.push({
                             section: i,
                             label: child.label,
+                            group: child.spec?.group ?? "",
                             item: child
                         });
                 } else
@@ -52,7 +53,7 @@ Item {
         const term = search.text.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         // Word starts only: "lock" finds "Lock after", not "24-hour clock".
         const re = new RegExp("\\b" + term, "i");
-        results = term ? findRows().filter(r => re.test(r.label + " " + sections[r.section][0])).slice(0, 12) : [];
+        results = term ? findRows().filter(r => re.test([r.label, r.group, sections[r.section][0]].join(" "))).slice(0, 12) : [];
         panel.setFocus(results.length ? 0 : -1);
     }
     function jump(r) {
@@ -111,7 +112,6 @@ Item {
         Layout.topMargin: Theme.gap
         Layout.leftMargin: Theme.gap + 2
         Layout.bottomMargin: Theme.mini
-        mono: true
         font.pixelSize: Theme.textHint
         color: Colors.faint
     }
@@ -237,7 +237,6 @@ Item {
                         Layout.leftMargin: Theme.gap + 2
                         visible: root.results.length === 0
                         text: "no setting matches"
-                        mono: true
                         color: Colors.faint
                     }
                 }
@@ -311,7 +310,6 @@ Item {
                             Label {
                                 Layout.fillWidth: true
                                 text: "theme · colours come from the wallpaper"
-                                mono: true
                                 font.pixelSize: Theme.textHint
                                 color: Colors.faint
                             }
@@ -343,6 +341,10 @@ Item {
                         SettingGroup {
                             section: "appearance"
                             group: "look"
+                        }
+                        SettingGroup {
+                            section: "appearance"
+                            group: "fonts"
                         }
                         SettingGroup {
                             section: "appearance"
@@ -506,7 +508,7 @@ Item {
                                         }
                                         Label {
                                             text: bindRow.modelData.keys
-                                            mono: true
+                                            use: "key"
                                             font.pixelSize: Theme.textSmall
                                             color: Colors.accent
                                         }

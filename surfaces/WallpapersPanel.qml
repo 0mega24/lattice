@@ -567,7 +567,7 @@ Item {
                 width: parent.width
                 text: root.selected ? root.title(root.selected) : root.paths.length ? "No picture matches" : "No pictures here"
                 font.pixelSize: Math.round(38 * Config.textScale)
-                font.weight: Font.Bold
+                weight: Font.Bold
                 font.letterSpacing: -1
                 color: "white"
             }
