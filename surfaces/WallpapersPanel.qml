@@ -10,8 +10,8 @@ import qs.components
 import "../components/frame.js" as Frame
 import "../components/picture.js" as Picture
 
-// Wallpapers: one ribbon down the right edge of the screen, cut into slanted slices. The chosen picture
-// is open and carries its own words, the others are folded above and below it. The desktop does not
+// Wallpapers: one ribbon down the right edge of the screen, a little off it. The chosen picture is open,
+// straight, and carries its own words; the others are folded above and below it with slanted cuts. The desktop does not
 // change while browsing. Enter closes the ribbon and then sets the picture, so the transition has
 // the whole screen; space sets it and stays. e makes the ribbon level and shows the whole picture,
 // to move the part the screen shows.
@@ -24,8 +24,8 @@ Item {
     // How far the ribbon is in, 0 to 1, from the panel host.
     property real shown: 1
 
-    implicitWidth: Math.round(Math.min(Math.max(640 * screenH / 1200 * Config.pickerSize, 460 * Config.textScale), screenW * 0.7))
-    implicitHeight: screenH
+    implicitWidth: Math.round(Math.min(Math.max(540 * screenH / 1200 * Config.pickerSize, 460 * Config.textScale), screenW * 0.7))
+    implicitHeight: screenH - 2 * Config.pickerGap
     readonly property int side: Math.round(width * 0.055)
 
     readonly property string thumbDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/lattice/slats"
@@ -364,6 +364,10 @@ Item {
             }
         }
         readonly property real tan: Theme.tan * (1 - level)
+        // The slant of the cut that is `e` steps from the middle: the two cuts of the chosen picture are straight.
+        function cut(e) {
+            return tan * width * (Config.pickerStraight ? Math.max(0, Math.min(1, Math.abs(e) - 0.5)) : 1);
+        }
         readonly property real seam: Math.max(2, Math.round(height / 300))
         readonly property real openHeight: height * 0.4 * (1 - level) + (whole.height + words.height + 44) * level
         // Each slice is thinner than the one before; `pickerReach` of them fill the space on a side.
@@ -384,6 +388,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             visible: root.circle
+            z: -100
             color: Qt.rgba(0.03, 0.03, 0.045, 1)
         }
         Repeater {
@@ -400,6 +405,8 @@ Item {
                 readonly property real ad: Math.abs(d)
                 readonly property real open: Math.max(0, 1 - ad)
                 visible: ad < row.count
+                // A steep cut never runs over a picture nearer to the chosen one.
+                z: -ad
                 width: row.width
                 height: visible ? Math.max(1, row.between(row.heights, ad) - row.seam) : 1
                 // Slices farther from the middle come in later.
@@ -413,9 +420,11 @@ Item {
                     source: slice.ad < row.count + 1 && root.facts[slice.modelData] ? "file://" + root.thumbDir + "/" + Qt.md5(slice.modelData) + ".jpg" : ""
                 }
                 ShaderEffect {
+                    id: shape
                     readonly property real most: row.height * 0.4 + row.width * Theme.tan
                     readonly property real k: Math.max(row.width / 960, most / 600)
-                    property real slant: slice.width * row.tan
+                    property real upper: row.cut(slice.d - 0.5)
+                    property real lower: row.cut(slice.d + 0.5)
                     property vector2d full: Qt.vector2d(width, height)
                     property vector2d body: Qt.vector2d(slice.width, slice.height)
                     property vector2d drawn: Qt.vector2d(960 * k, 600 * k)
@@ -423,6 +432,7 @@ Item {
                     property real light: 0.55 + 0.2 * hover * (1 - slice.open) + 0.45 * slice.open
                     property real colour: 0.8 + 0.2 * Math.max(hover, slice.open)
                     property real ground: slice.open
+                    property real words: Math.min(0.44, 0.5 + (words.y - row.height / 2) / row.openHeight)
                     property var source: picture
                     Behavior on hover {
                         NumberAnimation {
@@ -432,12 +442,21 @@ Item {
                     visible: picture.status === Image.Ready
                     anchors.centerIn: parent
                     width: slice.width
-                    height: slice.height + slant
-                    fragmentShader: Qt.resolvedUrl("../components/shaders/fold.frag.qsb")
+                    height: slice.height + Math.max(upper, lower)
+                    fragmentShader: Qt.resolvedUrl("../components/shaders/slice.frag.qsb")
                 }
                 MouseArea {
                     id: sliceMouse
-                    anchors.fill: parent
+                    anchors.centerIn: parent
+                    width: parent.width
+                    height: shape.height
+                    // The pointer is on the picture it sees, also at a slanted cut.
+                    containmentMask: QtObject {
+                        function contains(point: point): bool {
+                            const x = point.x / sliceMouse.width - 0.5, y = point.y - sliceMouse.height / 2;
+                            return Math.abs(x) <= 0.5 && y + shape.upper * x > -slice.height / 2 && y + shape.lower * x < slice.height / 2;
+                        }
+                    }
                     enabled: !root.editing
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
@@ -509,8 +528,8 @@ Item {
             id: words
             x: root.side
             width: row.width - 2 * root.side
-            // Above the slanted edge at the right end of the words.
-            y: (row.height + row.openHeight) / 2 - height - 14 - row.tan * row.width * 0.4
+            // Above the lower cut, also at the right end of the words when it is slanted.
+            y: (row.height + row.openHeight) / 2 - height - 18 - row.cut(0.5) * 0.4
             spacing: 8
             Field {
                 id: folder

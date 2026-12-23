@@ -16,6 +16,10 @@ Item {
     }
 
     readonly property real tall: px(Config.launcherHeight)
+    // The slant of the cut that is `e` steps from the middle of the chosen one, whose own two cuts are upright.
+    function cut(e) {
+        return Theme.tan * (Config.launcherStraight ? Math.max(0, Math.min(1, Math.abs(e) - 0.5)) : 1);
+    }
     // Three places with fixed ends: the typed words, the hits, the modes. Nothing typed: only a slash.
     readonly property bool typing: query !== ""
     readonly property real typeTo: !typing ? px(58) : from.mode === ">" ? hintsAt - px(260) : from.mode === "=" ? px(420) : px(280)
@@ -114,7 +118,7 @@ Item {
         id: ground
         width: parent.width
         height: root.tall + root.sheetTall
-        y: parent.height - height * root.open
+        y: parent.height - height * root.open + Config.launcherGap * (1 - root.open)
         color: Colors.glass
         clip: true
         MouseArea {
@@ -250,6 +254,8 @@ Item {
                 height: parent.height
                 color: Colors.glassSeam
                 opacity: 1 - root.rise
+                // Upright too when the chosen one stands next to it.
+                tan: root.many ? root.cut((row.pos * row.part - row.scroll) / row.part + 0.5) : Config.launcherStraight ? 0 : Theme.tan
             }
 
             // The hits: folded to their icons, the chosen one open. More than fit go round in a circle.
@@ -315,10 +321,15 @@ Item {
                         // Goes out at the ends of the line.
                         opacity: Math.max(0, Math.min(1, 1 + x / 40, 1 + (row.width - x - width) / 40, width / 40))
                         visible: opacity > 0.01 && width > 2
-                        Cut {
+                        readonly property real before: root.cut(k - row.pos - 0.5)
+                        readonly property real after: root.cut(k - row.pos + 0.5)
+                        Piece {
                             x: 1
                             width: Math.max(1, parent.width - 2)
                             height: parent.height
+                            before: slice.before
+                            after: slice.after
+                            visible: opacity > 0
                             color: Colors.accent
                             // Risen, the chosen one is marked in the sheet, not here too.
                             opacity: (0.34 * slice.n + (touch.containsMouse ? 0.12 : 0)) * (1 - root.rise)
@@ -329,6 +340,7 @@ Item {
                             height: parent.height
                             color: Colors.glassSeam
                             opacity: 1 - row.fold
+                            tan: slice.after
                         }
                         Mark {
                             hit: slice.hit
@@ -412,6 +424,7 @@ Item {
                         x: 1
                         width: parent.width - 2
                         height: parent.height
+                        tan: root.cut(0.5)
                         color: Colors.accent
                         opacity: 0.34
                     }

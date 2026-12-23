@@ -76,6 +76,8 @@ Singleton {
     property real pickerSize
     property int pickerSlant
     property real pickerReach
+    property bool pickerStraight
+    property int pickerGap
     property int barSize
     property int barGap
     property int windowGap
@@ -95,6 +97,8 @@ Singleton {
     property int launcherRows
     property int launcherHeight
     property real launcherGlass
+    property bool launcherStraight
+    property int launcherGap
     property int sessionHold
     property real sessionDim
     property var widgets

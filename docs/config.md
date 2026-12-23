@@ -72,6 +72,8 @@ when the configuration is built:
 | `launcherRows` | 1 to 8 | `3` | How many rows rise above the launcher line before they scroll. |
 | `launcherHeight` | 40 to 96 | `56` | How tall the launcher line at the bottom of the screen is. |
 | `launcherGlass` | 0.4 to 1 | `0.8` | How dense the ground of the launcher is. The windows below it show through the rest. |
+| `launcherStraight` | bool | `true` | The chosen app has upright sides; only the cuts around it are slanted. |
+| `launcherGap` | 0 to 60 | `12` | The space between the launcher line and the edges of the screen. |
 | `sessionHold` | 0 to 3000 | `900` | How long log out, restart and power off are held in the session menu. 0: at once. |
 
 ## Appearance
@@ -151,6 +153,8 @@ when the configuration is built:
 | `pickerSize` | 0.7 to 2 | `1` | How wide the wallpaper ribbon is. |
 | `pickerSlant` | 0 to 15 | `10` | How steep the cuts of the wallpaper ribbon and the launcher are. 0 is level. |
 | `pickerReach` | 1.5 to 7 | `4` | How many pictures fill the ribbon above and below the open one. |
+| `pickerStraight` | bool | `true` | The chosen picture has level cuts; only the pictures around it are slanted. |
+| `pickerGap` | 0 to 60 | `12` | The space between the wallpaper ribbon and the edge of the screen. |
 | `sessionDim` | 0.2 to 1 | `0.72` | How much the session menu covers what is behind it. |
 
 ## Bar
