@@ -47,6 +47,8 @@ Singleton {
     property var controls
     property var launcherModes
     property var dashboardTabs
+    property int sessionHold
+    property real sessionDim
     property var widgets
     property int widgetGrid
     property real widgetOpacity

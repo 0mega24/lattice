@@ -57,6 +57,7 @@ when the configuration is built:
 | `controls` | `"quiet"`, `"night"`, `"awake"`, `"mode"`, `"profile"`, `"keyboard"`, `"lock"`, `"keys"`, `"settings"`, `"power"` | `["quiet","night","awake","mode","profile","keyboard","lock","keys","settings","power"]` | The toggle and action chips of the controls panel, in order. space turns one on or off, h / l move it. |
 | `launcherModes` | `"windows"`, `"run"`, `"calc"`, `"symbols"`, `"keys"`, `"clipboard"`, `"shell"` | `["windows","run","calc","symbols","keys","clipboard","shell"]` | The prefix modes of the launcher, in the order of its footer. Apps (no prefix) are always on. |
 | `dashboardTabs` | `"overview"`, `"system"`, `"storage"`, `"graphics"`, `"processes"`, `"work"` | `["overview","system","storage","graphics","processes","work"]` | The dashboard tabs, in order; keys 1-9 follow it. At least one. |
+| `sessionHold` | 0 to 3000 | `900` | How long log out, restart and power off are held in the session menu. 0: at once. |
 
 ## Appearance
 
@@ -93,6 +94,7 @@ when the configuration is built:
 | `clockShadow` | 0 to 1 | `0.35` | The soft shadow under the big clock. 0 turns it off. |
 | `widgetOpacity` | 0 to 1 | `0.6` | Fill of the desktop widgets. |
 | `widgetGrid` | 1 to 48 | `12` | The steps in which widgets move. |
+| `sessionDim` | 0.2 to 1 | `0.72` | How much the session menu covers what is behind it. |
 
 ## Bar
 

@@ -17,6 +17,8 @@ Scope {
     readonly property string panel: polkitHere ? "polkit" : here ? ShellState.panel : ""
     readonly property bool polkitHere: (ShellState.polkit?.isActive ?? false) && ShellState.sameScreen(screen, ShellState.screenOr(null))
     readonly property bool interactive: panel !== ""
+    // These take the whole screen; the others grow in the PanelHost.
+    readonly property bool wide: panel === "widgets" || panel === "session"
     readonly property bool primary: ShellState.sameScreen(screen, ShellState.screenOr(null))
     readonly property var activeToplevel: ToplevelManager.activeToplevel
     readonly property bool band: Config.barStyle === "band" || (Config.barStyle === "auto" && Shale.monocleFor(screen.name))
@@ -150,6 +152,7 @@ Scope {
             Keys.onReleased: event => {
                 if (event.key === Qt.Key_Alt)
                     ShellState.altHeld = false;
+                full.item?.handleRelease?.(event);
             }
             Keys.onPressed: event => {
                 ShellState.altHeld = event.key === Qt.Key_Alt || (event.modifiers & Qt.AltModifier) !== 0;
@@ -161,7 +164,7 @@ Scope {
                     event.accepted = true;
                     return;
                 }
-                if (scope.panel === "widgets" ? widgetEditor.item.handleKey(event) : host.handleKey(event)) {
+                if (scope.wide ? full.item.handleKey(event) : host.handleKey(event)) {
                     event.accepted = true;
                     return;
                 }
@@ -187,10 +190,20 @@ Scope {
                 onClicked: ShellState.close()
             }
             Loader {
-                id: widgetEditor
+                id: full
                 anchors.fill: parent
-                active: scope.panel === "widgets"
-                sourceComponent: WidgetEditor {
+                // The session menu covers the bar too.
+                z: scope.panel === "session" ? 1 : 0
+                active: scope.wide
+                sourceComponent: scope.panel === "session" ? sessionMenu : widgetEditor
+            }
+            Component {
+                id: sessionMenu
+                SessionMenu {}
+            }
+            Component {
+                id: widgetEditor
+                WidgetEditor {
                     screen: scope.screen
                 }
             }
@@ -213,7 +226,7 @@ Scope {
             PanelHost {
                 id: host
                 anchors.fill: parent
-                panel: scope.panel === "widgets" ? "" : scope.panel
+                panel: scope.wide ? "" : scope.panel
             }
             EdgeLevels {
                 id: edge

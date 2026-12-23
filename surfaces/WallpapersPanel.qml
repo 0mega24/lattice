@@ -647,17 +647,6 @@ Item {
                     }
                 }
             }
-
-            // The fixed middle that the pictures slide under.
-            Rectangle {
-                x: 6
-                anchors.verticalCenter: parent.verticalCenter
-                width: 3
-                height: 44
-                radius: 1.5
-                color: Colors.accent
-                visible: !root.editing && root.order.length > 0
-            }
         }
 
         RowLayout {
