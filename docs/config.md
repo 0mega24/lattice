@@ -149,6 +149,8 @@ when the configuration is built:
 | `pickerSize` | 0.7 to 2 | `1` | How wide the wallpaper ribbon is. |
 | `pickerSlant` | 0 to 15 | `10` | How steep the cuts of the wallpaper ribbon are. 0 is level. |
 | `pickerReach` | 1.5 to 7 | `4` | How many pictures fill the ribbon above and below the open one. |
+| `pickerStraight` | bool | `true` | The chosen picture has level cuts; only the pictures around it are slanted. |
+| `pickerGap` | 0 to 60 | `12` | The space between the wallpaper ribbon and the edge of the screen. |
 | `sessionDim` | 0.2 to 1 | `0.72` | How much the session menu covers what is behind it. |
 
 ## Bar

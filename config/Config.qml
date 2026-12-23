@@ -76,6 +76,8 @@ Singleton {
     property real pickerSize
     property int pickerSlant
     property real pickerReach
+    property bool pickerStraight
+    property int pickerGap
     property int barSize
     property int barGap
     property int windowGap
