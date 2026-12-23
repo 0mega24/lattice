@@ -113,6 +113,8 @@ Item {
                     label: app.name,
                     value: app.genericName || "",
                     detail: app.comment || "",
+                    // Shown when the icon theme has neither the app's icon nor a general one.
+                    icon: "app-window",
                     image: root.iconFor(app.icon),
                     run: () => {
                         Store.recordLaunch(app.id);
@@ -132,7 +134,7 @@ Item {
             };
         // After the launcher has gone, so it is not in the frozen frame.
         const capture = mode => () => Quickshell.execDetached(["sh", "-c", 'sleep 0.25; exec "$1" screenshot "$2"', "sh", latticectl, mode]);
-        const all = [["General settings", "settings", "settings", settings(0)], ["Appearance", "settings", "image", settings(1)], ["Displays", "settings", "monitor", settings(2)], ["Bar modules", "settings", "maximize", settings(3)], ["Keybindings", "settings", "keyboard", settings(4)], ["Lock settings", "settings", "lock", settings(5)], ["Wallpapers", "desktop", "image", () => ShellState.wallpapers = true], ["Screenshot a region", "capture", "camera", capture("region")], ["Screenshot a window", "capture", "camera", capture("window")], ["Screenshot the screen", "capture", "camera", capture("full")], ["Pick a colour", "capture", "camera", capture("pick")], ["Record the screen", "capture", "record", capture("record")], ["Night light", Config.nightLight ? "on" : "off", "moon", () => Config.nightLight = !Config.nightLight], ["Keep awake", ShellState.caffeine ? "on" : "off", "coffee", () => ShellState.caffeine = !ShellState.caffeine], ["Do not disturb", Config.doNotDisturb ? "on" : "off", "bell-off", () => Config.doNotDisturb = !Config.doNotDisturb], ["Dashboard", "panel", "grid", () => ShellState.open("dashboard")], ["Notifications", "panel", "bell", () => ShellState.open("notifications")], ["Network", "controls", "wifi", () => ShellState.open("wifi")], ["Sound", "controls", "volume", () => ShellState.open("audio")], ["Bluetooth", "controls", "bluetooth", () => ShellState.open("bluetooth")], ["Lock the screen", "session", "lock", () => Session.lock()], ["Session", "power", "power", () => ShellState.open("session")]];
+        const all = [["General settings", "settings", "settings", settings(0)], ["Appearance", "settings", "image", settings(1)], ["Displays", "settings", "monitor", settings(2)], ["Bar modules", "settings", "maximize", settings(3)], ["Keybindings", "settings", "keyboard", settings(4)], ["Lock settings", "settings", "lock", settings(5)], ["Wallpapers", "desktop", "image", () => ShellState.open("wallpapers")], ["Screenshot a region", "capture", "camera", capture("region")], ["Screenshot a window", "capture", "camera", capture("window")], ["Screenshot the screen", "capture", "camera", capture("full")], ["Pick a colour", "capture", "camera", capture("pick")], ["Record the screen", "capture", "record", capture("record")], ["Night light", Config.nightLight ? "on" : "off", "moon", () => Config.nightLight = !Config.nightLight], ["Keep awake", ShellState.caffeine ? "on" : "off", "coffee", () => ShellState.caffeine = !ShellState.caffeine], ["Do not disturb", Config.doNotDisturb ? "on" : "off", "bell-off", () => Config.doNotDisturb = !Config.doNotDisturb], ["Dashboard", "panel", "grid", () => ShellState.open("dashboard")], ["Notifications", "panel", "bell", () => ShellState.open("notifications")], ["Network", "controls", "wifi", () => ShellState.open("wifi")], ["Sound", "controls", "volume", () => ShellState.open("audio")], ["Bluetooth", "controls", "bluetooth", () => ShellState.open("bluetooth")], ["Lock the screen", "session", "lock", () => Session.lock()], ["Session", "power", "power", () => ShellState.open("session")]];
         return all.filter(a => !term || matches(a[0] + " " + a[1])).map(a => ({
                     label: a[0],
                     value: a[1],
@@ -149,6 +151,7 @@ Item {
             return {
                 label: t.title || t.appId,
                 value: entry?.name ?? t.appId,
+                icon: "app-window",
                 image: root.iconFor(entry?.icon ?? ""),
                 run: () => t.activate()
             };
@@ -329,6 +332,7 @@ Item {
                         value: modelData.value ?? ""
                         icon: modelData.icon ?? ""
                         image: modelData.image ?? ""
+                        iconRoom: 20
                         selected: index === root.current
                         onActivated: root.run(index)
                     }
@@ -347,11 +351,13 @@ Item {
             Rectangle {
                 Layout.preferredWidth: 240
                 Layout.fillHeight: true
-                Layout.minimumHeight: 160
+                // Room for an icon, a name and two lines, so one result and the next look the same.
+                Layout.minimumHeight: Math.max(192, about.implicitHeight + 2 * Theme.pad)
                 visible: root.selectedResult !== null
                 radius: Theme.radiusRow
                 color: Colors.layer2
                 ColumnLayout {
+                    id: about
                     anchors.fill: parent
                     anchors.margins: Theme.pad
                     spacing: Theme.gap
