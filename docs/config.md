@@ -74,7 +74,8 @@ when the configuration is built:
 | `barOpacity` | 0 to 1 | `0.82` | Fill of the floating bar groups and the island; 0 leaves only the blur. |
 | `barStyle` | `"auto"`, `"float"`, `"band"` | `"auto"` | float: separate groups; band: one full-width bar; auto: band while Shale's gapless monocle layout is on. |
 | `reduceMotion` | bool | `false` | Shorten or skip animations. |
-| `sideWallpaper` | `"horizon"`, `"facets"` | `"horizon"` | How the other screens continue the primary's wallpaper: its edge stretched outwards in low poly, or the photo mirrored and breaking into low poly. |
+| `sideWallpaper` | `"place"`, `"horizon"`, `"facets"`, `"mist"`, `"same"` | `"place"` | What the other screens show. horizon: the wallpaper's edge stretched outwards in low poly; facets: the photo mirrored and breaking into low poly; mist: the edge melting into soft, darker light; same: the whole wallpaper; place: horizon beside the primary, the whole wallpaper above or below it. |
+| `wallpaperCrossing` | `"match"`, `"stretch"`, `"shards"`, `"wave"`, `"fade"`, `"together"`, `"separate"` | `"match"` | How a new wallpaper crosses from the primary to the other screens. stretch: its edge pulled outwards; shards: triangles turning over; wave: the front of the primary's transition carries on; fade: a soft fade; together: every screen plays the primary's transition at once; separate: each screen plays its own when its picture is ready; match: the one that suits sideWallpaper. |
 | `desktopWidgets` | `"always"`, `"desktop"`, `"off"` | `"always"` | Clock, media, system and weather on the wallpaper. |
 | `desktopItems` | `"clock"`, `"media"`, `"system"`, `"weather"` | `["clock","media","system","weather"]` | Which desktop widgets show. Weather also needs a place (settings › general). |
 | `dock` | bool | `false` | Auto-hiding dock on the bottom edge: rest the pointer on the edge to show it. |

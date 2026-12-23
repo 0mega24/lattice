@@ -68,9 +68,9 @@ Scope {
         font.pixelSize: 13
         font.weight: Font.DemiBold
     }
-    // A widget: fades with the desktop.
+    // A widget: fades with the desktop, and steps out while a new wallpaper comes in.
     component Widget: Item {
-        opacity: root.shown ? 1 : 0
+        opacity: root.shown && !(Wallpapers.changing && Shale.isPrimary(root.screen.name)) ? 1 : 0
         visible: opacity > 0
         Behavior on opacity {
             NumberAnimation {

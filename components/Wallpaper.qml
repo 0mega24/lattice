@@ -6,6 +6,7 @@ import qs.config
 import qs.theme
 import qs.services
 import "frame.js" as Frame
+import "span.js" as Span
 
 Variants {
     model: Quickshell.screens
@@ -30,11 +31,43 @@ Variants {
             onClicked: m => ShellState.open("desktop", win.screen, Qt.rect(m.x, m.y, 0, 0))
         }
         // Empty until settings.json loads, so the built-in default never shows.
-        // The picker's preview plays like a real change, with its transition;
-        // applying it then changes nothing on screen.
-        // On a spanned screen, neither the picker preview nor the saved wallpaper shows: the
-        // screen keeps its picture until the new span is ready, then plays straight to it.
-        readonly property string source: Wallpapers.multi && !Shale.isPrimary(screen.name) ? (Wallpapers.spans[screen.name] ? "file://" + Wallpapers.spans[screen.name] : "") : Wallpapers.preview ? "file://" + Wallpapers.preview : Config.ready && Config.wallpaper ? "file://" + Config.wallpaper : ""
+        // A side screen keeps its picture until the new one is ready.
+        // An unplugged screen is null for a moment.
+        readonly property bool primary: screen !== null && Shale.isPrimary(screen.name)
+        readonly property bool side: Wallpapers.multi && !primary
+        readonly property string source: {
+            const path = side ? Wallpapers.sidePicture(screen.name) : Config.ready ? Config.wallpaper : "";
+            return path ? "file://" + path : "";
+        }
+        // The primary's picture at rest, for the side screens that wait for its change.
+        readonly property string rest: primary ? front.source.toString().replace("file://", "") : ""
+        onRestChanged: report()
+        function report() {
+            if (rest)
+                Wallpapers.shown = rest;
+        }
+        // This side screen moves with the shared clock, in the crossing `crossing`.
+        property bool joined: false
+        readonly property string crossing: side && Wallpapers.crossing ? Wallpapers.crossingFor(screen.name) : ""
+        Connections {
+            target: Wallpapers
+            function onStarted() {
+                win.sync();
+            }
+            // Screens came or went: one that left can have reported last.
+            function onLayoutChanged() {
+                win.report();
+            }
+            function onShownChanged() {
+                win.sync();
+            }
+            function onCrossed() {
+                if (win.joined)
+                    win.settle();
+                // Last, so the next change finds every screen at rest.
+                Qt.callLater(win.sync);
+            }
+        }
         // Two image slots: `front` is on screen, the other loads the next
         // wallpaper. A shader transition, chosen per wallpaper, then switches
         // to it. Picks made mid-transition wait for it to finish, then jump
@@ -49,7 +82,7 @@ Variants {
         }
         Component.onCompleted: sync()
         function sync() {
-            if (!source || sweep.running || front.source.toString() === source)
+            if (!source || sweep.running || joined || (!side && Wallpapers.crossingNow) || front.source.toString() === source)
                 return;
             // The first wallpaper appears without a transition.
             if (front.source.toString() === "") {
@@ -59,13 +92,23 @@ Variants {
             if (back.source.toString() !== source)
                 back.source = source;
             loadMap(source);
+            const edge = crossing === "stretch" && Wallpapers.joinable ? "file://" + Wallpapers.path : "";
+            if (edgeImg.source.toString() !== edge)
+                edgeImg.source = edge;
             // A cached image can already be Ready, which emits no statusChanged.
-            if (back.status === Image.Ready && mapImg.status !== Image.Loading)
+            if (back.status !== Image.Ready || mapImg.status === Image.Loading || edgeImg.status === Image.Loading)
+                return;
+            if (!crossing)
                 reveal(back);
+            else if (!Wallpapers.joinable)
+                fadeIn(back);
+            else if (!Wallpapers.due)
+                join(back);
         }
         // The "outline" shader needs the incoming wallpaper's flip map.
         function loadMap(url) {
-            const want = transitionFor(url).shader === "outline" ? Wallpapers.mapUrl(url.toString().replace("file://", "")) : "";
+            const own = !crossing || crossing === "together";
+            const want = own && transitionFor(url).shader === "outline" ? Wallpapers.mapUrl(url.toString().replace("file://", "")) : "";
             if (mapImg.source.toString() === want)
                 return;
             mapImg.source = "";
@@ -73,13 +116,9 @@ Variants {
         }
         Layer {
             id: a
-            onStatusChanged: if (status === Image.Ready)
-                win.sync()
         }
         Layer {
             id: b
-            onStatusChanged: if (status === Image.Ready)
-                win.sync()
         }
         // Loaded at full size: the shader crops it like the wallpaper.
         Image {
@@ -87,6 +126,20 @@ Variants {
             asynchronous: true
             cache: false
             visible: false
+            onStatusChanged: if (status === Image.Ready || status === Image.Error)
+                win.sync()
+        }
+        // The primary's new wallpaper, for the light the "stretch" crossing pulls out of its edge:
+        // a smear, so half the size is enough. Loaded for the change only.
+        Image {
+            id: edgeImg
+            readonly property var prim: Wallpapers.layout?.primary ?? [0, 0, 2, 2]
+            asynchronous: true
+            cache: false
+            visible: false
+            fillMode: Image.PreserveAspectCrop
+            sourceSize.width: prim[2] / 2
+            sourceSize.height: prim[3] / 2
             onStatusChanged: if (status === Image.Ready || status === Image.Error)
                 win.sync()
         }
@@ -136,16 +189,78 @@ Variants {
         // The part of an image the screen shows, at the wallpaper's saved frame, as
         // offset and scale in texture coordinates. A shader gets the whole texture.
         // The map has its own size but the frame of the wallpaper it belongs to: `path`.
-        function crop(image, path) {
-            const c = Frame.crop(image.implicitWidth, image.implicitHeight, win.width, win.height, Wallpapers.frameFor(path ?? image.source.toString().replace("file://", "")));
+        function crop(image, path, screen) {
+            const c = Frame.crop(image.implicitWidth, image.implicitHeight, screen?.[2] ?? win.width, screen?.[3] ?? win.height, Wallpapers.frameFor(path ?? image.source.toString().replace("file://", "")));
             return Qt.vector4d(c[0], c[1], c[2], c[3]);
+        }
+        function frameMap(next) {
+            ripple.mapCrop = crop(mapImg, next.source.toString().replace("file://", ""));
+            ripple.mapScale = win.width / Math.max(1, mapImg.implicitWidth * ripple.mapCrop.z);
+        }
+        function play(next, how) {
+            ripple.fragmentShader = Qt.resolvedUrl("shaders/" + how.shader + ".frag.qsb");
+            ripple.dir = how.dir;
+            ripple.origin = how.origin;
+            ripple.softness = how.softness;
+            ripple.push = how.push;
+            ripple.seed = how.seed;
+            ripple.from = front;
+            ripple.to = next;
+            sweep.duration = how.duration;
+        }
+        // These shaders ease their own phases.
+        function linear(shader) {
+            return ["outline", "colonies"].includes(shader);
+        }
+        // The change is over: the new picture is the one at rest.
+        function settle() {
+            front = ripple.to;
+            ripple.from = front;
+            joined = false;
+            // The old picture, the map and the edge are large textures: free them.
+            back.source = "";
+            mapImg.source = "";
+            edgeImg.source = "";
+        }
+        // A side screen joins the change that crosses the screens.
+        function join(next) {
+            const how = Object.assign({}, Wallpapers.played);
+            ripple.cells = how.shader === "colonies" ? 1 : 0;
+            ripple.rough = how.shader === "liquid" ? 0.55 : 0.22;
+            if (crossing !== "together") {
+                how.shader = crossing === "fade" ? "crossfade" : crossing;
+            } else if (how.shader === "outline") {
+                // Only the wallpaper itself has a map.
+                if (mapImg.status === Image.Ready)
+                    frameMap(next);
+                else
+                    how.shader = "liquid";
+            }
+            if (edgeImg.status === Image.Ready)
+                ripple.edgeCrop = crop(edgeImg, Wallpapers.path, edgeImg.prim);
+            ripple.eased = crossing === "together" && !linear(how.shader);
+            play(next, how);
+            joined = true;
+        }
+        // A side screen on its own: its picture came late, or only its look changed.
+        function fadeIn(next) {
+            play(next, {
+                shader: "crossfade",
+                duration: Motion.slow2,
+                dir: ripple.dir,
+                origin: ripple.origin,
+                softness: 0,
+                push: 0,
+                seed: 0
+            });
+            sweep.easing.type = Easing.Linear;
+            sweep.restart();
         }
         function reveal(next) {
             const t = transitionFor(next.source);
             if (t.shader === "outline") {
                 if (mapImg.status === Image.Ready) {
-                    ripple.mapCrop = crop(mapImg, next.source.toString().replace("file://", ""));
-                    ripple.mapScale = win.width / Math.max(1, mapImg.implicitWidth * ripple.mapCrop.z);
+                    frameMap(next);
                 } else {
                     // No map yet, or no clear subject: build it for next time.
                     Wallpapers.ensureMap(next.source.toString().replace("file://", ""));
@@ -155,20 +270,23 @@ Variants {
             }
             const dir = directionVector(t.direction);
             const edge = Math.max(Math.abs(dir.x), Math.abs(dir.y));
-            ripple.fragmentShader = Qt.resolvedUrl("shaders/" + t.shader + ".frag.qsb");
-            // A wipe with no direction runs left to right; a reveal starts on
-            // the edge opposite its direction, or the centre.
-            ripple.dir = edge > 0 ? dir : Qt.vector2d(1, 0);
-            ripple.origin = edge > 0 ? Qt.point(0.5 - dir.x / edge * 0.5, 0.5 - dir.y / edge * 0.5) : Qt.point(0.5, 0.5);
-            ripple.softness = t.softness;
-            ripple.push = t.push;
-            sweep.duration = t.duration;
-            // These shaders ease their own phases.
-            sweep.easing.type = ["outline", "colonies"].includes(t.shader) ? Easing.Linear : Easing.OutCubic;
-            ripple.from = front;
-            ripple.to = next;
-            ripple.seed = Math.floor(Math.random() * 1000);
+            const how = {
+                shader: t.shader,
+                duration: t.duration,
+                softness: t.softness,
+                push: t.push,
+                seed: Math.floor(Math.random() * 1000),
+                // A wipe with no direction runs left to right; a reveal starts on
+                // the edge opposite its direction, or the centre.
+                dir: edge > 0 ? dir : Qt.vector2d(1, 0),
+                origin: edge > 0 ? Qt.point(0.5 - dir.x / edge * 0.5, 0.5 - dir.y / edge * 0.5) : Qt.point(0.5, 0.5)
+            };
+            play(next, how);
+            sweep.easing.type = linear(t.shader) ? Easing.Linear : Easing.OutCubic;
             sweep.restart();
+            // Not for an older pick that finished loading late.
+            if (Wallpapers.crossing && !side && next.source.toString() === "file://" + Wallpapers.path)
+                Wallpapers.begin(how);
         }
         ShaderEffect {
             id: ripple
@@ -176,7 +294,9 @@ Variants {
             visible: win.front.status === Image.Ready
             property Item from: a
             property Item to: a
-            property real progress: 1
+            property real swept: 1
+            property bool eased: false
+            property real progress: !win.joined ? swept : eased ? 1 - Math.pow(1 - Wallpapers.sideProgress, 3) : Wallpapers.sideProgress
             property real aspect: width / Math.max(1, height)
             property real time: progress * sweep.duration / 1000
             property size res: Qt.size(width, height)
@@ -192,14 +312,28 @@ Variants {
             property vector4d fromCrop: win.crop(from)
             property vector4d toCrop: win.crop(to)
             property color accent: Colors.accent
+            // For the crossings: this screen, the primary and the way to go, on the desktop.
+            readonly property var layout: Wallpapers.layout
+            readonly property var box: win.side && layout ? layout.screens[layout.names.indexOf(win.screen.name)] ?? layout.primary : [0, 0, width, height]
+            property vector4d rect: Qt.vector4d(box[0], box[1], box[2], box[3])
+            property vector4d prim: Qt.vector4d(edgeImg.prim[0], edgeImg.prim[1], edgeImg.prim[2], edgeImg.prim[3])
+            property real reach: layout ? Span.reach(layout) : 1
+            property Item edge: edgeImg
+            property vector4d edgeCrop: Qt.vector4d(0, 0, 1, 1)
+            property real cells: 0
+            property real rough: 0
             fragmentShader: Qt.resolvedUrl("shaders/glitch.frag.qsb")
         }
-        // Grain over the side screens' picture; the primary's wallpaper stays as it is.
+        // Grain over a drawn picture; the wallpaper itself stays as it is.
         ShaderEffect {
             property real grain: 0.12
             property vector2d res: Qt.vector2d(width * win.screen.devicePixelRatio, height * win.screen.devicePixelRatio)
             anchors.fill: parent
-            visible: Wallpapers.multi && !Shale.isPrimary(win.screen.name) && ripple.visible
+            visible: opacity > 0 && ripple.visible
+            opacity: win.source.startsWith("file://" + Wallpapers.spanDir) ? 1 : 0
+            Behavior on opacity {
+                Anim {}
+            }
             fragmentShader: Qt.resolvedUrl("shaders/span.frag.qsb")
         }
         // Frame times of each transition, in the log: a change that stutters is
@@ -207,17 +341,20 @@ Variants {
         FrameAnimation {
             property int frames: 0
             property real worst: 0
-            running: sweep.running
+            property real spent: 0
+            running: sweep.running || (win.joined && ripple.progress > 0 && ripple.progress < 1)
             onRunningChanged: {
                 if (running) {
                     frames = 0;
                     worst = 0;
+                    spent = 0;
                 } else if (frames > 0) {
-                    console.info(`wallpaper: ${ripple.fragmentShader.toString().split("/").pop()} ${frames} frames in ${sweep.duration} ms, worst ${Math.round(worst * 1000)} ms`);
+                    console.info(`wallpaper: ${ripple.fragmentShader.toString().split("/").pop()} ${frames} frames in ${Math.round(spent * 1000)} ms, worst ${Math.round(worst * 1000)} ms, ${win.screen.name}`);
                 }
             }
             onTriggered: {
                 frames++;
+                spent += frameTime;
                 // The first frames include the upload of the new image.
                 if (frames > 2)
                     worst = Math.max(worst, frameTime);
@@ -226,21 +363,22 @@ Variants {
         NumberAnimation {
             id: sweep
             target: ripple
-            property: "progress"
+            property: "swept"
             from: 0
             to: 1
             duration: 1400
             easing.type: Easing.OutCubic
+            onRunningChanged: if (win.primary)
+                Wallpapers.changing = running
             onFinished: {
-                Wallpapers.once = "";
-                win.front = ripple.to;
-                ripple.from = win.front;
-                // The old picture and the map are screen-sized textures: free them.
-                win.back.source = "";
-                mapImg.source = "";
+                if (!win.side)
+                    Wallpapers.once = "";
+                win.settle();
                 Qt.callLater(win.sync);
             }
         }
+        Component.onDestruction: if (sweep.running)
+            Wallpapers.changing = false
     }
     component Layer: Image {
         // shortcut: a zoomed wallpaper decodes at twice the screen size, so past zoom 2 it softens; decode at the zoom if that shows.
@@ -251,5 +389,12 @@ Variants {
         sourceSize.width: win.width * decode
         sourceSize.height: win.height * decode
         visible: false
+        onStatusChanged: {
+            if (status === Image.Ready)
+                win.sync();
+            else if (status === Image.Error && win.primary && source.toString() === win.source)
+                // The primary keeps its picture: the side screens must not wait for it.
+                Wallpapers.shown = win.source.replace("file://", "");
+        }
     }
 }
