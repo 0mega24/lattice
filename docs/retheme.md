@@ -23,8 +23,8 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
 
 ## Design
 
-1. Straight is the rule, the slant is the accent (the user: "it should be an accent not a primary thing"). What is
-   chosen is upright; only what is folded around it is cut at 10 degrees (`Theme.tan`).
+1. The slant is an accent (the user: "it should be an accent not a primary thing"). What is chosen is almost
+   straight, with a tiny slant (`chosenSlant`); only what is folded around it is cut at 10 degrees (`pickerSlant`).
 2. A part belongs to one edge of the screen, comes from there and floats a little off it.
 3. Clear dark glass that shows the windows; no frosted cards.
 4. The wallpaper's colour is in words and icons, not in the ground.
@@ -33,6 +33,6 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
 
 ## Next
 
-- The user tries the picker (PR 49) and the launcher, both live: the chosen one straight, the rest slanted, 12 px
-  off the edge. Settings: `pickerStraight`, `pickerGap`, `launcherStraight`, `launcherGap`.
-- After that opinion: part 3, the lock screen with the dial from the bottom edge.
+- Second opinion on the picker and the launcher (2026-12-23): the launcher is good; the picker further from the right
+  edge and full height; a tiny slant on everything that is chosen. Built, live, waits for the user's look.
+- After that: part 3, the lock screen with the dial from the bottom edge.

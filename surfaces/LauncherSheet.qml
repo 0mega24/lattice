@@ -88,7 +88,7 @@ Item {
                     width: parent.width - 2
                     height: parent.height - 2
                     y: 1
-                    tan: one.on && Config.launcherStraight ? 0 : Theme.tan
+                    tan: one.on ? Theme.tanChosen : Theme.tan
                     color: one.on ? Colors.glassChosen : Colors.accent
                     opacity: one.on ? 1 : over.containsMouse ? 0.14 : 0
                 }
