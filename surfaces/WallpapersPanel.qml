@@ -506,7 +506,7 @@ Item {
                     y: (slice.tall - height) / 2
                     width: slice.width
                     height: slice.tall + Math.max(upper, lower)
-                    fragmentShader: Qt.resolvedUrl("../components/shaders/strip.frag.qsb")
+                    fragmentShader: Qt.resolvedUrl("../components/shaders/pleat.frag.qsb")
                 }
                 MouseArea {
                     id: sliceMouse

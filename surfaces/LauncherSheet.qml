@@ -15,9 +15,8 @@ Item {
     property bool alt: false
     readonly property real cell: Theme.rowHeight
     readonly property int most: Config.launcherRows
-    function px(size) {
-        return Math.round(size * Config.textScale);
-    }
+    // As on the line.
+    readonly property int letters: Math.round(Config.launcherText * Config.textScale)
     signal picked(int i)
     signal chosen(int i)
 
@@ -107,7 +106,7 @@ Item {
         font.family: Theme.faces.key.family
         font.variableAxes: Theme.faces.key.axes
         font.weight: Theme.faces.key.weight
-        font.pixelSize: root.px(13)
+        font.pixelSize: root.letters
         text: root.mode === "?" ? root.results.reduce((a, r) => r.note.length > a.length ? r.note : a, "") : ""
     }
     readonly property real keyWide: Math.min(wide * 0.5, Math.ceil(longest.advanceWidth) + 26)
@@ -166,7 +165,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: one.hit?.note ?? ""
                     color: Colors.glassBright
-                    font.pixelSize: root.px(13)
+                    font.pixelSize: root.letters
                 }
                 Label {
                     visible: !one.sign
@@ -177,7 +176,7 @@ Item {
                     text: one.hit?.name ?? ""
                     textFormat: Text.PlainText
                     maximumLineCount: 1
-                    font.pixelSize: root.mode === "#" ? root.px(13) : Theme.textBody
+                    font.pixelSize: root.letters
                     color: Colors.glassInk
                 }
                 Label {
@@ -189,7 +188,7 @@ Item {
                     visible: root.alt && one.place < 9 && !one.sign
                     text: one.place + 1
                     color: Colors.glassBright
-                    font.pixelSize: root.px(13)
+                    font.pixelSize: root.letters
                 }
                 MouseArea {
                     id: over
