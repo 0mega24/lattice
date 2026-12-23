@@ -73,6 +73,8 @@ Scope {
     // The selection: { x, y, width, height } in global logical pixels, over one or more screens.
     // It stays until it is taken.
     property var selection: null
+    // Every screen has its picture. Only then the overlays take the keyboard.
+    property bool frozen: false
     // Global rectangles, the topmost last, as they were when the capture began.
     readonly property var windows: JSON.parse(Quickshell.env("HQF_WINDOWS") || "[]")
     property bool overlaysVisible: true
@@ -268,8 +270,10 @@ Scope {
         repeat: false
         onTriggered: {
             for (const w of overlayVariants.instances) {
-                if (w && w.isReady)
+                if (w && w.isReady) {
+                    root.frozen = true; // a screen that is off gives no picture: Escape must work all the same
                     return;
+                }
             }
             console.error("HyprQuickFrame: screencopy never produced a frame; exiting.");
             Qt.quit();
@@ -426,6 +430,9 @@ Scope {
             property bool isFocused: modelData.name === root.activeScreenName
             property var themeRef: root.theme
             targetScreen: modelData
+            takesKeys: root.frozen
+            onIsReadyChanged: if (overlayVariants.instances.every(o => o?.isReady))
+                root.frozen = true
             readonly property var hovered: selector.hover ? toGlobal(selector.hover) : null
             readonly property bool dragging: selector.dragging
             function shift(r, dx, dy) {
