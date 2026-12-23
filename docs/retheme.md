@@ -29,7 +29,8 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
    another has the same centre.
 2. A part belongs to one edge of the screen, comes from there and floats a little off it.
 3. Glass: the dark tone of the terminals, thin (40 %, `launcherGlass`), over a blur of the windows that are really below
-   it (`glassShows`), as strong as that of the terminals: Shale has one strength for all. Not the wallpaper through the
+   it (`glassShows`), softer than that of the terminals (`glassBlur`, the rule `blur_strength` of Shale), so that lines of text
+   can be told apart. Not the wallpaper through the
    windows (the user: "looks like an xray blur"), and never so dense that nothing shows.
 4. Nothing is laid over a picture, no gradient either: its words have their own piece.
    Colours and glass as in the user's own programs (terminal, Zed, Discord, Spotify), which get the same palette: a
@@ -55,5 +56,5 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
   the part of a picture that its frame chose; alt with a digit in the picker. Eleventh: one
   text size in the whole launcher (`launcherText`). Twelfth: the desktop moves
   and zooms to a saved frame (`wallpaperGlide`). Thirteenth: the first square of the card
-  is the accent of a picture without a chosen colour. Fourteenth: thin glass over the windows, no xray. Built, waits for the look.
+  is the accent of a picture without a chosen colour. Fourteenth: thin glass over the windows, no xray, with a lighter blur of its own. Built, waits for the look.
 - After that: part 3, the lock screen with the dial from the bottom edge.

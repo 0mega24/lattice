@@ -190,6 +190,7 @@ when the configuration is built:
 | `wallpaperGlide` | 0 to 4000 | `900` | How long the wallpaper takes to move and zoom to the part you saved in the picker. 0: at once. |
 | `pickerLean` | bool | `true` | The words below the open picture lean with their piece. Off, they stand level. |
 | `glassShows` | `"windows"`, `"wallpaper"` | `"windows"` | What the blur below the bar, the panels, the launcher and the dock shows. The windows are what is really below; the wallpaper shows through them, as below a tiled terminal. |
+| `glassBlur` | 0 to 10 | `3` | How soft the windows are below the bar, the panels, the launcher and the dock. It is never more than Shale's own blur.strength, which the terminals have: 10 is as they are. Needs a Shale with the rule blur_strength; an older one uses its own strength. |
 | `sessionDim` | 0.2 to 1 | `0.72` | How much the session menu covers what is behind it. |
 
 ## Bar
