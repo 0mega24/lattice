@@ -141,7 +141,7 @@ Singleton {
     readonly property var fixed: Layers.fixedKeys(schema, fixedData)
     readonly property var base: Layers.layer(schema, home, defaultsData)
 
-    // config.json has a typo: keep it for the user to repair.
+    // config.json has a typo or could not be read: keep it as it is.
     property bool broken: false
     // Set while applying the files, so loading does not write config.json back.
     property bool applying: false
@@ -155,7 +155,7 @@ Singleton {
     }
     function save() {
         if (broken) {
-            console.warn("lattice: config.json is not valid JSON, not saving over it");
+            console.warn("lattice: config.json could not be read, not saving over it");
             return;
         }
         const values = {};
@@ -244,7 +244,18 @@ Singleton {
             root.apply();
             root.ready = true;
         }
-        onLoadFailed: root.importLegacy()
+        // Only a file that was never there is a first run. After any other failed read the file may
+        // hold settings we have not seen, so nothing is saved until a read works.
+        onLoadFailed: error => {
+            if (error === FileViewError.FileNotFound) {
+                if (!root.ready)
+                    root.importLegacy();
+                return;
+            }
+            console.warn("lattice: could not read config.json, not saving:", FileViewError.toString(error));
+            root.broken = true;
+            root.ready = true;
+        }
         onSaveFailed: console.warn("lattice: could not write", path)
     }
     // First run: take over the old shell's choices, then write our own file.

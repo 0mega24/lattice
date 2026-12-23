@@ -62,6 +62,12 @@ assert.deepEqual(fixedKeys(spec, fixed), ["n"], "a wrong value fixes nothing");
 assert.deepEqual(changes(spec, { ...base, on: true, n: 3 }, base, ["n"], { n: 7.5 }), { on: true, n: 7.5 });
 assert.deepEqual(changes(spec, { ...base, n: 3 }, base, ["n"], {}), {});
 
+// Saving loses nothing the user wrote: an unknown name stays, a wrong value stays until it is changed.
+const own = { junk: 1, n: 42, on: true };
+assert.deepEqual(changes(spec, layer(spec, "/home/u", {}, own), layer(spec, "/home/u"), [], own), own);
+assert.deepEqual(changes(spec, { ...layer(spec, "/home/u", {}, own), n: 3 }, layer(spec, "/home/u"), [], own), { junk: 1, on: true, n: 3 });
+assert.deepEqual(changes(spec, layer(spec, "/home/u"), layer(spec, "/home/u"), [], { n: 7 }), {}, "back at the default");
+
 // A list with choices takes only those names, and at least `min` of them; a list without is free.
 const tabs = { key: "tabs", type: "list", default: ["a"], min: 1, choices: [["a", "A"], ["b", "B"]] };
 assert.ok(valid(tabs, ["b", "a"]));
