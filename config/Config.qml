@@ -81,6 +81,7 @@ Singleton {
     property int pieceGap
     property int pieceRadius
     property int pickerGap
+    property bool pickerLean
     property int barSize
     property int barGap
     property int windowGap

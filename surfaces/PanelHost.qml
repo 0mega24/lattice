@@ -159,7 +159,8 @@ Item {
         height: root.lerp(root.originRect.height, root.targetH)
         radius: root.atEdge ? 0 : root.lerp(Math.min(Theme.radiusRow, root.originRect.height / 2), Theme.radiusPanel)
         color: root.atEdge ? "transparent" : Colors.panel
-        clip: true
+        // The ribbon opens its picture to the left, out of its own width.
+        clip: !root.atEdge
         opacity: Math.min(1, root.t * 4)
         // Clicks inside the panel must not reach the outside-click catcher.
         MouseArea {
