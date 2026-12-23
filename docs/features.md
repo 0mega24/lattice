@@ -5,7 +5,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 
 | # | Feature | Status | Notes |
 |---|---|---|---|
-| 1 | Bar | done | floating groups, band in monocle, config.bar modules |
+| 1 | Bar | done | floating groups, band in monocle, config.bar modules; one cell for each workspace of the screen, also when an undocked laptop shows two parts of it side by side; a blank screen has none |
 | 2 | Island | partial | level, track, rec, notification, media; lyrics line todo |
 | 3 | Launcher | partial | one line of see-through pieces from the left edge of the main screen to the right one (super+d), as far off the bottom as the picker is off the right (`launcherGap`); the pieces are round and apart like windows (`pieceGap`, `pieceRadius`); `^` or up lifts all apps, the prefix modes rise as a sheet; the sheet scrolls sideways (left and right, page keys, wheel, the level bar under it), all pieces have one small slant (`chosenSlant`); preview pane, desktop actions todo |
 | 4 | Controls | done | power row needs power-profiles-daemon (not installed) |

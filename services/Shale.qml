@@ -47,12 +47,14 @@ Singleton {
     }
     // The ids of the sections of a screen, in their order.
     function sectionsOn(connector) {
-        const screen = screenFor(connector);
-        return screen ? Object.values(sections).filter(s => s.screen === screen.id).sort((a, b) => a.order - b.order).map(s => s.id) : [];
+        return Messages.sectionsOn(sections, screenFor(connector)?.id).map(s => s.id);
     }
+    // See shownOn() and workspacesOn() in messages.js.
     function shownOn(connector) {
-        const screen = screenFor(connector);
-        return screen ? Object.values(sections).find(s => s.screen === screen.id && s.shown) ?? null : null;
+        return Messages.shownOn(sections, screenFor(connector)?.id, focus.section);
+    }
+    function workspacesOn(connector) {
+        return Messages.workspacesOn(sections, screenFor(connector)?.id, used);
     }
     function coveredOn(connector) {
         return covered[screenFor(connector)?.id] ?? false;
@@ -77,10 +79,13 @@ Singleton {
     function run(args, then) {
         stream.run(args, then);
     }
+    // By id: two sections on one screen can have the same name.
     function showSection(id) {
-        const section = sections[id], screen = screens[section?.screen];
-        if (screen)
-            run(["desktop", screen.connector + "/" + section.name, "-f"]);
+        run(["desktop", "0x" + id.toString(16), "-f"]);
+    }
+    // One of workspacesOn(). The focus stays in it when it is there.
+    function showWorkspace(workspace) {
+        showSection(workspace.sections.includes(focus.section) ? focus.section : workspace.sections[0]);
     }
     function focusWindow(id) {
         run(["node", String(id), "-f"]);

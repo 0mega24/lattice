@@ -161,8 +161,10 @@ Item {
         Group {
             id: ws
             band: root.band
-            readonly property var sections: Shale.sectionsOn(root.screen.name)
-            readonly property int active: sections.findIndex(id => Shale.sections[id]?.shown)
+            // One cell for each workspace. A blank screen has no mark, and no cell when it has no workspace.
+            readonly property var workspaces: Shale.workspacesOn(root.screen.name)
+            readonly property int active: workspaces.findIndex(w => w.shown)
+            shown: workspaces.length > 0 || root.markJoins
             readonly property int cell: Theme.barGroup - 6
             // Room for the joined Artix mark and the rule after it.
             readonly property int lead0: root.markJoins ? 34 : 0
@@ -170,7 +172,7 @@ Item {
             // padding + 2 px inside its cell), so its radius is concentric.
             readonly property int pad: 3
             readonly property int pillInset: (Theme.barGroup - (cell - 4)) / 2
-            implicitWidth: lead0 + sections.length * cell + 2 * pad
+            implicitWidth: lead0 + workspaces.length * cell + 2 * pad
             // The active mark stretches to the next workspace and then shrinks
             // onto it: its leading edge moves first.
             readonly property real target: Math.max(0, active) * cell
@@ -209,6 +211,7 @@ Item {
                     size: 16
                 }
                 Rectangle {
+                    visible: ws.workspaces.length > 0
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     width: 1
@@ -225,21 +228,21 @@ Item {
                 x: ws.pad + ws.lead0
                 anchors.verticalCenter: parent.verticalCenter
                 Repeater {
-                    // Keeps the cells of the sections that stay.
+                    // Ids, so that the cells of the workspaces that stay are kept.
                     model: ScriptModel {
-                        values: ws.sections
+                        values: ws.workspaces.map(w => w.id)
                     }
                     Item {
                         id: cellItem
                         required property int modelData
                         required property int index
                         readonly property bool isActive: index === ws.active
-                        readonly property string use: Shale.used[modelData] ?? ""
+                        readonly property string use: ws.workspaces.find(w => w.id === modelData)?.use ?? ""
                         width: ws.cell
                         height: ws.cell
                         Label {
                             anchors.centerIn: parent
-                            text: Shale.sections[cellItem.modelData]?.name ?? ""
+                            text: Shale.workspaces[cellItem.modelData]?.name ?? ""
                             font.pixelSize: Theme.textSmall
                             weight: cellItem.isActive ? Font.DemiBold : Font.Normal
                             color: cellItem.isActive ? Colors.onAccent : cellItem.use === "urgent" ? Colors.red : cellItem.use === "used" ? Colors.ink : Colors.faint
@@ -247,16 +250,25 @@ Item {
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: Shale.showSection(cellItem.modelData)
+                            onClicked: Shale.showWorkspace(ws.workspaces[cellItem.index])
                         }
                     }
                 }
             }
             WheelHandler {
+                // One notch is one workspace, and so are the small steps of a touchpad that add up to one.
+                property real turned: 0
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onActiveChanged: if (!active)
+                    turned = 0
                 onWheel: e => {
-                    const next = ws.active + (e.angleDelta.y > 0 ? -1 : 1);
-                    if (next >= 0 && next < ws.sections.length)
-                        Shale.showSection(ws.sections[next]);
+                    turned -= e.angleDelta.y;
+                    if (Math.abs(turned) < 120)
+                        return;
+                    const next = ws.active + Math.sign(turned);
+                    turned = 0;
+                    if (next >= 0 && next < ws.workspaces.length)
+                        Shale.showWorkspace(ws.workspaces[next]);
                 }
             }
         }

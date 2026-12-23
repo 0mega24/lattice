@@ -4,9 +4,10 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const src = readFileSync(new URL("../services/messages.js", import.meta.url), "utf8").replace(/^\.pragma.*$/m, "");
-const { changes, summary } = new Function(`${src}; return { changes, summary };`)();
+const { changes, summary, shownOn, workspacesOn } = new Function(`${src}; return { changes, summary, shownOn, workspacesOn };`)();
 
-const lines = readFileSync(new URL("exchange.jsonl", import.meta.url), "utf8").trim().split("\n").map(JSON.parse);
+const recording = name => readFileSync(new URL(name, import.meta.url), "utf8").trim().split("\n").map(JSON.parse);
+const lines = recording("exchange.jsonl");
 const { type, revision, ...end } = lines.pop();
 let state = {};
 for (const message of lines)
@@ -24,4 +25,44 @@ const cases = [
 ];
 for (const [name, windows, want] of cases)
     assert.deepEqual(summary(windows), want, name);
+
+// dock.jsonl, recorded from Shale: the dock of a laptop goes, the shell goes through the workspaces, and the dock
+// comes back with a screen that no config names. What the bar of each screen has after each change: its workspaces, *
+// for a shown one, + for one with windows, then the section that stands for the screen.
+const bars = [];
+state = {};
+for (const message of recording("dock.jsonl")) {
+    state = { ...state, ...changes(state, message) };
+    const { used } = summary(state.windows);
+    const bar = Object.values(state.screens).sort((a, b) => a.connector < b.connector ? -1 : 1).map(screen => {
+        const cells = workspacesOn(state.sections, screen.id, used).map(w => state.workspaces[w.id].name + (w.shown ? "*" : "") + (w.use ? "+" : ""));
+        return [...cells, shownOn(state.sections, screen.id, state.focus.section)?.id ?? "none"].join(" ");
+    }).join(" | ");
+    if (bar !== bars.at(-1))
+        bars.push(bar);
+}
+assert.deepEqual(bars, [
+    "1*+ 2 3 5 | 1* 2 3",
+    "1*+ 2 3 5 | 1*+ 2 3",
+    "1*+ 2 3 5", // side by side: the laptop's own part has the focus, then the other one
+    "1*+ 2 3 3",
+    "1+ 2* 3 6",
+    "1+ 2 3* 7",
+    "1+ 2* 3 6",
+    "1*+ 2 3 5",
+    "1*+ 2 3 3",
+    "1+ 2* 3 6",
+    "1*+ 2 3 5",
+    "1*+ 2 3 5 | 1*+ 2 3",
+    "1*+ 2 3 5 | 1*+ 2 3 | none", // the blank screen
+    "1*+ 3 5 | 1+ 2* 4 | 2*+ 6" // a window opened there: shale gave it a workspace without windows
+]);
+
+// What the recording does not have: an urgent window in either part of a workspace, only the first part shown, an
+// order that is not the one of the ids, and a screen that shows none.
+const part = (id, more) => ({ id, workspace: 9, screen: 1, order: id, shown: false, ...more });
+for (const used of [{ 1: "urgent", 2: "used" }, { 1: "used", 2: "urgent" }])
+    assert.deepEqual(workspacesOn({ 2: part(2), 1: part(1) }, 1, used), [{ id: 9, sections: [1, 2], shown: false, use: "urgent" }]);
+assert.deepEqual(workspacesOn({ 1: part(1), 2: part(2, { order: 0, shown: true }) }, 1, {}), [{ id: 9, sections: [2, 1], shown: true, use: "" }]);
+assert.equal(shownOn({ 1: part(1) }, 1, 1), null, "a hidden section does not stand for its screen");
 console.log("messages: ok");
