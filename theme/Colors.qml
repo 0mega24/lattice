@@ -19,11 +19,22 @@ Singleton {
     function shade(s, l) {
         return Qt.hsla(baseHue, baseNeutral ? 0 : Math.min(1, s), l, 1);
     }
-    // The accent stays close to the wallpaper's own colour, at a readable lightness.
+    // The accent keeps the character of the wallpaper's own colour: it is lifted only until it reads on
+    // the panels, a dull colour gains some strength and a grey stays grey.
     function accentFor(c) {
-        const s = light ? Math.min(0.75, Math.max(0.3, c.hslSaturation)) : Math.min(0.85, Math.max(0.35, c.hslSaturation));
-        const l = light ? Math.min(0.48, Math.max(0.36, c.hslLightness)) : Math.min(0.84, Math.max(0.72, c.hslLightness));
-        return Qt.hsla(Math.max(0, c.hslHue), c.hslHue < 0 ? 0 : s, l, 1);
+        const grey = c.hslHue < 0 || c.hslSaturation < 0.12;
+        if (light)
+            return Qt.hsla(Math.max(0, c.hslHue), grey ? 0.08 : Math.min(0.75, Math.max(0.3, c.hslSaturation)), Math.min(0.48, Math.max(0.36, c.hslLightness)), 1);
+        const s = grey ? 0.12 : Math.min(0.8, Math.max(0.48, c.hslSaturation * 1.15));
+        let l = Math.min(0.8, Math.max(0.62, c.hslLightness));
+        while (l < 0.8 && luminance(Qt.hsla(Math.max(0, c.hslHue), s, l, 1)) < 0.3)
+            l += 0.01;
+        return Qt.hsla(Math.max(0, c.hslHue), s, l, 1);
+    }
+    // Relative luminance: 0.3 is a contrast of about 6 on the dark panels.
+    function luminance(c) {
+        const f = v => v <= 0.04 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
     }
     function mix(a, b, t) {
         return Qt.rgba(a.r * (1 - t) + b.r * t, a.g * (1 - t) + b.g * t, a.b * (1 - t) + b.b * t, 1);

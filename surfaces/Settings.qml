@@ -348,6 +348,16 @@ Item {
                             section: "appearance"
                             group: "desktop"
                         }
+                        Entry {
+                            key: "j"
+                            icon: "grid"
+                            readonly property bool fixed: Config.fixed.includes("widgets")
+                            enabled: !fixed
+                            label: "Arrange widgets" + (fixed ? " · set in nix" : "")
+                            value: Widgets.list.length + " on the desktop"
+                            chevron: true
+                            onActivated: ShellState.open("widgets")
+                        }
                     }
 
                     DisplaysSection {

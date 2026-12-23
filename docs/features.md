@@ -33,7 +33,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 23 | Notes and todo | done | dashboard work tab notes pad (~/notes/lattice.md) |
 | 24 | Dock | done | auto-hide, most launched + running; off by default (Config.dock) |
 | 25 | Plugin system | partial | plugins/<name>/Bar.qml bar modules; dash cards and launcher modes todo |
-| 26 | Desktop widgets | done | clock, media, system readout and weather on the wallpaper; Config.desktopWidgets: always, desktop (empty desktop only) or off |
+| 26 | Desktop widgets | done | clock, system, storage, media, weather, date and calendar as cards on any screen (`widgets` in config.json or Nix: item, screen, x, y); arrange them from the desktop menu, settings, the launcher or `latticectl open widgets`: drag, tab and arrows, 1-9 sends to a screen, x removes; a drag on the empty desktop draws a selection box; Config.desktopWidgets: always, desktop (empty desktop only) or off |
 | 26b | System readout | done | one line per processor, graphics card, drive and share the machine has: busy is a line over time, full is a block (yellow from 85 %, red from 95 %); on the desktop, on the dashboard's system, storage and graphics tabs, and in the bar while a part is over 80 % busy or a drive over 85 % full (`showBusy`). NVIDIA through NVML, amdgpu from sysfs, i915 from DRM fdinfo. Mount changes come from the kernel; network shares are never opened, so they show no size |
 | 27 | Lab | dropped | the user dropped the variant system |
 | 28 | Authenticator | done | old page and service ported; bar shield; latticectl authix |

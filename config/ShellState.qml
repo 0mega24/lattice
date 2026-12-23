@@ -6,7 +6,7 @@ import Quickshell
 Singleton {
     id: root
 
-    // controls, wifi, bluetooth, audio, notifications, session, launcher, polkit, keys, dashboard, authix, settings, tray, desktop, wallpapers
+    // controls, wifi, bluetooth, audio, notifications, session, launcher, polkit, keys, dashboard, authix, settings, tray, desktop, wallpapers, widgets
     property string panel: ""
     property var screen: null
     property var focusedScreen: null

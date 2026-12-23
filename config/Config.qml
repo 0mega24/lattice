@@ -47,7 +47,7 @@ Singleton {
     property var controls
     property var launcherModes
     property var dashboardTabs
-    property var desktopItems
+    property var widgets
     property int radiusPanel
     property bool iconDuotone
     property string keyLabels

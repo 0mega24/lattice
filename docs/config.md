@@ -76,8 +76,7 @@ when the configuration is built:
 | `reduceMotion` | bool | `false` | Shorten or skip animations. |
 | `sideWallpaper` | `"place"`, `"horizon"`, `"facets"`, `"mist"`, `"same"` | `"place"` | What the other screens show. horizon: the wallpaper's edge stretched outwards in low poly; facets: the photo mirrored and breaking into low poly; mist: the edge melting into soft, darker light; same: the whole wallpaper; place: horizon beside the primary, the whole wallpaper above or below it. |
 | `wallpaperCrossing` | `"match"`, `"stretch"`, `"shards"`, `"wave"`, `"fade"`, `"together"`, `"separate"` | `"match"` | How a new wallpaper crosses from the primary to the other screens. stretch: its edge pulled outwards; shards: triangles turning over; wave: the front of the primary's transition carries on; fade: a soft fade; together: every screen plays the primary's transition at once; separate: each screen plays its own when its picture is ready; match: the one that suits sideWallpaper. |
-| `desktopWidgets` | `"always"`, `"desktop"`, `"off"` | `"always"` | Clock, media, system and weather on the wallpaper. |
-| `desktopItems` | `"clock"`, `"media"`, `"system"`, `"weather"` | `["clock","media","system","weather"]` | Which desktop widgets show. Weather also needs a place (settings › general). |
+| `desktopWidgets` | `"always"`, `"desktop"`, `"off"` | `"always"` | When the desktop widgets show. |
 | `dock` | bool | `false` | Auto-hiding dock on the bottom edge: rest the pointer on the edge to show it. |
 | `dockApps` | 3 to 16 | `8` | How many of the most launched apps the dock shows. |
 | `lyrics` | bool | `false` | The current lyric line in the island. Sends the playing track's name to lrclib.net. |
@@ -105,5 +104,6 @@ when the configuration is built:
 | `wallpaperTransition` | object | `{"shader":"outline","duration":2000,"fallback":"colonies","fallbackDuration":1800}` | The transition to a new wallpaper: shader and duration in ms. Outline needs a subject map (scripts/wallmap); fallback is used without one. |
 | `wallpaperTransitions` | object | `{}` | A transition per wallpaper file name, for example { "city.jpg": { "shader": "liquid" } }. |
 | `wallpaperFrames` | object | `{}` | Where each wallpaper sits on screen, by file name: { x, y, zoom }. Set in the wallpaper picker. |
+| `widgets` | list | `[{"item":"clock","screen":"primary","x":60,"y":-48},{"item":"media","screen":"primary","x":60,"y":-228},{"item":"system","screen":"primary","x":-24,"y":-24},{"item":"storage","screen":"primary","x":-408,"y":-24},{"item":"weather","screen":"primary","x":-24,"y":60}]` | The desktop widgets: { item, screen, x, y }. item: clock, system, storage, media, weather, date or calendar. screen: primary or an output name such as DP-2. x and y are pixels from the left and top edge, or from the right and bottom edge when negative. Arrange them with the desktop menu or `latticectl open widgets`. |
 | `workRepos` | list | `[]` | Repos whose bd ready list the dashboard work tab shows. |
 | `bar` | object | `{"left":["mark","workspaces","window"],"center":["island"],"right":["privacy","stats","recording","tray","authix","status","notifications","power"]}` | Bar modules per group, in order. Unknown names are skipped; plugin:<name> loads plugins/<name>/Bar.qml. Edit in settings › bar. |

@@ -703,7 +703,8 @@ Item {
                             anchors.fill: parent
                             anchors.margins: 3
                             radius: Theme.radiusChip
-                            color: swatch.modelData
+                            // The accent it gives, not the raw colour of the picture.
+                            color: Colors.accentFor(Qt.color(swatch.modelData))
                             border.width: 1
                             border.color: Colors.alpha(Colors.ink, 0.12)
                         }

@@ -55,6 +55,12 @@ Item {
             onActivated: ShellState.open("wallpapers")
         }
         Entry {
+            key: "e"
+            icon: "grid"
+            label: "Edit widgets"
+            onActivated: ShellState.open("widgets")
+        }
+        Entry {
             key: "c"
             icon: "camera"
             label: "Screenshot"
