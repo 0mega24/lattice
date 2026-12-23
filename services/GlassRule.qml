@@ -12,7 +12,7 @@ Scope {
         if (!glassRule)
             return;
         glass.running = false;
-        glass.command = glass.start.concat([Config.ctl, glassRule, "quickshell-main", "quickshell-launcher", "quickshell-dock"]);
+        glass.command = glass.start.concat([Config.ctl, glassRule, "quickshell-main", "quickshell-launcher", "quickshell-dock", "quickshell-shot"]);
         glass.running = true;
     }
     Process {

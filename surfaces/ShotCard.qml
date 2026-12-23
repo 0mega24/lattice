@@ -3,21 +3,18 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
-import QtQuick.Effects
 import qs.config
 import qs.theme
 import qs.services
 import qs.components
 
-// The last capture, in a corner for a while. The picture is the menu: its words are on it, and the line at its foot is the
-// time left. It has the keyboard right after the capture (Config.captureKeys) and while the pointer is on it; any other
-// key gives the keyboard back.
+// The last capture, in a corner for a while, as the open picture of the wallpaper picker: the picture is clear, its words
+// are on a piece of glass below it, and the line between them is the time left. It has the keyboard right after the
+// capture (Config.captureKeys) and while the pointer is on it; any other key gives the keyboard back.
 PanelWindow {
     id: win
     property var shot: null
     property var actions: []
-    // The words are on a dark ground, in light mode too.
-    readonly property color lit: Qt.hsla(Math.max(0, Colors.accent.hslHue), Math.min(0.85, Colors.accent.hslSaturation * 1.5), 0.76, 1)
     readonly property bool open: Shots.card !== null
     readonly property bool low: Config.captureCorner.startsWith("bottom")
     readonly property bool west: Config.captureCorner.endsWith("left")
@@ -30,17 +27,18 @@ PanelWindow {
         left: west
         right: !west
     }
-    // Room for the shadow; only the picture takes the pointer.
-    readonly property int room: Config.launcherGap
-    implicitWidth: photo.width + 2 * room
-    implicitHeight: photo.height + 2 * room
-    mask: Region {
-        item: photo
+    margins {
+        top: Config.launcherGap
+        bottom: Config.launcherGap
+        left: Config.launcherGap
+        right: Config.launcherGap
     }
+    implicitWidth: Math.round(360 * Config.textScale)
+    implicitHeight: photo.height + glass.height + 2 * Config.pieceGap + rest.height
     color: "transparent"
+    exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
-    // No blur below it: that would make a halo of the shadow.
-    WlrLayershell.namespace: "quickshell-widgets"
+    WlrLayershell.namespace: "quickshell-shot"
     WlrLayershell.keyboardFocus: keyed ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     // The card keeps its picture and its keys while it fades.
@@ -105,21 +103,12 @@ PanelWindow {
                 Shots.keys = false;
             event.accepted = true;
         }
-        RectangularShadow {
-            anchors.fill: photo
-            radius: photo.radius
-            offset.y: 16
-            blur: 44
-            color: Qt.rgba(0, 0, 0, 0.55)
-        }
         ClippingRectangle {
             id: photo
-            readonly property real unit: Math.max(1, Config.textScale)
-            anchors.centerIn: parent
-            width: Math.round(360 * unit)
-            height: Math.round(220 * unit)
+            width: parent.width
+            height: Math.round(width * 0.61)
             radius: Theme.radiusPiece
-            color: "#101014"
+            color: Colors.raised
             Image {
                 anchors.fill: parent
                 source: win.shot ? "file://" + (win.shot.kind === "recorded" ? (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/shell-recording-thumb.png" : win.shot.file) + "?" + win.shot.stamp : ""
@@ -133,73 +122,74 @@ PanelWindow {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Shots.run("open")
             }
-            Rectangle {
-                anchors.bottom: parent.bottom
-                width: parent.width
-                height: parent.height / 2
-                gradient: Gradient {
-                    GradientStop {
-                        position: 0
-                        color: "transparent"
+        }
+        Rectangle {
+            id: rest
+            property real part: 1
+            anchors.top: photo.bottom
+            anchors.topMargin: Config.pieceGap
+            width: parent.width * part
+            height: 3
+            color: Colors.glassBright
+            // Not a movement but a clock: it runs with the timer of the card.
+            NumberAnimation on part {
+                running: away.running
+                from: 1
+                to: 0
+                duration: away.interval
+            }
+        }
+        Piece {
+            id: glass
+            anchors.top: rest.bottom
+            anchors.topMargin: Config.pieceGap
+            width: parent.width
+            height: words.height + 28
+            color: Colors.glass
+            Column {
+                id: words
+                x: 18
+                y: 13
+                width: parent.width - 36
+                spacing: 6
+                Item {
+                    width: parent.width
+                    height: heading.height
+                    Label {
+                        id: heading
+                        text: ({
+                                saved: "Saved",
+                                copied: "Copied",
+                                recorded: "Recorded",
+                                text: "Text copied",
+                                blank: "No text found"
+                            })[win.shot?.kind] ?? ""
+                        weight: Font.Bold
+                        font.pixelSize: Theme.textTitle
+                        color: Colors.glassInk
                     }
-                    GradientStop {
-                        position: 1
-                        color: Qt.rgba(0.024, 0.024, 0.047, 0.88)
+                    Label {
+                        anchors.right: parent.right
+                        anchors.baseline: heading.baseline
+                        width: Math.min(implicitWidth, parent.width - heading.width - 16)
+                        text: win.shot?.kind === "saved" || win.shot?.kind === "recorded" ? win.shot.file.split("/").slice(-2, -1)[0] : ""
+                        color: Colors.glassDim
                     }
                 }
-            }
-            Label {
-                x: 18
-                anchors.bottom: row.top
-                anchors.bottomMargin: 4
-                visible: win.shot?.kind === "text" || win.shot?.kind === "blank"
-                text: win.shot?.kind === "text" ? "Text copied" : "No text found"
-                color: "#c6c2cc"
-            }
-            Row {
-                id: row
-                readonly property real words: children.length > 1 ? Array.from(children).reduce((sum, i) => sum + (i.words ? i.implicitWidth : 0), 0) : 0
-                x: 18
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 14
-                spacing: Math.min(36, (parent.width - 36 - words) / Math.max(1, win.actions.length - 1))
-                // Without the keyboard its keys do nothing: they are quiet.
-                Repeater {
-                    model: win.actions
-                    Label {
-                        id: action
-                        required property var modelData
-                        required property int index
-                        readonly property string words: modelData[1]
-                        textFormat: Text.StyledText
-                        text: win.keyed && !touch.containsMouse ? `<font color="${win.lit}">${words[0]}</font>${words.slice(1)}` : words
-                        weight: index === 0 ? Font.DemiBold : Font.Normal
-                        font.pixelSize: Theme.textLarge
-                        color: touch.containsMouse ? win.lit : "#f2f0f4"
-                        MouseArea {
-                            id: touch
-                            anchors.fill: parent
-                            anchors.margins: -9
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Shots.run(action.modelData[2])
+                Flow {
+                    width: parent.width
+                    spacing: 6
+                    Repeater {
+                        model: win.actions
+                        WordKey {
+                            required property var modelData
+                            key: modelData[0]
+                            words: modelData[1].toLowerCase()
+                            live: win.keyed
+                            run: () => Shots.run(modelData[2])
+                            rightPadding: 8
                         }
                     }
-                }
-            }
-            Rectangle {
-                id: rest
-                property real part: 1
-                anchors.bottom: parent.bottom
-                width: parent.width * part
-                height: 3
-                color: win.lit
-                // Not a movement but a clock: it runs with the timer of the card.
-                NumberAnimation on part {
-                    running: away.running
-                    from: 1
-                    to: 0
-                    duration: away.interval
                 }
             }
         }
