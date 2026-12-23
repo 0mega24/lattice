@@ -132,6 +132,7 @@ Singleton {
     property bool iconDuotone
     property real iconColour
     property string keyLabels
+    property string labelKeys
     property real textScale
     property string fontSans
     property string fontMono

@@ -60,6 +60,7 @@ test: helper ## Run the unit tests (pure logic only)
 	node tests/keynames.mjs
 	node tests/setup.mjs
 	node tests/messages.mjs
+	node tests/labels.mjs
 	node tests/shale.mjs
 	node tests/pam.mjs
 

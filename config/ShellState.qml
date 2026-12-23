@@ -33,6 +33,8 @@ Singleton {
     property int settingsTab: 0
     // Full-screen workspace and window overview.
     property bool overview: false
+    // The action of the window labels while they show (WindowLabels).
+    property string labels: ""
     readonly property bool wallpapers: panel === "wallpapers"
     // The panel that handed off to the wallpaper picker; closing the picker reopens it.
     property string wallpapersFrom: ""
