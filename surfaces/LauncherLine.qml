@@ -59,24 +59,28 @@ Item {
         if (many)
             row.circle && !up ? at += by : go(((index + by) % many + many) % many);
     }
+    // In the sheet up and down stay in a lane and turn at its ends; down from the lowest app lowers the sheet.
     function higher() {
-        const c = sheet.columns;
+        const n = sheet.rows, low = index - index % n;
         if (!up)
             asked = !from.mode;
-        else if (index + c < many)
-            go(index + c);
         else
-            // From the last whole row to a shorter one, then round to the first.
-            go(Math.floor(index / c) < Math.floor((many - 1) / c) ? many - 1 : index % c);
+            go(index + 1 < Math.min(many, low + n) ? index + 1 : low);
     }
     function lower() {
-        const c = sheet.columns;
-        if (up && index >= c)
-            go(index - c);
+        const n = sheet.rows;
+        if (up && index % n)
+            go(index - 1);
         else if (up && wide)
-            go(Math.min(many - 1, Math.floor((many - 1) / c) * c + index));
+            go(Math.min(many, index + n) - 1);
         else
             asked = false;
+    }
+    // To another lane, in the same row. It stops at the last one, and goes round from there.
+    function aside(by) {
+        const n = sheet.rows, end = sheet.lanes - 1, lane = Math.floor(index / n);
+        const to = lane === (by > 0 ? end : 0) ? end - lane : Math.max(0, Math.min(end, lane + by));
+        go(Math.min(many - 1, to * n + index % n));
     }
     function run(i) {
         const hit = results[i];
@@ -129,7 +133,7 @@ Item {
                 const n = Math.trunc(turned / 120);
                 turned -= n * 120;
                 if (n && root.up)
-                    n > 0 ? root.higher() : (root.wide || root.index >= sheet.columns) && root.lower();
+                    sheet.more ? sheet.show(sheet.first - n) : root.aside(-n);
                 else if (n)
                     root.move(-n);
             }
@@ -154,7 +158,7 @@ Item {
                     "!": 6
                 }[from.mode] ?? 7) * Math.min(1.5, width / 1884)))
             onPicked: i => root.run(i)
-            onScrolled: r => root.go(Math.min(root.many - 1, (r + (root.index >= (sheet.first + 1) * columns ? 1 : 0)) * columns + root.index % columns))
+            onChosen: i => root.go(i)
         }
         Item {
             id: line
@@ -220,6 +224,8 @@ Item {
                             root.run(root.index);
                         else if (k === Qt.Key_Tab && root.rest)
                             text += root.rest;
+                        else if (root.up && !ctrl && (k === Qt.Key_Right || k === Qt.Key_Left))
+                            root.aside(k === Qt.Key_Right ? 1 : -1);
                         else if (k === Qt.Key_Tab || ctrl && (k === Qt.Key_J || k === Qt.Key_N) || k === Qt.Key_Right && !ctrl)
                             root.move(1);
                         else if (k === Qt.Key_Backtab || ctrl && (k === Qt.Key_K || k === Qt.Key_P) || k === Qt.Key_Left && !ctrl)
@@ -229,7 +235,7 @@ Item {
                         else if (k === Qt.Key_Down)
                             root.lower();
                         else if (k === Qt.Key_PageDown || k === Qt.Key_PageUp)
-                            root.move((k === Qt.Key_PageDown ? 1 : -1) * (root.up ? sheet.columns * sheet.most : 8));
+                            root.up ? root.aside(k === Qt.Key_PageDown ? sheet.columns : -sheet.columns) : root.move(k === Qt.Key_PageDown ? 8 : -8);
                         else
                             event.accepted = false;
                     }

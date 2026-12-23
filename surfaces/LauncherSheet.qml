@@ -3,8 +3,9 @@ import qs.config
 import qs.theme
 import qs.components
 
-// The rows above the line: at most `most`, the first at the bottom left. The rows go right as they go
-// up, along the cut; the rest scrolls.
+// The hits above the line, in lanes of at most `most` rows that go on to the right: the first is at the bottom
+// left, the next one above it. The rows go right as they go up, along the cut. The lanes scroll sideways, each on
+// its piece of glass, out of the screen at both sides.
 Item {
     id: root
     property var results: []
@@ -18,40 +19,47 @@ Item {
         return Math.round(size * Config.textScale);
     }
     signal picked(int i)
-    signal scrolled(int row)
+    signal chosen(int i)
 
-    readonly property int rows: Math.ceil(results.length / columns)
-    readonly property int shownRows: Math.min(most, rows)
-    // The rows stand inside the pieces, which go from one side of the screen to the other.
+    // As few rows as the hits need, so a few of them stand side by side.
+    readonly property int rows: Math.max(1, Math.min(most, Math.ceil(results.length / columns)))
+    readonly property int lanes: Math.ceil(results.length / rows)
+    readonly property int more: Math.max(0, lanes - columns)
+    // At each side the end of the next piece shows.
     readonly property int side: 18
     readonly property int edge: 4
-    // The last piece ends where the scroll bar has its room: the upper end of the bar is 8 from the screen's edge.
-    readonly property real wide: Math.floor((width - 8 - rail.width - Config.pieceGap / 2 + 6 - side - (most * cell + 2 * edge) * Theme.tanChosen) / columns)
-    // The right side of the last column, at the middle of the sheet.
-    readonly property real end: side + columns * wide + height / 2 * Theme.tanChosen - Config.pieceGap / 2 - 6
-    implicitHeight: shownRows * cell + 2 * edge
+    readonly property real wide: Math.floor((width - 2 * side - (most * cell + 2 * edge) * Theme.tanChosen) / columns)
+    // The scroll bar lies between the lanes and the line.
+    readonly property real foot: more > 0 ? rail.thick + Config.pieceGap : 0
+    readonly property real body: Math.max(0, height - foot)
+    implicitHeight: rows * cell + 2 * edge + foot
     // How many columns stand on one piece: many small ones share it.
     readonly property int joint: Math.ceil(columns / 8)
-    readonly property int pieces: Math.ceil(columns / joint)
+    readonly property int pieces: Math.ceil(lanes / joint)
+    // The cut between two lanes, at the middle of the sheet.
+    function cut(lane) {
+        return side + (lane - pos) * wide + body / 2 * Theme.tanChosen - 6;
+    }
     Repeater {
-        model: root.pieces
+        // Those in view and one more at each side.
+        model: Math.ceil(root.columns / root.joint) + 3
         Piece {
             required property int index
-            readonly property bool last: index === root.pieces - 1
-            readonly property real past: Theme.radiusPiece + root.height
-            readonly property real from: index ? root.side + index * root.joint * root.wide + root.height / 2 * Theme.tanChosen + gap / 2 - 6 : -past
-            readonly property real gap: Config.pieceGap
+            readonly property int nth: root.turn(index, Math.floor(root.first0 / root.joint), Math.ceil(root.columns / root.joint) + 3)
+            readonly property real past: Theme.radiusPiece + root.body
+            // The first and the last one run out of the screen.
+            readonly property real from: nth > 0 ? root.cut(nth * root.joint) + Config.pieceGap / 2 : -past
+            visible: nth >= 0 && nth < root.pieces
             x: from
-            // Without a scroll bar the last one runs out of the screen.
-            width: (last ? (rail.visible ? root.end : root.width + past) : root.side + (index + 1) * root.joint * root.wide + root.height / 2 * Theme.tanChosen - gap / 2 - 6) - from
-            height: root.height
+            width: (nth < root.pieces - 1 ? root.cut((nth + 1) * root.joint) - Config.pieceGap / 2 : root.width + past) - from
+            height: root.body
             before: Theme.tanChosen
             color: Colors.glass
             edge: Colors.glassEdge
         }
     }
 
-    // The lowest row in view.
+    // The first lane in view.
     property int first: 0
     property real pos: first
     property bool slide: true
@@ -61,17 +69,31 @@ Item {
             duration: Motion.moderate1
         }
     }
+    // The lane before the first one that shows, also on the way.
+    readonly property int first0: Math.floor(pos) - 1
+    // Which of the endless row a part of a pool of `n` stands for, from `low` on.
+    function turn(i, low, n) {
+        return low + ((i - low) % n + n) % n;
+    }
     function home() {
         slide = false;
         first = 0;
         slide = true;
     }
     function follow() {
-        const row = Math.floor(index / columns);
-        first = Math.max(0, Math.min(Math.max(row - most + 1, Math.min(first, row)), rows - shownRows));
+        const lane = Math.floor(index / rows);
+        first = Math.max(0, Math.min(Math.max(lane - columns + 1, Math.min(first, lane)), more));
     }
     onIndexChanged: follow()
-    onRowsChanged: follow()
+    onMoreChanged: follow()
+    // Scrolls to a lane; what is chosen stays in view.
+    function show(lane) {
+        first = Math.max(0, Math.min(more, lane));
+        const now = Math.floor(index / rows);
+        const to = Math.max(first, Math.min(first + columns - 1, now));
+        if (to !== now)
+            chosen(Math.min(results.length - 1, to * rows + index % rows));
+    }
 
     // One width for the keys, that of the longest, so the words after them stand in a line.
     TextMetrics {
@@ -86,31 +108,31 @@ Item {
 
     Item {
         id: view
-        x: root.side
-        width: parent.width - 2 * root.side
-        height: parent.height - 2 * root.edge
+        width: parent.width
+        height: Math.max(0, root.body - 2 * root.edge)
         y: root.edge
         clip: true
         Repeater {
-            // One row more than shows, for the way in.
-            model: root.columns * (root.most + 2)
+            model: root.most * (root.columns + 3)
             Item {
                 id: one
                 required property int index
-                readonly property int pool: root.most + 2
-                readonly property int low: Math.floor(root.pos)
-                readonly property int row: low + ((Math.floor(index / root.columns) - low) % pool + pool) % pool
-                readonly property int place: row * root.columns + index % root.columns
+                readonly property int row: index % root.most
+                readonly property int lane: root.turn(Math.floor(index / root.most), root.first0, root.columns + 3)
+                readonly property int place: row < root.rows ? lane * root.rows + row : -1
+                // Whole in view: 1. At the sides only the glass shows.
+                readonly property real there: Math.max(0, Math.min(1, 1 + lane - root.pos, root.columns - lane + root.pos))
                 readonly property var hit: root.results[place] ?? null
                 readonly property bool on: place === root.index
                 readonly property bool keys: root.mode === "?"
                 readonly property bool sign: root.mode === ":"
                 readonly property bool words: keys || root.mode === "#" && !hit?.clip
-                visible: hit !== null
+                visible: hit !== null && there > 0
+                opacity: there
                 width: root.wide
                 height: root.cell
-                y: view.height - (row - root.pos + 1) * root.cell
-                x: (index % root.columns) * root.wide + (view.height - y - root.cell / 2) * Theme.tanChosen
+                y: view.height - (row + 1) * root.cell
+                x: root.side + (lane - root.pos) * root.wide + (view.height - y - root.cell / 2) * Theme.tanChosen
                 Piece {
                     // Inside its piece, 6 from each side of it, so the round corners have one centre.
                     x: Config.pieceGap / 2
@@ -145,7 +167,7 @@ Item {
                     use: root.mode === "#" ? "code" : "words"
                     anchors.verticalCenter: parent.verticalCenter
                     x: one.keys ? root.keyWide + 8 : one.words ? 14 : 46
-                    width: one.width - x - (nth.visible ? 34 : 14)
+                    width: one.width - x - (nth.visible ? 48 : 24)
                     text: one.hit?.name ?? ""
                     textFormat: Text.PlainText
                     maximumLineCount: 1
@@ -156,7 +178,7 @@ Item {
                     id: nth
                     use: "key"
                     anchors.right: parent.right
-                    anchors.rightMargin: one.sign ? 6 : 14
+                    anchors.rightMargin: one.sign ? 6 : 30
                     anchors.verticalCenter: parent.verticalCenter
                     visible: root.alt && one.place < 9 && !one.sign
                     text: one.place + 1
@@ -174,16 +196,23 @@ Item {
         }
     }
 
-    // A slim piece after the last column. It has its room also when there is nothing to scroll.
-    Rail {
+    Item {
         id: rail
-        readonly property int more: root.rows - root.shownRows
-        visible: more > 0
-        x: root.end + Config.pieceGap
-        height: parent.height
-        share: root.shownRows / Math.max(1, root.rows)
-        // The first row is the lowest one.
-        at: 1 - root.pos / Math.max(1, more)
-        onAsked: t => root.scrolled(Math.round((1 - t) * more))
+        readonly property int thick: 10
+        width: parent.width
+        height: thick
+        y: parent.height - height
+        visible: root.more > 0
+        Rail {
+            // On its side, the first lane at the left. It too runs out of the screen.
+            anchors.centerIn: parent
+            rotation: -90
+            slant: 0
+            height: parent.width - 2 * root.side
+            past: root.side + 2 * width
+            share: root.columns / Math.max(1, root.lanes)
+            at: root.pos / Math.max(1, root.more)
+            onAsked: t => root.show(Math.round(t * root.more))
+        }
     }
 }

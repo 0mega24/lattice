@@ -98,7 +98,7 @@ when the configuration is built:
 | `gifWidth` | 200 to 2560 | `900` | The most a recording saved as GIF is wide. |
 | `dockSize` | 32 to 80 | `44` | The size of an app in the dock. |
 | `weatherEvery` | 10 to 240 | `30` | How often the weather is read. |
-| `launcherRows` | 1 to 8 | `3` | How many rows rise above the launcher line before they scroll. |
+| `launcherRows` | 1 to 8 | `3` | How many rows rise above the launcher line. The rest scrolls sideways. |
 | `launcherHeight` | 40 to 96 | `56` | How tall the launcher line at the bottom of the screen is. |
 | `launcherGlass` | 0.4 to 1 | `0.86` | How dense the ground of the launcher and of the words in the wallpaper picker is. The windows below it show through the rest. |
 | `launcherBlur` | bool | `true` | Blur the windows below the launcher, as below a terminal. Off, they stay sharp: then make its glass denser. |

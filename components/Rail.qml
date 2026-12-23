@@ -8,10 +8,14 @@ Item {
     property real slant: Theme.tanChosen
     property real share: 1
     property real at: 0
+    // How far the bar goes on past both ends of the way.
+    property real past: 0
     signal asked(real at)
     width: 10
     Piece {
         anchors.fill: parent
+        anchors.topMargin: -root.past
+        anchors.bottomMargin: -root.past
         before: root.slant
         radius: Math.min(Theme.radiusPiece, root.width / 2)
         color: Colors.glass

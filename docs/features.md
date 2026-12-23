@@ -7,7 +7,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 |---|---|---|---|
 | 1 | Bar | done | floating groups, band in monocle, config.bar modules |
 | 2 | Island | partial | level, track, rec, notification, media; lyrics line todo |
-| 3 | Launcher | partial | one line of see-through pieces from the left edge of the main screen to the right one (super+d), as far off the bottom as the picker is off the right (`launcherGap`); the pieces are round and apart like windows (`pieceGap`, `pieceRadius`); `^` or up lifts all apps, the prefix modes rise as a sheet, all pieces have one small slant (`chosenSlant`); preview pane, desktop actions todo |
+| 3 | Launcher | partial | one line of see-through pieces from the left edge of the main screen to the right one (super+d), as far off the bottom as the picker is off the right (`launcherGap`); the pieces are round and apart like windows (`pieceGap`, `pieceRadius`); `^` or up lifts all apps, the prefix modes rise as a sheet; the sheet scrolls sideways (left and right, page keys, wheel, the level bar under it), all pieces have one small slant (`chosenSlant`); preview pane, desktop actions todo |
 | 4 | Controls | done | power row needs power-profiles-daemon (not installed) |
 | 5 | Settings hub | done | sections 1 to 6, / searches; every setting of data/settings.json: colours, sizes, motion, times, warnings, widgets, lock, capture |
 | 6 | Displays | done | own panel (super+alt+p, controls → e): drag map, row keys, h/l cycle, ⇧hjkl nudge, t test, y keep, n revert; layouts in ~/.config/lattice |
