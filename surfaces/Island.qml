@@ -1,6 +1,8 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
 import qs.config
 import qs.theme
 import qs.services
@@ -10,7 +12,7 @@ import qs.components
 // it is the clock, with the song folded to a slice of its cover. It changes in its place: the piece of the clock opens
 // for a level, a message, a new song or a line of lyrics, and becomes the clock again. The pointer on the slice, or
 // `latticectl island`, lets the row grow to the height of the launcher, with the controls of the song. The wheel changes
-// the song, a right click plays or pauses.
+// the song (or the level that shows), a right click plays or pauses.
 Item {
     id: root
     required property var screen
@@ -24,6 +26,8 @@ Item {
     property bool levelOn: false
     property bool trackOn: false
     property var toast: null
+    // A small change of state (ShellState.tell).
+    property var news: null
     property bool pinned: false
     // The song with its controls.
     property bool asked: false
@@ -31,10 +35,12 @@ Item {
     readonly property bool titled: Media.active !== null && Media.title !== ""
     property bool song: titled
     onTitledChanged: titled ? song = true : untitled.restart()
-    readonly property string mode: !show ? "clock" : levelOn ? "level" : toast ? "message" : song && (asked || trackOn) ? "song" : song && Lyrics.line && Media.playing ? "lyrics" : "clock"
+    readonly property string mode: !show ? "clock" : levelOn ? "level" : toast ? "message" : news ? "news" : song && (asked || trackOn) ? "song" : song && Lyrics.line && Media.playing ? "lyrics" : "clock"
     readonly property bool full: mode === "song" && asked
     // It grows only under the hand of the user: what comes by itself just widens it.
-    readonly property bool grown: full || mode === "message" && over.hovered
+    // The cover beside the clock at rest (Config.islandArt).
+    readonly property bool arty: song && slice > 0 && (Config.islandArt === "always" || Config.islandArt === "playing" && Media.playing)
+    readonly property bool grown: full || (mode === "message" || mode === "level") && over.hovered
 
     readonly property real low: Theme.barGroup
     readonly property real tall: Math.max(low, Math.round(Config.islandHeight * Config.textScale))
@@ -49,16 +55,20 @@ Item {
         Glide {}
     }
     // The bar keeps this much clear around the middle: what always shows.
-    readonly property real restWidth: dial.implicitWidth + 28 + 2 * (song && slice ? slice + Config.pieceGap : 0)
+    readonly property real restWidth: dial.implicitWidth + 28 + (arty ? slice + Config.pieceGap : 0) + (side.has ? side.wide + Config.pieceGap : 0)
     readonly property real slice: Config.islandCover
     readonly property alias pieces: row
     // From the middle of the screen to its left end now.
-    readonly property real reachLeft: width / 2 - row.x
+    readonly property real reachLeft: row.width / 2
     // From the top of the screen to the lowest it comes.
     readonly property real deep: Theme.barInset + songTall + 8
     // Against a piece of the launcher.
     readonly property real scaled: Math.min(1, reach / tall)
-    readonly property color tone: solid && reach <= low ? "transparent" : Colors.glass
+    // Without glass the words stand on the wallpaper, in the white of the big clock.
+    readonly property bool bare: !Config.islandGlass && !solid && reach <= low
+    readonly property color tone: bare || solid && reach <= low ? "transparent" : Colors.glass
+    readonly property color ink: bare ? Colors.shade(Colors.baseSat * 0.6, 0.97) : Colors.glassInk
+    readonly property color quiet: bare ? ink : Colors.glassDim
     readonly property int letters: Math.round(Config.islandText * Config.textScale)
     width: core.width
     height: low
@@ -66,7 +76,8 @@ Item {
     Timer {
         id: levelTimer
         interval: Config.levelTime * 1000
-        onTriggered: root.levelOn = false
+        // It stays while the pointer is on it.
+        onTriggered: over.hovered ? restart() : root.levelOn = false
     }
     Connections {
         target: ShellState
@@ -74,10 +85,24 @@ Item {
             root.levelOn = true;
             levelTimer.restart();
         }
+        function onNewsChanged() {
+            // A hand on the level sees there what it changes.
+            if (root.mode === "level" && root.grown)
+                return;
+            root.news = ShellState.news;
+            newsTimer.restart();
+        }
         function onTrackPeekSerialChanged() {
             root.trackOn = true;
             trackTimer.restart();
         }
+    }
+    // Its time counts from when it shows: a level or a message goes first.
+    Timer {
+        id: newsTimer
+        interval: Config.newsTime * 1000
+        running: root.mode === "news"
+        onTriggered: root.news = null
     }
     Timer {
         id: trackTimer
@@ -148,8 +173,8 @@ Item {
     Row {
         id: row
         y: root.lift
-        // The clock is in the middle of the screen; the whole row is, when it is open.
-        x: root.width / 2 - (core.x + core.width / 2) * (1 - root.spread) - width / 2 * root.spread
+        // The row as a whole is in the middle, so it is even with something on one side, on both or on none.
+        anchors.horizontalCenter: parent.horizontalCenter
         height: root.reach
         HoverHandler {
             id: over
@@ -168,7 +193,7 @@ Item {
             tone: root.tone
             scaled: root.scaled
             first: true
-            on: root.song && root.show && (root.slice > 0 || root.full) && ["clock", "song", "lyrics"].includes(root.mode)
+            on: root.song && root.show && (root.full || root.slice > 0 && (root.mode === "song" || ["clock", "lyrics"].includes(root.mode) && (root.arty || over.hovered)))
             wide: root.full ? Math.round(root.songTall * 1.3) : root.slice
             picture: Media.art
             onClicked: root.turn()
@@ -187,16 +212,16 @@ Item {
             tone: root.tone
             scaled: root.scaled
             first: true
-            on: root.mode === "level" || root.mode === "message"
+            on: ["level", "message", "news"].includes(root.mode)
             wide: Math.round(row.height * 1.25)
-            onClicked: root.press(root.mode === "message" ? "notifications" : level.dims ? "controls" : "audio")
+            onClicked: root.mode === "message" ? root.press("notifications") : root.mode === "news" ? root.news = null : level.mute()
             // It keeps its picture while it goes.
             property bool told: false
             Connections {
                 target: root
                 function onModeChanged() {
                     if (sign.on)
-                        sign.told = root.mode === "message";
+                        sign.told = root.mode !== "level";
                 }
             }
             Image {
@@ -212,7 +237,7 @@ Item {
             Icon {
                 anchors.centerIn: parent
                 visible: !sign.told || face.status !== Image.Ready
-                name: sign.told ? "bell" : level.dims ? "sun" : level.kind === "mic" ? (ShellState.levelMuted ? "mic-off" : "mic") : ShellState.levelMuted ? "volume-x" : "volume"
+                name: sign.told ? message.told?.sign ?? "bell" : level.dims ? "sun" : level.kind === "mic" ? (level.off ? "mic-off" : "mic") : level.off ? "volume-x" : "volume"
                 color: Colors.glassBright
             }
         }
@@ -223,16 +248,18 @@ Item {
             scaled: root.scaled
             readonly property real most: Math.max(160, 2 * root.room - 160)
             first: !cover.on && !sign.on
-            last: true
+            last: !side.on && !swap.on
             // The controls stand below it.
             height: row.height - below.height * root.spread
             inset: Theme.tanChosen * below.height / 2 * root.spread
             wide: {
                 switch (root.mode) {
                 case "level":
-                    return 270;
+                    return root.grown ? 340 : 270;
                 case "message":
                     return Math.min(most, 480, root.grown ? Math.max(who.implicitWidth, what.implicitWidth) + 34 : brief.need);
+                case "news":
+                    return Math.min(most, 480, brief.need);
                 case "song":
                     return root.full ? Math.round(320 * Config.textScale) : Math.min(most, 420, peek.need);
                 case "lyrics":
@@ -244,9 +271,11 @@ Item {
             onClicked: {
                 switch (root.mode) {
                 case "level":
-                    return root.press(level.dims ? "controls" : "audio");
+                    return;
                 case "message":
                     return root.press("notifications");
+                case "news":
+                    return root.news = null;
                 case "song":
                     return root.turn();
                 }
@@ -262,14 +291,18 @@ Item {
                     spacing: 10
                     IslandText {
                         id: time
-                        text: Qt.formatTime(Clock.date, Config.use24Hour ? "HH:mm" : "h:mm ap")
+                        readonly property string now: Qt.formatTime(Clock.date, Config.use24Hour ? "HH:mm" : "h:mm ap")
+                        // The colon of the big clock.
+                        textFormat: Text.StyledText
+                        text: Config.clockAccent ? now.replace(":", `<font color="${Colors.glassBright}">:</font>`) : now
                         weight: Font.Bold
                         font.pixelSize: Math.round(Config.islandClock * Config.textScale)
+                        color: root.ink
                     }
                     IslandText {
                         visible: text !== ""
                         text: Config.islandDate ? Qt.formatDate(Clock.date, Config.islandDate).toLowerCase() : ""
-                        color: Colors.glassDim
+                        color: root.quiet
                     }
                     // Bars that move with the music while something plays, from a still baseline.
                     Row {
@@ -307,6 +340,7 @@ Item {
                     width: parent.width - 32
                     horizontalAlignment: Text.AlignHCenter
                     text: Lyrics.line
+                    color: root.ink
                 }
             }
             // The song: a new one in a line, the asked one in two.
@@ -315,6 +349,8 @@ Item {
                 IslandLine {
                     id: peek
                     letters: root.letters
+                    ink: root.ink
+                    quiet: root.quiet
                     name: Media.title.replace(/\s*[([].*$/, "").replace(/\s+-\s+.*$/, "") || Media.title
                     about: Media.artist
                 }
@@ -346,46 +382,87 @@ Item {
                 on: root.mode === "level"
                 readonly property string kind: ShellState.level
                 readonly property bool dims: kind === "brightness"
+                readonly property bool mic: kind === "mic"
+                readonly property var nodes: dims ? [] : mic ? Audio.sources : Audio.sinks
+                readonly property var node: dims ? null : mic ? Audio.source : Audio.sink
+                // As it is now, also while a hand is on it.
+                readonly property real value: dims ? ShellState.levelValue : (mic ? Audio.micVolume : Audio.volume) / 100
+                readonly property bool off: !dims && (mic ? Audio.micMuted : Audio.muted)
+                function set(percent) {
+                    dims ? Brightness.setPercent(percent) : mic ? Audio.setMicVolume(percent) : Audio.setVolume(percent);
+                }
+                function mute() {
+                    if (!dims)
+                        mic ? Audio.toggleMic() : Audio.toggleMute();
+                }
+                function other() {
+                    const to = nodes[(nodes.indexOf(node) + 1) % nodes.length];
+                    mic ? Pipewire.preferredDefaultAudioSource = to : Pipewire.preferredDefaultAudioSink = to;
+                }
+                // Under the pointer: what it is the level of.
+                IslandText {
+                    x: 17
+                    y: 5
+                    width: number.x - 24
+                    height: Math.round(root.letters * 1.4)
+                    opacity: Math.max(0, 2 * root.grow - 1)
+                    text: level.dims ? "Screen" : level.node?.description || level.node?.nickname || level.node?.name || ""
+                }
                 Rectangle {
                     id: groove
                     x: 17
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 84
+                    y: (parent.height - 3) / 2 + 11 * root.grow
+                    width: number.x - 32
                     height: 3
-                    color: Colors.alpha(Colors.glassInk, 0.3)
+                    color: Colors.alpha(root.ink, 0.3)
                     Rectangle {
-                        width: parent.width * Math.max(0, Math.min(1, ShellState.levelValue))
+                        width: parent.width * Math.max(0, Math.min(1, level.value))
                         height: parent.height
-                        color: ShellState.levelMuted ? Colors.glassFaint : level.dims && ShellState.levelValue < 0.3 ? Colors.yellow : Colors.glassBright
+                        color: level.off ? Colors.glassFaint : level.dims && level.value < 0.3 ? Colors.yellow : Colors.glassBright
                     }
                     MouseArea {
                         anchors.fill: parent
                         anchors.margins: -14
                         cursorShape: Qt.PointingHandCursor
                         function set(x) {
-                            const v = 100 * Math.max(0, Math.min(1, (x - 14) / groove.width));
-                            level.dims ? Brightness.setPercent(v) : level.kind === "mic" ? Audio.setMicVolume(v) : Audio.setVolume(v);
+                            level.set(100 * Math.max(0, Math.min(1, (x - 14) / groove.width)));
                         }
                         onPressed: m => set(m.x)
                         onPositionChanged: m => set(m.x)
                     }
                 }
                 IslandText {
+                    id: number
                     anchors.right: parent.right
                     anchors.rightMargin: 15
                     reserve: "100"
-                    text: ShellState.levelMuted ? "off" : Math.round(ShellState.levelValue * 100)
+                    text: level.off ? "off" : Math.round(level.value * 100)
                     weight: Font.Bold
-                    font.pixelSize: Math.round(Config.islandClock * Config.textScale)
+                    font.pixelSize: Math.round((Config.islandClock + 6 * root.grow) * Config.textScale)
+                    color: root.ink
                 }
             }
             IslandFace {
                 id: message
-                on: root.mode === "message"
+                on: root.mode === "message" || root.mode === "news"
                 // It keeps its words while it goes.
                 property var told: null
                 Connections {
                     target: root
+                    function onModeChanged() {
+                        if (root.mode === "news")
+                            onNewsChanged();
+                    }
+                    function onNewsChanged() {
+                        const n = root.news;
+                        if (n && root.mode === "news")
+                            message.told = {
+                                icon: "",
+                                sign: n.icon,
+                                name: n.name,
+                                words: n.about
+                            };
+                    }
                     function onToastChanged() {
                         const t = root.toast;
                         if (!t)
@@ -401,6 +478,8 @@ Item {
                 IslandLine {
                     id: brief
                     letters: root.letters
+                    ink: root.ink
+                    quiet: root.quiet
                     opacity: Math.max(0, 1 - 2 * root.grow)
                     name: message.told?.name ?? ""
                     about: message.told?.words ?? ""
@@ -424,6 +503,63 @@ Item {
                     opacity: who.opacity
                     text: message.told?.words ?? ""
                     color: Colors.glassDim
+                }
+            }
+        }
+        // To the next output or input, while the pointer is on the level.
+        IslandPiece {
+            id: swap
+            last: true
+            on: root.mode === "level" && root.grown && level.nodes.length > 1
+            wide: root.tall
+            tone: root.tone
+            scaled: root.scaled
+            onClicked: level.other()
+            Icon {
+                anchors.centerIn: parent
+                name: "arrow-right-left"
+                size: 20
+                color: Colors.glassBright
+            }
+        }
+        // The other side of the clock: the first of Config.islandSide that has something to say.
+        IslandPiece {
+            id: side
+            readonly property var battery: UPower.displayDevice
+            readonly property var facts: ({
+                    messages: Notifs.count ? ["bell", String(Notifs.count), "notifications"] : null,
+                    weather: Weather.ready ? [Weather.icon, Math.round(Weather.temperature) + "°", "dashboard"] : null,
+                    battery: battery.isPresent && battery.isLaptopBattery ? [battery.state === UPowerDeviceState.Charging ? "battery-charging" : "battery", String(Math.round(battery.percentage * 100)), "dashboard"] : null
+                })
+            readonly property var fact: facts[Config.islandSide.find(k => facts[k])] ?? null
+            readonly property bool has: root.show && fact !== null
+            // It keeps its words while it goes.
+            property var told: ["bell", "", ""]
+            onFactChanged: if (fact)
+                told = fact
+            Component.onCompleted: if (fact)
+                told = fact
+            last: true
+            on: has && ["clock", "lyrics"].includes(root.mode)
+            // As wide as the cover on the left.
+            wide: Math.max(root.slice, saying.implicitWidth + 20)
+            tone: root.tone
+            scaled: root.scaled
+            onClicked: root.press(told[2])
+            Row {
+                id: saying
+                anchors.centerIn: parent
+                height: parent.height
+                spacing: 5
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: side.told[0]
+                    size: 15
+                    color: Colors.glassBright
+                }
+                IslandText {
+                    text: side.told[1]
+                    color: root.ink
                 }
             }
         }
@@ -454,6 +590,8 @@ Item {
         // One notch, or one push of the fingers, is one song.
         onWheel: w => {
             const d = w.angleDelta.y || w.angleDelta.x;
+            if (root.mode === "level")
+                return level.set(100 * level.value + d / 24);
             if (w.phase === Qt.NoScrollPhase || !done && Math.abs(turned += d) >= 120) {
                 done = w.phase !== Qt.NoScrollPhase;
                 Media.command(d > 0 ? "previous" : "next");

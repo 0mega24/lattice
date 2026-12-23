@@ -34,6 +34,11 @@ Singleton {
     property var barHide
     property real barSolid
     property int islandClock
+    property bool islandGlass
+    property var islandSide
+    property string islandArt
+    property var islandNews
+    property real newsTime
     property int islandText
     property string islandDate
     property int islandCover

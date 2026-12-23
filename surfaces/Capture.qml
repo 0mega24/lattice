@@ -142,7 +142,7 @@ Scope {
                         if (hex.length !== 7)
                             return;
                         Quickshell.execDetached(["wl-copy", "--", hex]);
-                        Quickshell.execDetached(["notify-send", "-a", "Lattice", "Colour copied", hex]);
+                        ShellState.tell("pipette", hex, "copied");
                         root.cancel();
                     }
                 }

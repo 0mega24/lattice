@@ -90,6 +90,10 @@ screenshot tool.
    which opens for a level, a message or a new song. Under the pointer the song opens in areas: cover, words, line, controls.
    Tiled the bar floats; in monocle it is one solid bar with the window (`barSolid`); it can hide in monocle or on the other
    displays and then comes over the window (`barHide`). Sizes, date format and cover are settings (`island...`).
+   Asked for later that day, and live: the row as a whole is centred, with a second side right of the clock (`islandSide`); a level
+   stays under the pointer and is handled there (mute, line, next output), no old panel; the accent is in the colon; the glass can go
+   (`islandGlass`); the cover is there while music plays (`islandArt`). The island is where small changes of state are told
+   (`ShellState.tell`, `services/Changes.qml`, `islandNews`): a new part tells its changes there, not with `notify-send`.
 3. The parts that hardly need Shale, one at a time: the island (half of 5), then 6, 7, 8, 11, 12 and the settings half of 9.
 4. The move to the new Shale, when the user says it is finished. It moves up when Shale is finished earlier.
 5. The parts that show Shale's state, on the new backing: the bar, the overview (10), the display editor. Then the last pass.
