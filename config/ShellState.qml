@@ -15,7 +15,8 @@ Singleton {
     property rect origin: Qt.rect(0, 0, 0, 0)
     property string launcherQuery: ""
     property var polkit: null
-    property bool caffeine: true
+    // Off at the start: on, the session never locks by itself (IdleMonitor in shell.qml).
+    property bool caffeine: false
 
     // Island: a level shown for a moment after a volume or brightness key.
     property string level: "" // volume, brightness, mic
