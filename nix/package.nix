@@ -2,20 +2,12 @@
 {
   lib,
   pkgs,
-  stdenv,
+  stdenvNoCC,
   makeWrapper,
-  pkg-config,
-  wayland,
-  wayland-scanner,
-  wayland-protocols,
+  helper,
   src,
 }:
 let
-  # dbus and gi for scripts/sleep-lock; the other helpers use the standard library.
-  python = pkgs.python3.withPackages (ps: [
-    ps.dbus-python
-    ps.pygobject3
-  ]);
   # For scripts/wallmap (outline transition); kept off PATH. It downloads its model on first use.
   wallmapPython = pkgs.python3.withPackages (ps: [
     ps.rembg
@@ -27,37 +19,23 @@ let
   tools = builtins.filter (t: t.nix != null) (
     builtins.fromJSON (builtins.readFile ../data/tools.json)
   );
-  runtime = [ python ] ++ map (t: lib.getAttrFromPath (lib.splitString "." t.nix) pkgs) tools;
+  runtime = map (t: lib.getAttrFromPath (lib.splitString "." t.nix) pkgs) tools;
 in
-stdenv.mkDerivation {
+stdenvNoCC.mkDerivation {
   pname = "lattice";
   version = "0.1.0";
   inherit src;
 
-  nativeBuildInputs = [
-    makeWrapper
-    pkg-config
-    wayland-scanner
-    wayland-protocols
-  ];
-  buildInputs = [
-    wayland
-    python
-  ];
-
-  # The helpers build on first use in a checkout; the store is read-only, so build them now.
-  buildPhase = ''
-    runHook preBuild
-    patchShebangs scripts bin
-    scripts/build-toplevel-list
-    scripts/build-display-probe
-    runHook postBuild
-  '';
+  nativeBuildInputs = [ makeWrapper ];
+  dontBuild = true; # the Makefile is for a checkout
 
   installPhase = ''
     runHook preInstall
     mkdir -p $out/share/lattice $out/bin
     cp -r . $out/share/lattice
+    rm -r $out/share/lattice/helper
+    # Here the program itself: it finds the shell by its own place.
+    cp --remove-destination ${lib.getExe helper} $out/share/lattice/bin/latticectl
     makeWrapper $out/share/lattice/bin/latticectl $out/bin/latticectl \
       --set WALLMAP_PYTHON ${wallmapPython}/bin/python3 \
       --prefix PATH : ${lib.makeBinPath runtime} \
