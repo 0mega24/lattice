@@ -39,8 +39,8 @@ Column {
     Label {
         id: trouble
         visible: text !== ""
-        x: root.panel.from(trouble) + root.panel.fold + 2
-        width: root.panel.to(trouble) - x - 14
+        x: root.panel.fold + 2
+        width: root.width - x - 14
         text: Network.error
         color: Colors.red
         wrapMode: Text.Wrap
@@ -103,8 +103,8 @@ Column {
             Field {
                 id: secret
                 visible: one.asks
-                x: root.panel.from(secret) + root.panel.fold + 2
-                width: root.panel.to(secret) - x - 14
+                x: root.panel.fold + 2
+                width: root.width - x - 14
                 password: true
                 placeholder: "password"
                 color: Colors.alpha(Colors.glassInk, 0.1)

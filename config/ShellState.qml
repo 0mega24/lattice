@@ -51,9 +51,9 @@ Singleton {
     readonly property var sections: ({
             wifi: "network",
             bluetooth: "bluetooth",
-            audio: "sound"
+            audio: "levels"
         })
-    property string section: "sound"
+    property string section: "levels"
     readonly property bool anyOpen: panel !== ""
     // Alt is down while a panel has the keyboard: key labels show then (Config.keyLabels "alt").
     property bool altHeld: false
@@ -106,12 +106,8 @@ Singleton {
         };
     }
     function showLevel(kind, value, muted) {
-        // The open piece of the controls shows it already.
-        if (panel === "controls" && section === ({
-                volume: "sound",
-                mic: "microphone",
-                brightness: "light"
-            })[kind])
+        // The levels of the controls show it already.
+        if (panel === "controls" && section === "levels")
             return;
         level = kind;
         levelValue = value;

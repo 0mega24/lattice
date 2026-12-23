@@ -383,9 +383,10 @@ Item {
             id: status
             band: root.band
             Component.onCompleted: root.statusItem = status
-            // Each icon with its part of the group, cut half way to the next one: {w, at}, the width and the middle of the icon.
+            // Each icon with its part of the group, cut half way to the next one: {w, at, from, to, more}: its width, the middle of the icon,
+            // what is on it with a little room (from, to) and where a second icon is.
             readonly property var slices: {
-                const parts = [["network", netAt, vpnAt], ["bluetooth", bluetoothAt], ["sound", soundAt], ["microphone", micAt], ["quiet", quietAt], ["battery", batteryAt]].filter(p => p[1].visible);
+                const parts = [["quiet", quietAt], ["network", netAt, vpnAt], ["bluetooth", bluetoothAt], ["levels", soundAt, micAt], ["battery", batteryAt]].filter(p => p[1].visible);
                 const found = {};
                 let from = 0;
                 parts.forEach(([name, first, more], i) => {
@@ -393,7 +394,10 @@ Item {
                     const to = next ? statusRow.x + (last.x + last.width + next.x) / 2 : width;
                     found[name] = {
                         w: to - from,
-                        at: statusRow.x + first.x + 8 - from
+                        at: statusRow.x + first.x + 8 - from,
+                        from: statusRow.x + first.x - 6 - from,
+                        to: statusRow.x + last.x + last.width + 6 - from,
+                        more: more ? statusRow.x + more.x - from : 0
                     };
                     from = to;
                 });
@@ -408,6 +412,12 @@ Item {
                 id: statusRow
                 anchors.centerIn: parent
                 spacing: 16
+                Icon {
+                    id: quietAt
+                    visible: Config.doNotDisturb
+                    name: "bell-off"
+                    color: Colors.yellow
+                }
                 Icon {
                     id: netAt
                     name: Network.wired ? "plug" : Network.status.wifi && Network.primary ? "wifi" : "wifi-off"
@@ -446,12 +456,6 @@ Item {
                     name: "mic-off"
                     color: Colors.yellow
                 }
-                Icon {
-                    id: quietAt
-                    visible: Config.doNotDisturb
-                    name: "bell-off"
-                    color: Colors.yellow
-                }
                 RowLayout {
                     id: batteryAt
                     visible: status.hasBattery
@@ -478,7 +482,9 @@ Item {
                     for (const name in status.slices) {
                         x += status.slices[name].w;
                         if (m.x <= x) {
-                            ShellState.section = name;
+                            // The bell is a switch: it opens nothing.
+                            if (name !== "quiet")
+                                ShellState.section = name;
                             break;
                         }
                     }

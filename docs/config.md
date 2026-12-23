@@ -83,7 +83,8 @@ when the configuration is built:
 | `weatherLocation` | text | `""` | A place name for open-meteo, for example "Berlin". Empty turns weather off. |
 | `notesFile` | path | `"~/notes/lattice.md"` | The notes file of the dashboard work tab. |
 | `terminal` | path | `"~/.config/shale/terminal.sh"` | The command that opens a terminal. |
-| `controls` | `"network"`, `"bluetooth"`, `"sound"`, `"microphone"`, `"light"`, `"quiet"`, `"night"`, `"awake"`, `"battery"`, `"mode"`, `"profile"`, `"keyboard"`, `"lock"`, `"keys"`, `"settings"`, `"power"` | `["network","bluetooth","sound","microphone","light","quiet","night","awake","battery"]` | The pieces that the status group of the bar spreads into, in order. The letter of one that is not in the row works too. space turns one on or off, h / l move it. |
+| `controls` | `"quiet"`, `"night"`, `"awake"`, `"mode"`, `"network"`, `"bluetooth"`, `"source"`, `"levels"`, `"battery"`, `"profile"`, `"keyboard"`, `"lock"`, `"keys"`, `"settings"`, `"power"` | `["quiet","night","awake","mode","source","network","bluetooth","levels","battery"]` | What the status group of the bar grows into, in order. The letter of one that is not in the row works too. space turns one on or off, h / l move it. |
+| `controlsLevels` | `"volume"`, `"microphone"`, `"brightness"`, `"programs"` | `["volume","microphone","brightness","programs"]` | The sliders of the levels in the controls, in order. |
 | `launcherModes` | `"windows"`, `"run"`, `"calc"`, `"symbols"`, `"keys"`, `"clipboard"`, `"shell"` | `["windows","run","calc","symbols","keys","clipboard","shell"]` | The prefix modes of the launcher, in the order of its line. Apps (no prefix) are always on. |
 | `dashboardTabs` | `"overview"`, `"system"`, `"storage"`, `"graphics"`, `"processes"`, `"work"` | `["overview","system","storage","graphics","processes","work"]` | The dashboard tabs, in order; keys 1-9 follow it. At least one. |
 | `captureCard` | 0 to 60 | `8` | How long the card of a finished capture stays in the corner. It waits while the pointer is on it. 0: a notification instead. |
@@ -101,10 +102,10 @@ when the configuration is built:
 | `dockSize` | 32 to 80 | `44` | The size of an app in the dock. |
 | `weatherEvery` | 10 to 240 | `30` | How often the weather is read. |
 | `launcherRows` | 1 to 8 | `3` | How many rows rise above the launcher line. The rest scrolls sideways. |
-| `controlsWidth` | 240 to 700 | `320` | How wide an open list of the controls is, as the networks. Beside the island it takes what there is. |
-| `controlsHeight` | 32 to 96 | `44` | How tall the line of the open piece is. The rows below it follow. |
+| `controlsWidth` | 240 to 700 | `320` | The least width of the open controls. More icons make them wider. |
+| `controlsHeight` | 32 to 96 | `44` | How tall the rows of the controls are: a row is a little less than this. |
 | `controlsText` | 10 to 24 | `15` | The one size of all words in the controls. The text size of the shell scales it too. |
-| `controlsFold` | 28 to 80 | `38` | How wide a piece of the controls is while only its icon shows, and a level. |
+| `controlsFold` | 28 to 80 | `38` | How wide an icon of the controls and a level are. |
 | `controlsLevel` | 80 to 400 | `170` | How tall the columns of volume, microphone and brightness in the controls are. |
 | `launcherHeight` | 40 to 96 | `56` | How tall the launcher line at the bottom of the screen is. |
 | `launcherGlass` | 0.2 to 1 | `0.4` | How dense the ground of the launcher and of the words in the wallpaper picker is. What is blurred below it shows through the rest. In light mode it is half as thin. |

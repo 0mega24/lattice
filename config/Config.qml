@@ -123,6 +123,7 @@ Singleton {
     property int controlsText
     property int controlsFold
     property int controlsLevel
+    property var controlsLevels
     property real launcherGlass
     property bool launcherBlur
     property string glassShows

@@ -73,13 +73,11 @@ Read off the three finished parts. A new part has to pass all of them.
   the password after the choice; the battery is for laptops only. No glass at the edge either: the music is laid out as
   the open song of the island (cover, title, line, buttons below), plain on the blur; messages, battery and power are a
   quiet line in the other corner.
-- **Controls.** The status group of the bar spreads out where it stands: each icon becomes a piece as tall as the bar, cut from its
-  neighbours by the slant, and keeps its place. A switch only lights up; the island says what changed. A level is a column below
-  its icon, and the whole column is the slider. Only what needs names grows wide: networks, devices, and a level with its programs
-  and outputs. Then the columns share the full width and the piece is no wider than its longest name: no empty glass. Both sides of an open
-  piece are alike: slanted between two neighbours, straight at an end of the row; one straight and one slanted side looks off. Acts are in
-  the launcher (`!`). In monocle what is open hangs from the solid bar as a part of it. Before it: a tile for each action ("mess of
-  buttons"), one list below the bar ("large mix of inputs"), and switches that grew wide to show a word ("overly dynamic").
+- **Controls.** The status group of the bar grows where it stands: to the left for the switches, down for what the open icon has. It is
+  one piece of glass all the time, with one width and one place for every section, so nothing hangs loose and nothing is swapped: the
+  icons and figures of the bar do not move. A switch that is on is filled, the open icon has the chosen ground, and that glides. Levels
+  are narrow and upright; where the sound goes is its own list. In monocle it comes straight out of the solid bar. Tried and dropped:
+  a card with tiles, a list of all, loose pieces that get wide, a sheet with a gap below loose icons.
 
 ## Tried and dropped
 
@@ -101,7 +99,7 @@ screenshot tool.
    stays under the pointer and is handled there (mute, line, next output), no old panel; the accent is in the colon; the glass can go
    (`islandGlass`); the cover is there while music plays (`islandArt`). The island is where small changes of state are told
    (`ShellState.tell`, `services/Changes.qml`, `islandNews`): a new part tells its changes there, not with `notify-send`.
-3. Part 6, the controls: live, waits for an opinion (`controls...` settings). Out of the bar, with upright levels. Volume per program, leaving a network, forgetting a
+3. Part 6, the controls: live, waits for an opinion (`controls...` settings). The bar's own piece grows, with upright levels. Volume per program, leaving a network, forgetting a
    device, direct switches, long lists and the recording are back; the uptime goes to the dashboard (8).
 4. The parts that hardly need Shale, one at a time: 7, 8, 11, 12 and the settings half of 9.
 5. The move to the new Shale, when the user says it is finished. It moves up when Shale is finished earlier.

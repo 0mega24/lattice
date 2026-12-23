@@ -244,7 +244,6 @@ Scope {
                 solid: scope.band || scope.hides
                 lift: strip.lift
                 room: Math.min(bar.rightStart, host.reach) - bar.width / 2 - Theme.barInset
-                opacity: 1 - host.out * host.covers
                 show: Shale.isPrimary(scope.screen.name)
                 visible: show
                 screen: scope.screen
@@ -254,7 +253,6 @@ Scope {
                 anchors.fill: parent
                 panel: scope.wide ? "" : scope.panel
                 bar: bar
-                island: island
                 // The wallpaper ribbon covers the bar too.
                 z: atEdge ? 1 : 0
             }
