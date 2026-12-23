@@ -45,10 +45,6 @@ Singleton {
     function isPrimary(connector) {
         return Quickshell.screens.length < 2 || connector === (primaryScreen || Quickshell.screens[0]?.name);
     }
-    // The ids of the sections of a screen, in their order.
-    function sectionsOn(connector) {
-        return Messages.sectionsOn(sections, screenFor(connector)?.id).map(s => s.id);
-    }
     // See shownOn() and workspacesOn() in messages.js.
     function shownOn(connector) {
         return Messages.shownOn(sections, screenFor(connector)?.id, focus.section);
@@ -79,13 +75,11 @@ Singleton {
     function run(args, then) {
         stream.run(args, then);
     }
-    // By id: two sections on one screen can have the same name.
-    function showSection(id) {
-        run(["desktop", "0x" + id.toString(16), "-f"]);
-    }
-    // One of workspacesOn(). The focus stays in it when it is there.
+    // One of workspacesOn(). The focus stays in it when it is there. By id: two sections on one screen can have the
+    // same name.
     function showWorkspace(workspace) {
-        showSection(workspace.sections.includes(focus.section) ? focus.section : workspace.sections[0]);
+        const section = workspace.sections.includes(focus.section) ? focus.section : workspace.sections[0];
+        run(["desktop", "0x" + section.toString(16), "-f"]);
     }
     function focusWindow(id) {
         run(["node", String(id), "-f"]);
