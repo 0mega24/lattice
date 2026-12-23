@@ -23,13 +23,22 @@ def capture(output, destination):
 
 
 def primary_screen(config):
-    """Connector of Shale's primary monitor; empty shows the prompt everywhere."""
+    """Connector of Shale's primary monitor (empty shows the prompt everywhere) and how far its
+    picture is set in from the left, top, right and bottom edge (underscan)."""
     try:
         out = subprocess.run([str(config / 'scripts/shalec'), 'query', '-M', '--json'],
                              capture_output=True, text=True, timeout=1, check=True).stdout
-        return next((m['connector'] for m in json.loads(out) if m.get('primary')), '')
+        m = next((m for m in json.loads(out) if m.get('primary')), None)
+        if not m:
+            return '', ''
+        full, inner = m.get('rectangle'), m.get('content_rectangle')
+        if not full or not inner:
+            return m['connector'], ''
+        left, top = inner['x'] - full['x'], inner['y'] - full['y']
+        return m['connector'], ','.join(str(v) for v in (
+            left, top, full['width'] - left - inner['width'], full['height'] - top - inner['height']))
     except (OSError, subprocess.SubprocessError, ValueError, KeyError):
-        return ''
+        return '', ''
 
 
 def pam_service(config, pam_d=PAM_D):
@@ -52,13 +61,14 @@ def main():
     if sys.argv[1:] == ['--pam']:
         print(f'{service} {pam_dir}')
         return 0
+    primary, insets = primary_screen(config)
     preview = '--preview' in sys.argv[1:]
     entry = config / 'lock' / 'preview.qml' if preview else config / 'lock'
     runtime = os.environ.get('XDG_RUNTIME_DIR') or None
     with tempfile.TemporaryDirectory(prefix='quickshell-lock-', dir=runtime) as directory:
         env = dict(os.environ, QS_LOCK_CAPTURE_DIR=directory,
                    QS_LOCK_CAPTURE_HELPER=str(config / 'scripts/lock-session'),
-                   QS_LOCK_PRIMARY=primary_screen(config),
+                   QS_LOCK_PRIMARY=primary, QS_LOCK_INSETS=insets,
                    QS_LOCK_PAM_SERVICE=service, QS_LOCK_PAM_DIR=pam_dir)
         return subprocess.call([str(config / 'scripts/qs'), '-n', '-p', str(entry)], env=env)
 

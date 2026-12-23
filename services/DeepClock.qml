@@ -71,6 +71,8 @@ Singleton {
     readonly property bool masked: layer === "auto" && hasMap
     readonly property bool wanted: Config.deepClock && screen !== null && Widgets.list.some(w => w.item === "clock" && Widgets.screenFor(w.screen)?.name === screen.name)
     readonly property bool on: wanted && (layer === "front" || masked && (found !== null || own.x !== undefined))
+    // The lock screen can show it without the desktop.
+    readonly property bool needed: wanted || Config.lockBackdrop === "wallpaper"
     // What the edit bar says about this picture.
     readonly property string why: layer === "off" ? "off for this picture" : layer === "front" ? "over the whole picture" : !hasMap ? "no clear subject in this picture" : on ? "behind the subject" : "the subject leaves no good place: drag it, or put it in front"
 
@@ -125,9 +127,9 @@ Singleton {
     }
 
     onPictureChanged: read()
-    onWantedChanged: read()
+    onNeededChanged: read()
     function read() {
-        if (!wanted || !picture || of === picture)
+        if (!needed || !picture || of === picture)
             return;
         reader.running = false;
         reader.path = picture;

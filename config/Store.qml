@@ -18,9 +18,11 @@ Singleton {
     property var wallpaperLeads: ({})
     // Resolved colours for the lock process and Shale.
     property var palette: ({})
+    // What the lock shows of the desktop (shell.qml).
+    property var desktop: ({})
     property bool ready: false
 
-    readonly property var keys: ["seedColor", "seedLight", "baseColor", "launchCounts", "wallpaperLeads", "palette"]
+    readonly property var keys: ["seedColor", "seedLight", "baseColor", "launchCounts", "wallpaperLeads", "palette", "desktop"]
     readonly property string dir: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/lattice"
 
     function recordLaunch(id) {

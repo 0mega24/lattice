@@ -2,14 +2,17 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "layers.js" as Layers
 
 // Colours and preferences for the separate lock process. The main shell
 // writes the resolved wallpaper palette to its state file; this reads it as
 // data, with fixed fallbacks when the shell never ran.
 QtObject {
     id: root
-    // The files of config/Config.qml, in its order; the lock runs on its own, so it reads them itself.
-    readonly property var settings: Object.assign({}, defaultsFile.values, userFile.values, fixedFile.values)
+    readonly property string home: Quickshell.env("HOME")
+    // The settings in the layers of config/Config.qml; the lock runs on its own, so it reads them itself.
+    readonly property var settings: Layers.layer(schema, home, defaultsFile.values, userFile.values, fixedFile.values)
+    property var schema: []
     property var state: ({})
     readonly property bool light: settings.mode === "light"
     readonly property var palette: state.palette || ({})
@@ -21,26 +24,47 @@ QtObject {
     readonly property color surface: palette.surface || (light ? "#ffffff" : "#1d2122")
     readonly property color textOnAccent: palette.onAccent || (light ? "#ffffff" : "#132839")
     readonly property color red: palette.red || (light ? "#a52c50" : "#ffa0b6")
-    readonly property string font: "0xProto Nerd Font Propo"
-    readonly property string monoFont: "0xProto Nerd Font Mono"
+    readonly property string font: settings.fontSans || "0xProto Nerd Font Propo"
+    readonly property string monoFont: settings.fontMono || "0xProto Nerd Font Mono"
+    readonly property string clockFont: settings.fontClock || font
     readonly property bool use24Hour: settings.use24Hour !== false
-    readonly property string wallpaper: (settings.wallpaper || "").replace(/^~\//, Quickshell.env("HOME") + "/")
+    readonly property string wallpaper: settings.wallpaper || ""
     readonly property string suspendCommand: settings.suspendCommand || "loginctl suspend"
-    readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"
-    readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"
+    // The sharp wallpaper instead of the blurred session.
+    readonly property bool picture: settings.lockBackdrop === "wallpaper" && wallpaper !== ""
+    readonly property var parts: settings.lockParts || []
+    // What the shell knows about the desktop: the clock's place, the weather, waiting notifications.
+    readonly property var desktop: state.desktop || ({})
+    readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || home + "/.config"
+    readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || home + "/.local/state"
+
+    readonly property int fast: settings.reduceMotion ? 0 : 150
+    readonly property int slow: settings.reduceMotion ? 0 : 320
+
+    function alpha(c, a) {
+        return Qt.rgba(c.r, c.g, c.b, a);
+    }
+    function parse(file, fallback) {
+        try {
+            return JSON.parse(file.text());
+        } catch (e) {
+            console.warn("lock:", file.path, "unreadable:", e);
+            return fallback;
+        }
+    }
+    property FileView schemaFile: FileView {
+        path: Quickshell.shellDir + "/../data/settings.json"
+        blockLoading: true
+        onLoaded: root.schema = root.parse(this, [])
+    }
     // Plain paths: a URL outside the lock's config root resolves to qs-blackhole.
     component Layer: FileView {
         required property string name
         property var values: ({})
         path: root.configHome + "/lattice/" + name
         printErrors: false
-        onLoaded: {
-            try {
-                values = JSON.parse(text());
-            } catch (e) {
-                console.warn("lock:", name, "unreadable:", e);
-            }
-        }
+        blockLoading: true
+        onLoaded: values = root.parse(this, {})
     }
     property Layer defaultsFile: Layer {
         name: "defaults.json"
@@ -54,12 +78,10 @@ QtObject {
     property FileView stateFile: FileView {
         path: root.stateHome + "/lattice/state.json"
         printErrors: false
-        onLoaded: {
-            try {
-                root.state = JSON.parse(text());
-            } catch (e) {
-                console.warn("lock: state.json unreadable:", e);
-            }
-        }
+        blockLoading: true
+        watchChanges: true
+        onFileChanged: reload()
+        // A half-written file keeps what was there.
+        onLoaded: root.state = root.parse(this, root.state)
     }
 }
