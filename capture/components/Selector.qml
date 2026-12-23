@@ -177,7 +177,8 @@ Item {
             function held(v, all) {
                 return Math.max(2, Math.min(all - 2, v));
             }
-            visible: root.sel !== null && root.shownWidth > 0
+            // Not on a screen that the selection does not reach.
+            visible: root.sel !== null && root.shownWidth > 0 && root.shownX < root.width && root.shownX + root.shownWidth > 0 && root.shownY < root.height && root.shownY + root.shownHeight > 0
             x: held(root.shownX - over + modelData[0] * (root.shownWidth + 2 * over), root.width)
             y: held(root.shownY - over + modelData[1] * (root.shownHeight + 2 * over), root.height)
             preferredRendererType: Shape.CurveRenderer

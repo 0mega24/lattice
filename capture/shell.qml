@@ -37,7 +37,7 @@ Scope {
         if (recording)
             return [["s", "Start"], ["v", "Picture"]];
         const save = ["s", "Save"], copy = ["c", "Copy"];
-        const all = (settings.captureEnter === "Copy" ? [copy, save] : [save, copy]).concat([["e", "Edit"], ["p", "Pin"]]);
+        const all = (settings.captureEnter === "copy" ? [copy, save] : [save, copy]).concat([["e", "Edit"], ["p", "Pin"]]);
         if (reads)
             all.push(["t", "Text"]);
         all.push(["v", "Video"]);
