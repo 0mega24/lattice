@@ -59,15 +59,12 @@ Item {
         }
     }
 
-    // The first lane in view.
-    property int first: 0
-    property real pos: first
-    property bool slide: true
-    Behavior on pos {
-        enabled: root.slide
-        Glide {
-            duration: Motion.moderate1
-        }
+    // The first lane in view: between two of them while it is scrolled, a whole one at rest.
+    property real first: 0
+    readonly property real pos: chase.value
+    Follow {
+        id: chase
+        goal: root.first
     }
     // The lane before the first one that shows, also on the way.
     readonly property int first0: Math.floor(pos) - 1
@@ -76,23 +73,32 @@ Item {
         return low + ((i - low) % n + n) % n;
     }
     function home() {
-        slide = false;
+        chase.slide = false;
         first = 0;
-        slide = true;
+        chase.slide = true;
     }
+    // While it is scrolled what is chosen follows the lanes, not the lanes what is chosen.
+    property bool led: false
     function follow() {
+        if (led)
+            return;
         const lane = Math.floor(index / rows);
         first = Math.max(0, Math.min(Math.max(lane - columns + 1, Math.min(first, lane)), more));
     }
     onIndexChanged: follow()
     onMoreChanged: follow()
-    // Scrolls to a lane; what is chosen stays in view.
+    // Scrolls to a place between the lanes; what is chosen stays in view.
     function show(lane) {
         first = Math.max(0, Math.min(more, lane));
         const now = Math.floor(index / rows);
-        const to = Math.max(first, Math.min(first + columns - 1, now));
+        const to = Math.max(Math.ceil(first - 0.01), Math.min(Math.floor(first + columns - 0.99), now));
+        led = true;
         if (to !== now)
             chosen(Math.min(results.length - 1, to * rows + index % rows));
+        led = false;
+    }
+    function settle() {
+        show(Math.round(first));
     }
 
     // One width for the keys, that of the longest, so the words after them stand in a line.
@@ -212,7 +218,8 @@ Item {
             past: root.side + 2 * width
             share: root.columns / Math.max(1, root.lanes)
             at: root.pos / Math.max(1, root.more)
-            onAsked: t => root.show(Math.round(t * root.more))
+            onAsked: t => root.show(t * root.more)
+            onReleased: root.settle()
         }
     }
 }

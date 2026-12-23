@@ -28,6 +28,12 @@ Item {
 
     // Counts on past the ends, so the line can turn as a circle.
     property int at: 0
+    // The same, and between two hits while the line is scrolled.
+    property real lead: 0
+    function put(place) {
+        lead = place;
+        at = Math.round(place);
+    }
     readonly property var results: from.results
     readonly property int many: results.length
     readonly property int index: many ? ((at % many) + many) % many : 0
@@ -47,17 +53,17 @@ Item {
     }
 
     function home() {
-        at = 0;
+        put(0);
         row.home();
         sheet.home();
     }
     onQueryChanged: home()
     function go(i) {
-        at += i - index;
+        put(at + i - index);
     }
     function move(by) {
         if (many)
-            row.circle && !up ? at += by : go(((index + by) % many + many) % many);
+            row.circle && !up ? put(at + by) : go(((index + by) % many + many) % many);
     }
     // In the sheet up and down stay in a lane and turn at its ends; down from the lowest app lowers the sheet.
     function higher() {
@@ -125,18 +131,48 @@ Item {
         MouseArea {
             anchors.fill: parent
         }
+        // It follows the wheel or the fingers, and when they let go it glides to the nearest one.
+        property real turned: 0
+        // `px`: how far the fingers went, 0 for a wheel; `turn`: the same in notches.
+        function scroll(px, turn) {
+            const by = -(px ? px / (root.up ? sheet.wide : row.part) : turn / 120);
+            if (root.up && sheet.more) {
+                sheet.show(sheet.first + (px ? by : by * sheet.joint));
+            } else if (root.up) {
+                turned += by;
+                const n = Math.trunc(turned);
+                turned -= n;
+                if (n)
+                    root.aside(n);
+            } else if (root.many) {
+                const start = root.at - root.index, to = root.lead + by;
+                root.put(row.circle ? to : Math.max(start, Math.min(start + root.many - 1, to)));
+            }
+        }
+        function settle() {
+            turned = 0;
+            root.lead = root.at;
+            if (root.up)
+                sheet.settle();
+        }
         WheelHandler {
-            property real turned: 0
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onWheel: w => {
-                turned += w.angleDelta.y || w.angleDelta.x;
-                const n = Math.trunc(turned / 120);
-                turned -= n * 120;
-                if (n && root.up)
-                    sheet.more ? sheet.show(sheet.first - n) : root.aside(-n);
-                else if (n)
-                    root.move(-n);
+                if (Math.abs(w.angleDelta.y) >= Math.abs(w.angleDelta.x))
+                    ground.scroll(w.phase !== Qt.NoScrollPhase ? w.pixelDelta.y : 0, w.angleDelta.y);
             }
+            onActiveChanged: if (!active)
+                ground.settle()
+        }
+        WheelHandler {
+            orientation: Qt.Horizontal
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: w => {
+                if (Math.abs(w.angleDelta.x) > Math.abs(w.angleDelta.y))
+                    ground.scroll(w.phase !== Qt.NoScrollPhase ? w.pixelDelta.x : 0, w.angleDelta.x);
+            }
+            onActiveChanged: if (!active)
+                ground.settle()
         }
 
         LauncherSheet {
@@ -263,11 +299,12 @@ Item {
                 readonly property real openWide: least + (from.mode ? 0 : Math.max(0, room - least) % part)
                 readonly property bool circle: root.many * part > root.hintsAt - root.px(58) + part
                 property bool slide: true
-                property real pos: root.at
-                Behavior on pos {
+                readonly property real pos: place.value
+                Follow {
+                    id: place
+                    goal: root.lead
                     // Risen, the words of the chosen one change in place.
-                    enabled: row.slide && !root.up
-                    Glide {}
+                    slide: row.slide && !root.up
                 }
                 property real fold: root.up ? 1 : 0
                 Behavior on fold {
@@ -277,25 +314,26 @@ Item {
                 readonly property real extra: (openWide - part) * (1 - fold) + width * fold
                 // Keeps the chosen one in view, with a neighbour on each side.
                 property real aim: 0
-                property real scroll: aim
-                Behavior on scroll {
-                    enabled: row.slide
-                    Glide {}
+                readonly property real scroll: shift.value
+                Follow {
+                    id: shift
+                    goal: row.aim
+                    slide: row.slide
+                    near: 0.2
                 }
                 function follow() {
-                    const here = root.at * part;
+                    const here = root.lead * part;
                     const s = Math.max(here + openWide + part - room, Math.min(aim, here - part));
                     aim = circle ? s : Math.max(0, Math.min(s, root.many * part + openWide - part - room));
                 }
                 function home() {
                     slide = false;
                     aim = 0;
-                    pos = Qt.binding(() => root.at);
                     slide = true;
                 }
                 Connections {
                     target: root
-                    function onAtChanged() {
+                    function onLeadChanged() {
                         row.follow();
                     }
                 }
