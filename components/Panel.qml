@@ -63,12 +63,14 @@ Item {
             current.adjusted(event.key === Qt.Key_H || event.key === Qt.Key_Left ? -1 : 1);
             return true;
         }
-        if (current && typeof current.dismiss === "function" && event.text === "x") {
+        if (current && typeof current.dismiss === "function" && event.text.toLowerCase() === "x") {
             current.dismiss();
             return true;
         }
         if (event.text.length === 1 && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier))) {
-            const hit = list.find(t => t.key === event.text);
+            // Caps Lock turns the letters around: then the other case is meant.
+            const other = event.text === event.text.toLowerCase() ? event.text.toUpperCase() : event.text.toLowerCase();
+            const hit = list.find(t => t.key === event.text) ?? list.find(t => t.key === other);
             if (hit) {
                 hit.activate();
                 return true;

@@ -11,7 +11,7 @@ Panel {
     crumb: "controls"
     title: "sound"
     implicitWidth: Theme.panelRegular
-    keys: [["1-9", "output"], ["⇧1-9", "input"], ["⌫", "back"]]
+    keys: (Audio.sinks.length ? [["1-9", "output"]] : []).concat(Audio.sources.length ? [["⇧1-9", "input"]] : []).concat([["⌫", "back"]])
 
     PwObjectTracker {
         objects: Audio.sinks.concat(Audio.sources)

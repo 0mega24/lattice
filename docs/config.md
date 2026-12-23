@@ -59,6 +59,7 @@ when the configuration is built:
 | `dashboardTabs` | `"overview"`, `"system"`, `"storage"`, `"graphics"`, `"processes"`, `"work"` | `["overview","system","storage","graphics","processes","work"]` | The dashboard tabs, in order; keys 1-9 follow it. At least one. |
 | `captureCard` | 0 to 60 | `8` | How long the card of a finished capture stays in the corner. It waits while the pointer is on it. 0: a notification instead. |
 | `captureCorner` | `"bottom-right"`, `"bottom-left"`, `"top-right"`, `"top-left"` | `"bottom-right"` | Where the card of a finished capture shows. |
+| `captureKeys` | 0 to 30 | `5` | How long the card of a finished capture has the keyboard, so its lit letters work at once. Any other key gives it back. 0: only while the pointer is on the card. |
 | `captureEditor` | `"satty"`, `"gradia"` | `"satty"` | The program that Edit opens a screenshot in. |
 | `captureDim` | 0 to 0.95 | `0.6` | How dark the capture tool makes what is not selected. |
 | `pinSize` | 0.1 to 1 | `0.35` | The most of the screen a pinned screenshot takes at first. Scroll on it to change it. |

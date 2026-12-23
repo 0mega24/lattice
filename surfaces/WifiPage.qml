@@ -11,7 +11,7 @@ Panel {
     crumb: "controls"
     title: "network"
     implicitWidth: Theme.panelNarrow + 60
-    keys: [["1-9", "connect"], ["r", "radio"], ["s", "scan"], ["v", "vpn"], ["⌫", "back"]]
+    keys: ((Network.status.networks ?? []).length ? [["1-9", "connect"]] : []).concat([["r", "radio"], ["s", "scan"]]).concat((Network.status.vpns ?? []).length ? [["v", "vpn"]] : []).concat([["⌫", "back"]])
     // The network waiting for a password, if any.
     property var tried: null
     readonly property var asking: tried && Network.error.toLowerCase().includes("password") ? tried : null

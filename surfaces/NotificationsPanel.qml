@@ -11,7 +11,7 @@ Panel {
     title: Notifs.count > 0 ? "notifications · " + Notifs.count : "notifications"
     shortcut: "super n"
     implicitWidth: Theme.panelRegular
-    keys: [["1-9", "open"], ["X", "clear all"], ["d", "quiet"], ["esc", "close"]]
+    keys: (Notifs.count > 0 ? [["1-9", "open"], ["X", "clear all"]] : []).concat([["d", "quiet"], ["esc", "close"]])
 
     Entry {
         key: "d"

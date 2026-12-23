@@ -164,7 +164,10 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                root.player?.[mediaButton.modelData[1]]();
+                                // Not `player?.[name]()`: Qt drops the object of such a call, and nothing happens.
+                                const player = root.player;
+                                if (player)
+                                    player[mediaButton.modelData[1]]();
                                 entry.take();
                             }
                         }

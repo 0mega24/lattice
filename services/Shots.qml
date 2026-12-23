@@ -9,7 +9,8 @@ Singleton {
     // kind: saved (a file, and copied), copied (only the clipboard) or recorded.
     property var card: null // { file, kind, screen, stamp }
     property var pins: [] // { id, file, screen }
-    // The next key press belongs to the card (latticectl shot-keys).
+    // The card has the keyboard: for a short time after a capture (Config.captureKeys), or by
+    // latticectl shot-keys.
     property bool keys: false
     readonly property bool video: card?.kind === "recorded"
     readonly property string folder: card ? card.file.slice(0, card.file.lastIndexOf("/")) : ""
@@ -21,7 +22,7 @@ Singleton {
     function show(file, kind) {
         if (Config.captureCard <= 0)
             return false;
-        keys = false;
+        keys = Config.captureKeys > 0;
         card = {
             file,
             kind,

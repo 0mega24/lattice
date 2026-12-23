@@ -18,6 +18,7 @@ Label {
         const start = text.split(" ").findIndex(w => w.startsWith(k));
         return start < 0 ? text.indexOf(k) : text.split(" ").slice(0, start).join(" ").length + (start ? 1 : 0);
     }
+    // A disabled row keeps its place but does not light a key that would do nothing.
     readonly property bool has: at >= 0
     property bool fired: false
 
@@ -33,7 +34,7 @@ Label {
         return `<b><u><font color="${litColor}">${s}</font></u></b>`;
     }
     textFormat: has ? Text.StyledText : Text.PlainText
-    text: !has ? words : fired ? lit(esc(words)) : esc(words.slice(0, at)) + lit(words[at]) + esc(words.slice(at + 1))
+    text: !has || !enabled ? words : fired ? lit(esc(words)) : esc(words.slice(0, at)) + lit(words[at]) + esc(words.slice(at + 1))
     Timer {
         id: unlit
         interval: Motion.fast1 + 60
