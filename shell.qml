@@ -287,6 +287,7 @@ ShellRoot {
         ShotPin {}
     }
     Wallpaper {}
+    GlassRule {}
     Variants {
         model: Quickshell.screens
         ShellWindow {}

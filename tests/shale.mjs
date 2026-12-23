@@ -46,7 +46,7 @@ const session = { locked: false, idle: null, chord: null, config: { loads: 1, er
 const full = { type: "full", revision: 1, monitors: { 1: monitor }, workspaces: {}, subspaces: { 2: subspace }, windows: { 7: win }, focus: { window: 7, monitor: 1, subspace: 2 } };
 
 mkdirSync(join(dir, "services"));
-for (const file of ["Shale.qml", "Stream.qml", "messages.js"])
+for (const file of ["Shale.qml", "Stream.qml", "messages.js", "GlassRule.qml"])
     cpSync(join(repo, "services", file), join(dir, "services", file));
 cpSync(join(repo, "tests/shale"), dir, { recursive: true });
 // No Shale yet: the first connection is refused.
@@ -124,6 +124,30 @@ try {
     got = await changes({ ...full, monitors: { 3: { ...monitor, id: 3 } }, subspaces: { 4: { ...subspace, id: 4, monitor: 3 } }, windows: {}, focus: { window: null, monitor: 3, subspace: 4 } });
     assert.deepEqual(Object.keys(got.monitors), ["3"]);
     assert.deepEqual([got.windows, got.used, got.covered], [{}, {}, {}]);
+
+    // The glass rule: a change while Shale lists its rules goes with the answer, and only our own rules leave.
+    const blur = strength => changes({ type: "patch", windows: { 7: { ...win, title: `blur ${strength}` } } });
+    const answered = async (output = "") => {
+        const { id, args } = await asked.next();
+        send({ type: "done", id, ok: true, output });
+        return args.join(" ");
+    };
+    const added = async strength => {
+        for (const name of ["main", "launcher", "dock"])
+            assert.equal(await answered(), `rule -a quickshell-${name} blur_xray=auto blur_strength=${strength}`);
+    };
+    await blur(4);
+    await blur(5);
+    assert.equal(await answered("1: *quickshell* blur=true\n2: quickshell-dock corner=4\n5: quickshell-main blur_xray=auto\n6: quickshell-dock blur_xray=true blur_strength=3\n"), "rule -l");
+    assert.deepEqual([await answered(), await answered()], ["rule -r 5", "rule -r 6"]);
+    await added(5);
+    // A Shale that started again has none.
+    client.destroy();
+    assert.deepEqual(await asked.next(), { type: "watch" });
+    await changes({ ...full, windows: {} });
+    assert.equal(await answered(), "rule -l");
+    await added(5);
+    assert.deepEqual(asked.lines, []);
     console.log("shale: ok");
 } catch (error) {
     console.error(log.join("\n"));

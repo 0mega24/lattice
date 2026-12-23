@@ -4,7 +4,7 @@ import Quickshell.Wayland
 import qs.config
 import qs.theme
 
-// The launcher: one line at the bottom of the main screen, see-through to the windows below it. What does
+// The launcher: one line at the bottom of the main screen, see-through to a blur of what is below it. What does
 // not fit a line rises out of it as a sheet of slanted columns. ShellWindow keeps this window until `gone`.
 PanelWindow {
     id: root

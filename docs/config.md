@@ -101,8 +101,8 @@ when the configuration is built:
 | `weatherEvery` | 10 to 240 | `30` | How often the weather is read. |
 | `launcherRows` | 1 to 8 | `3` | How many rows rise above the launcher line. The rest scrolls sideways. |
 | `launcherHeight` | 40 to 96 | `56` | How tall the launcher line at the bottom of the screen is. |
-| `launcherGlass` | 0.4 to 1 | `0.86` | How dense the ground of the launcher and of the words in the wallpaper picker is. The windows below it show through the rest. |
-| `launcherBlur` | bool | `true` | Blur the windows below the launcher, as below a terminal. Off, they stay sharp: then make its glass denser. |
+| `launcherGlass` | 0.2 to 1 | `0.4` | How dense the ground of the launcher and of the words in the wallpaper picker is. What is blurred below it shows through the rest. In light mode it is half as thin. |
+| `launcherBlur` | bool | `true` | Blur what is below the launcher, as below a terminal. Off, the windows stay sharp: then make its glass denser. |
 | `launcherText` | 10 to 24 | `15` | The one size of all words in the launcher. The text size of the shell scales it too. |
 | `launcherGap` | 0 to 400 | `48` | The space between the launcher line and the bottom of the screen. |
 | `sessionHold` | 0 to 3000 | `900` | How long log out, restart and power off are held in the session menu. 0: at once. |
@@ -192,6 +192,8 @@ when the configuration is built:
 | `pickerGap` | 0 to 400 | `48` | The space between the wallpaper ribbon and the right edge of the screen. |
 | `wallpaperGlide` | 0 to 4000 | `900` | How long the wallpaper takes to move and zoom to the part you saved in the picker. 0: at once. |
 | `pickerLean` | bool | `true` | The words below the open picture lean with their piece. Off, they stand level. |
+| `glassShows` | `"windows"`, `"wallpaper"` | `"windows"` | What the blur below the bar, the panels, the launcher and the dock shows. The windows are what is really below; the wallpaper shows through them, as below a tiled terminal. |
+| `glassBlur` | 0 to 10 | `3` | How soft the windows are below the bar, the panels, the launcher and the dock. It is never more than Shale's own blur.strength, which the terminals have: 10 is as they are. Needs a Shale with the rule blur_strength; an older one uses its own strength. |
 | `sessionDim` | 0.2 to 1 | `0.72` | How much the session menu covers what is behind it. |
 
 ## Bar

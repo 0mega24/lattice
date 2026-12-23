@@ -11,7 +11,6 @@ Singleton {
 
     // Wallpaper colours from gowall: neutrals take the base tone's hue, the accent the seed.
     property string seedColor: "#9ebad1"
-    property string seedLight: "#446d8e"
     property string baseColor: "#1e2021"
     property var launchCounts: ({})
     // The colour picked to lead the palette, by wallpaper file name (the wallpaper picker).
@@ -22,7 +21,7 @@ Singleton {
     property var desktop: ({})
     property bool ready: false
 
-    readonly property var keys: ["seedColor", "seedLight", "baseColor", "launchCounts", "wallpaperLeads", "palette", "desktop"]
+    readonly property var keys: ["seedColor", "baseColor", "launchCounts", "wallpaperLeads", "palette", "desktop"]
     readonly property string dir: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/lattice"
 
     function recordLaunch(id) {

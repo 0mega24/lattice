@@ -51,3 +51,10 @@ function leads(colors) {
     }
     return picked;
 }
+
+// The colour of the list that a chosen one stands for: a small picture that is built again counts them a shade
+// apart. Without a chosen one the first.
+function nearest(leads, hex) {
+    const far = c => rgb(c).reduce((n, v, i) => n + Math.abs(v - rgb(hex)[i]), 0);
+    return (hex ? leads.slice().sort((a, b) => far(a) - far(b)) : leads)[0] ?? "";
+}
