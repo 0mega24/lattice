@@ -16,7 +16,7 @@
   { "command": "rfkill", "nix": "util-linux", "required": false, "feature": "bluetooth radio switch" },
   { "command": "brightnessctl", "nix": "brightnessctl", "required": false, "feature": "brightness keys" },
   { "command": "playerctl", "nix": "playerctl", "required": false, "feature": "media keys" },
-  { "command": "pactl", "nix": "pulseaudio", "required": false, "feature": "volume keys" },
+  { "command": "pactl", "nix": "pulseaudio", "required": false, "feature": "volume keys, sound in recordings" },
   { "command": "qalc", "nix": "libqalculate", "required": false, "feature": "calculator in the launcher (= mode)" },
   { "command": "curl", "nix": "curl", "required": false, "feature": "weather and lyrics" },
   { "command": "xdg-open", "nix": "xdg-utils", "required": false, "feature": "open saved screenshots and recordings" },

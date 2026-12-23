@@ -50,7 +50,7 @@ Scope {
         interval: 60
         onTriggered: {
             if (full) {
-                Quickshell.execDetached([root.script, "full", "both", root.screen.name]);
+                Quickshell.execDetached(["env", "SCREENSHOT_DIR=" + Config.screenshotFolder, root.script, "full", "both", root.screen.name]);
                 return;
             }
             root.tmp = (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/shell-freeze-" + Date.now() + ".png";

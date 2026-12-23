@@ -320,7 +320,7 @@ Item {
                     }
                 }
                 Label {
-                    text: "rec " + Recorder.format(Recorder.elapsed)
+                    text: Recorder.format(Recorder.elapsed) + " stop"
                     mono: true
                     font.pixelSize: Theme.textSmall
                     color: Colors.red

@@ -17,6 +17,7 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import "components"
 import "components/select.js" as Select
+import "layers.js" as Layers
 
 Scope {
     id: root
@@ -28,10 +29,41 @@ Scope {
     // Not Qt.resolvedUrl: Quickshell blanks URLs outside the config folder.
     readonly property string shellRoot: Quickshell.shellDir.toString().replace(/^file:\/\//, "") + "/.."
     readonly property string latticectl: shellRoot + "/bin/latticectl"
-    property bool tempActive: Quickshell.env("HQF_ACTION") === "temp"
+    readonly property bool tempActive: Quickshell.env("HQF_ACTION") === "temp" || !saved.file
     property bool editActive: Quickshell.env("HQF_ACTION") === "edit"
     property bool shareActive: Quickshell.env("HQF_ACTION") === "share"
-    property int connectivityStatus: 0
+    property int connectivityStatus: 0 // 1 a phone is there, 2 none is, 3 no kdeconnect-cli
+    property bool optionsOpen: false
+    readonly property var waits: [0, 3, 10]
+    // Lattice: the options of this kind of capture: [key, name, value, changed].
+    readonly property var options: recording ? [["a", "Sound", ({
+                    none: "None",
+                    system: "System",
+                    mic: "Microphone",
+                    both: "System and microphone"
+                })[saved.sound] ?? "None", saved.sound !== "none"], ["d", "Wait first", saved.wait ? saved.wait + " s" : "No", saved.wait > 0], ["f", "Save as", saved.gif ? "GIF" : "MP4", saved.gif]] : [["p", "Pointer", saved.cursor ? "Shown" : "Hidden", saved.cursor], ["d", "Wait first", saved.wait ? saved.wait + " s" : "No", saved.wait > 0], ["k", "Keep a file", saved.file ? "Yes" : "Copy only", !saved.file], ["e", "Edit first", editActive ? "Yes" : "No", editActive]].concat(connectivityStatus === 3 ? [] : [["h", "Send to phone", !shareActive ? "No" : connectivityStatus === 2 ? "No phone found" : "Yes", shareActive]])
+    function option(key) {
+        const next = (list, now) => list[(list.indexOf(now) + 1) % list.length];
+        if (!options.some(o => o[0] === key))
+            return;
+        if (key === "a")
+            saved.sound = next(["none", "system", "mic", "both"], saved.sound);
+        else if (key === "d")
+            saved.wait = next(waits, saved.wait);
+        else if (key === "f")
+            saved.gif = !saved.gif;
+        else if (key === "p")
+            saved.cursor = !saved.cursor;
+        else if (key === "k")
+            saved.file = !saved.file;
+        else if (key === "e")
+            editActive = !editActive;
+        else if (key === "h") {
+            shareActive = !shareActive;
+            if (shareActive && !connectivityProcess.running && connectivityStatus !== 0)
+                connectivityProcess.running = true;
+        }
+    }
     property string lastSavedPath: ""
     property string lastTimestamp: ""
     property var theme: themeObj
@@ -136,56 +168,69 @@ Scope {
 
     // Lattice: the end of every selection (global logical pixels). A recording hands the
     // area to the shell's recorder once this overlay is gone.
+    property var waiting: null
     function finish(rect) {
+        if (saved.wait > 0) {
+            // The frozen screen goes, and the live one is taken after the wait.
+            root.capturing = true;
+            root.waiting = rect;
+            root.overlaysVisible = false;
+            countdown.left = saved.wait;
+            return;
+        }
+        perform(rect);
+    }
+    function perform(rect) {
         const area = [rect.x, rect.y, rect.width, rect.height].map(v => String(Math.round(v)));
         if (!root.recording)
             return saveScreenshot(`${area[0]},${area[1]} ${area[2]}x${area[3]}`, Quickshell.screens.filter(s => Select.clip(rect, s)).length > 1);
-        Quickshell.execDetached(["sh", "-c", 'sleep 0.3; exec "$0" record-rect "$@"', root.latticectl].concat(area));
+        Quickshell.execDetached(["sh", "-c", 'sleep 0.3; exec "$0" record-rect "$@"', root.latticectl].concat(area, [saved.sound, saved.gif ? "gif" : "mp4"]));
         Qt.quit();
+    }
+    Countdown {
+        id: countdown
+        screen: Quickshell.screens.find(s => s.name === root.activeScreenName) ?? Quickshell.screens[0]
+        theme: root.theme
+        onCancelled: Qt.quit()
+    }
+    Timer {
+        interval: 1000
+        repeat: true
+        running: countdown.left > 0
+        onTriggered: {
+            countdown.left--;
+            if (countdown.left === 0)
+                gone.start();
+        }
+    }
+    Timer {
+        id: gone
+        interval: 120
+        onTriggered: root.perform(root.waiting)
     }
 
     function saveScreenshot(geom, seam) {
-        const picturesBase = Quickshell.env("XDG_PICTURES_DIR") || (Quickshell.env("HOME") + "/Pictures");
-        const picturesDir = picturesBase + "/Screenshots";
+        const dir = root.settings.screenshotFolder || (Quickshell.env("XDG_PICTURES_DIR") || Quickshell.env("HOME") + "/Pictures") + "/Screenshots";
         const timestamp = Qt.formatDateTime(new Date(), "yyyy-MM-dd_hh-mm-ss");
-        const outputPath = `${picturesDir}/screenshot-${timestamp}.png`;
+        // A copy without a file stays readable for the card until the next one.
+        const file = root.tempActive ? (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/shell-screenshot-last.png" : `${dir}/screenshot-${timestamp}.png`;
         root.lastTimestamp = timestamp;
-        root.lastSavedPath = root.tempActive ? "" : outputPath;
-        const ePicturesDir = shellEscape(picturesDir);
-        const eOutputPath = shellEscape(outputPath);
-        const eGeom = shellEscape(geom);
+        root.lastSavedPath = root.tempActive ? "" : file;
+        const helper = shellEscape(root.shellRoot + "/scripts/screenshot"), out = shellEscape(file);
 
         // With no -s, grim uses the largest scale of the screens it touches: one screen keeps its
         // own pixels, and over a seam the sharpest screen does while the others are scaled up.
         // A scaled edge is half transparent: magick closes that line and leaves the parts with no
-        // screen clear.
-        const grimRegion = `timeout 5 grim -l 1 -g ${eGeom}` + (seam ? " - | magick - -channel A -threshold 50% -define png:compression-level=1" : "");
+        // screen clear. The frozen screen has the pointer in it already.
+        const grim = `timeout 5 grim ${root.waiting && saved.cursor ? "-c " : ""}-l 1 -g ${shellEscape(geom)}` + (seam ? " - | magick - -channel A -threshold 50% -define png:compression-level=1" : "") + ` ${out}`;
+        const copy = `wl-copy --type image/png < ${out}`;
+        const share = root.shareActive ? ` && { id=$(kdeconnect-cli -a --id-only | head -n 1); [ -z "$id" ] || { kdeconnect-cli -d "$id" --share ${out} && kdeconnect-cli -d "$id" --send-clipboard; } || true; }` : "";
+        const tool = shellEscape(theme.annotationTool || root.settings.captureEditor || "satty");
+        const last = root.editActive ? `${helper} edit ${out} ${tool}` : `${helper} ${root.tempActive ? "copied" : "saved"} ${out}`;
 
-        const shareCmd = "kdeconnect-cli -l | grep 'reachable' | grep -oP '[a-f0-9-]{8,}'" + " | head -1 | xargs -I{} sh -c" + " 'kdeconnect-cli -d {} --share \"$1\" && sleep 0.2" + " && kdeconnect-cli -d {} --send-clipboard' --";
-        const maybeShare = escapedPath => root.shareActive ? ` && ${shareCmd} ${escapedPath}` : "";
-        const shareTag = root.shareActive ? " & phone" : "";
-        const mkdirCmd = `mkdir -p ${ePicturesDir}`;
-
-        const sattyCommand = `${mkdirCmd} && ${grimRegion} - ` + `| satty --filename - --output-filename ${eOutputPath} --early-exit --init-tool brush --copy-command "wl-copy --type image/png" ` + `; if [ -f ${eOutputPath} ]; then wl-copy --type image/png < ${eOutputPath}${maybeShare(eOutputPath)}; fi`;
-        const gradiaCommand = `${mkdirCmd} && ${grimRegion} ${eOutputPath} ` + `&& setsid -f sh -c "gradia ${eOutputPath} || flatpak run be.alexandervanhee.gradia ${eOutputPath}"`;
-        const defaultSaveCommand = `${mkdirCmd} && ${grimRegion} ${eOutputPath} ` + `&& wl-copy --type image/png < ${eOutputPath}` + `${maybeShare(eOutputPath)} ` + `&& ${shellEscape(root.shellRoot + "/scripts/screenshot")} saved ${eOutputPath}`;
-        const eTempSnip = shellEscape(Quickshell.cachePath(`snip-${timestamp}.png`));
-        const tempShareCommand = `${grimRegion} ${eTempSnip} ` + `&& wl-copy --type image/png < ${eTempSnip}` + `${maybeShare(eTempSnip)} ` + `&& notify-send -a "Lattice" "Screenshot Copied" "Copied to clipboard${shareTag}"; ` + `rm -f ${eTempSnip}`;
-        const tempPlainCommand = `${grimRegion} - | wl-copy --type image/png ` + `&& notify-send -a "Lattice" "Screenshot Copied" "Copied to clipboard"`;
-        const defaultTempCommand = root.shareActive ? tempShareCommand : tempPlainCommand;
-
-        let cmd;
-        if (root.editActive)
-            cmd = theme.annotationTool === "gradia" ? gradiaCommand : sattyCommand;
-        else if (root.tempActive)
-            cmd = defaultTempCommand;
-        else
-            cmd = defaultSaveCommand;
-
-        root._pendingCmd = cmd;
+        root._pendingCmd = `mkdir -p ${shellEscape(file.slice(0, file.lastIndexOf("/")))} && ${grim} && ${copy}${share} && ${last}`;
         root.capturing = true;
         captureDelayTimer.start();
-
         if (root.editActive)
             hideOverlaysTimer.start();
     }
@@ -232,12 +277,49 @@ Scope {
         id: themeObj
     }
 
+    // Lattice: the shell's settings, in the layers of config/Config.qml.
+    component Data: FileView {
+        property var values: ({})
+        printErrors: false
+        blockLoading: true
+        onLoaded: {
+            try {
+                values = JSON.parse(text());
+            } catch (e) {
+                console.warn("capture:", path, "unreadable:", e);
+            }
+        }
+    }
+    readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/lattice/"
+    readonly property var settings: Array.isArray(schemaFile.values) ? Layers.layer(schemaFile.values, Quickshell.env("HOME"), defaultsFile.values, userFile.values, fixedFile.values) : ({})
+    onSettingsChanged: applyTheme()
+    Data {
+        id: schemaFile
+        path: root.shellRoot + "/data/settings.json"
+    }
+    Data {
+        id: defaultsFile
+        path: root.configDir + "defaults.json"
+    }
+    Data {
+        id: userFile
+        path: root.configDir + "config.json"
+    }
+    Data {
+        id: fixedFile
+        path: root.configDir + "fixed.json"
+    }
+
     // Theme: the bundled theme.toml, then the Lattice palette, then ~/.config/lattice/capture.toml.
     property var tomlDefault: ({})
     property var tomlUser: ({})
     property var paletteTheme: ({})
     function applyTheme() {
-        themeObj.source = Object.assign({}, tomlDefault, paletteTheme, tomlUser);
+        themeObj.source = Object.assign({}, tomlDefault, {
+            font: settings.fontSans,
+            fontMono: settings.fontMono,
+            dimOpacity: settings.captureDim
+        }, paletteTheme, tomlUser);
     }
     FileView {
         path: Quickshell.shellDir.toString().replace(/^file:\/\//, "") + "/theme.toml"
@@ -265,13 +347,8 @@ Scope {
                     accent: p.accent,
                     accentText: p.onAccent,
                     barBackground: p.surface ? p.surface + "f2" : undefined,
-                    barBorder: "#00000000",
                     barText: p.foreground,
-                    toggleBackground: p.surface,
-                    toggleEdit: p.green,
-                    toggleTemp: p.accent,
-                    shareConnected: p.accent,
-                    shareErrorBackground: p.red
+                    record: p.red
                 };
                 for (const k of Object.keys(root.paletteTheme))
                     if (root.paletteTheme[k] === undefined)
@@ -308,7 +385,7 @@ Scope {
         }
     }
 
-    // The cursor choice of the last capture.
+    // The options of the last capture.
     FileView {
         path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/lattice/capture.json"
         printErrors: false
@@ -317,6 +394,10 @@ Scope {
         JsonAdapter {
             id: saved
             property bool cursor: false
+            property bool file: true
+            property bool gif: false
+            property int wait: 0
+            property string sound: "none"
         }
     }
 
@@ -338,9 +419,9 @@ Scope {
     Process {
         id: connectivityProcess
 
-        command: ["sh", "-c", "timeout 5 kdeconnect-cli -l | grep 'reachable'"]
+        command: ["sh", "-c", "command -v kdeconnect-cli >/dev/null || exit 3; timeout 5 kdeconnect-cli -a --id-only | grep -q ."]
         onExited: code => {
-            root.connectivityStatus = (code === 0 ? 1 : 2);
+            root.connectivityStatus = code === 0 ? 1 : code === 3 ? 3 : 2;
         }
     }
 
@@ -375,7 +456,7 @@ Scope {
             cursor: saved.cursor
             Shortcut {
                 sequence: "Escape"
-                onActivated: root.selection ? root.selection = null : Qt.quit()
+                onActivated: root.optionsOpen ? root.optionsOpen = false : root.selection ? root.selection = null : Qt.quit()
             }
             Shortcut {
                 sequence: "q"
@@ -403,40 +484,29 @@ Scope {
             }
 
             Shortcut {
-                sequence: "p"
-                enabled: !root.recording
-                onActivated: saved.cursor = !saved.cursor
+                sequence: "c"
+                onActivated: root.recording = false
             }
 
             Shortcut {
                 sequence: "v"
-                onActivated: root.recording = !root.recording
+                onActivated: root.recording = true
             }
 
             Shortcut {
-                sequence: "e"
-                onActivated: {
-                    root.editActive = !root.editActive;
-                    if (root.editActive)
-                        root.tempActive = false;
-                }
+                sequence: "o"
+                onActivated: root.optionsOpen = !root.optionsOpen
             }
 
-            Shortcut {
-                sequences: ["c", "t"]
-                onActivated: {
-                    root.tempActive = !root.tempActive;
-                    if (root.tempActive)
-                        root.editActive = false;
-                }
-            }
-
-            Shortcut {
-                sequence: "k"
-                onActivated: {
-                    root.shareActive = !root.shareActive;
-                    if (root.shareActive && !connectivityProcess.running && root.connectivityStatus !== 0)
-                        connectivityProcess.running = true;
+            Repeater {
+                model: ["a", "d", "e", "f", "h", "k", "p"]
+                Item {
+                    id: optionKey
+                    required property string modelData
+                    Shortcut {
+                        sequence: optionKey.modelData
+                        onActivated: root.option(optionKey.modelData)
+                    }
                 }
             }
 
@@ -454,7 +524,7 @@ Scope {
                 borderRadius: overlay.themeRef.borderRadius
                 outlineThickness: overlay.themeRef.outlineThickness
                 animations: overlay.themeRef.animations
-                accent: overlay.themeRef.accent
+                accent: root.recording ? overlay.themeRef.record : overlay.themeRef.accent
                 onSelected: rect => root.select(rect ? overlay.toGlobal(rect) : null, grab !== "")
                 onTaken: root.take()
             }
@@ -465,7 +535,7 @@ Scope {
                 anchors.fill: parent
                 color: "transparent"
                 border.width: overlay.isFocused ? 3 : 0
-                border.color: overlay.themeRef ? overlay.themeRef.accent : "white"
+                border.color: root.recording ? overlay.themeRef.record : overlay.themeRef.accent
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
@@ -474,72 +544,21 @@ Scope {
             }
 
             ControlBar {
-                id: segmentedControl
-
                 visible: overlay.isFocused && overlay.isReady && !root.capturing
                 opacity: selector.dragging ? 0.25 : 1
                 mode: root.mode
-                cursorActive: saved.cursor
                 recording: root.recording
-                tempActive: root.tempActive
-                editActive: root.editActive
+                options: root.options
+                open: root.optionsOpen
                 theme: overlay.themeRef
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: overlay.themeRef ? overlay.themeRef.bottomMargin : 60
                 onModeSelected: m => root.setMode(m)
-                onCursorToggled: saved.cursor = !saved.cursor
-                onRecordToggled: root.recording = !root.recording
-                onTempToggled: {
-                    root.tempActive = !root.tempActive;
-                    if (root.tempActive)
-                        root.editActive = false;
-                }
-                onEditToggled: {
-                    root.editActive = !root.editActive;
-                    if (root.editActive)
-                        root.tempActive = false;
-                }
-            }
-
-            Text {
-                visible: segmentedControl.visible
-                opacity: segmentedControl.opacity
-                anchors.top: segmentedControl.bottom
-                anchors.topMargin: 12
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: "↵ " + (root.recording ? "record (one screen)" : "take") + "    esc " + (root.selection ? "clear, then quit" : "quit")
-                color: "white"
-                style: Text.Outline
-                styleColor: Qt.rgba(0, 0, 0, 0.6)
-                font.pixelSize: 12
-                font.family: "0xProto Nerd Font Mono"
-            }
-
-            QuickToggle {
-                id: shareToggleButton
-
-                visible: overlay.isFocused && !root.capturing && root.shareActive
-                active: root.shareActive
-                icon: ""
-                imageSource: root.connectivityStatus === 2 ? Qt.resolvedUrl("assets/icons/share-error.svg") : Qt.resolvedUrl("assets/icons/share.svg")
-                iconColor: {
-                    if (root.connectivityStatus === 1)
-                        return overlay.themeRef.shareConnected;
-
-                    if (root.connectivityStatus === 2)
-                        return overlay.themeRef.shareErrorIcon;
-
-                    return overlay.themeRef.sharePending;
-                }
-                backgroundColor: root.connectivityStatus === 2 ? overlay.themeRef.shareErrorBackground : overlay.themeRef.toggleBackground
-                shadowColor: overlay.themeRef.toggleShadow
-                borderWidth: 0
-                pulse: root.connectivityStatus === 0
-                targetX: (overlay.width + segmentedControl.width) / 2 + 15
-                targetY: segmentedControl.y + segmentedControl.height / 2
-                sourceX: overlay.width / 2 + segmentedControl.width / 2 - 22
-                onClicked: root.shareActive = false
+                onRecordingSelected: on => root.recording = on
+                onOptionPicked: key => root.option(key)
+                onOptionsToggled: root.optionsOpen = !root.optionsOpen
+                onTaken: root.take()
             }
 
             // Without a hardware cursor the live pointer is part of the screen: hide it from the capture.

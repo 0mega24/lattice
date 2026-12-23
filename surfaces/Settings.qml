@@ -293,6 +293,10 @@ Item {
                             section: "general"
                             group: "panels"
                         }
+                        SettingGroup {
+                            section: "general"
+                            group: "capture"
+                        }
                     }
 
                     Section {

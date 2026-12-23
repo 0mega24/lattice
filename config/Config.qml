@@ -52,6 +52,15 @@ Singleton {
     property var lockParts
     property real lockDim
     property real lockBlur
+    property int captureCard
+    property string captureCorner
+    property string captureEditor
+    property real captureDim
+    property real pinSize
+    property string screenshotFolder
+    property string recordingFolder
+    property int gifRate
+    property int gifWidth
     property int sessionHold
     property real sessionDim
     property var widgets

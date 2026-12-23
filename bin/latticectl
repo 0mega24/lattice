@@ -86,7 +86,10 @@ case "$action" in
         esac
         ;;
     # record-rect X Y W H: start recording that area (sent by the capture tool).
-    record-rect) ipc recordRect "$@" ;;
+    # SOUND (none, system, mic, both) and FORMAT (mp4, gif) may follow.
+    record-rect) ipc recordRect "$1" "$2" "$3" "$4" "${5:-none}" "${6:-mp4}" ;;
+    # shot-keys: the keyboard to the card of the last capture, without the mouse.
+    shot-keys) ipc shotKeys ;;
     # authix [toggle|open|close|lock|status|accounts|copy NAME|add clipboard|screen|search QUERY]
     authix | totp)
         sub=${1:-toggle}

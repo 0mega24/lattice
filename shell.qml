@@ -170,6 +170,15 @@ ShellRoot {
         function screenshot(mode: string): void {
             ShellState.screenshot(mode);
         }
+        // A finished capture (scripts/screenshot): kind is saved, copied or recorded. Answers "card"
+        // when the card shows it.
+        function shot(file: string, kind: string): string {
+            return Shots.show(file, kind) ? "card" : "";
+        }
+        // The keyboard to the card of the last capture.
+        function shotKeys(): void {
+            Shots.keys = Shots.card !== null;
+        }
         // Stop a running recording, or open the capture tool with record on.
         function record(): void {
             if (Recorder.recording)
@@ -178,8 +187,9 @@ ShellRoot {
                 Quickshell.execDetached([Qt.resolvedUrl("bin/latticectl").toString().replace("file://", ""), "screenshot", "record"]);
         }
         // The capture tool's recording: an area in global logical pixels.
-        function recordRect(x: int, y: int, w: int, h: int): void {
-            Recorder.start(x, y, w, h);
+        // sound: none, system, mic or both. format: mp4 or gif.
+        function recordRect(x: int, y: int, w: int, h: int, sound: string, format: string): void {
+            Recorder.start(x, y, w, h, sound, format);
         }
         function lock(): void {
             Session.lock();
@@ -262,6 +272,11 @@ ShellRoot {
     }
 
     Capture {}
+    ShotCard {}
+    Variants {
+        model: Shots.pins
+        ShotPin {}
+    }
     Wallpaper {}
     Variants {
         model: Quickshell.screens

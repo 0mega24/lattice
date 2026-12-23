@@ -57,6 +57,15 @@ when the configuration is built:
 | `controls` | `"quiet"`, `"night"`, `"awake"`, `"mode"`, `"profile"`, `"keyboard"`, `"lock"`, `"keys"`, `"settings"`, `"power"` | `["quiet","night","awake","mode","profile","keyboard","lock","keys","settings","power"]` | The toggle and action chips of the controls panel, in order. space turns one on or off, h / l move it. |
 | `launcherModes` | `"windows"`, `"run"`, `"calc"`, `"symbols"`, `"keys"`, `"clipboard"`, `"shell"` | `["windows","run","calc","symbols","keys","clipboard","shell"]` | The prefix modes of the launcher, in the order of its footer. Apps (no prefix) are always on. |
 | `dashboardTabs` | `"overview"`, `"system"`, `"storage"`, `"graphics"`, `"processes"`, `"work"` | `["overview","system","storage","graphics","processes","work"]` | The dashboard tabs, in order; keys 1-9 follow it. At least one. |
+| `captureCard` | 0 to 60 | `8` | How long the card of a finished capture stays in the corner. It waits while the pointer is on it. 0: a notification instead. |
+| `captureCorner` | `"bottom-right"`, `"bottom-left"`, `"top-right"`, `"top-left"` | `"bottom-right"` | Where the card of a finished capture shows. |
+| `captureEditor` | `"satty"`, `"gradia"` | `"satty"` | The program that Edit opens a screenshot in. |
+| `captureDim` | 0 to 0.95 | `0.6` | How dark the capture tool makes what is not selected. |
+| `pinSize` | 0.1 to 1 | `0.35` | The most of the screen a pinned screenshot takes at first. Scroll on it to change it. |
+| `screenshotFolder` | path | `""` | The folder for screenshots. Empty: Screenshots in your pictures folder. |
+| `recordingFolder` | path | `""` | The folder for recordings. Empty: Recordings in your videos folder. |
+| `gifRate` | 5 to 30 | `12` | Frames per second of a recording saved as GIF. |
+| `gifWidth` | 200 to 2560 | `900` | The most a recording saved as GIF is wide. |
 | `sessionHold` | 0 to 3000 | `900` | How long log out, restart and power off are held in the session menu. 0: at once. |
 
 ## Appearance
