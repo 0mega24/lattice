@@ -9,6 +9,8 @@ Item {
     property real after: before
     property real radius: Theme.radiusPiece
     property color color
+    // A quiet line along the outline, as windows have; none on what lies inside another piece.
+    property color edge: "transparent"
     ShaderEffect {
         readonly property real lean: Math.ceil(Math.max(Math.abs(root.before), Math.abs(root.after)) * root.height / 2) + 1
         property vector2d full: Qt.vector2d(width, height)
@@ -17,10 +19,12 @@ Item {
         property real after: root.after
         property real radius: root.radius
         property color fill: root.color
+        property color edge: root.edge
+        property real thick: 1
         x: -lean
         width: root.width + 2 * lean
         height: root.height
         visible: root.width > 1 && root.height > 1
-        fragmentShader: Qt.resolvedUrl("shaders/piece.frag.qsb")
+        fragmentShader: Qt.resolvedUrl("shaders/pane.frag.qsb")
     }
 }

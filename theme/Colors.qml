@@ -72,18 +72,22 @@ Singleton {
     readonly property color redOnDark: own(Config.colourRed, "#ffa0b6")
     readonly property color yellowOnDark: own(Config.colourYellow, "#ecd39a")
 
-    // Clear glass over the windows: the ground is quiet, the words and icons carry the accent's hue.
-    function tone(most, l) {
-        return Qt.hsla(Math.max(0, accent.hslHue), Math.min(most, accent.hslSaturation), l, 1);
-    }
-    readonly property color glass: alpha(tone(0.3, light ? 0.95 : 0.055), Config.launcherGlass)
-    readonly property color glassInk: tone(0.5, light ? 0.1 : 0.94)
-    readonly property color glassDim: tone(0.3, light ? 0.28 : 0.75)
-    readonly property color glassFaint: tone(0.25, light ? 0.38 : 0.6)
+    // The launcher and the words of the wallpaper picker. The same roles as the user's own programs get from this
+    // palette (shell.qml: Vesktop, Spotify; gowall: the terminal, Zed): a raised surface that lets a blur of the
+    // windows through, a thin line around it, ink and a muted tone for words, the container for what is chosen. The
+    // accent is only for keys, signs and icons.
+    // The base's own colour, never strong: a loud ground fights with the accent (rust and blue).
+    readonly property real glassSat: baseNeutral ? 0 : Math.min(0.2, base.hslSaturation) * Config.colourTint
+    readonly property color raised: light ? shade(glassSat * 1.4, 0.945 - lift) : shade(glassSat, 0.18 + lift)
+    readonly property color glass: alpha(raised, Config.launcherGlass)
+    readonly property color glassEdge: alpha(ink, light ? 0.14 : 0.12)
+    readonly property color glassInk: ink
+    readonly property color glassDim: shade(glassSat, light ? 0.32 : 0.72)
+    readonly property color glassFaint: mix(glassDim, raised, 0.2)
     readonly property color glassBright: Qt.hsla(Math.max(0, accent.hslHue), Math.min(0.85, accent.hslSaturation * 1.5), light ? 0.3 : 0.76, 1)
-    // The ground of what is chosen: not see-through, so its words read over any window.
-    readonly property color glassChosen: mix(tone(0.3, light ? 0.95 : 0.055), accent, 0.36)
-    readonly property color glassSeam: Qt.rgba(0, 0, 0, light ? 0.18 : 0.42)
+    // As `selected`, but a bright accent (yellow, teal) makes it neither light nor loud: words read on it on any wallpaper.
+    readonly property color container: mix(light ? raised : layer2, accent, light ? 0.3 : 0.42)
+    readonly property color glassChosen: Qt.hsla(Math.max(0, container.hslHue), Math.min(light ? 0.4 : 0.32, container.hslSaturation), light ? Math.max(0.8, container.hslLightness) : Math.min(0.37, container.hslLightness), 1)
 
     readonly property color panel: alpha(layer1, Config.panelOpacity)
     readonly property color bar: alpha(layer1, Config.barOpacity)

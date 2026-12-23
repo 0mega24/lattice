@@ -24,9 +24,11 @@ Item {
     // How far the ribbon is in, 0 to 1, from the panel host.
     property real shown: 1
 
-    implicitWidth: Math.round(Math.min(Math.max(540 * screenH / 1200 * Config.pickerSize, 460 * Config.textScale), screenW * 0.7))
+    // The pictures, and beside them the gap to the edge of the screen with the scroll bar.
+    readonly property real ribbon: Math.round(Math.min(Math.max(540 * screenH / 1200 * Config.pickerSize, 460 * Config.textScale), screenW * 0.7))
+    implicitWidth: ribbon + Config.pickerGap
     implicitHeight: screenH
-    readonly property int side: Math.round(width * 0.055)
+    readonly property int side: Math.round(ribbon * 0.055)
 
     readonly property string thumbDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/lattice/slats"
     readonly property var shaders: ["", "outline", "colonies", "liquid", "wipe", "glitch", "crossfade"]
@@ -340,9 +342,55 @@ Item {
         }
     }
 
+    // Beside the pictures is outside.
+    MouseArea {
+        x: root.ribbon
+        width: Config.pickerGap
+        height: parent.height
+        onClicked: ShellState.close()
+    }
+    // Where the chosen picture is among them all.
+    Item {
+        id: rail
+        readonly property int many: root.order.length
+        // In the middle of the gap; without one it stands on the pictures.
+        x: Math.min(root.ribbon + (Config.pickerGap - width) / 2, root.width - width - 6)
+        z: 1
+        width: 12
+        // From the upper end of the open picture to the lower end of its words, as they are at this side.
+        height: row.openHeight - row.seam
+        y: (row.height - height) / 2 - plaque.rise
+        visible: many > 1 && opacity > 0
+        opacity: 1 - row.level
+        Rectangle {
+            anchors.fill: parent
+            radius: Math.min(6, Theme.radiusPiece)
+            color: Colors.glass
+            border.width: 1
+            border.color: Colors.glassEdge
+        }
+        Rail {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 4
+            height: parent.height - 8
+            share: 1 / Math.max(1, rail.many)
+            at: (root.places[root.selected] ?? 0) / Math.max(1, rail.many - 1)
+            Behavior on at {
+                enabled: row.slide
+                Glide {}
+            }
+            onAsked: t => {
+                const by = root.steps(Math.round(t * (rail.many - 1)));
+                if (by)
+                    root.move(by);
+            }
+        }
+    }
+
     Item {
         id: row
-        anchors.fill: parent
+        width: root.ribbon
+        height: parent.height
         property int at: 0
         property real pos: at
         property bool slide: false
@@ -469,6 +517,8 @@ Item {
             width: row.width
             height: row.photo
             color: Colors.glass
+            border.width: 1
+            border.color: Colors.glassEdge
             radius: Theme.radiusPiece
         }
         Image {
@@ -484,7 +534,7 @@ Item {
             height: Math.min(row.height * 0.6, (row.width - 2 * inset) / aspect)
             width: height * aspect
             source: visible ? "file://" + root.selected : ""
-            sourceSize.width: Math.round(root.width * 1.5)
+            sourceSize.width: Math.round(root.ribbon * 1.5)
             asynchronous: true
             cache: false
             clip: true
@@ -530,8 +580,7 @@ Item {
             readonly property real rise: slant * width / 2
             y: (row.height + row.openHeight - row.seam) / 2 - height
             width: row.width
-            // The words begin below the low end of the upper cut and end above the lower one.
-            height: words.height + 28 + rise * 1.3
+            height: words.height + 34 + rise * 1.3
             Behavior on height {
                 enabled: row.slide
                 Glide {}
@@ -544,6 +593,7 @@ Item {
                 rotation: 90
                 before: -plaque.slant
                 color: Colors.glass
+                edge: Colors.glassEdge
             }
             MouseArea {
                 anchors.fill: parent
@@ -553,7 +603,8 @@ Item {
             id: words
             x: root.side
             width: row.width - 2 * root.side
-            y: plaque.y + 14 + plaque.rise * 0.9
+            // In the middle of the piece at the side where the lines begin: there both cuts are lower.
+            y: plaque.y + (plaque.height - height + plaque.rise) / 2
             spacing: 6
             Field {
                 id: folder
@@ -606,43 +657,23 @@ Item {
                     root.forceActiveFocus();
                 }
             }
-            Label {
-                width: parent.width
-                text: root.selected ? root.title(root.selected) : root.paths.length ? "No picture matches" : "No pictures here"
-                font.pixelSize: Math.round(28 * Config.textScale)
-                weight: Font.Bold
-                font.letterSpacing: -0.5
-                color: Colors.glassInk
-            }
-            // Each fact has its own place, so only its text changes from picture to picture.
             Item {
                 width: parent.width
-                height: factGrid.height
-                Grid {
-                    id: factGrid
-                    columns: 2
-                    rowSpacing: 4
-                    visible: !root.editing
-                    Repeater {
-                        model: [!root.selected ? "" : `${root.places[root.selected] + 1} of ${root.order.length}` + (root.family < 0 ? "" : " " + Picture.families[root.family][0]), root.info ? `${root.info.w} × ${root.info.h}` : "", !root.selected ? "" : root.ownShader || "usual change", root.inUse ? "on your desktop" : ""]
-                        Label {
-                            required property int index
-                            required property string modelData
-                            width: words.width * (index % 2 ? 0.3 : 0.36)
-                            text: modelData || " "
-                            color: Colors.glassDim
-                        }
-                    }
-                }
+                height: heading.height
                 Label {
-                    width: parent.width
-                    visible: root.editing || !root.selected
-                    text: root.editing ? `Across ${Math.round(root.frame.x * 100)} %, down ${Math.round(root.frame.y * 100)} %, zoom ${root.frame.zoom.toFixed(2)}` : Config.wallpaperDirectory
-                    color: Colors.glassDim
+                    id: heading
+                    width: parent.width - swatches.width - 16
+                    text: root.selected ? root.title(root.selected) : root.paths.length ? "No picture matches" : "No pictures here"
+                    font.pixelSize: Math.round(28 * Config.textScale)
+                    weight: Font.Bold
+                    font.letterSpacing: -0.5
+                    color: Colors.glassInk
                 }
                 // The colours that can lead the palette.
                 Row {
+                    id: swatches
                     anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
                     spacing: 6
                     visible: !root.editing
                     Repeater {
@@ -676,11 +707,39 @@ Item {
                     }
                 }
             }
+            // Each fact has its own place, so only its text changes from picture to picture.
+            Item {
+                width: parent.width
+                height: factRow.height
+                Row {
+                    id: factRow
+                    visible: !root.editing
+                    Repeater {
+                        model: [!root.selected ? "" : `${root.places[root.selected] + 1} of ${root.order.length}` + (root.family < 0 ? "" : " " + Picture.families[root.family][0]), root.info ? `${root.info.w} × ${root.info.h}` : "", !root.selected ? "" : root.ownShader || "usual change", root.inUse ? "in use" : ""]
+                        Label {
+                            required property int index
+                            required property string modelData
+                            width: words.width * [0.25, 0.24, 0.23, 0.28][index]
+                            // The last one ends below the colours.
+                            horizontalAlignment: index === 3 ? Text.AlignRight : Text.AlignLeft
+                            text: modelData || " "
+                            color: Colors.glassDim
+                        }
+                    }
+                }
+                Label {
+                    width: parent.width
+                    visible: root.editing || !root.selected
+                    text: root.editing ? `Across ${Math.round(root.frame.x * 100)} %, down ${Math.round(root.frame.y * 100)} %, zoom ${root.frame.zoom.toFixed(2)}` : Config.wallpaperDirectory
+                    color: Colors.glassDim
+                }
+            }
             // These words never change with the picture, so they keep their places. What changes is above.
             Flow {
                 width: parent.width
-                spacing: 16
-                topPadding: 4
+                // Between the lines; WordKey keeps its neighbours apart.
+                spacing: 8
+                topPadding: 6
                 Repeater {
                     model: root.editing ? [["h j k l", "move, or drag"], ["shift", "further"], ["+ −", "zoom, or scroll"], ["0", "centre", () => root.setFrame(0.5, 0.5, 1)], ["enter", "keep", () => root.keepFrame()], ["esc", "back", () => root.frame = null]] : [["enter", "set", () => root.set(false)], ["space", "set and stay", () => root.set(true)], ["e", "move it", () => root.edit()], ["a", "colour", () => root.setLead((root.info?.leads.indexOf(root.lead) ?? 0) + 1)], ["t", "change", () => root.cycleShader(1)], ["/", "find", () => root.find()], ["1-7", "family", () => root.nextFamily()], ["?", root.more ? "less" : "more", () => root.more = !root.more]].concat(root.more ? [["j k", "browse"], ["g G", "first, last"], ["r", "random", () => root.random()], ["m", "light, dark", () => root.toggleMode()], ["f", "folder", () => root.openFolder()], ["esc", "close", () => ShellState.close()]] : [])
                     WordKey {
@@ -688,6 +747,7 @@ Item {
                         key: modelData[0]
                         words: modelData[1]
                         run: modelData[2] ?? null
+                        rightPadding: 6
                     }
                 }
             }

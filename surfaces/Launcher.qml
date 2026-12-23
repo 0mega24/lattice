@@ -19,8 +19,8 @@ PanelWindow {
     }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    // The compositor does not blur what is under this name (~/.config/shale/rules.lua): the glass is clear.
-    WlrLayershell.namespace: "quickshell-widgets"
+    // The compositor blurs what is under quickshell-* but not under quickshell-widgets (~/.config/shale/rules.lua).
+    WlrLayershell.namespace: Config.launcherBlur ? "quickshell-launcher" : "quickshell-widgets"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: asked ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
