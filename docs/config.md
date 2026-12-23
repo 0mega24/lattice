@@ -100,8 +100,8 @@ when the configuration is built:
 | `weatherEvery` | 10 to 240 | `30` | How often the weather is read. |
 | `launcherRows` | 1 to 8 | `3` | How many rows rise above the launcher line before they scroll. |
 | `launcherHeight` | 40 to 96 | `56` | How tall the launcher line at the bottom of the screen is. |
-| `launcherGlass` | 0.4 to 1 | `0.88` | How dense the ground of the launcher is. The windows below it show through the rest. |
-| `launcherGap` | 0 to 60 | `12` | The space between the launcher line and the edges of the screen. |
+| `launcherGlass` | 0.4 to 1 | `0.94` | How dense the ground of the launcher is. The windows below it show through the rest. |
+| `launcherGap` | 0 to 400 | `48` | The space between the launcher line and the bottom of the screen. |
 | `sessionHold` | 0 to 3000 | `900` | How long log out, restart and power off are held in the session menu. 0: at once. |
 
 ## Appearance
@@ -174,6 +174,8 @@ when the configuration is built:
 | `focusWidth` | 1 to 4 | `2` | The thickness of the ring around what has the focus. |
 | `pickerSlant` | 0 to 15 | `10` | How steep the cuts of the wallpaper ribbon and the launcher are. 0 is straight. |
 | `chosenSlant` | 0 to 15 | `5` | How slanted the chosen picture, app or row is. 0 is straight. |
+| `pieceGap` | 0 to 40 | `8` | The space between the pictures of the wallpaper ribbon and between the pieces of the launcher. The desktop shows in it. |
+| `pieceRadius` | 0 to 40 | `14` | How round the corners of those pieces are. 0 is sharp. |
 | `motionSpeed` | 0.25 to 4 | `1` | How fast everything moves. 200 % takes half the time. |
 | `colourTint` | 0 to 2.5 | `1` | How much of the wallpaper's tone is in the grounds of bar and panels. 0 is grey. |
 | `groundLight` | -0.08 to 0.15 | `0` | Makes the grounds lighter (dark mode) or darker (light mode) than usual; below 0 the other way. |

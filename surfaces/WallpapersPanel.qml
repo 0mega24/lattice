@@ -367,8 +367,8 @@ Item {
         function cut(e) {
             return Theme.cut(e) * (1 - level) * width;
         }
-        readonly property real seam: Math.max(2, Math.round(height / 300))
-        readonly property real openHeight: height * 0.4 * (1 - level) + (whole.height + words.height + 44) * level
+        readonly property real seam: Config.pieceGap
+        readonly property real openHeight: height * 0.4 * (1 - level) + (whole.height + words.height + 44 + whole.inset) * level
         // Each slice is thinner than the one before; `pickerReach` of them fill the space on a side.
         readonly property real thinner: 0.86
         readonly property int count: Math.ceil(Config.pickerReach) + 4
@@ -383,12 +383,6 @@ Item {
         function between(list, d) {
             const i = Math.min(list.length - 2, Math.floor(d));
             return list[i] + (list[i + 1] - list[i]) * (d - i);
-        }
-        Rectangle {
-            anchors.fill: parent
-            visible: root.circle
-            z: -100
-            color: Qt.rgba(0.03, 0.03, 0.045, 1)
         }
         Repeater {
             model: root.paths
@@ -431,6 +425,7 @@ Item {
                     property real light: 0.55 + 0.2 * hover * (1 - slice.open) + 0.45 * slice.open
                     property real colour: 0.8 + 0.2 * Math.max(hover, slice.open)
                     property real ground: slice.open
+                    property real radius: Theme.radiusPiece
                     property real words: Math.min(0.44, 0.5 + (words.y - row.height / 2) / row.openHeight)
                     property var source: picture
                     Behavior on hover {
@@ -442,7 +437,7 @@ Item {
                     anchors.centerIn: parent
                     width: slice.width
                     height: slice.height + Math.max(upper, lower)
-                    fragmentShader: Qt.resolvedUrl("../components/shaders/ribbon.frag.qsb")
+                    fragmentShader: Qt.resolvedUrl("../components/shaders/picture.frag.qsb")
                 }
                 MouseArea {
                     id: sliceMouse
@@ -472,16 +467,19 @@ Item {
             width: row.width
             height: row.openHeight - row.seam
             color: Qt.rgba(0.03, 0.03, 0.045, 1)
+            radius: Theme.radiusPiece
         }
         Image {
             id: whole
+            // Inside the round corners of the ground.
+            readonly property int inset: 12
             readonly property real aspect: root.info ? root.info.w / root.info.h : 1.6
             readonly property var crop: root.info && root.lastFrame ? Frame.crop(root.info.w, root.info.h, root.screenW, root.screenH, root.lastFrame) : [0, 0, 1, 1]
             visible: row.level > 0
             opacity: row.level
-            y: (row.height - row.openHeight) / 2
+            y: (row.height - row.openHeight) / 2 + inset
             anchors.horizontalCenter: parent.horizontalCenter
-            height: Math.min(row.height * 0.6, row.width / aspect)
+            height: Math.min(row.height * 0.6, (row.width - 2 * inset) / aspect)
             width: height * aspect
             source: visible ? "file://" + root.selected : ""
             sourceSize.width: Math.round(root.width * 1.5)
