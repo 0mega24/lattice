@@ -37,7 +37,7 @@ Item {
     id: root
 
     property string mode: "region"
-    property var windows: []   // { x, y, width, height } on this screen, the topmost last
+    property var windows: []   // { x, y, width, height } of what this screen shows, the topmost last
     property var sel: null     // the selection, also when it is on other screens
     property var area: null    // where a drag may take it
     property bool guiding: false // a drag runs, on this screen or another

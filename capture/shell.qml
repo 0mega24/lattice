@@ -513,7 +513,12 @@ Scope {
                 visible: root.mode !== "screen" && overlay.isReady && !root.capturing
                 anchors.fill: parent
                 mode: root.mode
-                windows: root.windows.map(overlay.toLocal).filter(w => w.x + w.width / 2 >= 0 && w.x + w.width / 2 < width && w.y + w.height / 2 >= 0 && w.y + w.height / 2 < height)
+                windows: root.windows.map(overlay.toLocal).filter(w => Select.clip(w, {
+                        x: 0,
+                        y: 0,
+                        width: width,
+                        height: height
+                    }))
                 sel: root.selection ? overlay.toLocal(root.selection) : null
                 area: overlay.toLocal(root.recording ? overlay.modelData : Select.around(Quickshell.screens))
                 guiding: overlayVariants.instances.some(o => o?.dragging)
