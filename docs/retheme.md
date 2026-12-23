@@ -14,8 +14,8 @@ here and on the page, then the next part. Beads: epic lattice-tay.
 - [x] 1 Wallpaper picker (tay.27), live, approved
 - [x] 2 Launcher (tay.28), live, approved
 - [x] 3 Lock screen (tay.29), live, approved
-- [ ] 4 Screenshot tool (tay.30): built on branch `shot`; the card after a capture has to be redone
-- [ ] 5 Bar and island (tay.31)
+- [x] 4 Screenshot tool (tay.30), live (PR 83), waits for an opinion
+- [ ] 5 Bar and island (tay.31): island built on `rebuild`, bar after the new Shale
 - [ ] 6 Controls, Wi-Fi, Bluetooth, sound (tay.32)
 - [ ] 7 Notifications (tay.33)
 - [ ] 8 Dashboard and system readout (tay.34)
@@ -24,6 +24,13 @@ here and on the page, then the next part. Beads: epic lattice-tay.
 - [ ] 11 Power menu, codes, password question (tay.37)
 - [ ] 12 Desktop clock, widgets and their editor (tay.38; the clock fixes tay.4 to .7 go here)
 - [ ] Last: one pass over everything together (tay.39), then the code sweep (tay.25)
+
+## Branches
+
+- `rebuild` has only the finished parts: picker, launcher, lock, screenshot tool, and the part that is being built. Everything
+  new is built and tested there, so the old parts do not lead it. It never goes to `main` as it is.
+- `main` is what runs. It keeps the old parts, so no feature is missing, until their new version is there. A new part goes
+  over when it stands without an old one: the island waits for the new bar, it is not put into the old one.
 
 ## Design language
 
@@ -75,10 +82,9 @@ screenshot tool.
 
 ## Next
 
-1. Part 4: the card. Its words lie on a gradient over the picture (rule 4). The picture stays clear, the words go on glass below
-   it as in the picker, 48 px off the corner. Then 4K, 1366x768, light mode and a selection over two screens again.
-2. A small change with the faults found by the feature check: keep awake is on after every start, so the automatic lock never
-   comes; the buttons of a notification lie under its mouse area; the island ignores the mouse while a player exists.
+1. Done: part 4 (PR 83) and the faults of the feature check (PR 84).
+2. The island, the first half of part 5: built on `rebuild`, waits for an opinion. The clock stays exactly in the middle, song,
+   level and message are pieces to its right; the card of the song is the picker's.
 3. The parts that hardly need Shale, one at a time: the island (half of 5), then 6, 7, 8, 11, 12 and the settings half of 9.
 4. The move to the new Shale, when the user says it is finished. It moves up when Shale is finished earlier.
 5. The parts that show Shale's state, on the new backing: the bar, the overview (10), the display editor. Then the last pass.
@@ -97,7 +103,8 @@ Branch `stream` is a draft of that. On 2026-12-23 it reads `screens` and `sectio
 2. Shale only through `services/Shale.qml`: no `shalec` in a part, no new helper and no new polling for its state.
 3. No new work on the old backing, except a small fix for what is broken today.
 4. A lost feature that needs Shale's state waits for the new backing.
-5. `git merge-tree origin/main origin/stream` stays free of conflicts.
+5. A selection over two screens needs a Shale from 2026-12-22 or later (94d31084): an older one ends the drag at the seam.
+6. `git merge-tree origin/main origin/stream` stays free of conflicts.
 
 ## Features that come back
 
