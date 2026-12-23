@@ -1,5 +1,5 @@
 // Checks data/settings.json (the one source of every setting), config/layers.js (defaults, then
-// defaults.json, then config.json, then fixed.json), Config.qml against the schema, and docs/config.md.
+// defaults.toml, then config.toml, then fixed.toml), Config.qml against the schema, and docs/config.md.
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { render } from "../scripts/gen-config-docs.mjs";
@@ -38,7 +38,7 @@ for (const s of schema) {
     }
 }
 
-// Layers: defaults, then defaults.json, then config.json; wrong types are skipped.
+// Layers: defaults, then defaults.toml, then config.toml; wrong types are skipped.
 const spec = [
     { key: "on", type: "bool", default: false },
     { key: "n", type: "number", default: 5, min: 1, max: 9 },
@@ -50,11 +50,11 @@ const base = layer(spec, "/home/u", { n: 7 });
 assert.deepEqual(base, { on: false, n: 7, pick: "a", dir: "/home/u/x", bar: { left: [] } });
 const values = layer(spec, "/home/u", { n: 7 }, { on: true, n: 42, pick: "c", dir: "~/y", bar: [], junk: 1 });
 assert.deepEqual(values, { on: true, n: 7, pick: "a", dir: "/home/u/y", bar: { left: [] } });
-// config.json keeps only what differs from the base.
+// config.toml keeps only what differs from the base.
 assert.deepEqual(changes(spec, values, base), { on: true, dir: "/home/u/y" });
 assert.deepEqual(changes(spec, base, base), {});
 
-// fixed.json wins over config.json. Saving keeps what config.json held for a fixed setting, so the
+// fixed.toml wins over config.toml. Saving keeps what config.toml held for a fixed setting, so the
 // user's own value is back when the setting is no longer fixed.
 const fixed = { n: 3, pick: "typo" };
 assert.equal(layer(spec, "/home/u", {}, { n: 7 }, fixed).n, 3);

@@ -43,15 +43,30 @@ pub fn doctor() -> Res<ExitCode> {
     println!("{:8} {:15} the lock checks passwords with {}/{service}{hint}", "ok", "pam", folder.display());
     // The shell checks the values (config/layers.js): a wrong one falls back to the layer below.
     let settings = read("settings.json")?;
-    for name in ["defaults.json", "config.json", "fixed.json"] {
+    let known = |key: &str| settings.iter().any(|s| s["key"] == key);
+    let heading = |key: &str| settings.iter().any(|s| s["section"] == key);
+    for name in ["defaults.toml", "config.toml", "fixed.toml"] {
         let Ok(text) = fs::read_to_string(sys::config_home().join("lattice").join(name)) else { continue };
-        match serde_json::from_str::<serde_json::Map<String, Value>>(&text) {
-            Err(error) => println!("{name}: not valid JSON ({error}); the shell keeps its last settings"),
-            Ok(data) => {
-                for key in data.keys().filter(|k| !settings.iter().any(|s| s["key"] == k.as_str())) {
-                    println!("{name}: unknown setting \"{key}\" (see docs/config.md)");
-                }
+        let data = match text.parse::<toml::Table>() {
+            Ok(data) => data,
+            Err(error) => {
+                println!("{name}: not valid TOML, the shell keeps its last settings\n{error}");
+                continue;
             }
+        };
+        let mut unknown = Vec::new();
+        for (key, value) in &data {
+            match value.as_table() {
+                // `[bar]` is a heading and a setting: its own parts are not names of settings.
+                Some(under) if heading(key) => {
+                    unknown.extend(under.keys().filter(|k| !known(k) && !known(key)));
+                }
+                _ if !known(key) => unknown.push(key),
+                _ => {}
+            }
+        }
+        for key in unknown {
+            println!("{name}: unknown setting \"{key}\" (see docs/config.md)");
         }
     }
     Ok(code)

@@ -18,6 +18,7 @@ import Quickshell.Widgets
 import "components"
 import "components/select.js" as Select
 import "layers.js" as Layers
+import "toml.js" as Toml
 import "fonts.js" as Fonts
 
 Scope {
@@ -289,14 +290,14 @@ Scope {
         blockLoading: true
         onLoaded: {
             try {
-                values = JSON.parse(text());
+                values = path.toString().endsWith(".toml") ? Toml.read(text()).data : JSON.parse(text());
             } catch (e) {
                 console.warn("capture:", path, "unreadable:", e);
             }
         }
     }
     readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/lattice/"
-    readonly property var settings: Array.isArray(schemaFile.values) ? Layers.layer(schemaFile.values, Quickshell.env("HOME"), defaultsFile.values, userFile.values, fixedFile.values) : ({})
+    readonly property var settings: Array.isArray(schemaFile.values) ? Layers.layer(schemaFile.values, Quickshell.env("HOME"), ...[defaultsFile, userFile, fixedFile].map(f => Toml.settings(schemaFile.values, f.values))) : ({})
     onSettingsChanged: applyTheme()
     Data {
         id: schemaFile
@@ -304,15 +305,15 @@ Scope {
     }
     Data {
         id: defaultsFile
-        path: root.configDir + "defaults.json"
+        path: root.configDir + "defaults.toml"
     }
     Data {
         id: userFile
-        path: root.configDir + "config.json"
+        path: root.configDir + "config.toml"
     }
     Data {
         id: fixedFile
-        path: root.configDir + "fixed.json"
+        path: root.configDir + "fixed.toml"
     }
 
     // Theme: the bundled theme.toml, then the Lattice palette, then ~/.config/lattice/capture.toml.

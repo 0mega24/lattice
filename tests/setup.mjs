@@ -36,14 +36,15 @@ try {
     assert.match(r.stdout, /missing +qs +runs the shell \(required\)/);
     writeFileSync(join(bin, "qs"), "#!/bin/sh\n", { mode: 0o755 });
 
-    // 2. A config.json that does not parse, and keys the schema does not know.
+    // 2. A config.toml that does not parse, and keys the schema does not know.
     mkdirSync(join(config, "lattice"), { recursive: true });
-    writeFileSync(join(config, "lattice", "config.json"), "{ nope");
-    assert.match(run("doctor").stdout, /config\.json: not valid JSON/);
-    writeFileSync(join(config, "lattice", "config.json"), JSON.stringify({ dock: true, dok: true }));
+    writeFileSync(join(config, "lattice", "config.toml"), "mode = dark\n");
+    assert.match(run("doctor").stdout, /config\.toml: not valid TOML/);
+    writeFileSync(join(config, "lattice", "config.toml"), "dock = true\ndok = true\n[appearance]\nchosenSlant = 3\nslnt = 1\n[bar]\nleft = []\n");
     r = run("doctor");
-    assert.match(r.stdout, /config\.json: unknown setting "dok"/);
-    assert.doesNotMatch(r.stdout, /"dock"/);
+    assert.match(r.stdout, /config\.toml: unknown setting "dok"/);
+    assert.match(r.stdout, /config\.toml: unknown setting "slnt"/);
+    assert.doesNotMatch(r.stdout, /"(dock|chosenSlant|left)"/);
 
     // 3. setup adds the autostart lines inside Shale's setup(), once.
     mkdirSync(join(config, "shale"));

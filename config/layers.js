@@ -1,6 +1,6 @@
 .pragma library
-// Setting values in layers: the defaults of data/settings.json, then defaults.json (home-manager
-// or by hand), then config.json (what the shell saves), then fixed.json (home-manager: final). Pure functions, tested by tests/config.mjs.
+// Setting values in layers: the defaults of data/settings.json, then defaults.toml (home-manager
+// or by hand), then config.toml (what the shell saves), then fixed.toml (home-manager: final). Pure functions, tested by tests/config.mjs.
 
 function isObject(v) {
     return v !== null && typeof v === "object" && !Array.isArray(v);
@@ -45,12 +45,12 @@ function layer(schema, home, ...sources) {
     return out;
 }
 
-// The settings fixed.json sets to a valid value.
+// The settings fixed.toml sets to a valid value.
 function fixedKeys(schema, fixed) {
     return schema.filter(s => valid(s, fixed[s.key])).map(s => s.key);
 }
 
-// What config.json holds: the settings that differ from the base. It keeps what it held (`user`) for
+// What config.toml holds: the settings that differ from the base. It keeps what it held (`user`) for
 // a fixed setting, so the user's own value is back once the setting is free, for a name the schema
 // does not know (another version), and for a wrong value until the setting is changed.
 function changes(schema, values, base, fixed = [], user = {}) {

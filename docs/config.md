@@ -5,11 +5,11 @@ Generated from `data/settings.json` by `make docs`. Do not edit by hand.
 Lattice reads four layers, each over the one before:
 
 1. The defaults below.
-2. `~/.config/lattice/defaults.json`: your own defaults, or the `settings` of the home-manager module.
+2. `~/.config/lattice/defaults.toml`: your own defaults, or the `settings` of the home-manager module.
    The shell never writes it.
-3. `~/.config/lattice/config.json`: what you change in the settings panel (super alt v). The shell writes
+3. `~/.config/lattice/config.toml`: what you change in the settings panel (super alt v). The shell writes
    only the settings that differ from layers 1 and 2.
-4. `~/.config/lattice/fixed.json`: final settings, from the home-manager module with
+4. `~/.config/lattice/fixed.toml`: final settings, from the home-manager module with
    `mutableSettings = false`. The panel shows them as set in nix and does not change them.
 
 An object setting keeps the default of each key you leave out: `bar.left` alone does not change
@@ -17,6 +17,35 @@ the other bar groups.
 
 The files reload while the shell runs. A value of the wrong type is skipped, and the layer below shows.
 In a path, `~/` is the home folder.
+
+## By hand
+
+`config.toml` is plain text ([TOML](https://toml.io)): `name = value`, texts in quotes, `#` before a comment.
+The headings are the ones of this page. They are there for the reader: a setting also works at the top of
+the file, without a heading.
+
+```toml
+wallpaper = "~/Pictures/dawn.jpg"
+
+[appearance]
+mode = "dark"
+chosenSlant = 5   # 0 is straight
+pickerGap = 48
+
+[general]
+launcherGlass = 0.88
+
+[bar]
+barSize = 32
+left = ["mark", "workspaces", "window"]
+
+[wallpaperFrames]
+"dawn.jpg" = { x = 0.45, y = 0.5, zoom = 1 }
+```
+
+The settings panel writes to the same file and changes only the value you changed: your comments and your
+order stay. After a mistake the shell keeps its settings and says the line. `latticectl doctor` checks the
+files too. A `config.json` of an older version is taken over once and kept as `config.json.old`.
 
 ## With Nix
 

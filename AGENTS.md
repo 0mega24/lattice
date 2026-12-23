@@ -33,7 +33,7 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
 
 | Path | Content |
 |---|---|
-| `config/` | Config (layers in `layers.js`: schema defaults, `defaults.json`, `config.json`, `fixed.json`; live reload), Store (`~/.local/state/lattice/state.json`), ShellState (open panel, origin rect, levels). |
+| `config/` | Config (layers in `layers.js`: schema defaults, `defaults.toml`, `config.toml`, `fixed.toml`; read and changed in place by `toml.js`; live reload), Store (`~/.local/state/lattice/state.json`), ShellState (open panel, origin rect, levels). |
 | `components/` | Shared parts. Every surface is a `Panel` of `Entry` rows with key chips. `icons.js` is the one Lucide icon set. |
 | `widgets/` | The desktop widgets: one window each (`WidgetWindow`), one file per kind. Places, selection and edit mode are in `services/Widgets.qml`. A new kind: add it to `Widgets.kinds` and to the map in `WidgetWindow`. |
 | `surfaces/` | Bar, Island, PanelHost (container transform) and the panels it hosts. |
@@ -63,7 +63,7 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
 - Never stop a shell with `pkill -f <path>`. Use `bin/latticectl stop` (it stops by PID).
 - A live test takes the keyboard. Do not run one while the user types; ask first.
 
-Decision record for: a change to the config file format (`config.json` keys and types),
+Decision record for: a change to the config file format (`config.toml` keys and types),
 the IPC functions that Shale binds call, or the lock process.
 
 ## Orchestration
