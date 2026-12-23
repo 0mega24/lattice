@@ -12,6 +12,8 @@ Item {
     property string icon: ""
     // A themed or file icon (apps); shown instead of `icon`.
     property string image: ""
+    // The icon's column; a list that mixes `icon` and `image` rows sets one width for both.
+    property int iconRoom: 16
     property string label: ""
     property string value: ""
     property color valueColor: Colors.dim
@@ -73,6 +75,7 @@ Item {
             source: root.image
         }
         Icon {
+            Layout.preferredWidth: root.iconRoom
             visible: root.icon !== "" && root.image === ""
             name: root.icon
             color: root.dimmed ? Colors.dim : Colors.ink

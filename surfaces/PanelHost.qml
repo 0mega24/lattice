@@ -100,6 +100,11 @@ Item {
             slide = ShellState.parents[panel] === shown ? 24 : ShellState.parents[shown] === panel ? -24 : 0;
             shown = panel;
             slideAnim.restart();
+            // The old panel was still closing: turn back, or the new one shrinks away with it.
+            if (closeAnim.running) {
+                closeAnim.stop();
+                openAnim.restart();
+            }
         } else {
             shown = panel;
             closeAnim.stop();
