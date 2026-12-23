@@ -7,6 +7,8 @@ Rectangle {
     property real value
     property color tone: Colors.glassBright
     signal moved(real percent)
+    // A hand is on it.
+    signal held
     height: 3
     color: Colors.alpha(Colors.glassInk, 0.3)
     Rectangle {
@@ -23,7 +25,10 @@ Rectangle {
         function set(x) {
             root.moved(100 * Math.max(0, Math.min(1, (x - 10) / root.width)));
         }
-        onPressed: m => set(m.x)
+        onPressed: m => {
+            root.held();
+            set(m.x);
+        }
         onPositionChanged: m => set(m.x)
     }
 }

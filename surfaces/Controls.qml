@@ -6,17 +6,16 @@ import qs.theme
 import qs.services
 import qs.components
 
-// What you change often, as areas of glass under the right end of the bar. An icon switches, words open: the list of
-// networks, devices or outputs comes in its place, below its own row, and the neighbour folds to its icon.
+// What you change often, as one list on sheets of glass under the right end of the bar: the levels, what is connected,
+// the switches. One row is chosen, by the keys or the pointer, and only that has a ground. A list opens below its own row.
 Item {
     id: root
     // How far it is in, 0 to 1, and how low it may come.
     property real shown: 1
     property real most: 900
     readonly property int letters: Math.round(Config.controlsText * Config.textScale)
-    readonly property int tall: Math.round(Config.controlsHeight * Config.textScale)
+    readonly property int rowTall: Math.round(Config.controlsHeight * Config.textScale)
     readonly property real gap: Config.pieceGap
-    readonly property real half: (width - gap) / 2
     implicitWidth: Math.round(Config.controlsWidth * Config.textScale)
     implicitHeight: stack.height
 
@@ -43,17 +42,13 @@ Item {
     }
 
     property var chosen: null
-    onChosenChanged: {
-        for (const t of targets(stack))
-            t.focused = t === chosen;
-    }
     function targets(from) {
         const found = [];
         function walk(item) {
             for (const child of item.children) {
                 if (!child.visible)
                     continue;
-                if (typeof child.activate === "function" && child.focused !== undefined)
+                if (typeof child.activate === "function")
                     found.push(child);
                 else
                     walk(child);
@@ -106,6 +101,13 @@ Item {
             now.activate();
         else if (now?.dismiss && event.text.toLowerCase() === "x")
             now.dismiss();
+        else if (event.text === "W" && Network.status.hasWifi && !Network.busy)
+            Network.run({
+                action: "radio",
+                enabled: !Network.status.wifi
+            });
+        else if (event.text === "B" && Bt.adapter)
+            Bt.toggle();
         else if (event.text.length === 1 && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier))) {
             // The open list first: its letters may stand elsewhere too. Caps Lock turns the letters around.
             const all = targets(view).concat(targets(stack)).filter(t => t.key);
@@ -124,230 +126,171 @@ Item {
         width: parent.width
         spacing: root.gap
 
-        // A recording that runs.
-        Row {
-            visible: Recorder.recording
+        ControlSheet {
             width: parent.width
-            height: root.tall
             opacity: root.come(0)
-            ControlPiece {
-                width: parent.width
+            // A recording that runs.
+            ControlRow {
+                visible: Recorder.recording
+                panel: root
                 key: "x"
+                icon: "record"
+                live: true
+                words: "Stop"
+                value: "recording for " + Recorder.format(Recorder.elapsed)
                 onUsed: Recorder.stop()
-                Icon {
-                    id: dot
-                    x: 16
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: "record"
-                    size: 18
-                    color: Colors.red
-                }
-                ControlWords {
-                    x: 50
-                    width: parent.width - 80
-                    anchors.verticalCenter: parent.verticalCenter
-                    letters: root.letters
-                    words: "Stop recording"
-                    about: Recorder.format(Recorder.elapsed)
-                }
             }
-        }
-        ControlLevel {
-            width: parent.width
-            height: root.tall
-            opacity: root.come(0)
-            letters: root.letters
-            icon: Audio.muted ? "volume-x" : "volume"
-            words: "Volume"
-            about: Audio.sink?.description ?? ""
-            value: Audio.volume / 100
-            off: Audio.muted
-            key: "v"
-            more: true
-            moreKey: "a"
-            open: root.list === "audio"
-            onMuted: Audio.toggleMute()
-            onMoved: v => Audio.setVolume(v)
-            onOpened: root.turn("audio")
-        }
-        ControlSlot {
-            id: soundAt
-            width: parent.width
-            full: root.sheetTall
-            on: root.list === "audio"
-        }
-        Row {
-            width: parent.width
-            height: root.tall
-            spacing: root.gap
-            opacity: root.come(1)
-            ControlLevel {
-                width: root.half
-                height: parent.height
-                letters: root.letters
+            ControlRow {
+                panel: root
+                key: "v"
+                icon: Audio.muted ? "volume-x" : "volume"
+                words: "Volume"
+                live: !Audio.muted
+                level: Audio.volume / 100
+                off: Audio.muted
+                onUsed: Audio.toggleMute()
+                onMoved: v => Audio.setVolume(v)
+            }
+            ControlRow {
+                panel: root
+                key: "m"
                 icon: Audio.micMuted ? "mic-off" : "mic"
                 words: "Microphone"
-                value: Audio.micVolume / 100
+                live: !Audio.micMuted
+                level: Audio.micVolume / 100
                 off: Audio.micMuted
-                key: "m"
-                onMuted: Audio.toggleMic()
+                onUsed: Audio.toggleMic()
                 onMoved: v => Audio.setMicVolume(v)
             }
-            ControlLevel {
+            ControlRow {
+                id: light
                 visible: Brightness.available
-                width: root.half
-                height: parent.height
-                letters: root.letters
+                panel: root
+                key: "g"
                 icon: "sun"
-                words: "Display"
-                value: Brightness.percent / 100
+                words: "Brightness"
+                live: true
+                level: Brightness.percent / 100
                 tone: Brightness.percent < 30 ? Colors.yellow : Colors.glassBright
-                key: "e"
-                more: true
-                moreIcon: "chevron-right"
-                mutes: false
+                onUsed: root.chosen = light
                 onMoved: v => Brightness.setPercent(v)
-                onOpened: root.displays()
-                onMuted: root.displays()
-            }
-            // Without a light to set, only the way to the displays.
-            ControlLink {
-                visible: !Brightness.available
-                width: root.half
-                height: parent.height
-                letters: root.letters
-                icon: "monitor"
-                words: "Displays"
-                about: Displays.outputs.filter(o => o.enabled).map(o => o.connector).join(", ")
-                key: "e"
-                onSwitched: root.displays()
-                onOpened: root.displays()
             }
         }
-        Row {
-            id: links
+        ControlSheet {
             width: parent.width
-            height: root.tall
-            spacing: root.gap
-            opacity: root.come(2)
-            readonly property real folded: Math.round(root.tall * 0.9)
-            // The open one takes the room of the other.
-            property real share: root.list === "wifi" ? width - folded - spacing : root.list === "bluetooth" ? folded : root.half
-            Behavior on share {
-                enabled: root.shown === 1
-                Glide {}
+            opacity: root.come(1)
+            ControlRow {
+                panel: root
+                key: "a"
+                icon: "music"
+                words: "Sound"
+                live: Audio.sink !== null
+                value: Audio.sink?.description ?? "no output"
+                opens: true
+                open: root.list === "audio"
+                onUsed: root.turn("audio")
             }
-            ControlLink {
-                width: links.share
-                height: parent.height
-                letters: root.letters
+            ControlSlot {
+                id: soundAt
+                width: parent.width
+                full: root.sheetTall
+                on: root.list === "audio"
+            }
+            ControlRow {
+                panel: root
+                key: "w"
                 icon: Network.wired ? "plug" : Network.status.wifi ? "wifi" : "wifi-off"
                 words: "Network"
-                about: Network.label
-                key: "w"
-                switchKey: root.list === "wifi" ? "r" : "W"
-                switches: Network.status.hasWifi === true
                 live: Network.primary !== null
+                value: Network.label
+                opens: true
                 open: root.list === "wifi"
-                onSwitched: if (!Network.busy)
-                    Network.run({
-                        action: "radio",
-                        enabled: !Network.status.wifi
-                    })
-                onOpened: root.turn("wifi")
+                onUsed: root.turn("wifi")
             }
-            ControlLink {
-                width: links.width - links.share - links.spacing
-                height: parent.height
-                letters: root.letters
+            ControlSlot {
+                id: networkAt
+                width: parent.width
+                full: root.sheetTall
+                on: root.list === "wifi"
+            }
+            ControlRow {
+                panel: root
+                key: "b"
                 icon: "bluetooth"
                 words: "Bluetooth"
-                about: Bt.enabled ? (Bt.adapter?.devices.values.filter(d => d.connected).map(d => d.name).join(", ") || "on") : Bt.adapter ? "off" : "no adapter"
-                key: "b"
-                switchKey: root.list === "bluetooth" ? "r" : "B"
-                switches: Bt.adapter !== null && !Bt.pending
                 live: Bt.enabled
+                value: Bt.enabled ? (Bt.adapter?.devices.values.filter(d => d.connected).map(d => d.name).join(", ") || "on") : Bt.adapter ? "off" : "no adapter"
+                opens: true
                 open: root.list === "bluetooth"
-                onSwitched: Bt.toggle()
-                onOpened: root.turn("bluetooth")
+                onUsed: root.turn("bluetooth")
+            }
+            ControlSlot {
+                id: bluetoothAt
+                width: parent.width
+                full: root.sheetTall
+                on: root.list === "bluetooth"
+            }
+            ControlRow {
+                panel: root
+                key: "e"
+                icon: "monitor"
+                words: "Displays"
+                live: true
+                value: Displays.outputs.filter(o => o.enabled).map(o => o.connector).join(", ")
+                onUsed: root.displays()
             }
         }
-        ControlSlot {
-            id: linkAt
-            width: parent.width
-            full: root.sheetTall
-            on: root.list === "wifi" || root.list === "bluetooth"
-        }
         // Config.controls lists the switches by name, in order (data/settings.json).
-        Repeater {
-            id: rows
-            readonly property var names: Config.controls.filter(n => root.available[n] ?? true)
-            readonly property int each: names.length > 5 ? Math.ceil(names.length / 2) : Math.max(1, names.length)
-            model: Math.ceil(names.length / each)
-            Row {
-                id: line
-                required property int index
-                readonly property var here: rows.names.slice(index * rows.each, (index + 1) * rows.each)
-                width: stack.width
-                height: root.tall + 4
-                spacing: root.gap
-                opacity: root.come(3 + index)
+        ControlSheet {
+            visible: grid.names.length > 0
+            width: parent.width
+            opacity: root.come(2)
+            Grid {
+                id: grid
+                width: parent.width
+                readonly property var names: Config.controls.filter(n => root.available[n] ?? true)
+                columns: names.length > 5 ? Math.ceil(names.length / 2) : Math.max(1, names.length)
                 Repeater {
-                    model: line.here
+                    model: grid.names
                     Loader {
                         required property string modelData
-                        required property int index
-                        width: (line.width - (line.here.length - 1) * line.spacing) / line.here.length
-                        height: line.height
+                        width: grid.width / grid.columns
+                        height: Math.round(root.rowTall * 1.35)
                         sourceComponent: root.switches[modelData]
-                        onLoaded: {
-                            item.first = index === 0;
-                            item.last = index === line.here.length - 1;
-                        }
                     }
                 }
             }
         }
     }
 
-    // The one open list, in the place of the row it belongs to.
-    Item {
-        id: sheet
-        parent: root.last === "audio" ? soundAt : linkAt
+    // The one open list, below the row it belongs to.
+    Flickable {
+        id: view
+        parent: ({
+                wifi: networkAt,
+                bluetooth: bluetoothAt
+            })[root.last] ?? soundAt
         anchors.fill: parent
+        contentHeight: loader.height
         clip: true
-        Piece {
-            anchors.fill: parent
-            color: Colors.glass
+        boundsBehavior: Flickable.StopAtBounds
+        function reveal(item) {
+            if (!item || !root.targets(contentItem).includes(item))
+                return;
+            const y = item.mapToItem(contentItem, 0, 0).y;
+            contentY = Math.max(0, Math.min(Math.max(0, contentHeight - height), Math.max(y + item.height - height, Math.min(contentY, y))));
         }
-        Flickable {
-            id: view
-            anchors.fill: parent
-            anchors.margins: 6
-            contentHeight: loader.height
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            function reveal(item) {
-                if (!item || !targets(view.contentItem).includes(item))
-                    return;
-                const y = item.mapToItem(contentItem, 0, 0).y;
-                contentY = Math.max(0, Math.min(Math.max(0, contentHeight - height), Math.max(y + item.height - height, Math.min(contentY, y))));
-            }
-            function targets(from) {
-                return root.targets(from);
-            }
-            Loader {
-                id: loader
-                width: view.width
-                sourceComponent: ({
-                        wifi: networkC,
-                        bluetooth: bluetoothC,
-                        audio: soundC
-                    })[root.last] ?? null
-            }
+        Loader {
+            id: loader
+            width: view.width
+            sourceComponent: ({
+                    wifi: networkC,
+                    bluetooth: bluetoothC,
+                    audio: soundC
+                })[root.last] ?? null
         }
     }
-    // What the sheet shows, also while it closes.
+    // What the list shows, also while it closes.
     property string last: ""
     onListChanged: {
         chosen = null;
@@ -356,24 +299,27 @@ Item {
             last = list;
     }
     // Half a row at its end says that there is more. All it may take is the rest of the screen.
-    readonly property real sheetTall: Math.min(loader.height + 12, 9.5 * (Math.round(2.6 * letters) + 2), Math.max(3 * tall, most - 3 * (tall + gap) - rows.count * (tall + 4 + gap) - gap - (Recorder.recording ? tall + gap : 0)))
+    readonly property real partTall: Math.round(rowTall * 0.86)
+    readonly property real sheetTall: Math.min(loader.height, 8.5 * partTall, Math.max(3 * partTall, most - rested))
+    // The height of all but the open list: six rows, those that come and go, the switches and three sheets.
+    readonly property real rested: (6 + (Recorder.recording ? 1 : 0) + (Brightness.available ? 1 : 0)) * rowTall + grid.height + 36 + 2 * gap
     Component {
         id: networkC
         ListNetwork {
-            letters: root.letters
+            panel: root
             onDone: root.forceActiveFocus()
         }
     }
     Component {
         id: bluetoothC
         ListBluetooth {
-            letters: root.letters
+            panel: root
         }
     }
     Component {
         id: soundC
         ListSound {
-            letters: root.letters
+            panel: root
         }
     }
 
@@ -400,7 +346,8 @@ Item {
         })
     Component {
         id: quietC
-        ControlToggle {
+        ControlSwitch {
+            panel: root
             key: "d"
             icon: Config.doNotDisturb ? "bell-off" : "bell"
             words: "Quiet"
@@ -410,7 +357,8 @@ Item {
     }
     Component {
         id: nightC
-        ControlToggle {
+        ControlSwitch {
+            panel: root
             key: "n"
             icon: "moon"
             words: Config.nightLight ? Config.nightLightTemp + " K" : "Night"
@@ -421,7 +369,8 @@ Item {
     }
     Component {
         id: awakeC
-        ControlToggle {
+        ControlSwitch {
+            panel: root
             key: "c"
             icon: "coffee"
             words: "Awake"
@@ -431,7 +380,8 @@ Item {
     }
     Component {
         id: modeC
-        ControlToggle {
+        ControlSwitch {
+            panel: root
             key: "t"
             icon: Config.mode === "light" ? "sun" : "moon"
             words: Config.mode === "light" ? "Light" : "Dark"
@@ -441,7 +391,8 @@ Item {
     // power-profiles-daemon: saver, balanced, performance in turn.
     Component {
         id: profileC
-        ControlToggle {
+        ControlSwitch {
+            panel: root
             readonly property var order: [PowerProfile.PowerSaver, PowerProfile.Balanced].concat(PowerProfiles.hasPerformanceProfile ? [PowerProfile.Performance] : [])
             key: "o"
             icon: "activity"
@@ -452,7 +403,8 @@ Item {
     }
     Component {
         id: keyboardC
-        ControlToggle {
+        ControlSwitch {
+            panel: root
             key: "i"
             icon: "keyboard"
             words: "Keyboard"
@@ -462,7 +414,8 @@ Item {
     }
     Component {
         id: lockC
-        ControlToggle {
+        ControlSwitch {
+            panel: root
             key: "L"
             icon: "lock"
             words: "Lock"
@@ -471,7 +424,8 @@ Item {
     }
     Component {
         id: keysC
-        ControlToggle {
+        ControlSwitch {
+            panel: root
             key: "?"
             icon: "command"
             words: "Keys"
@@ -480,7 +434,8 @@ Item {
     }
     Component {
         id: settingsC
-        ControlToggle {
+        ControlSwitch {
+            panel: root
             key: ","
             icon: "settings"
             words: "Settings"
@@ -492,7 +447,8 @@ Item {
     }
     Component {
         id: powerC
-        ControlToggle {
+        ControlSwitch {
+            panel: root
             key: "p"
             icon: "power"
             words: "Power"
