@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
-import QtQuick.Shapes
 import Quickshell
 import qs.config
 import qs.theme
@@ -23,7 +23,12 @@ Scope {
     readonly property color ink: Colors.shade(Colors.baseSat * 0.6, 0.95)
     readonly property color soft: Colors.shade(Colors.baseSat * 0.8, 0.86)
     // The dark edge around every mark, so the ink and the accent read on busy wallpapers.
-    readonly property color edge: Colors.alpha(Colors.shade(Colors.baseSat, 0.06), 0.7)
+    readonly property color dark: Colors.shade(Colors.baseSat, 0.06)
+    readonly property color edge: Colors.alpha(dark, 0.7)
+    readonly property color mark: Colors.light ? Colors.mix(Colors.accent, ink, 0.5) : Colors.accent
+    readonly property var tones: [ink, Colors.yellowOnDark, Colors.redOnDark]
+    // The empty part of a level.
+    readonly property color trough: Colors.alpha(ink, 0.24)
 
     // Config.desktopItems: which widgets show.
     function has(name) {
@@ -73,57 +78,28 @@ Scope {
             }
         }
     }
-    component Ring: Item {
-        id: ring
-        property real value: 0
-        property string text
-        property string caption
-        implicitWidth: 84
-        implicitHeight: 104
-        Shape {
-            width: 84
-            height: 84
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                fillColor: "transparent"
-                strokeColor: Colors.alpha(Colors.shade(Colors.baseSat, 0.06), 0.55)
-                strokeWidth: 10
-                PathAngleArc {
-                    centerX: 42
-                    centerY: 42
-                    radiusX: 38
-                    radiusY: 38
-                    startAngle: 0
-                    sweepAngle: 360
-                }
-            }
-            ShapePath {
-                fillColor: "transparent"
-                strokeColor: Colors.accent
-                strokeWidth: 7
-                capStyle: ShapePath.RoundCap
-                PathAngleArc {
-                    centerX: 42
-                    centerY: 42
-                    radiusX: 38
-                    radiusY: 38
-                    startAngle: -90
-                    sweepAngle: Math.max(0.5, 360 * Math.min(1, ring.value))
-                }
-            }
-        }
+    // A line of the readout: name, a quiet note, the value.
+    component Line: RowLayout {
+        id: line
+        property string name
+        property string note
+        property string value
+        property string unit
+        Layout.fillWidth: true
+        spacing: 8
         Ink {
-            x: 42 - width / 2
-            y: 42 - height / 2
-            text: ring.text
-            mono: true
-            font.pixelSize: 17
-            font.weight: Font.Bold
+            text: line.name
         }
         Soft {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            text: ring.caption
+            Layout.fillWidth: true
+            text: line.note
+        }
+        Ink {
+            text: line.value
+        }
+        Soft {
+            visible: line.unit !== ""
+            text: line.unit
         }
     }
 
@@ -226,86 +202,154 @@ Scope {
         }
     }
 
-    // System and weather, top right.
+    // The machine, bottom right: a line per part it really has, a graph for the ones at work.
     DesktopCorner {
         screen: root.screen
         item: machine
+        anchors.right: true
+        anchors.bottom: true
+        margins.right: 0
+        margins.bottom: 0
+        bleed: 0
+        Widget {
+            id: machine
+            readonly property bool wanted: root.has("system") && Shale.isPrimary(root.screen.name)
+            width: wanted ? 312 + 64 + 88 : 0
+            height: wanted ? readout.implicitHeight + 64 + 72 : 0
+
+            // A soft dark ground, so the readout holds on a bright wallpaper; no edge to see.
+            RectangularShadow {
+                anchors.fill: readout
+                radius: Theme.radiusPanel
+                spread: 6
+                blur: 64
+                color: Colors.alpha(root.dark, 0.6)
+            }
+            ColumnLayout {
+                id: readout
+                x: 88
+                y: 72
+                width: 312
+                spacing: 12
+                readonly property var shown: SystemStats.top(SystemStats.loads, 4, l => SystemStats.mean(l.key))
+                readonly property int folded: SystemStats.loads.length - shown.length
+                Repeater {
+                    // By number: the readings are a new list each time, the lines stay.
+                    model: readout.shown.length
+                    ColumnLayout {
+                        id: part
+                        required property int index
+                        readonly property var load: readout.shown[index] ?? SystemStats.loads[0]
+                        Layout.fillWidth: true
+                        spacing: 3
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+                            Ink {
+                                text: part.load.name
+                            }
+                            Soft {
+                                Layout.fillWidth: true
+                                text: part.load.role
+                            }
+                            Ink {
+                                text: part.load.asleep ? "asleep" : Math.round(part.load.load) + " %"
+                            }
+                            Ink {
+                                Layout.preferredWidth: 34
+                                horizontalAlignment: Text.AlignRight
+                                text: part.load.temp > 0 ? Math.round(part.load.temp) + "°" : ""
+                                color: root.tones[SystemStats.heatLevel(part.load.temp)]
+                            }
+                        }
+                        Sparkline {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 26
+                            visible: part.load.live
+                            capacity: SystemStats.points
+                            values: SystemStats.history[part.load.key] ?? []
+                            // No glide: it would redraw this surface every frame, all day.
+                            interval: 0
+                            color: root.mark
+                        }
+                    }
+                }
+                Soft {
+                    visible: readout.folded > 0
+                    text: readout.folded + " more, all quieter"
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 5
+                    Line {
+                        name: "Memory"
+                        value: SystemStats.memUsed.toFixed(1)
+                        unit: "of " + Math.round(SystemStats.memTotal) + " GB"
+                    }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 5
+                        radius: 2
+                        color: root.trough
+                        Rectangle {
+                            width: Math.round(parent.width * SystemStats.memPercent)
+                            height: parent.height
+                            radius: 2
+                            color: root.mark
+                        }
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: SystemStats.volumes.length > 0
+                    spacing: 5
+                    Line {
+                        name: "Storage"
+                        note: SystemStats.drives.length + (SystemStats.drives.length === 1 ? " drive" : " drives")
+                        value: SystemStats.size(SystemStats.free)
+                        unit: "free"
+                    }
+                    VolumeBlocks {
+                        Layout.fillWidth: true
+                        empty: root.trough
+                        tones: [Colors.alpha(root.ink, 0.72), Colors.yellowOnDark, Colors.redOnDark]
+                    }
+                    RowLayout {
+                        id: fullest
+                        readonly property var volume: SystemStats.fullest
+                        spacing: 6
+                        Soft {
+                            text: "fullest"
+                        }
+                        Soft {
+                            text: fullest.volume ? fullest.volume.mount + "  " + Math.round(100 * fullest.volume.used / fullest.volume.total) + " %" : ""
+                            color: root.tones[fullest.volume ? SystemStats.fullLevel(fullest.volume) : 0]
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Weather, top right.
+    DesktopCorner {
+        screen: root.screen
+        item: weather
         anchors.right: true
         anchors.top: true
         margins.top: Theme.barHeight + 56 - bleed
         margins.right: 64 - bleed
         Widget {
-            id: machine
+            id: weather
             width: right.width
             height: right.implicitHeight
             ColumnLayout {
                 id: right
                 width: 320
                 spacing: 10
-                ColumnLayout {
-                    id: system
-                    Layout.fillWidth: true
-                    visible: root.has("system") && Shale.isPrimary(root.screen.name)
-                    spacing: 10
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Ink {
-                            Layout.fillWidth: true
-                            text: "System"
-                            font.pixelSize: 17
-                        }
-                        Soft {
-                            text: "live"
-                        }
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Ring {
-                            value: SystemStats.cpu / 100
-                            text: Math.round(SystemStats.cpu)
-                            caption: "cpu %"
-                        }
-                        Item {
-                            Layout.fillWidth: true
-                        }
-                        // Disk, not the GPU: the GPU needs the full sample, which costs more than a widget is worth.
-                        Ring {
-                            value: SystemStats.diskPercent
-                            text: Math.round(SystemStats.diskPercent * 100)
-                            caption: "disk %"
-                        }
-                        Item {
-                            Layout.fillWidth: true
-                        }
-                        Ring {
-                            value: SystemStats.memPercent
-                            text: SystemStats.memUsed.toFixed(1)
-                            caption: "mem gb"
-                        }
-                    }
-                    Sparkline {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 40
-                        values: SystemStats.cpuHistory
-                        // No glide: it would redraw this surface every frame, all day.
-                        interval: 0
-                        color: root.ink
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Soft {
-                            Layout.fillWidth: true
-                            text: SystemStats.temp > 0 ? Math.round(SystemStats.temp) + " °C" : ""
-                        }
-                        Soft {
-                            text: "up " + Math.floor(SystemStats.uptime / 3600) + " h"
-                        }
-                    }
-                }
 
                 // Weather, when a place is set (settings › general).
                 RowLayout {
-                    Layout.topMargin: system.visible ? 40 : 0
                     visible: root.has("weather") && Weather.ready
                     spacing: 14
                     Glyph {

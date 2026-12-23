@@ -29,6 +29,7 @@ Singleton {
     property real barOpacity
     property string barStyle
     property bool showStats
+    property bool showBusy
     property string weatherLocation
     property string weatherUnits
     property bool lyrics

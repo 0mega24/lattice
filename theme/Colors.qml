@@ -48,9 +48,12 @@ Singleton {
     // Selected rows: a tonal fill between the layer and the accent.
     readonly property color selected: alpha(mix(layer2, accent, light ? 0.3 : 0.32), 0.6)
 
-    readonly property color red: light ? "#a52c50" : "#ffa0b6"
+    readonly property color red: light ? "#a52c50" : redOnDark
     readonly property color green: light ? "#416c51" : "#b4c6a7"
-    readonly property color yellow: light ? "#8a6a1a" : "#ecd39a"
+    readonly property color yellow: light ? "#8a6a1a" : yellowOnDark
+    // For marks on the wallpaper over a dark ground, in both modes.
+    readonly property color redOnDark: "#ffa0b6"
+    readonly property color yellowOnDark: "#ecd39a"
 
     readonly property color panel: alpha(layer1, Config.panelOpacity)
     readonly property color bar: alpha(layer1, Config.barOpacity)

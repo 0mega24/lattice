@@ -27,20 +27,6 @@ ColumnLayout {
         radius: Theme.inner(Theme.radiusPanel, Theme.gap)
         color: Colors.layer2
     }
-    component Stat: ColumnLayout {
-        property string label
-        property string value
-        spacing: 0
-        Label {
-            text: parent.value
-            font.weight: Font.DemiBold
-        }
-        Label {
-            text: parent.label
-            color: Colors.dim
-            font.pixelSize: Theme.textSmall
-        }
-    }
     // Config.dashboardTabs lists the tabs by name, in order; ShellState.dashTab is an index into it.
     readonly property var tabInfo: ({
             overview: {
@@ -70,6 +56,16 @@ ColumnLayout {
         })
     readonly property var tabs: Config.dashboardTabs.map(n => tabInfo[n])
     readonly property int tab: Math.min(ShellState.dashTab, tabs.length - 1)
+    // Long lists of parts fold; "o" opens them.
+    property bool unfolded: false
+    // Height for a page: the screen without the bar, the panel's title, tabs and footer.
+    readonly property real room: (QsWindow.window?.screen.height ?? 1080) - Theme.barHeight - 190
+    readonly property bool scrolls: pages.visible && pages.contentHeight > pages.height + 1
+    function scroll(step) {
+        pages.contentY = Math.max(0, Math.min(pages.contentHeight - pages.height, pages.contentY + step * 120));
+    }
+    onTabNameChanged: pages.contentY = 0
+    readonly property bool folds: tabName === "system" && (SystemStats.loads.length > 4 || SystemStats.memories.length > 3 || SystemStats.drives.length > 6) || tabName === "graphics" && SystemStats.hw.gpus.length > 2
     readonly property string tabName: Config.dashboardTabs[tab] ?? ""
 
     // Tabs: a key chip each; the selection is a tonal highlight that slides
@@ -427,385 +423,39 @@ ColumnLayout {
         }
     }
 
-    // System: six levels as bars, label left and value right.
-    RowLayout {
+    // The part pages scroll when a machine has more parts than the screen has room for.
+    Flickable {
+        id: pages
         Layout.fillWidth: true
-        Layout.margins: 6
-        visible: root.tabName === "system"
-        spacing: 14
-        BarGauge {
-            label: "cpu"
-            value: Math.round(SystemStats.cpu) + " %"
-            level: SystemStats.cpu / 100
-        }
-        BarGauge {
-            label: "gpu"
-            value: Math.round(SystemStats.gpu) + " %"
-            level: SystemStats.gpu / 100
-        }
-        BarGauge {
-            label: "ram"
-            value: SystemStats.memUsed.toFixed(1) + " GB"
-            level: SystemStats.memPercent
-        }
-        BarGauge {
-            label: "temp"
-            value: Math.round(SystemStats.temp) + " °C"
-            level: SystemStats.temp / 100
-            fill: SystemStats.temp >= 80 ? Colors.red : Colors.accent
-        }
-        BarGauge {
-            label: "disk"
-            value: Math.round(SystemStats.diskPercent * 100) + " %"
-            level: SystemStats.diskPercent
-        }
-        BarGauge {
-            visible: UPower.displayDevice.isPresent
-            label: UPower.displayDevice.state === UPowerDeviceState.Charging ? "bat ↑" : "bat"
-            value: Math.round(UPower.displayDevice.percentage * 100) + " %"
-            level: UPower.displayDevice.percentage
-            fill: UPower.displayDevice.percentage < 0.15 ? Colors.red : Colors.green
-        }
-    }
-    // System: CPU and memory history side by side.
-    RowLayout {
-        Layout.fillWidth: true
-        visible: root.tabName === "system"
-        spacing: 12
-        Repeater {
-            model: [
-                {
-                    icon: "󰍛",
-                    name: "Processor",
-                    detail: () => Math.round(SystemStats.cpu) + "% · " + Math.round(SystemStats.temp) + "°C",
-                    values: () => SystemStats.cpuHistory
-                },
-                {
-                    icon: "󰘚",
-                    name: "Memory",
-                    detail: () => SystemStats.memUsed.toFixed(1) + " / " + SystemStats.memTotal.toFixed(1) + " GB",
-                    values: () => SystemStats.memHistory
-                }
-            ]
-            Card {
-                id: history
-                required property var modelData
-                Layout.fillWidth: true
-                Layout.preferredWidth: 1
-                implicitHeight: 170
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 16
-                    spacing: 10
-                    RowLayout {
-                        Glyph {
-                            text: history.modelData.icon
-                            size: 18
-                            color: Colors.accent
-                        }
-                        Label {
-                            Layout.fillWidth: true
-                            text: history.modelData.name
-                            font.weight: Font.DemiBold
-                        }
-                        Label {
-                            text: history.modelData.detail()
-                            color: Colors.dim
-                            font.pixelSize: Theme.textSmall
-                            font.family: Theme.mono
-                        }
-                    }
-                    Sparkline {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        values: history.modelData.values()
-                    }
-                }
-            }
-        }
-    }
-    // Graphics: the GPU, then Shale under it at full width so its stats fit in one row.
-    ColumnLayout {
-        Layout.fillWidth: true
-        visible: root.tabName === "graphics"
-        spacing: 12
-        Card {
-            Layout.fillWidth: true
-            Layout.preferredWidth: 1
-            implicitHeight: 280
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 16
-                spacing: 10
-                RowLayout {
-                    Glyph {
-                        text: "󰢮"
-                        size: 18
-                        color: Colors.accent
-                    }
-                    Label {
-                        Layout.fillWidth: true
-                        text: "Graphics"
-                        font.weight: Font.DemiBold
-                    }
-                    Label {
-                        text: SystemStats.gpuFreq > 0 ? SystemStats.gpuFreq + " / " + SystemStats.gpuMaxFreq + " MHz" : "idle"
-                        color: Colors.dim
-                        font.pixelSize: Theme.textSmall
-                        font.family: Theme.mono
-                    }
-                }
-                RowLayout {
-                    spacing: 24
-                    Stat {
-                        label: "Render"
-                        value: SystemStats.gpu.toFixed(1) + "%"
-                    }
-                    Stat {
-                        label: "Video"
-                        value: SystemStats.gpuVideo.toFixed(1) + "%"
-                    }
-                }
-                Sparkline {
-                    Layout.fillWidth: true
-                    implicitHeight: 54
-                    values: SystemStats.gpuHistory
-                }
-                Label {
-                    text: "Render time by process"
-                    color: Colors.dim
-                    font.pixelSize: Theme.textSmall
-                    font.weight: Font.DemiBold
-                }
-                // Keyed by row index (not by the array, which is replaced
-                // every sample), so rows persist and only their bars animate.
-                Repeater {
-                    model: Math.min(4, SystemStats.gpuClients.length)
-                    RowLayout {
-                        id: client
-                        required property int index
-                        readonly property var modelData: SystemStats.gpuClients[index] ?? {
-                            name: "",
-                            pct: 0
-                        }
-                        Layout.fillWidth: true
-                        spacing: 8
-                        Label {
-                            Layout.preferredWidth: 110
-                            text: client.modelData.name
-                            font.pixelSize: Theme.textSmall + 1
-                        }
-                        Rectangle {
-                            Layout.fillWidth: true
-                            implicitHeight: 6
-                            radius: 3
-                            color: Colors.layer3
-                            Rectangle {
-                                width: parent.width * Math.min(1, client.modelData.pct / Math.max(1, SystemStats.gpu))
-                                height: parent.height
-                                radius: 3
-                                color: Colors.accent
-                                Behavior on width {
-                                    Anim {}
-                                }
-                            }
-                        }
-                        Label {
-                            Layout.preferredWidth: 44
-                            horizontalAlignment: Text.AlignRight
-                            text: client.modelData.pct.toFixed(1) + "%"
-                            color: Colors.dim
-                            font.pixelSize: Theme.textSmall
-                            font.family: Theme.mono
-                        }
-                    }
-                }
-                Item {
-                    Layout.fillHeight: true
-                }
-            }
-        }
-        Card {
-            Layout.fillWidth: true
-            implicitHeight: 250
-            readonly property var s: SystemStats.shale
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 16
-                spacing: 10
-                RowLayout {
-                    Layout.fillWidth: true
-                    Glyph {
-                        text: "󰨇"
-                        size: 18
-                        color: Colors.accent
-                    }
-                    Label {
-                        Layout.fillWidth: true
-                        text: "Shale compositor"
-                        font.weight: Font.DemiBold
-                    }
-                    Label {
-                        text: SystemStats.shale ? SystemStats.shale.renderer + " · scenefx " + SystemStats.shale.scenefx : "unreachable"
-                        color: Colors.dim
-                        font.pixelSize: Theme.textSmall
-                        font.family: Theme.mono
-                    }
-                }
-                GridLayout {
-                    id: shaleGrid
-                    readonly property var s: SystemStats.shale
-                    Layout.fillWidth: true
-                    columns: 4
-                    uniformCellWidths: true
-                    columnSpacing: 22
-                    rowSpacing: 8
-                    Stat {
-                        label: "Frames / s"
-                        value: (shaleGrid.s?.fps ?? 0).toFixed(1)
-                    }
-                    Stat {
-                        label: "Commit avg"
-                        value: (shaleGrid.s?.commitAvg ?? 0).toFixed(2) + " ms"
-                    }
-                    Stat {
-                        label: "Commit max"
-                        value: (shaleGrid.s?.commitMax ?? 0).toFixed(1) + " ms"
-                    }
-                    Stat {
-                        label: "Blur layers"
-                        value: shaleGrid.s?.blurNodes ?? 0
-                    }
-                    Stat {
-                        label: "Windows"
-                        value: (shaleGrid.s?.visible ?? 0) + " / " + (shaleGrid.s?.windows ?? 0)
-                    }
-                    Stat {
-                        label: "Blur"
-                        value: shaleGrid.s?.blur ? "on · " + shaleGrid.s.blurStrength : "off"
-                    }
-                    Stat {
-                        label: "Corners"
-                        value: (shaleGrid.s?.corner ?? 0) + " px"
-                    }
-                    Stat {
-                        label: "Animations"
-                        value: shaleGrid.s?.animations ? "on" : "off"
-                    }
-                }
-                Label {
-                    text: "Frame rate"
-                    color: Colors.dim
-                    font.pixelSize: Theme.textSmall
-                    font.weight: Font.DemiBold
-                }
-                Sparkline {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    values: SystemStats.fpsHistory
-                    max: 60
-                }
-            }
-        }
-    }
-
-    // Storage: every real mount, two per row.
-    Card {
-        Layout.fillWidth: true
-        visible: root.tabName === "storage" && SystemStats.mounts.length > 0
-        implicitHeight: storage.implicitHeight + 32
+        visible: ["system", "storage", "graphics"].includes(root.tabName)
+        implicitHeight: Math.min(contentHeight, root.room)
+        contentHeight: page.implicitHeight
+        clip: root.scrolls
+        interactive: root.scrolls
+        boundsBehavior: Flickable.StopAtBounds
         ColumnLayout {
-            id: storage
-            anchors.fill: parent
-            anchors.margins: 16
-            spacing: 12
-            RowLayout {
-                Glyph {
-                    text: "󰋊"
-                    size: 18
-                    color: Colors.accent
-                }
-                Label {
-                    Layout.fillWidth: true
-                    text: "Storage"
-                    font.weight: Font.DemiBold
-                }
-                Label {
-                    readonly property real used: SystemStats.mounts.reduce((a, m) => a + m.used, 0)
-                    readonly property real total: SystemStats.mounts.reduce((a, m) => a + m.total, 0)
-                    text: used.toFixed(0) + " / " + total.toFixed(0) + " GB across " + SystemStats.mounts.length + " mounts"
-                    color: Colors.dim
-                    font.pixelSize: Theme.textSmall
-                    font.family: Theme.mono
-                }
-            }
-            GridLayout {
+            id: page
+            width: pages.width
+            SystemTab {
                 Layout.fillWidth: true
-                columns: 2
-                columnSpacing: 24
-                rowSpacing: 12
-                Repeater {
-                    model: SystemStats.mounts.length
-                    ColumnLayout {
-                        id: mount
-                        required property int index
-                        readonly property var modelData: SystemStats.mounts[index] ?? {
-                            mount: "",
-                            fs: "",
-                            used: 0,
-                            total: 1
-                        }
-                        readonly property real pct: modelData.used / Math.max(0.001, modelData.total)
-                        readonly property color tint: pct >= 0.9 ? Colors.red : pct >= 0.75 ? Colors.yellow : Colors.accent
-                        Layout.fillWidth: true
-                        Layout.preferredWidth: 1
-                        spacing: 5
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 8
-                            Label {
-                                text: mount.modelData.mount
-                                font.weight: Font.DemiBold
-                                font.family: Theme.mono
-                                font.pixelSize: Theme.textSmall + 1
-                            }
-                            Label {
-                                Layout.fillWidth: true
-                                text: mount.modelData.fs
-                                color: Colors.dim
-                                font.pixelSize: Theme.textSmall
-                            }
-                            Label {
-                                text: Math.round(mount.pct * 100) + "%"
-                                color: mount.tint
-                                font.weight: Font.DemiBold
-                                font.pixelSize: Theme.textSmall + 1
-                            }
-                        }
-                        Rectangle {
-                            Layout.fillWidth: true
-                            implicitHeight: 8
-                            radius: 4
-                            color: Colors.layer3
-                            Rectangle {
-                                width: parent.width * Math.min(1, mount.pct)
-                                height: parent.height
-                                radius: 4
-                                color: mount.tint
-                                Behavior on width {
-                                    Anim {}
-                                }
-                            }
-                        }
-                        Label {
-                            text: mount.modelData.used.toFixed(1) + " of " + mount.modelData.total.toFixed(1) + " GB · " + (mount.modelData.total - mount.modelData.used).toFixed(1) + " GB free"
-                            color: Colors.dim
-                            font.pixelSize: Theme.textSmall
-                            font.family: Theme.mono
-                        }
-                    }
-                }
+                visible: root.tabName === "system"
+                unfolded: root.unfolded
+                onToggled: root.unfolded = !root.unfolded
             }
+            StorageTab {
+                Layout.fillWidth: true
+                visible: root.tabName === "storage"
+            }
+            GraphicsTab {
+                Layout.fillWidth: true
+                visible: root.tabName === "graphics"
+                unfolded: root.unfolded
+                onToggled: root.unfolded = !root.unfolded
+            }
+        }
+        Behavior on contentY {
+            enabled: !pages.moving
+            Anim {}
         }
     }
 

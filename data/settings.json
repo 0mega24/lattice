@@ -31,6 +31,7 @@
   { "key": "lyrics", "type": "bool", "default": false, "section": "appearance", "group": "desktop", "row": "i", "icon": "music", "label": "Lyrics in the island", "help": "The current lyric line in the island. Sends the playing track's name to lrclib.net." },
 
   { "key": "showStats", "type": "bool", "default": false, "section": "bar", "group": "modules", "row": "s", "icon": "cpu", "label": "CPU and memory in the bar", "help": "The stats module: CPU and memory readout." },
+  { "key": "showBusy", "type": "bool", "default": true, "section": "bar", "group": "modules", "row": "f", "icon": "activity", "label": "Busy and full parts in the bar", "help": "The stats module also shows a processor or graphics card over 80% busy, and a drive over 85% full, only while that lasts." },
 
   { "key": "idleLock", "type": "bool", "default": true, "section": "lock", "group": "lock", "row": "a", "icon": "lock", "label": "Lock automatically", "help": "Lock the session after a time without input." },
   { "key": "lockTimeout", "type": "choice", "default": 300, "choices": [[60, "1 min idle"], [120, "2 min idle"], [300, "5 min idle"], [600, "10 min idle"], [900, "15 min idle"], [1800, "30 min idle"]], "section": "lock", "group": "lock", "row": "t", "icon": "coffee", "label": "Lock after", "when": "idleLock", "help": "Seconds without input before the session locks." },
