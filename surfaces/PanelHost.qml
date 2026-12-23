@@ -42,11 +42,11 @@ Item {
     // The centre the panel hangs from: its control, or without one (opened by
     // a key) the island for the dashboard and the right group for the rest.
     readonly property real anchorX: ShellState.origin.width > 0 ? ShellState.origin.x + ShellState.origin.width / 2 : shown === "dashboard" ? width / 2 : width - Theme.barInset - contentW / 2
-    // The wallpaper ribbon has no frame: it slides in from the right edge and stops off it (pickerGap), as tall as the screen.
+    // The wallpaper ribbon has no frame: it slides in from the right edge and has its gap (pickerGap) in itself, as tall as the screen.
     readonly property bool atEdge: shown === "wallpapers"
     // The desktop menu opens at the pointer, kept on screen.
     readonly property bool atPointer: shown === "desktop"
-    readonly property real wantX: atEdge ? width - contentW - Config.pickerGap : atPointer ? Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, ShellState.origin.x)) : isFloating ? (width - contentW) / 2 : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
+    readonly property real wantX: atEdge ? width - contentW : atPointer ? Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, ShellState.origin.x)) : isFloating ? (width - contentW) / 2 : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
     readonly property real wantY: atEdge ? 0 : atPointer ? Math.max(Theme.barHeight + Theme.barInset, Math.min(height - contentH - Theme.barInset, ShellState.origin.y)) : isFloating ? (height - contentH) / 2 : Theme.barHeight + Theme.barInset
     property real targetX: wantX
     property real targetY: wantY

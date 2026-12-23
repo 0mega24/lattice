@@ -28,8 +28,13 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
    (`pickerSlant`). Small things (colour squares, thin bars) are not slanted and round at once. A round corner inside
    another has the same centre.
 2. A part belongs to one edge of the screen, comes from there and floats a little off it.
-3. Clear dark glass that shows the windows; no frosted cards.
-4. Nothing is laid over a picture, no gradient either: its words have their own piece. The wallpaper's colour is in words and icons, not in the ground.
+3. Glass that shows the windows as a soft blur, as the terminals do.
+4. Nothing is laid over a picture, no gradient either: its words have their own piece.
+   Colours and glass as in the user's own programs (terminal, Zed, Discord, Spotify), which get the same palette: a
+   raised surface of the wallpaper's base colour, 86 % dense over a blur of the windows (`launcherGlass`,
+   `launcherBlur`), a thin line around it, ink and one muted tone for words. The accent is only for keys, signs and
+   icons; what is chosen has the container tone (`Colors.glassChosen`), never light or loud. Check over several wallpapers.
+   A scroll bar is one part everywhere (`Rail`): upright, neutral, along the edge.
 5. Small and calm: three rows at most, words hold still, nothing overlaps, nothing is shown twice.
 6. Soft like the user's windows: round corners (`pieceRadius` 14) and gaps with the desktop in them (`pieceGap` 8). A part
    that runs along an edge goes the whole way and stands 48 px off it.
@@ -37,6 +42,6 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
 
 ## Next
 
-- Fourth opinion (2026-12-23): liked; the roundness and slants did not fit where pieces meet, and the dark gradient hid
-  the picture. Both are gone; waits for the user's look.
+- Fifth opinion (2026-12-23): the user wants these two right before any other part, they are used the most. Words of the
+  card in its middle, a scroll bar for the picker, a better one in the launcher, the colours, blur and thin line of the user's own programs. Waits for the look.
 - After that: part 3, the lock screen with the dial from the bottom edge.

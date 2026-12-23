@@ -4,7 +4,7 @@ import qs.theme
 import qs.components
 
 // The rows above the line: at most `most`, the first at the bottom left. The rows go right as they go
-// up, along the cut; the rest scrolls, with a bar on the same slant.
+// up, along the cut; the rest scrolls.
 Item {
     id: root
     property var results: []
@@ -44,6 +44,7 @@ Item {
             height: root.height
             before: Theme.tanChosen
             color: Colors.glass
+            edge: Colors.glassEdge
         }
     }
 
@@ -170,42 +171,16 @@ Item {
         }
     }
 
-    // The scroll bar, along the cut. It has its room also when there is nothing to scroll.
-    Item {
-        id: bar
+    // Along the edge of the screen. It has its room also when there is nothing to scroll.
+    Rail {
         readonly property int more: root.rows - root.shownRows
         visible: more > 0
-        x: root.side + root.columns * root.wide + 14
-        width: 3
-        y: root.edge
-        height: parent.height - 2 * root.edge
-        function leanAt(y) {
-            return (height - y) * Theme.tanChosen;
-        }
-        Cut {
-            x: bar.leanAt(height / 2)
-            width: 3
-            height: parent.height
-            color: Colors.accent
-            opacity: 0.22
-        }
-        Cut {
-            height: Math.max(20, bar.height * root.shownRows / Math.max(1, root.rows))
-            width: 3
-            y: (bar.height - height) * (1 - root.pos / Math.max(1, bar.more))
-            x: bar.leanAt(y + height / 2)
-            color: Colors.glassBright
-        }
-        MouseArea {
-            x: -8
-            width: root.lean + 20
-            height: parent.height
-            cursorShape: Qt.PointingHandCursor
-            function go(y) {
-                root.scrolled(Math.round((1 - Math.max(0, Math.min(1, y / height))) * bar.more));
-            }
-            onPressed: m => go(m.y)
-            onPositionChanged: m => go(m.y)
-        }
+        x: parent.width - width - 12
+        y: 10
+        height: parent.height - 20
+        share: root.shownRows / Math.max(1, root.rows)
+        // The first row is the lowest one.
+        at: 1 - root.pos / Math.max(1, more)
+        onAsked: t => root.scrolled(Math.round((1 - t) * more))
     }
 }
