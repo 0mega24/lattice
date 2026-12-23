@@ -102,6 +102,7 @@ Singleton {
     property int launcherHeight
     property real launcherGlass
     property bool launcherBlur
+    property int launcherText
     property int launcherGap
     property int sessionHold
     property real sessionDim

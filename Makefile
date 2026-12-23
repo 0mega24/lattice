@@ -54,6 +54,7 @@ test: helper ## Run the unit tests (pure logic only)
 	node tests/latticectl.mjs
 	node tests/span.mjs
 	node tests/style.mjs
+	node tests/shaders.mjs
 	node tests/config.mjs
 	node tests/toml.mjs
 	node tests/keynames.mjs

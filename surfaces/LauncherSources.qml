@@ -65,7 +65,8 @@ Item {
             return {
                 name: t.title || t.appId,
                 note: entry?.name ?? t.appId,
-                more: t.title.length > 60 ? t.title : entry?.name ?? t.appId,
+                // What enter does; a long title in full, as the sheet cuts it.
+                more: t.title.length > 60 ? t.title : `go to this ${entry?.name ?? t.appId} window`,
                 icon: entry?.icon ?? "",
                 run: () => t.activate()
             };

@@ -102,6 +102,7 @@ when the configuration is built:
 | `launcherHeight` | 40 to 96 | `56` | How tall the launcher line at the bottom of the screen is. |
 | `launcherGlass` | 0.4 to 1 | `0.86` | How dense the ground of the launcher and of the words in the wallpaper picker is. The windows below it show through the rest. |
 | `launcherBlur` | bool | `true` | Blur the windows below the launcher, as below a terminal. Off, they stay sharp: then make its glass denser. |
+| `launcherText` | 10 to 24 | `15` | The one size of all words in the launcher. The text size of the shell scales it too. |
 | `launcherGap` | 0 to 400 | `48` | The space between the launcher line and the bottom of the screen. |
 | `sessionHold` | 0 to 3000 | `900` | How long log out, restart and power off are held in the session menu. 0: at once. |
 

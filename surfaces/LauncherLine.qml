@@ -16,6 +16,8 @@ Item {
     }
 
     readonly property real tall: px(Config.launcherHeight)
+    // One size for all words of the line and the sheet: colour and weight tell them apart.
+    readonly property int letters: px(Config.launcherText)
     // Three places with fixed ends: the typed words, the hits, the modes. Nothing typed: only a slash.
     readonly property bool typing: query !== ""
     readonly property real typeTo: !typing ? px(58) : from.mode === ">" ? hintsAt - px(260) : from.mode === "=" ? px(420) : px(280)
@@ -216,7 +218,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "/"
                 color: Colors.glassBright
-                font.pixelSize: root.px(22)
+                font.pixelSize: root.letters
                 visible: !root.typing
             }
             // The typed words.
@@ -234,7 +236,7 @@ Item {
                     font.family: Theme.faces.typed.family
                     font.variableAxes: Theme.faces.typed.axes
                     font.weight: Theme.faces.typed.weight
-                    font.pixelSize: Theme.textTitle
+                    font.pixelSize: root.letters
                     selectionColor: Colors.accent
                     cursorDelegate: Rectangle {
                         width: 2
@@ -283,7 +285,7 @@ Item {
                     width: Math.max(0, parent.width - x)
                     text: root.rest
                     color: Colors.glassFaint
-                    font.pixelSize: Theme.textTitle
+                    font.pixelSize: root.letters
                 }
             }
             // The hits: folded to their icons, the chosen one open. More than fit go round in a circle.
@@ -393,27 +395,27 @@ Item {
                                 id: name
                                 use: "title"
                                 width: parent.width
-                                height: root.px(22)
-                                y: (parent.height - height) / 2 - (parent.two ? root.px(9) : 0)
+                                height: Math.round(root.letters * 1.4)
+                                y: (parent.height - height) / 2 - (parent.two ? root.letters * 0.68 : 0)
                                 visible: text !== "" && !root.up
                                 text: slice.hit?.name ?? ""
                                 textFormat: Text.PlainText
                                 maximumLineCount: 1
-                                font.pixelSize: Theme.textLarge
+                                font.pixelSize: root.letters
                                 color: Colors.glassInk
                             }
                             // Risen: what the sheet does not say about the chosen one.
                             Label {
                                 id: more
                                 width: parent.width
-                                height: root.px(18)
-                                y: (parent.height - height) / 2 + (parent.two ? root.px(10) : 0)
+                                height: Math.round(root.letters * 1.4)
+                                y: (parent.height - height) / 2 + (parent.two ? root.letters * 0.68 : 0)
                                 visible: text !== ""
                                 text: slice.hit?.more ?? ""
                                 textFormat: Text.PlainText
                                 maximumLineCount: 1
                                 color: root.up ? Colors.glassDim : Colors.alpha(Colors.glassInk, 0.82)
-                                font.pixelSize: root.up ? Theme.textBody : Theme.textSmall
+                                font.pixelSize: root.letters
                             }
                         }
                         Label {
@@ -425,7 +427,7 @@ Item {
                             opacity: root.up && row.fold > 0.9 && slice.n > 0.9 ? 1 : 0
                             text: `${slice.index + 1} of ${root.many}`
                             color: Colors.glassFaint
-                            font.pixelSize: root.px(13)
+                            font.pixelSize: root.letters
                         }
                         Label {
                             use: "key"
@@ -434,7 +436,7 @@ Item {
                             y: 3
                             text: slice.index + 1
                             color: Colors.glassBright
-                            font.pixelSize: Theme.textSmall
+                            font.pixelSize: root.letters
                         }
                         MouseArea {
                             id: touch
@@ -510,10 +512,10 @@ Item {
                                 use: "key"
                                 text: hint.modelData[0]
                                 color: Colors.glassBright
-                                font.pixelSize: root.px(13)
+                                font.pixelSize: root.letters
                                 // A caret hangs at the top of its line: bring it to the middle of the small letters.
                                 transform: Translate {
-                                    y: sign.text === "^" ? -(ink.tightBoundingRect.y + ink.tightBoundingRect.height / 2) - letters.xHeight / 2 : 0
+                                    y: sign.text === "^" ? -(ink.tightBoundingRect.y + ink.tightBoundingRect.height / 2) - small.xHeight / 2 : 0
                                 }
                                 TextMetrics {
                                     id: ink
@@ -521,14 +523,14 @@ Item {
                                     text: sign.text
                                 }
                                 FontMetrics {
-                                    id: letters
+                                    id: small
                                     font: sign.font
                                 }
                             }
                             Label {
                                 text: hint.modelData[1]
                                 color: hint.on || press.containsMouse ? Colors.glassInk : Colors.glassFaint
-                                font.pixelSize: root.px(13)
+                                font.pixelSize: root.letters
                             }
                         }
                         MouseArea {
