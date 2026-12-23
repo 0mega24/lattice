@@ -530,7 +530,7 @@ Item {
             // A wide one keeps its right end, a narrow one its middle.
             x: Math.min(row.width - width, (row.width - width) / 2)
             y: row.photoY + (row.photo - height) / 2 + (row.width / 2 - x - width / 2) * Theme.tanChosen * (1 - row.wide)
-            fragmentShader: Qt.resolvedUrl("../components/shaders/whole.frag.qsb")
+            fragmentShader: Qt.resolvedUrl("../components/shaders/framed.frag.qsb")
             MouseArea {
                 anchors.fill: parent
                 enabled: root.editing

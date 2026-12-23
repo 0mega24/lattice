@@ -71,14 +71,14 @@ Item {
         if (!up)
             asked = !from.mode;
         else
-            go(index + 1 < Math.min(many, low + n) ? index + 1 : low);
+            go(index > low ? index - 1 : Math.min(many, low + n) - 1);
     }
     function lower() {
-        const n = sheet.rows;
-        if (up && index % n)
-            go(index - 1);
+        const n = sheet.rows, low = index - index % n;
+        if (up && index + 1 < Math.min(many, low + n))
+            go(index + 1);
         else if (up && wide)
-            go(Math.min(many, index + n) - 1);
+            go(low);
         else
             asked = false;
     }
