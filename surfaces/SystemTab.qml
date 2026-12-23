@@ -146,7 +146,7 @@ Rectangle {
             Level {
                 Layout.fillWidth: true
                 value: power.battery.percentage
-                fill: power.battery.percentage < 0.15 ? Colors.red : Colors.green
+                fill: power.battery.percentage * 100 < Config.batteryLow ? Colors.red : Colors.green
             }
             Value {
                 Layout.preferredWidth: 132

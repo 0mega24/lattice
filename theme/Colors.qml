@@ -4,8 +4,8 @@ import Quickshell
 import qs.config
 
 // Every colour comes from the wallpaper (gowall, see Wallpapers.qml): layers
-// take the base tone's hue, the accent takes the seed. Only red, green and
-// yellow are fixed, so their meaning holds on any wallpaper.
+// take the base tone's hue, the accent takes the seed. Red, green and
+// yellow do not follow it, so their meaning holds on any wallpaper; they are settings.
 Singleton {
     id: root
     readonly property bool light: Config.mode === "light"
@@ -15,7 +15,7 @@ Singleton {
     // A grey base has no hue (hslHue is -1): keep the layers neutral then.
     readonly property bool baseNeutral: base.hslHue < 0 || base.hslSaturation < 0.03
     readonly property real baseHue: Math.max(0, base.hslHue)
-    readonly property real baseSat: Math.min(0.4, Math.max(0.08, base.hslSaturation * 1.6))
+    readonly property real baseSat: Math.min(0.4, Math.max(0.08, base.hslSaturation * 1.6)) * Config.colourTint
     function shade(s, l) {
         return Qt.hsla(baseHue, baseNeutral ? 0 : Math.min(1, s), l, 1);
     }
@@ -26,6 +26,10 @@ Singleton {
         const s = grey ? c.hslSaturation : Math.min(0.9, Math.max(0.25, c.hslSaturation * Config.accentStrength));
         const l = light ? Math.min(1 - Config.accentLift, Math.max(0.3, c.hslLightness)) : Math.min(0.85, Math.max(Config.accentLift, c.hslLightness));
         return Qt.hsla(hue, s, l, 1);
+    }
+    // A colour of the user's own, when it is one.
+    function own(text, usual) {
+        return /^#[0-9a-fA-F]{6}$/.test(text) ? text : usual;
     }
     // Relative luminance.
     function luminance(c) {
@@ -39,13 +43,14 @@ Singleton {
         return Qt.rgba(c.r, c.g, c.b, a);
     }
 
+    readonly property real lift: Config.groundLight
     // Carbon layers: the ground, then flat steps of the same tone.
-    readonly property color ground: light ? shade(baseSat * 1.3, 0.955) : shade(baseSat * 1.1, 0.085)
-    readonly property color layer1: light ? shade(baseSat, 0.99) : shade(baseSat, 0.12)
+    readonly property color ground: light ? shade(baseSat * 1.3, 0.955 - lift) : shade(baseSat * 1.1, 0.085 + lift)
+    readonly property color layer1: light ? shade(baseSat, 0.99 - lift) : shade(baseSat, 0.12 + lift)
     // Layers 2 and 3 are tints, not paint: cards, fields and chips let the
     // panel's blur show through, like the panel lets the wallpaper through.
-    readonly property color layer2: light ? alpha(shade(baseSat * 1.1, 0.86), 0.5) : alpha(shade(baseSat * 0.95, 0.22), 0.5)
-    readonly property color layer3: light ? alpha(shade(baseSat * 1.1, 0.8), 0.6) : alpha(shade(baseSat * 0.95, 0.28), 0.6)
+    readonly property color layer2: light ? alpha(shade(baseSat * 1.1, 0.86 - lift), 0.5) : alpha(shade(baseSat * 0.95, 0.22 + lift), 0.5)
+    readonly property color layer3: light ? alpha(shade(baseSat * 1.1, 0.8 - lift), 0.6) : alpha(shade(baseSat * 0.95, 0.28 + lift), 0.6)
     readonly property color rule: light ? shade(baseSat * 0.8, 0.84) : shade(baseSat * 0.9, 0.2)
     readonly property color ink: light ? shade(baseSat, 0.14) : shade(baseSat * 0.6, 0.92)
     readonly property color dim: light ? shade(baseSat * 0.6, 0.42) : shade(baseSat * 0.8, 0.7)
@@ -56,12 +61,12 @@ Singleton {
     // Selected rows: a tonal fill between the layer and the accent.
     readonly property color selected: alpha(mix(layer2, accent, light ? 0.3 : 0.32), 0.6)
 
-    readonly property color red: light ? "#a52c50" : redOnDark
-    readonly property color green: light ? "#416c51" : "#b4c6a7"
-    readonly property color yellow: light ? "#8a6a1a" : yellowOnDark
+    readonly property color red: own(Config.colourRed, light ? "#a52c50" : "#ffa0b6")
+    readonly property color green: own(Config.colourGreen, light ? "#416c51" : "#b4c6a7")
+    readonly property color yellow: own(Config.colourYellow, light ? "#8a6a1a" : "#ecd39a")
     // For marks on the wallpaper over a dark ground, in both modes.
-    readonly property color redOnDark: "#ffa0b6"
-    readonly property color yellowOnDark: "#ecd39a"
+    readonly property color redOnDark: own(Config.colourRed, "#ffa0b6")
+    readonly property color yellowOnDark: own(Config.colourYellow, "#ecd39a")
 
     readonly property color panel: alpha(layer1, Config.panelOpacity)
     readonly property color bar: alpha(layer1, Config.barOpacity)

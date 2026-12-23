@@ -68,7 +68,7 @@ Item {
 
     Timer {
         id: levelTimer
-        interval: 1600
+        interval: Config.levelTime * 1000
         onTriggered: root.levelOn = false
     }
     Connections {
@@ -84,13 +84,13 @@ Item {
     }
     Timer {
         id: trackTimer
-        interval: 4000
+        interval: Config.trackTime * 1000
         onTriggered: root.trackOn = false
     }
     Connections {
         target: Media
         function onTitleChanged() {
-            if (Media.playing && Media.title) {
+            if (Media.playing && Media.title && Config.trackTime > 0) {
                 root.trackOn = true;
                 trackTimer.restart();
             }
@@ -107,7 +107,7 @@ Item {
     }
     Timer {
         id: toastTimer
-        interval: 4500
+        interval: Config.toastTime * 1000
         onTriggered: {
             if (root.toast)
                 Notifs.dropToast(root.toast.id);

@@ -66,6 +66,9 @@ when the configuration is built:
 | `recordingFolder` | path | `""` | The folder for recordings. Empty: Recordings in your videos folder. |
 | `gifRate` | 5 to 30 | `12` | Frames per second of a recording saved as GIF. |
 | `gifWidth` | 200 to 2560 | `900` | The most a recording saved as GIF is wide. |
+| `dockSize` | 32 to 80 | `44` | The size of an app in the dock. |
+| `weatherEvery` | 10 to 240 | `30` | How often the weather is read. |
+| `launcherRows` | 4 to 16 | `9` | How many results the launcher shows before it scrolls. |
 | `sessionHold` | 0 to 3000 | `900` | How long log out, restart and power off are held in the session menu. 0: at once. |
 
 ## Appearance
@@ -109,6 +112,18 @@ when the configuration is built:
 | `loadBase` | 0 to 0.9 | `0.3` | Where 0 % of the load graph is, from the bottom of the screen. |
 | `loadOpacity` | 0 to 1 | `0.5` | How solid the area of the load graph is. 0 leaves the line. |
 | `loadStroke` | 0 to 8 | `2` | The thickness of the load graph's line. 0 leaves the area. |
+| `rowHeight` | 28 to 52 | `36` | The height of a row in every panel: lower is denser. |
+| `panelScale` | 0.8 to 1.5 | `1` | How wide the panels are against their usual width. |
+| `focusWidth` | 1 to 4 | `2` | The thickness of the ring around what has the focus. |
+| `motionSpeed` | 0.25 to 4 | `1` | How fast everything moves. 200 % takes half the time. |
+| `colourTint` | 0 to 2.5 | `1` | How much of the wallpaper's tone is in the grounds of bar and panels. 0 is grey. |
+| `groundLight` | -0.08 to 0.15 | `0` | Makes the grounds lighter (dark mode) or darker (light mode) than usual; below 0 the other way. |
+| `colourRed` | text | `""` | The colour for danger and recording, as #rrggbb. Empty: the usual one for the mode. |
+| `colourYellow` | text | `""` | The colour for take note, as #rrggbb. Empty: the usual one for the mode. |
+| `colourGreen` | text | `""` | The colour for good, as #rrggbb. Empty: the usual one for the mode. |
+| `pickerSize` | 0.7 to 2 | `1` | How large the pictures of the wallpaper picker are. |
+| `pickerSlant` | 0 to 15 | `5` | How far the pictures in the wallpaper picker lean. 0 is level. |
+| `pickerReach` | 1.5 to 4.5 | `4.5` | How many pictures show above and below the middle one. |
 | `sessionDim` | 0.2 to 1 | `0.72` | How much the session menu covers what is behind it. |
 
 ## Bar
@@ -117,6 +132,20 @@ when the configuration is built:
 |---|---|---|---|
 | `showStats` | bool | `false` | The stats module: CPU and memory readout. |
 | `showBusy` | bool | `true` | The stats module also shows a processor or graphics card over 80% busy, and a drive over 85% full, only while that lasts. |
+| `barSize` | 26 to 48 | `32` | The height of the groups in the bar. |
+| `barGap` | 0 to 24 | `4` | The space between the bar, the edge of the screen and its groups. |
+| `windowGap` | 0 to 24 | `4` | The outer window gap of Shale (window_gap in its config), so the bar without gaps covers it. |
+| `barTitle` | 0.05 to 0.5 | `0.25` | The most of the screen's width the window title takes in the bar. |
+| `levelTime` | 0.5 to 10 | `1.6` | How long a changed level stays in the island. |
+| `trackTime` | 0 to 30 | `4` | How long a new song stays in the island. 0: not at all. |
+| `toastTime` | 1 to 30 | `4.5` | How long a notification stays in the island. It stays in the list. |
+| `hideDelay` | 0.1 to 5 | `0.6` | How long the dock and the levels at the edge wait after the pointer leaves. |
+| `batteryLow` | 5 to 50 | `15` | The charge under which the battery turns red. |
+| `diskNote` | 50 to 99 | `85` | From here a drive is yellow and shows in the bar. |
+| `diskFull` | 50 to 100 | `95` | From here a drive is red. |
+| `heatNote` | 40 to 110 | `80` | From here a temperature is yellow. |
+| `heatHigh` | 40 to 115 | `90` | From here a temperature is red. |
+| `busyLoad` | 30 to 100 | `80` | A part this busy for 10 seconds shows in the bar. |
 
 ## Lock
 

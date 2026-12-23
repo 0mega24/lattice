@@ -16,7 +16,10 @@ PanelWindow {
     property bool open: false
 
     // Most launched first; at most Config.dockApps of them.
-    readonly property var pinned: Object.entries(Store.launchCounts).sort((a, b) => b[1] - a[1]).map(e => DesktopEntries.byId(e[0])).filter(e => e && !e.noDisplay).slice(0, Config.dockApps)
+    readonly property var pinned: {
+        DesktopEntries.applications.values.length; // read again when the list of apps is there
+        return Object.entries(Store.launchCounts).sort((a, b) => b[1] - a[1]).map(e => DesktopEntries.byId(e[0])).filter(e => e && !e.noDisplay).slice(0, Config.dockApps);
+    }
     readonly property var running: ToplevelManager.toplevels.values
     readonly property var items: {
         const out = pinned.map(entry => ({
@@ -40,15 +43,25 @@ PanelWindow {
         left: true
         right: true
     }
-    implicitHeight: 76
+    implicitHeight: Config.dockSize + 32
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "quickshell-dock"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    // Only the trigger strip takes input while hidden.
+    // Only the trigger strip takes input while hidden. It stays part of the open dock, with the gap
+    // between them: else a pointer that rests on the edge has left, and the dock closes.
     mask: Region {
-        item: root.open ? dock : trigger
+        item: trigger
+        Region {
+            item: root.open ? zone : null
+        }
+    }
+    Item {
+        id: zone
+        x: dock.x
+        width: dock.width
+        height: parent.height
     }
 
     Item {
@@ -69,7 +82,7 @@ PanelWindow {
     }
     Timer {
         id: leave
-        interval: 600
+        interval: Config.hideDelay * 1000
         onTriggered: root.open = false
     }
 
@@ -78,7 +91,7 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.open ? parent.height - height - Theme.barInset * 2 : parent.height + 4
         width: row.implicitWidth + 2 * Theme.gap
-        height: 56
+        height: Config.dockSize + 12
         radius: Theme.radiusPanel + 4
         color: Colors.bar
         Behavior on y {
@@ -97,8 +110,8 @@ PanelWindow {
                 Item {
                     id: cell
                     required property var modelData
-                    width: 44
-                    height: 44
+                    width: Config.dockSize
+                    height: Config.dockSize
                     Rectangle {
                         anchors.fill: parent
                         radius: Theme.radiusRow
@@ -106,7 +119,7 @@ PanelWindow {
                     }
                     AppIcon {
                         anchors.centerIn: parent
-                        size: 30
+                        size: Math.round(Config.dockSize * 0.68)
                         source: Quickshell.iconPath(cell.modelData.entry?.icon ?? "", true) || Quickshell.iconPath("application-x-executable", true)
                     }
                     Rectangle {

@@ -98,7 +98,7 @@ Item {
                 source: modelData.startsWith("plugin:") ? Qt.resolvedUrl("../plugins/" + modelData.slice(7) + "/Bar.qml") : ""
                 // A hidden module must not leave a gap in the row.
                 visible: item?.shown ?? item?.visible ?? false
-                Layout.maximumWidth: modelData === "window" ? root.width * 0.25 : -1
+                Layout.maximumWidth: modelData === "window" ? root.width * Config.barTitle : -1
             }
         }
         Item {
@@ -163,7 +163,7 @@ Item {
             band: root.band
             readonly property var desktops: Shale.desktopsFor(root.screen.name)
             readonly property int active: desktops.findIndex(d => d.letter === d.letter.toLowerCase())
-            readonly property int cell: 26
+            readonly property int cell: Theme.barGroup - 6
             // Room for the joined Artix mark and the rule after it.
             readonly property int lead0: root.markJoins ? 34 : 0
             // The pill sits 5 px from the group's edge on every side (3 px
@@ -269,7 +269,7 @@ Item {
             readonly property string title: toplevel?.title ?? ""
             readonly property string appId: toplevel?.appId ?? ""
             shown: title !== "" && root.width > 1000
-            implicitWidth: Math.min(winRow.implicitWidth + 2 * Theme.gap + 4, root.width * 0.25)
+            implicitWidth: Math.min(winRow.implicitWidth + 2 * Theme.gap + 4, root.width * Config.barTitle)
             RowLayout {
                 id: winRow
                 anchors.fill: parent
@@ -436,7 +436,7 @@ Item {
                     // One battery shape; charging shows in green. The split charging icon read as "(5)" at 16 px.
                     Icon {
                         name: "battery"
-                        color: status.charging ? Colors.green : status.battery.percentage < 0.15 ? Colors.red : Colors.ink
+                        color: status.charging ? Colors.green : status.battery.percentage * 100 < Config.batteryLow ? Colors.red : Colors.ink
                     }
                     Label {
                         text: Math.round((status.battery?.percentage ?? 0) * 100)

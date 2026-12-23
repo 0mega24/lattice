@@ -125,10 +125,10 @@ Singleton {
     // 0 fine, 1 take note, 2 act.
     function fullLevel(volume) {
         const part = volume.used / volume.total;
-        return part >= 0.95 ? 2 : part >= 0.85 ? 1 : 0;
+        return part * 100 >= Config.diskFull ? 2 : part * 100 >= Config.diskNote ? 1 : 0;
     }
     function heatLevel(temp) {
-        return temp >= 90 ? 2 : temp >= 80 ? 1 : 0;
+        return temp >= Config.heatHigh ? 2 : temp >= Config.heatNote ? 1 : 0;
     }
     function fullTone(volume, calm) {
         return [calm, Colors.yellow, Colors.red][fullLevel(volume)];
@@ -170,7 +170,7 @@ Singleton {
         for (const key in seen) {
             lines[key] = (history[key] ?? []).concat(Array(Math.min(points, steps)).fill(seen[key])).slice(-points);
             graph[key] = seen[key] >= 15 ? 60 : Math.max(0, (graphFor[key] ?? 0) - d.dt);
-            hot[key] = seen[key] >= (hotFor[key] >= 10 ? 70 : 80) ? Math.min(20, (hotFor[key] ?? 0) + d.dt) : 0;
+            hot[key] = seen[key] >= (hotFor[key] >= 10 ? Config.busyLoad - 10 : Config.busyLoad) ? Math.min(20, (hotFor[key] ?? 0) + d.dt) : 0;
         }
         history = lines;
         graphFor = graph;

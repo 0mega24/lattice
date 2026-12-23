@@ -61,6 +61,35 @@ Singleton {
     property string recordingFolder
     property int gifRate
     property int gifWidth
+    property int rowHeight
+    property real panelScale
+    property int focusWidth
+    property real motionSpeed
+    property real colourTint
+    property real groundLight
+    property string colourRed
+    property string colourYellow
+    property string colourGreen
+    property real pickerSize
+    property int pickerSlant
+    property real pickerReach
+    property int barSize
+    property int barGap
+    property int windowGap
+    property real barTitle
+    property real levelTime
+    property real trackTime
+    property real toastTime
+    property real hideDelay
+    property int batteryLow
+    property int diskNote
+    property int diskFull
+    property int heatNote
+    property int heatHigh
+    property int busyLoad
+    property int dockSize
+    property int weatherEvery
+    property int launcherRows
     property int sessionHold
     property real sessionDim
     property var widgets
