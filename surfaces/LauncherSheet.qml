@@ -22,10 +22,10 @@ Item {
 
     readonly property int rows: Math.ceil(results.length / columns)
     readonly property int shownRows: Math.min(most, rows)
-    readonly property real lean: most * cell * Theme.tan
+    readonly property real lean: most * cell * Theme.tanChosen
     // The rows stand inside the pieces, which go from one side of the screen to the other.
     readonly property int side: 18
-    readonly property int edge: 8
+    readonly property int edge: 4
     readonly property real wide: Math.floor((width - 2 * side - lean - 26) / columns)
     implicitHeight: shownRows * cell + 2 * edge
     // How many columns stand on one piece: many small ones share it.
@@ -37,12 +37,12 @@ Item {
             required property int index
             readonly property bool last: index === root.pieces - 1
             readonly property real past: Theme.radiusPiece + root.height
-            readonly property real from: index ? root.side + index * root.joint * root.wide + root.height / 2 * Theme.tan + gap / 2 - 6 : -past
+            readonly property real from: index ? root.side + index * root.joint * root.wide + root.height / 2 * Theme.tanChosen + gap / 2 - 6 : -past
             readonly property real gap: Config.pieceGap
             x: from
-            width: (last ? root.width + past : root.side + (index + 1) * root.joint * root.wide + root.height / 2 * Theme.tan - gap / 2 - 6) - from
+            width: (last ? root.width + past : root.side + (index + 1) * root.joint * root.wide + root.height / 2 * Theme.tanChosen - gap / 2 - 6) - from
             height: root.height
-            before: Theme.tan
+            before: Theme.tanChosen
             color: Colors.glass
         }
     }
@@ -106,15 +106,15 @@ Item {
                 width: root.wide
                 height: root.cell
                 y: view.height - (row - root.pos + 1) * root.cell
-                x: (index % root.columns) * root.wide + (view.height - y - root.cell / 2) * Theme.tan
+                x: (index % root.columns) * root.wide + (view.height - y - root.cell / 2) * Theme.tanChosen
                 Piece {
-                    // Inside its piece, as far from each side of it.
-                    x: Config.pieceGap / 2 - 2
-                    width: parent.width - Config.pieceGap - 8
+                    // Inside its piece, 6 from each side of it, so the round corners have one centre.
+                    x: Config.pieceGap / 2
+                    width: parent.width - Config.pieceGap - 12
                     height: parent.height - 4
                     y: 2
                     radius: Math.max(0, Theme.radiusPiece - 6)
-                    before: one.on ? Theme.tanChosen : Theme.tan
+                    before: Theme.tanChosen
                     color: one.on ? Colors.glassChosen : Colors.accent
                     opacity: one.on ? 1 : over.containsMouse ? 0.14 : 0
                     visible: opacity > 0
@@ -180,7 +180,7 @@ Item {
         y: root.edge
         height: parent.height - 2 * root.edge
         function leanAt(y) {
-            return (height - y) * Theme.tan;
+            return (height - y) * Theme.tanChosen;
         }
         Cut {
             x: bar.leanAt(height / 2)

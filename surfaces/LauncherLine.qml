@@ -110,7 +110,7 @@ Item {
     }
 
     // Round pieces of quiet, dark glass with gaps between them, from one side of the screen to the other: the
-    // typed words, each hit, the modes, and above them the columns of the sheet. The first and the last run out of the screen.
+    // typed words, each hit, the modes, and above them the columns of the sheet. All cuts have one slant. The first and the last run out of the screen.
     readonly property real gap: Config.pieceGap
     readonly property real past: Theme.radiusPiece + root.tall
     Item {
@@ -167,8 +167,7 @@ Item {
                 width: root.past + root.typeWide - root.gap / 2
                 height: parent.height
                 color: Colors.glass
-                // As the chosen one's own cut when that stands next to it.
-                after: root.many ? Theme.cut((row.pos * row.part - row.scroll) / row.part + 0.5) : Theme.tanChosen
+                before: Theme.tanChosen
             }
             Label {
                 use: "typed"
@@ -310,14 +309,11 @@ Item {
                         // Goes out at the ends of the line.
                         opacity: Math.max(0, Math.min(1, 1 + x / 40, 1 + (row.width - x - width) / 40, width / 40))
                         visible: opacity > 0.01 && width > 2
-                        readonly property real before: Theme.cut(k - row.pos - 0.5)
-                        readonly property real after: Theme.cut(k - row.pos + 0.5)
                         Piece {
                             x: root.gap / 2
                             width: Math.max(1, parent.width - root.gap)
                             height: parent.height
-                            before: slice.before
-                            after: slice.after
+                            before: Theme.tanChosen
                             // Risen, the chosen one is marked in the sheet, not here too.
                             color: Colors.blend(Colors.glass, Colors.glassChosen, slice.n * (1 - root.rise))
                         }
@@ -325,8 +321,7 @@ Item {
                             x: root.gap / 2
                             width: Math.max(1, parent.width - root.gap)
                             height: parent.height
-                            before: slice.before
-                            after: slice.after
+                            before: Theme.tanChosen
                             color: Colors.accent
                             opacity: 0.14 * (1 - root.rise)
                             visible: touch.containsMouse && slice.n < 0.5
@@ -411,8 +406,7 @@ Item {
                     width: row.width - from - root.gap
                     height: parent.height
                     visible: !row.circle && width > root.px(20)
-                    before: root.many ? Theme.cut(root.many - 0.5 - row.pos) : Theme.tanChosen
-                    after: Theme.tan
+                    before: Theme.tanChosen
                     color: Colors.glass
                 }
                 // Nothing found: the place of the chosen one stays marked.
@@ -441,8 +435,7 @@ Item {
                 x: root.hintsAt + root.gap / 2
                 width: root.width - x + root.past
                 height: parent.height
-                before: row.circle || root.up || !root.many ? endCut : Theme.tan
-                readonly property real endCut: root.up ? Theme.cut(0.5) : Theme.tan
+                before: Theme.tanChosen
                 color: Colors.glass
             }
             // The modes, always in the same places: the sign bright, the word dim.

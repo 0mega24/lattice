@@ -11,8 +11,8 @@ import "../components/frame.js" as Frame
 import "../components/picture.js" as Picture
 
 // Wallpapers: one ribbon from the top of the screen to its bottom, off the right edge. The chosen picture is
-// open, hardly slanted, and carries its own words; the others are folded above and below it with steeper cuts. The desktop does not
-// change while browsing. Enter closes the ribbon and then sets the picture, so the transition has
+// open, clear and hardly slanted, its words are on a piece of glass below it; the others are folded above and
+// below with steeper cuts. The desktop does not change while browsing. Enter closes the ribbon and then sets the picture, so the transition has
 // the whole screen; space sets it and stays. e makes the ribbon level and shows the whole picture,
 // to move the part the screen shows.
 Item {
@@ -368,7 +368,9 @@ Item {
             return Theme.cut(e) * (1 - level) * width;
         }
         readonly property real seam: Config.pieceGap
-        readonly property real openHeight: height * 0.4 * (1 - level) + (whole.height + words.height + 44 + whole.inset) * level
+        // The open picture and the piece with its words below it.
+        readonly property real photo: (height - plaque.height) * 0.46 * (1 - level) + (whole.height + 2 * whole.inset) * level
+        readonly property real openHeight: photo + plaque.height + 2 * seam
         // Each slice is thinner than the one before; `pickerReach` of them fill the space on a side.
         readonly property real thinner: 0.86
         readonly property int count: Math.ceil(Config.pickerReach) + 4
@@ -397,6 +399,8 @@ Item {
                 }
                 readonly property real ad: Math.abs(d)
                 readonly property real open: Math.max(0, 1 - ad)
+                // The part of its place that the picture fills: the words have the rest.
+                readonly property real tall: Math.max(1, height - open * (plaque.height + row.seam))
                 visible: ad < row.count
                 // A steep cut never runs over a picture nearer to the chosen one.
                 z: -ad
@@ -414,19 +418,17 @@ Item {
                 }
                 ShaderEffect {
                     id: shape
-                    readonly property real most: row.height * 0.4 + row.width * Theme.tan
+                    readonly property real most: row.height * 0.46 + row.width * Theme.tan
                     readonly property real k: Math.max(row.width / 960, most / 600)
                     property real upper: row.cut(slice.d - 0.5)
                     property real lower: row.cut(slice.d + 0.5)
                     property vector2d full: Qt.vector2d(width, height)
-                    property vector2d body: Qt.vector2d(slice.width, slice.height)
+                    property vector2d body: Qt.vector2d(slice.width, slice.tall)
                     property vector2d drawn: Qt.vector2d(960 * k, 600 * k)
                     property real hover: sliceMouse.containsMouse ? 1 : 0
-                    property real light: 0.55 + 0.2 * hover * (1 - slice.open) + 0.45 * slice.open
+                    property real light: 0.7 + 0.15 * hover * (1 - slice.open) + 0.3 * slice.open
                     property real colour: 0.8 + 0.2 * Math.max(hover, slice.open)
-                    property real ground: slice.open
                     property real radius: Theme.radiusPiece
-                    property real words: Math.min(0.44, 0.5 + (words.y - row.height / 2) / row.openHeight)
                     property var source: picture
                     Behavior on hover {
                         NumberAnimation {
@@ -434,21 +436,21 @@ Item {
                         }
                     }
                     visible: picture.status === Image.Ready
-                    anchors.centerIn: parent
+                    y: (slice.tall - height) / 2
                     width: slice.width
-                    height: slice.height + Math.max(upper, lower)
-                    fragmentShader: Qt.resolvedUrl("../components/shaders/picture.frag.qsb")
+                    height: slice.tall + Math.max(upper, lower)
+                    fragmentShader: Qt.resolvedUrl("../components/shaders/photo.frag.qsb")
                 }
                 MouseArea {
                     id: sliceMouse
-                    anchors.centerIn: parent
+                    y: shape.y
                     width: parent.width
                     height: shape.height
                     // The pointer is on the picture it sees, also at a slanted cut.
                     containmentMask: QtObject {
                         function contains(point: point): bool {
                             const x = point.x / sliceMouse.width - 0.5, y = point.y - sliceMouse.height / 2;
-                            return Math.abs(x) <= 0.5 && y + shape.upper * x > -slice.height / 2 && y + shape.lower * x < slice.height / 2;
+                            return Math.abs(x) <= 0.5 && y + shape.upper * x > -slice.tall / 2 && y + shape.lower * x < slice.tall / 2;
                         }
                     }
                     enabled: !root.editing
@@ -463,10 +465,10 @@ Item {
         Rectangle {
             visible: row.level > 0
             opacity: row.level
-            y: (row.height - row.openHeight) / 2
+            y: (row.height - row.openHeight + row.seam) / 2
             width: row.width
-            height: row.openHeight - row.seam
-            color: Qt.rgba(0.03, 0.03, 0.045, 1)
+            height: row.photo
+            color: Colors.glass
             radius: Theme.radiusPiece
         }
         Image {
@@ -477,7 +479,7 @@ Item {
             readonly property var crop: root.info && root.lastFrame ? Frame.crop(root.info.w, root.info.h, root.screenW, root.screenH, root.lastFrame) : [0, 0, 1, 1]
             visible: row.level > 0
             opacity: row.level
-            y: (row.height - row.openHeight) / 2 + inset
+            y: (row.height - row.openHeight + row.seam) / 2 + inset
             anchors.horizontalCenter: parent.horizontalCenter
             height: Math.min(row.height * 0.6, (row.width - 2 * inset) / aspect)
             width: height * aspect
@@ -520,14 +522,39 @@ Item {
             }
         }
 
-        // The words of the chosen picture, on the picture.
+        // The words of the chosen picture, on their own piece: nothing lies on the picture.
+        Item {
+            id: plaque
+            readonly property real slant: Theme.tanChosen * (1 - row.level)
+            // How far a cut is from its middle at the ends of the piece.
+            readonly property real rise: slant * width / 2
+            y: (row.height + row.openHeight - row.seam) / 2 - height
+            width: row.width
+            // The words begin below the low end of the upper cut and end above the lower one.
+            height: words.height + 28 + rise * 1.3
+            Behavior on height {
+                enabled: row.slide
+                Glide {}
+            }
+            Piece {
+                // On its side: its slanted ends are the upper and the lower one.
+                anchors.centerIn: parent
+                width: parent.height
+                height: parent.width
+                rotation: 90
+                before: -plaque.slant
+                color: Colors.glass
+            }
+            MouseArea {
+                anchors.fill: parent
+            }
+        }
         Column {
             id: words
             x: root.side
             width: row.width - 2 * root.side
-            // Above the lower cut, also at the right end of the words when it is slanted.
-            y: (row.height + row.openHeight) / 2 - height - 18 - row.cut(0.5) * 0.45
-            spacing: 8
+            y: plaque.y + 14 + plaque.rise * 0.9
+            spacing: 6
             Field {
                 id: folder
                 property bool asked: false
@@ -535,8 +562,8 @@ Item {
                 visible: asked && !root.editing
                 width: parent.width
                 implicitHeight: 34
-                color: Qt.rgba(0, 0, 0, 0.55)
-                input.color: "white"
+                color: Colors.alpha(Colors.glassInk, 0.1)
+                input.color: Colors.glassInk
                 prompt: "f"
                 text: Config.wallpaperDirectory
                 // Hidden with the focus in it, it would leave the panel without keys.
@@ -562,8 +589,8 @@ Item {
                 visible: (asked || text !== "") && !root.editing && !folder.visible
                 width: parent.width
                 implicitHeight: 34
-                color: Qt.rgba(0, 0, 0, 0.55)
-                input.color: "white"
+                color: Colors.alpha(Colors.glassInk, 0.1)
+                input.color: Colors.glassInk
                 prompt: "/"
                 input.onActiveFocusChanged: if (!input.activeFocus)
                     asked = false
@@ -582,10 +609,10 @@ Item {
             Label {
                 width: parent.width
                 text: root.selected ? root.title(root.selected) : root.paths.length ? "No picture matches" : "No pictures here"
-                font.pixelSize: Math.round(38 * Config.textScale)
+                font.pixelSize: Math.round(28 * Config.textScale)
                 weight: Font.Bold
-                font.letterSpacing: -1
-                color: "white"
+                font.letterSpacing: -0.5
+                color: Colors.glassInk
             }
             // Each fact has its own place, so only its text changes from picture to picture.
             Item {
@@ -603,7 +630,7 @@ Item {
                             required property string modelData
                             width: words.width * (index % 2 ? 0.3 : 0.36)
                             text: modelData || " "
-                            color: Qt.rgba(1, 1, 1, 0.78)
+                            color: Colors.glassDim
                         }
                     }
                 }
@@ -611,7 +638,7 @@ Item {
                     width: parent.width
                     visible: root.editing || !root.selected
                     text: root.editing ? `Across ${Math.round(root.frame.x * 100)} %, down ${Math.round(root.frame.y * 100)} %, zoom ${root.frame.zoom.toFixed(2)}` : Config.wallpaperDirectory
-                    color: Qt.rgba(1, 1, 1, 0.78)
+                    color: Colors.glassDim
                 }
                 // The colours that can lead the palette.
                 Row {
@@ -620,18 +647,18 @@ Item {
                     visible: !root.editing
                     Repeater {
                         model: root.info?.leads ?? []
-                        Cut {
+                        Rectangle {
                             id: swatch
                             required property int index
                             required property string modelData
                             readonly property bool on: modelData === root.lead
                             width: on ? 34 : 16
                             height: 16
-                            tan: on ? Theme.tanChosen : Theme.tan
+                            radius: Theme.radiusChip
                             // The accent it gives, not the raw colour of the picture.
                             color: Colors.accentFor(Qt.color(modelData))
                             border.width: 1
-                            border.color: Qt.rgba(1, 1, 1, on ? 0.75 : 0.25)
+                            border.color: Colors.alpha(Colors.glassInk, on ? 0.75 : 0.25)
                             Behavior on width {
                                 NumberAnimation {
                                     duration: Motion.moderate1
