@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const src = readFileSync(new URL("../services/messages.js", import.meta.url), "utf8").replace(/^\.pragma.*$/m, "");
-const { changes, summary, shownOn, workspacesOn } = new Function(`${src}; return { changes, summary, shownOn, workspacesOn };`)();
+const { cardsIn, changes, summary, shownOn, workspacesOn } = new Function(`${src}; return { cardsIn, changes, summary, shownOn, workspacesOn };`)();
 
 const recording = name => readFileSync(new URL(name, import.meta.url), "utf8").trim().split("\n").map(JSON.parse);
 const lines = recording("exchange.jsonl");
@@ -12,7 +12,7 @@ const { type, revision, ...end } = lines.pop();
 let state = {};
 for (const message of lines)
     state = { ...state, ...changes(state, message) };
-assert.deepEqual(state, end);
+assert.deepEqual(state, { ...end, cards: {} });
 assert.deepEqual(changes(state, { type: "full", ...end }), {}, "the same state again changes nothing");
 
 const win = more => ({ section: 1, screen: 1, visible: true, mode: "tiled", fullscreen: false, maximized: false, flags: [], ...more });
@@ -65,4 +65,13 @@ for (const used of [{ 1: "urgent", 2: "used" }, { 1: "used", 2: "urgent" }])
     assert.deepEqual(workspacesOn({ 2: part(2), 1: part(1) }, 1, used), [{ id: 9, sections: [1, 2], shown: false, use: "urgent" }]);
 assert.deepEqual(workspacesOn({ 1: part(1), 2: part(2, { order: 0, shown: true }) }, 1, {}), [{ id: 9, sections: [2, 1], shown: true, use: "" }]);
 assert.equal(shownOn({ 1: part(1) }, 1, 1), null, "a hidden section does not stand for its screen");
+
+// The Overview: its cards, and `overview`, which is null when it closes. The move time comes before the new boxes.
+const shut = { screens: {}, workspaces: {}, sections: {}, windows: {}, overview: null, cards: {} };
+const card = (id, x, width) => ({ id, box: { x, y: 10, width, height: 60 } });
+const cards = { 7: card(7, 10, 80), 8: card(8, 90, 40) }, overview = { mode: "expose", search: "", selected: 7, move: 200 };
+const opened = changes(shut, { type: "patch", cards, overview });
+assert.deepEqual(Object.entries(opened), [["overview", overview], ["cards", cards]]);
+assert.deepEqual([cardsIn(cards, { x: 0, y: 0, width: 100, height: 100 }), cardsIn(cards, { x: 100, y: 0, width: 100, height: 100 })], [[7], [8]], "a card on an edge is on the screen of its middle");
+assert.deepEqual(changes({ ...shut, ...opened }, { type: "patch", overview: null, cards: { 7: null, 8: null } }), { overview: null, cards: {} });
 console.log("messages: ok");

@@ -281,6 +281,7 @@ ShellRoot {
     WhichKey {}
     ConfigErrors {}
     WindowLabels {}
+    OverviewTitles {}
     Variants {
         model: Shots.pins
         ShotPin {}
