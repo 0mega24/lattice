@@ -45,7 +45,7 @@ Item {
     }
     MouseArea {
         anchors.fill: parent
-        hoverEnabled: true
+        hoverEnabled: root.enabled
         cursorShape: Qt.PointingHandCursor
         // A real movement, not a row that slides under a resting pointer.
         onPositionChanged: root.panel.choose(root)
