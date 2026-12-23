@@ -1,11 +1,15 @@
 //! Locks the session before every suspend (lid, `loginctl`, idle).
 //!
 //! It holds logind's delay for sleep. When the machine is about to sleep it starts the lock, waits
-//! until the screen is locked, and gives the delay back.
+//! until the screen is locked, and gives the delay back. It ends with its session.
 use crate::sys::{self, Res};
 use rustix::fs::{FlockOperation, flock};
-use rustix::process::getuid;
-use std::fs::File;
+use rustix::process::{Pid, Signal};
+use std::fs::{self, File};
+use std::io;
+use std::os::unix::fs::MetadataExt;
+use std::os::unix::net::UnixStream;
+use std::path::PathBuf;
 use std::process::Stdio;
 use std::time::{Duration, Instant};
 use zbus::blocking::{Connection, Proxy};
@@ -27,24 +31,45 @@ fn start(action: &str) -> Res {
     sys::detach(&own)
 }
 
-/// A helper from before the update, in Python, that still runs in this session.
-fn old_one() -> bool {
-    let mine = |pid: &String| {
-        use std::os::unix::fs::MetadataExt;
-        std::fs::metadata(format!("/proc/{pid}")).is_ok_and(|m| m.uid() == getuid().as_raw())
-    };
-    sys::names("/proc").iter().filter(|n| n.parse::<u32>().is_ok()).filter(|n| mine(n)).any(|pid| {
-        let line = sys::read(format!("/proc/{pid}/cmdline"));
-        line.contains("python") && line.trim_end_matches('\0').ends_with("/scripts/sleep-lock")
-    })
+/// Helpers from before they ended with their session: in Python, or with one lock file for the user.
+/// They would hold back the sleep of every later session. A lock that one of them started stays.
+fn end_older_ones() {
+    let runtime = sys::runtime_dir();
+    let shared = runtime.join("lattice-sleep-lock");
+    let ours = format!("XDG_RUNTIME_DIR={}", runtime.display());
+    for name in sys::names("/proc") {
+        let Some(pid) = name.parse().ok().and_then(Pid::from_raw) else { continue };
+        let line = sys::read(format!("/proc/{name}/cmdline"));
+        let python = line.contains("python")
+            && line.trim_end_matches('\0').ends_with("/scripts/sleep-lock")
+            && sys::read(format!("/proc/{name}/environ")).split('\0').any(|value| value == ours);
+        let files = PathBuf::from(format!("/proc/{name}/fd"));
+        let holds = |file: &String| fs::read_link(files.join(file)).is_ok_and(|to| to == shared);
+        if python || sys::names(&files).iter().any(holds) {
+            sys::signal(pid, Signal::TERM);
+        }
+    }
 }
 
 pub fn run() -> Res {
-    // Two would start two locks on suspend. The lock on the file ends with this process.
-    let file = File::create(sys::runtime_dir().join("lattice-sleep-lock"))?;
-    if flock(&file, FlockOperation::NonBlockingLockExclusive).is_err() || old_one() {
+    let display = sys::env("WAYLAND_DISPLAY").ok_or("there is no Wayland session")?;
+    let socket = sys::runtime_dir().join(display);
+    let mut session =
+        UnixStream::connect(&socket).map_err(|error| format!("{}: {error}", socket.display()))?;
+    // One for each session: two would start two locks on suspend. The number of the socket, not its
+    // name: the next session has the same name. The lock on the file ends with this process.
+    let path = sys::runtime_dir().join(format!("lattice-sleep-lock-{}", fs::metadata(&socket)?.ino()));
+    let file = File::create(&path)?;
+    if flock(&file, FlockOperation::NonBlockingLockExclusive).is_err() {
         return Ok(());
     }
+    std::thread::spawn(move || {
+        // Shale never writes to a client that asks nothing: this returns when the session is gone.
+        // The kernel gives the delay back, and a lock that is up runs on by itself.
+        let _ = io::copy(&mut session, &mut io::sink());
+        let _ = fs::remove_file(path);
+        std::process::exit(0);
+    });
     let bus = Connection::system()?;
     let manager = Proxy::new(
         &bus,
@@ -57,6 +82,7 @@ pub fn run() -> Res {
     };
     let changes = manager.receive_signal("PrepareForSleep")?;
     let mut delay = Some(hold()?);
+    end_older_ones();
     for change in changes {
         let sleeping: bool = change.body().deserialize()?;
         if !sleeping {

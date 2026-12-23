@@ -19,8 +19,10 @@ found the others by path. The lint was a parse check. The readings process runs 
   it in `share/lattice/bin`. It finds the shell by its own place, or by the link it was called by.
 - The lock gets its helper as `QS_LOCK_CAPTURE_HELPER`, now `latticectl`, called with
   `run lock-capture OUTPUT FILE`.
-- One `sleep-lock` runs at a time, by a lock on `$XDG_RUNTIME_DIR/lattice-sleep-lock`. One from before
-  the update keeps its place until the next login; `scripts/lock-session` stays for it until then.
+- Each session has one `sleep-lock`, by a lock on `$XDG_RUNTIME_DIR/lattice-sleep-lock-<number of the
+  Wayland socket>`. It holds a connection to that socket and ends when the session is gone (2026-12-23;
+  no unit, because Shale also runs without systemd). It stops one from before this rule, which never
+  ended by itself; `scripts/lock-session` stays for a Python one until every machine had a new login.
 
 ## Result
 Readings with everything on, side by side for 20 s: 270 ms of processor time and 5 MB in place of

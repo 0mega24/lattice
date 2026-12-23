@@ -1,4 +1,5 @@
 //! Runs `latticectl run sleep-lock` with a bus, a logind, a session socket and a qs of its own.
+#![expect(clippy::unwrap_used, clippy::expect_used, reason = "a test stops at the first surprise")]
 use std::fs::{self, File};
 use std::io::{PipeReader, Read, pipe};
 use std::os::unix::fs::{PermissionsExt, symlink};
@@ -18,7 +19,8 @@ struct Logind(Sender<PipeReader>);
 
 #[zbus::interface(name = "org.freedesktop.login1.Manager")]
 impl Logind {
-    fn inhibit(&self, _what: &str, _who: &str, _why: &str, _mode: &str) -> OwnedFd {
+    fn inhibit(&self, what: &str, who: &str, why: &str, mode: &str) -> OwnedFd {
+        assert_eq!([what, who, why, mode], ["sleep", "Lattice", "Lock the session before suspend", "delay"]);
         let (ours, theirs) = pipe().unwrap();
         self.0.send(ours).unwrap();
         std::os::fd::OwnedFd::from(theirs).into()
