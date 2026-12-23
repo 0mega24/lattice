@@ -161,8 +161,8 @@ Item {
         Group {
             id: ws
             band: root.band
-            readonly property var desktops: Shale.desktopsFor(root.screen.name)
-            readonly property int active: desktops.findIndex(d => d.letter === d.letter.toLowerCase())
+            readonly property var sections: Shale.sectionsOn(root.screen.name)
+            readonly property int active: sections.findIndex(id => Shale.sections[id]?.shown)
             readonly property int cell: Theme.barGroup - 6
             // Room for the joined Artix mark and the rule after it.
             readonly property int lead0: root.markJoins ? 34 : 0
@@ -170,7 +170,7 @@ Item {
             // padding + 2 px inside its cell), so its radius is concentric.
             readonly property int pad: 3
             readonly property int pillInset: (Theme.barGroup - (cell - 4)) / 2
-            implicitWidth: lead0 + desktops.length * cell + 2 * pad
+            implicitWidth: lead0 + sections.length * cell + 2 * pad
             // The active mark stretches to the next workspace and then shrinks
             // onto it: its leading edge moves first.
             readonly property real target: Math.max(0, active) * cell
@@ -225,26 +225,29 @@ Item {
                 x: ws.pad + ws.lead0
                 anchors.verticalCenter: parent.verticalCenter
                 Repeater {
-                    model: ws.desktops
+                    // Keeps the cells of the sections that stay.
+                    model: ScriptModel {
+                        values: ws.sections
+                    }
                     Item {
                         id: cellItem
-                        required property var modelData
+                        required property int modelData
                         required property int index
                         readonly property bool isActive: index === ws.active
-                        readonly property string state: modelData.letter.toLowerCase()
+                        readonly property string use: Shale.used[modelData] ?? ""
                         width: ws.cell
                         height: ws.cell
                         Label {
                             anchors.centerIn: parent
-                            text: cellItem.modelData.name
+                            text: Shale.sections[cellItem.modelData]?.name ?? ""
                             font.pixelSize: Theme.textSmall
                             weight: cellItem.isActive ? Font.DemiBold : Font.Normal
-                            color: cellItem.isActive ? Colors.onAccent : cellItem.state === "u" ? Colors.red : cellItem.state === "o" ? Colors.ink : Colors.faint
+                            color: cellItem.isActive ? Colors.onAccent : cellItem.use === "urgent" ? Colors.red : cellItem.use === "used" ? Colors.ink : Colors.faint
                         }
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: Shale.focus(root.screen.name, cellItem.modelData.name)
+                            onClicked: Shale.showSection(cellItem.modelData)
                         }
                     }
                 }
@@ -252,8 +255,8 @@ Item {
             WheelHandler {
                 onWheel: e => {
                     const next = ws.active + (e.angleDelta.y > 0 ? -1 : 1);
-                    if (next >= 0 && next < ws.desktops.length)
-                        Shale.focus(root.screen.name, ws.desktops[next].name);
+                    if (next >= 0 && next < ws.sections.length)
+                        Shale.showSection(ws.sections[next]);
                 }
             }
         }

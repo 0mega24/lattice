@@ -133,10 +133,10 @@ Singleton {
         }
     }
     onPendingChanged: now = Date.now() / 1000
-    // Shale.qml reports a changed output list (hotplug, mode or position change).
+    // A screen came, went, or has another mode or place.
     Connections {
         target: Shale
-        function onOutputsChanged() {
+        function onScreensChanged() {
             if (!root.refresh())
                 deferredRefresh.restart();
         }

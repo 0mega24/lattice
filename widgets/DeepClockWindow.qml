@@ -39,7 +39,7 @@ PanelWindow {
     Item {
         id: face
         anchors.fill: parent
-        readonly property bool open: Widgets.editing || Config.desktopWidgets === "always" || (Config.desktopWidgets === "desktop" && !Shale.coveredFor(win.screen?.name ?? ""))
+        readonly property bool open: Widgets.editing || Config.desktopWidgets === "always" || (Config.desktopWidgets === "desktop" && !Shale.coveredOn(win.screen?.name ?? ""))
         // Steps out while a new wallpaper comes in.
         opacity: open && DeepClock.on && !Wallpapers.changing && ShellState.panel !== "session" ? Config.clockOpacity : 0
         Behavior on opacity {

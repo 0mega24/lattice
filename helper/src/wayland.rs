@@ -1,4 +1,4 @@
-//! Two questions to the compositor: which screens and modes there are, and which windows.
+//! Which screens and modes the compositor has.
 use crate::sys::Res;
 use serde::{Deserialize, Serialize};
 use std::sync::mpsc;
@@ -7,10 +7,6 @@ use wayland_client::backend::ObjectId;
 use wayland_client::globals::{GlobalListContents, registry_queue_init};
 use wayland_client::protocol::wl_registry::{self, WlRegistry};
 use wayland_client::{Connection, Dispatch, EventQueue, Proxy, QueueHandle, event_created_child};
-use wayland_protocols::ext::foreign_toplevel_list::v1::client::{
-    ext_foreign_toplevel_handle_v1::{self, ExtForeignToplevelHandleV1},
-    ext_foreign_toplevel_list_v1::{self, ExtForeignToplevelListV1},
-};
 use wayland_protocols_wlr::output_management::v1::client::{
     zwlr_output_head_v1::{self, ZwlrOutputHeadV1},
     zwlr_output_manager_v1::{self, ZwlrOutputManagerV1},
@@ -52,18 +48,10 @@ struct Head {
     gone: bool,
 }
 
-#[derive(Clone, Default)]
-pub struct Window {
-    pub identifier: String,
-    pub app_id: String,
-    pub title: String,
-}
-
 #[derive(Default)]
 struct State {
     heads: Vec<(ObjectId, Head)>,
     done: bool,
-    windows: Vec<(ObjectId, Window)>,
 }
 
 /// Asks in a thread of its own: a compositor that hangs must not hang us.
@@ -102,20 +90,6 @@ pub fn outputs() -> Res<Vec<Output>> {
             output
         };
         Ok(state.heads.into_iter().filter(|(_, h)| !h.gone).map(finish).collect())
-    })
-}
-
-/// Every window with the identifier that `grim -T` takes, the newest first.
-pub fn windows() -> Res<Vec<Window>> {
-    ask(|| {
-        let (_connection, globals, mut queue) = connect()?;
-        let _list: ExtForeignToplevelListV1 =
-            globals.bind(&queue.handle(), 1..=1, ()).map_err(|_| "The compositor has no window list")?;
-        let mut state = State::default();
-        for _ in 0..2 {
-            queue.roundtrip(&mut state).map_err(|e| e.to_string())?;
-        }
-        Ok(state.windows.into_iter().rev().map(|(_, w)| w).filter(|w| !w.identifier.is_empty()).collect())
     })
 }
 
@@ -217,46 +191,6 @@ impl Dispatch<ZwlrOutputModeV1, ()> for State {
             zwlr_output_mode_v1::Event::Size { width, height } => (mode.width, mode.height) = (width, height),
             zwlr_output_mode_v1::Event::Refresh { refresh } => mode.refresh = refresh,
             zwlr_output_mode_v1::Event::Preferred => mode.preferred = true,
-            _ => {}
-        }
-    }
-}
-
-impl Dispatch<ExtForeignToplevelListV1, ()> for State {
-    fn event(
-        state: &mut Self,
-        _: &ExtForeignToplevelListV1,
-        event: ext_foreign_toplevel_list_v1::Event,
-        (): &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-        if let ext_foreign_toplevel_list_v1::Event::Toplevel { toplevel } = event {
-            state.windows.push((toplevel.id(), Window::default()));
-        }
-    }
-
-    event_created_child!(State, ExtForeignToplevelListV1, [
-        ext_foreign_toplevel_list_v1::EVT_TOPLEVEL_OPCODE => (ExtForeignToplevelHandleV1, ()),
-    ]);
-}
-
-impl Dispatch<ExtForeignToplevelHandleV1, ()> for State {
-    fn event(
-        state: &mut Self,
-        proxy: &ExtForeignToplevelHandleV1,
-        event: ext_foreign_toplevel_handle_v1::Event,
-        (): &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-        use ext_foreign_toplevel_handle_v1::Event;
-        let id = proxy.id();
-        let Some((_, window)) = state.windows.iter_mut().find(|(i, _)| *i == id) else { return };
-        match event {
-            Event::Identifier { identifier } => window.identifier = identifier,
-            Event::AppId { app_id } => window.app_id = app_id,
-            Event::Title { title } => window.title = title,
             _ => {}
         }
     }

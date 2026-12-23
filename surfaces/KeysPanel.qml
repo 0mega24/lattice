@@ -41,10 +41,7 @@ Item {
         }
         return event.key === Qt.Key_Backspace && field.text !== "";
     }
-    Component.onCompleted: {
-        Keybinds.refresh();
-        Qt.callLater(field.focusInput);
-    }
+    Component.onCompleted: Qt.callLater(field.focusInput)
 
     Panel {
         id: panel

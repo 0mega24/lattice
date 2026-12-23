@@ -24,8 +24,8 @@ ShellRoot {
     }
     Connections {
         target: Shale
-        function onFocusedOutputChanged() {
-            ShellState.focusedScreen = Quickshell.screens.find(s => s.name === Shale.focusedOutput) || null;
+        function onFocusedScreenChanged() {
+            ShellState.focusedScreen = Quickshell.screens.find(s => s.name === Shale.focusedScreen) || null;
         }
     }
     // Quickshell reloads at the first changed file, so a `git pull` could load a shell with files

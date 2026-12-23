@@ -35,6 +35,7 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
 |---|---|
 | `config/` | Config (layers in `layers.js`: schema defaults, `defaults.toml`, `config.toml`, `fixed.toml`; read and changed in place by `toml.js`; live reload), Store (`~/.local/state/lattice/state.json`), ShellState (open panel, origin rect, levels). |
 | `components/` | Shared parts. Every surface is a `Panel` of `Entry` rows with key chips. `icons.js` is the one Lucide icon set. |
+| `services/` | What the shell knows and does, one singleton per subject. `Shale.qml` has the whole state of Shale from its event stream (`Stream.qml`: the connection, `messages.js`: the messages as state) and sends it commands: `Shale.run(["node", "7", "-f"])`. |
 | `widgets/` | The desktop widgets: one window each (`WidgetWindow`), one file per kind. Places, selection and edit mode are in `services/Widgets.qml`. A new kind: add it to `Widgets.kinds` and to the map in `WidgetWindow`. |
 | `surfaces/` | Bar, Island, PanelHost (container transform) and the panels it hosts. |
 | `lock/` | Separate Quickshell process for the session lock, started by `latticectl lock`; `greeter.qml` is the login screen (decision 0003). Its own config root: `lock/icons.js` links to `components/icons.js`. PAM service: `pam_service` in `helper/src/lock.rs` (decision 0002). |
