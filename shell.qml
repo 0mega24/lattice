@@ -98,13 +98,15 @@ ShellRoot {
             paletteSync.restart();
         }
     }
-    IdleMonitor {
-        enabled: Config.idleLock
-        timeout: Math.max(30, Config.lockTimeout)
-        respectInhibitors: true
-        onIsIdleChanged: {
-            if (isIdle)
-                Session.lock();
+    // One for each time: a monitor whose timeout changes later never reports again (Quickshell 0.3.2).
+    Variants {
+        model: Config.ready && Config.idleLock ? [Math.max(30, Config.lockTimeout)] : []
+        IdleMonitor {
+            required property int modelData
+            timeout: modelData
+            respectInhibitors: true
+            onIsIdleChanged: if (isIdle)
+                Session.lock()
         }
     }
     IpcHandler {

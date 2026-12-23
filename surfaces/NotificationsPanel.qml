@@ -116,6 +116,15 @@ Panel {
                         border.width: card.focused ? Theme.focusWidth : 0
                         border.color: Colors.accent
                     }
+                    // Below the words, so the buttons of the app take their own clicks.
+                    MouseArea {
+                        id: mouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: m => m.button === Qt.MiddleButton ? Notifs.remove(card.modelData.id) : card.activate()
+                    }
                     RowLayout {
                         anchors.fill: parent
                         anchors.margins: 8
@@ -173,14 +182,6 @@ Panel {
                                 }
                             }
                         }
-                    }
-                    MouseArea {
-                        id: mouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: m => m.button === Qt.MiddleButton ? Notifs.remove(card.modelData.id) : card.activate()
                     }
                 }
             }

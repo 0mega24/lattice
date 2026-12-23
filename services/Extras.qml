@@ -43,6 +43,8 @@ Singleton {
     IdleMonitor {
         enabled: root.screensOff
         timeout: 1
+        // Keep awake must not hide the input that turns them on again.
+        respectInhibitors: false
         onIsIdleChanged: {
             if (!isIdle && root.screensOff) {
                 root.screensOff = false;

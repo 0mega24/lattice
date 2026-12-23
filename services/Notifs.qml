@@ -88,7 +88,8 @@ Singleton {
             property Timer expiry: Timer {
                 interval: watcher.modelData.expireTimeout < 0 ? 8000 : Math.max(1, watcher.modelData.expireTimeout)
                 running: watcher.modelData.expireTimeout !== 0 && watcher.modelData.urgency !== NotificationUrgency.Critical
-                onTriggered: watcher.modelData.expire()
+                // Without a time of its own it stays open for the list: an expired one loses its buttons.
+                onTriggered: watcher.modelData.expireTimeout < 0 ? root.dropToast(watcher.modelData.id) : watcher.modelData.expire()
             }
         }
     }
