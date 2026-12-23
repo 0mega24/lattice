@@ -41,10 +41,10 @@ Item {
     readonly property bool atEdge: shown === "wallpapers"
     // The controls are pieces of glass with no frame around them: they take the whole window and grow out of the bar.
     readonly property bool loose: shown === "controls"
-    // What the bar and the island must know: how far the controls are out, where they begin, whether they need the island's place.
+    // What the bar and the island must know: how far the controls are out, where they begin, how much they need the island's place.
     readonly property real out: loose ? t : 0
     readonly property real reach: loose ? loader.item?.reach ?? width : width
-    readonly property bool covers: loose && (loader.item?.covers ?? false)
+    readonly property real covers: loose ? loader.item?.covers ?? 0 : 0
     property Item bar
     property Item island
     readonly property bool bare: atEdge || loose

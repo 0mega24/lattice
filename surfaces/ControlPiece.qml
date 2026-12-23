@@ -4,18 +4,20 @@ import qs.config
 import qs.theme
 import qs.components
 
-// One piece of the controls. Folded it is an icon as tall as the bar. Open it has one line, always in the same order: the icon,
-// a level or some words, a figure at the end; its choices hang below, along the same slant.
+// One piece of the controls: an icon as tall as the bar. Open, its body hangs from it: a level as wide as the icon, or a wide
+// list with a name in the first line. Both sides of what is open are alike: slanted between two neighbours, along their cuts,
+// and straight at an end of the row.
 Item {
     id: root
     property var panel
     property string name
     property string key
     property string icon
+    // The first line of a wide piece, and a figure at its end.
     property string words
     property string figure
-    // The bar shows the figure too.
-    property bool barred: false
+    // What the bar shows beside the icon.
+    property string barFigure
     // It works, or it is on.
     property bool live: false
     property color tone: live ? Colors.glassBright : Colors.glassDim
@@ -25,7 +27,7 @@ Item {
     readonly property bool adjusts: level >= 0
     // A press on its icon does something.
     property bool acts: false
-    property Component list: null
+    property Component body: null
     signal used
     signal moved(real percent)
     function adjusted(step) {
@@ -38,20 +40,28 @@ Item {
     }
     readonly property var start: panel.starts[name] ?? null
     readonly property real weight: panel.weight(name)
+    readonly property real broad: panel.broad(name)
+    // How wide it wants to be; it keeps that while its body goes.
+    readonly property real wish: loader.item?.wish ?? 0
+    onWishChanged: if (wish > 0)
+        panel.wishes = Object.assign({}, panel.wishes, {
+            [name]: wish
+        })
     readonly property bool open: panel.open === name
     onOpenChanged: if (open)
         panel.openPiece = root
     Component.onCompleted: if (open)
         panel.openPiece = root
-    readonly property real drop: weight * panel.drop
-    // One without a list stays as tall as the bar.
-    readonly property real head: Theme.barGroup + (list ? (panel.rowTall - Theme.barGroup) * drop : 0)
+    readonly property real drop: body ? weight * panel.drop : 0
+    readonly property real head: Theme.barGroup + (panel.rowTall - Theme.barGroup) * broad * panel.drop
     // Half a row at the end of a long list says that there is more.
     readonly property int rowTall: Math.round(panel.rowTall * 0.86)
-    readonly property real edge: 6
-    property real full: loader.item ? Math.min(loader.height, 8.5 * rowTall, panel.most - panel.rowTall - edge) + edge : 0
+    readonly property real edge: 6 * broad
+    readonly property real need: loader.item?.height ?? 0
+    property real full: Math.min(need, panel.lists.includes(name) ? 8.5 * rowTall : need, panel.most - panel.rowTall - 6) + edge
     Behavior on full {
-        enabled: root.weight === 1 && root.panel.shown === 1
+        // A list that gets longer glides; what grows with the piece does so already.
+        enabled: root.panel.turn === 1 && root.panel.shown === 1
         Glide {}
     }
     x: place.x
@@ -59,45 +69,65 @@ Item {
     width: place.w
     height: head + full * drop
 
-    // The cut stays in one line with the folded neighbours: the sides pass their places at the middle of the bar.
-    readonly property real before: panel.names[0] === name ? 0 : Theme.tanChosen
-    readonly property real after: panel.names[panel.names.length - 1] === name ? 0 : Theme.tanChosen
-    function leftAt(y) {
-        return -before * (y - Theme.barGroup / 2);
+    readonly property int nth: panel.names.indexOf(name)
+    function cut(i) {
+        const all = panel.names, last = all.length - 1;
+        if (i < 0 || i >= last)
+            return 0;
+        // The cut beside an open end stands straight with it.
+        return Theme.tanChosen * (1 - Math.max(i === 0 ? panel.weight(all[0]) : 0, i === last - 1 ? panel.weight(all[last]) : 0));
     }
-    function rightAt(y) {
-        return width - after * (y - Theme.barGroup / 2);
+    readonly property real before: cut(nth - 1)
+    readonly property real after: cut(nth)
+    // How far a side has gone at a height: the cuts go on in one line below the bar.
+    function lean(tan, y) {
+        return -tan * (y - Theme.barGroup / 2);
     }
-    Piece {
-        x: root.leftAt(root.height / 2)
-        width: root.rightAt(root.height / 2) - x
-        height: root.height
-        before: root.before
-        after: root.after
-        // Folded it has the tone of the bar; on the solid bar of monocle it is a part of that.
-        color: root.panel.bar?.band ? Colors.alpha(Colors.raised, Config.barSolid) : Colors.blend(Colors.bar, Colors.glass, root.weight)
-        opacity: Math.min(1, 4 * root.panel.shown)
-    }
-
-    // What a row of the list needs: its sides at its own height, and which one is chosen.
-    readonly property int letters: panel.letters
-    readonly property int fold: panel.fold
-    readonly property var chosen: panel.chosen
-    readonly property alias rows: loader.item
-    function choose(row) {
-        panel.chosen = row;
-    }
+    // The middle of a part of the body, from the top of the piece, and its sides there. The body begins `room` left of the piece.
     function depth(item) {
         let y = head + item.height / 2 - view.contentY;
         for (let i = item; i && i !== loader; i = i.parent)
             y += i.y;
         return y;
     }
+    readonly property real room: Math.ceil(Theme.tanChosen * panel.most)
     function from(item) {
-        return leftAt(depth(item)) - view.x;
+        return room + lean(before, depth(item));
     }
     function to(item) {
-        return rightAt(depth(item)) - view.x;
+        return room + width + lean(after, depth(item));
+    }
+    Piece {
+        x: root.lean(root.before, root.height / 2)
+        width: root.width + root.lean(root.after, root.height / 2) - x
+        height: parent.height
+        before: root.before
+        after: root.after
+        // Folded it has the tone of the bar; on the solid bar of monocle it is a part of that.
+        color: root.panel.bar?.band ? Colors.alpha(Colors.raised, Config.barSolid) : Colors.blend(Colors.bar, Colors.glass, root.weight)
+        opacity: Math.min(1, 4 * root.panel.shown)
+    }
+    // The keys are on this switch.
+    Piece {
+        x: 4
+        y: 4
+        width: parent.width - 8
+        height: Theme.barGroup - 8
+        radius: Math.max(0, Theme.radiusPiece - 4)
+        before: root.before
+        after: root.after
+        color: Colors.glassChosen
+        visible: root.panel.at === root.name && !root.open
+    }
+
+    // What a row of the body needs.
+    readonly property int letters: panel.letters
+    readonly property int fold: panel.fold
+    readonly property var chosen: panel.chosen
+    readonly property alias rows: loader.item
+    function choose(row) {
+        panel.at = name;
+        panel.chosen = row;
     }
     function reveal(item) {
         if (!item) {
@@ -116,9 +146,14 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
         onClicked: m => {
-            const press = root.acts && (m.button === Qt.RightButton || !root.adjusts || root.open && m.x < root.fold);
-            root.panel.show(root.name);
-            if (press)
+            if (!root.body || m.button === Qt.RightButton) {
+                if (root.acts)
+                    root.used();
+            } else if (!root.open)
+                root.panel.show(root.name);
+            else if (m.x > root.fold && root.panel.more)
+                root.panel.grow(false);
+            else if (root.acts)
                 root.used();
         }
         onWheel: w => {
@@ -147,60 +182,72 @@ Item {
         font.pixelSize: root.letters
         color: Colors.glassBright
     }
-    readonly property real clear: Math.max(0, (weight - 0.35) / 0.65) * panel.shown
+    // It goes with its icon until the piece has its own.
+    Label {
+        x: sign.x + sign.width + 5
+        height: root.head
+        visible: opacity > 0
+        opacity: root.start ? 1 - 3 * root.panel.shown : 0
+        text: root.barFigure
+        font.pixelSize: Theme.textSmall
+        color: root.barTone
+    }
+    readonly property real clear: Math.max(0, (broad - 0.35) / 0.65) * panel.shown
     KeyText {
-        visible: !root.adjusts && root.clear > 0
+        visible: root.clear > 0
         opacity: root.clear
         x: root.fold + 2
         width: count.x - x - 10
         height: root.head
         words: root.words
         key: root.key
+        // Not in the name of a program.
+        light: !root.chosen?.tall
         font.pixelSize: root.letters
         color: Colors.glassInk
         litColor: Colors.glassBright
     }
-    ControlLine {
-        visible: root.adjusts && root.clear > 0
-        opacity: root.clear
-        x: root.fold + 4
-        y: (root.head - height) / 2
-        // The figure pushes its end along.
-        width: Math.max(0, Math.min(count.x - 14, root.width - root.letters * 3.2) - x)
-        value: root.level
-        tone: root.live ? Colors.glassBright : Colors.glassFaint
-        onMoved: v => root.moved(v)
-    }
-    // In the bar it stands beside its icon; from there it goes to the end of the piece.
-    Label {
+    Row {
         id: count
-        readonly property real way: root.barred && root.start ? root.panel.shown : 1
-        x: root.panel.mix(sign.x + sign.width + 5, root.width - 14 - width, way)
+        x: root.width - 14 - width
         height: root.head
+        opacity: root.name === "record" ? root.panel.shown : root.clear
         visible: opacity > 0
-        opacity: Math.max(root.clear, root.barred && root.start ? 1 - 3 * root.panel.shown : 0, root.barred && root.start ? root.weight : 0)
-        text: root.figure
-        font.pixelSize: root.panel.mix(Theme.textSmall, root.letters, way)
-        color: root.adjusts && !root.live ? Colors.glassDim : root.adjusts || root.barred ? Colors.glassInk : Colors.glassDim
+        Label {
+            height: parent.height
+            visible: text !== ""
+            text: root.figure
+            font.pixelSize: root.letters
+            color: Colors.glassDim
+        }
+        // Back to the column.
+        Icon {
+            visible: root.adjusts
+            anchors.verticalCenter: parent.verticalCenter
+            name: "chevron-down"
+            size: 16
+            rotation: 180
+            color: Colors.glassDim
+        }
     }
 
     Flickable {
         id: view
-        x: -root.before * root.panel.most
+        x: -root.room
         y: root.head
-        width: root.width - x
+        width: root.width + root.room
         height: Math.max(0, root.height - root.head - root.edge * root.drop)
         visible: root.drop > 0
-        opacity: root.clear
+        opacity: Math.max(0, (root.weight - 0.35) / 0.65) * root.panel.shown
         contentHeight: loader.height
         clip: true
-        interactive: contentHeight > height + 1 && root.weight === 1
+        interactive: contentHeight > height + 1 && root.panel.turn === 1
         boundsBehavior: Flickable.StopAtBounds
         Loader {
             id: loader
             width: view.width
-            active: root.list !== null && root.weight > 0.01
-            sourceComponent: root.list
+            active: root.body !== null && root.weight > 0.01
+            sourceComponent: root.body
             onLoaded: view.contentY = 0
         }
     }

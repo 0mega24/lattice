@@ -3,8 +3,7 @@ import qs.config
 import qs.theme
 import qs.components
 
-// One row below an open piece of the controls (ControlPiece): a sign, a name, a value at the end. Its sides follow the slant
-// of the piece; the words stand upright. A row with a level has its line below the name.
+// One row below an open piece of the controls (ControlPiece): a sign, a name, a value at the end.
 Item {
     id: root
     // The piece it hangs from.
@@ -15,21 +14,13 @@ Item {
     property string about: ""
     // It is in use: its sign has the accent.
     property bool live: false
-    // A level: 0 to 1, or less than 0 without one.
-    property real level: -1
-    property bool off: false
     property bool drops: false
-    readonly property bool adjusts: level >= 0
     readonly property bool focused: panel?.chosen === root
     // Only a row that can be dropped takes the key.
     readonly property var dismiss: drops ? () => dropped() : null
     readonly property int letters: panel?.letters ?? 15
     signal used
-    signal moved(real percent)
     signal dropped
-    function adjusted(step) {
-        moved(100 * level + 5 * step);
-    }
     function activate() {
         if (enabled)
             used();
@@ -38,13 +29,15 @@ Item {
     height: panel?.rowTall ?? 0
     opacity: enabled ? 1 : 0.5
 
-    readonly property real from: panel?.from(root) ?? 0
-    readonly property real to: panel?.to(root) ?? width
     readonly property real fold: panel?.fold ?? 40
 
+    // What its words need.
+    readonly property real wish: fold + 16 + Math.ceil(label.implicitWidth)
+    readonly property real from: panel?.from(root) ?? 0
+    readonly property real to: panel?.to(root) ?? width
     Piece {
         x: root.from + 6
-        width: root.to - root.from - 12
+        width: root.to - x - 6
         height: parent.height
         before: root.panel?.before ?? 0
         after: root.panel?.after ?? 0
@@ -54,19 +47,13 @@ Item {
     }
     MouseArea {
         x: root.from
-        width: root.to - root.from
+        width: root.to - x
         height: parent.height
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         // A real movement, not a row that slides under a resting pointer.
         onPositionChanged: root.panel.choose(root)
         onClicked: root.activate()
-        onWheel: w => {
-            if (root.adjusts)
-                root.adjusted(w.angleDelta.y > 0 ? 1 : -1);
-            else
-                w.accepted = false;
-        }
     }
     Icon {
         x: root.from + (root.fold - width) / 2
@@ -90,6 +77,7 @@ Item {
         color: Colors.glassBright
     }
     KeyText {
+        id: label
         x: root.from + root.fold + 2
         width: end.x - x - 8
         height: parent.height
@@ -99,16 +87,6 @@ Item {
         color: Colors.glassInk
         litColor: Colors.glassBright
     }
-    ControlLine {
-        visible: root.adjusts
-        x: root.from + root.fold + 2
-        y: parent.height - 6
-        width: Math.max(0, root.to - 14 - x)
-        value: root.level
-        tone: root.off ? Colors.glassFaint : Colors.glassBright
-        onMoved: v => root.moved(v)
-        onHeld: root.panel.choose(root)
-    }
     Row {
         id: end
         x: root.to - 14 - width
@@ -117,7 +95,7 @@ Item {
         Label {
             visible: text !== ""
             height: parent.height
-            text: root.adjusts ? (root.off ? "off" : Math.round(100 * root.level)) : root.about
+            text: root.about
             textFormat: Text.PlainText
             font.pixelSize: root.letters
             color: Colors.glassDim
