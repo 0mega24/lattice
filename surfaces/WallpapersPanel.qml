@@ -571,16 +571,35 @@ Item {
                 font.letterSpacing: -1
                 color: "white"
             }
-            Row {
-                spacing: 16
+            // Each fact has its own place, so only its text changes from picture to picture.
+            Item {
+                width: parent.width
+                height: factGrid.height
+                Grid {
+                    id: factGrid
+                    columns: 2
+                    rowSpacing: 4
+                    visible: !root.editing
+                    Repeater {
+                        model: [!root.selected ? "" : `${root.places[root.selected] + 1} of ${root.order.length}` + (root.family < 0 ? "" : " " + Picture.families[root.family][0]), root.info ? `${root.info.w} × ${root.info.h}` : "", !root.selected ? "" : root.ownShader || "usual change", root.inUse ? "on your desktop" : ""]
+                        Label {
+                            required property int index
+                            required property string modelData
+                            width: words.width * (index % 2 ? 0.3 : 0.36)
+                            text: modelData || " "
+                            color: Qt.rgba(1, 1, 1, 0.78)
+                        }
+                    }
+                }
                 Label {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: root.editing ? `Across ${Math.round(root.frame.x * 100)} %, down ${Math.round(root.frame.y * 100)} %, zoom ${root.frame.zoom.toFixed(2)}` : !root.selected ? Config.wallpaperDirectory : [`${root.places[root.selected] + 1} of ${root.order.length}`, root.info ? `${root.info.w} × ${root.info.h}` : "", root.inUse ? "on your desktop" : ""].filter(t => t).join("   ")
+                    width: parent.width
+                    visible: root.editing || !root.selected
+                    text: root.editing ? `Across ${Math.round(root.frame.x * 100)} %, down ${Math.round(root.frame.y * 100)} %, zoom ${root.frame.zoom.toFixed(2)}` : Config.wallpaperDirectory
                     color: Qt.rgba(1, 1, 1, 0.78)
                 }
                 // The colours that can lead the palette.
                 Row {
-                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.right: parent.right
                     spacing: 6
                     visible: !root.editing
                     Repeater {
@@ -614,12 +633,13 @@ Item {
                     }
                 }
             }
+            // These words never change with the picture, so they keep their places. What changes is above.
             Flow {
                 width: parent.width
                 spacing: 16
                 topPadding: 4
                 Repeater {
-                    model: root.editing ? [["h j k l", "move, or drag"], ["shift", "further"], ["+ −", "zoom, or scroll"], ["0", "centre", () => root.setFrame(0.5, 0.5, 1)], ["enter", "keep", () => root.keepFrame()], ["esc", "back", () => root.frame = null]] : [["enter", "set", () => root.set(false)], ["space", "set and stay", () => root.set(true)], ["e", "move it", () => root.edit()], ["a", "colour", () => root.setLead((root.info?.leads.indexOf(root.lead) ?? 0) + 1)], ["t", root.ownShader || "usual change", () => root.cycleShader(1)], ["/", "find", () => root.find()], ["1-7", root.family < 0 ? "every colour" : "mainly " + Picture.families[root.family][0], () => root.nextFamily()]].concat(root.more ? [["j k", "browse"], ["g G", "first, last"], ["r", "random", () => root.random()], ["m", Config.mode, () => root.toggleMode()], ["f", "folder", () => root.openFolder()], ["?", "fewer", () => root.more = false], ["esc", "close", () => ShellState.close()]] : [["?", "more", () => root.more = true]])
+                    model: root.editing ? [["h j k l", "move, or drag"], ["shift", "further"], ["+ −", "zoom, or scroll"], ["0", "centre", () => root.setFrame(0.5, 0.5, 1)], ["enter", "keep", () => root.keepFrame()], ["esc", "back", () => root.frame = null]] : [["enter", "set", () => root.set(false)], ["space", "set and stay", () => root.set(true)], ["e", "move it", () => root.edit()], ["a", "colour", () => root.setLead((root.info?.leads.indexOf(root.lead) ?? 0) + 1)], ["t", "change", () => root.cycleShader(1)], ["/", "find", () => root.find()], ["1-7", "family", () => root.nextFamily()], ["?", root.more ? "less" : "more", () => root.more = !root.more]].concat(root.more ? [["j k", "browse"], ["g G", "first, last"], ["r", "random", () => root.random()], ["m", "light, dark", () => root.toggleMode()], ["f", "folder", () => root.openFolder()], ["esc", "close", () => ShellState.close()]] : [])
                     WordKey {
                         required property var modelData
                         key: modelData[0]
