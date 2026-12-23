@@ -160,7 +160,7 @@ when the configuration is built:
 | `clockSize` | 0.08 to 0.5 | `0.24` | The height of the big clock's digits against the screen. Smaller when a picture leaves less room. |
 | `clockCover` | 0.05 to 0.6 | `0.35` | How much of the digits may go behind the subject where the shell looks for a place. |
 | `clockWeight` | 100 to 900 | `700` | How bold the big clock is, as far as its font has weights. |
-| `clockSpacing` | -0.2 to 0.2 | `-0.09` | Space between the digits of the big clock, against the font size. Below 0 they stand closer. |
+| `clockSpacing` | -0.2 to 0.2 | `-0.05` | Space between the digits of the big clock, against the font size. Below 0 they stand closer. |
 | `fontClock` | text | `""` | The font of the big clock. Empty: the font for words. |
 | `clockAccent` | bool | `true` | The colon of the big clock in the accent colour. |
 | `clockOpacity` | 0.1 to 1 | `1` | How solid the big clock is. |
