@@ -244,7 +244,7 @@ Scope {
                 solid: scope.band || scope.hides
                 lift: strip.lift
                 room: Math.min(bar.rightStart, host.reach) - bar.width / 2 - Theme.barInset
-                opacity: host.covers ? 1 - host.out : 1
+                opacity: 1 - host.out * host.covers
                 show: Shale.isPrimary(scope.screen.name)
                 visible: show
                 screen: scope.screen

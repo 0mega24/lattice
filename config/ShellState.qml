@@ -98,9 +98,6 @@ Singleton {
         panel = from;
     }
     function tell(icon, name, about, tone) {
-        // The controls show it themselves.
-        if (panel === "controls")
-            return;
         news = {
             icon,
             name,
