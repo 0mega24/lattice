@@ -50,15 +50,22 @@ function fixedKeys(schema, fixed) {
     return schema.filter(s => valid(s, fixed[s.key])).map(s => s.key);
 }
 
-// What config.json holds: only the settings that differ from the base. For a fixed setting it
-// keeps what it held (`user`), so the user's own value is back once the setting is free.
+// What config.json holds: the settings that differ from the base. It keeps what it held (`user`) for
+// a fixed setting, so the user's own value is back once the setting is free, for a name the schema
+// does not know (another version), and for a wrong value until the setting is changed.
 function changes(schema, values, base, fixed = [], user = {}) {
     const out = {};
-    for (const spec of schema)
-        if (fixed.includes(spec.key)) {
-            if (spec.key in user)
-                out[spec.key] = user[spec.key];
-        } else if (JSON.stringify(values[spec.key]) !== JSON.stringify(base[spec.key]))
+    const known = schema.map(s => s.key);
+    for (const key in user)
+        if (!known.includes(key))
+            out[key] = user[key];
+    for (const spec of schema) {
+        const held = spec.key in user;
+        const same = JSON.stringify(values[spec.key]) === JSON.stringify(base[spec.key]);
+        if (fixed.includes(spec.key) ? held : same && held && !valid(spec, user[spec.key]))
+            out[spec.key] = user[spec.key];
+        else if (!same && !fixed.includes(spec.key))
             out[spec.key] = values[spec.key];
+    }
     return out;
 }
