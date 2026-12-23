@@ -16,6 +16,8 @@ Scope {
     readonly property bool here: ShellState.sameScreen(ShellState.screen, screen)
     readonly property string panel: polkitHere ? "polkit" : here && ShellState.panel !== "launcher" ? ShellState.panel : ""
     readonly property bool polkitHere: (ShellState.polkit?.isActive ?? false) && ShellState.sameScreen(screen, ShellState.screenOr(null))
+    // The bar takes no room here and comes over the window at the top edge.
+    readonly property bool hides: Config.barHide.includes("monocle") && band || Config.barHide.includes("side") && !Shale.isPrimary(screen.name)
     readonly property bool interactive: panel !== ""
     // These take the whole screen; the others grow in the PanelHost.
     readonly property bool wide: panel === "widgets" || panel === "session"
@@ -34,7 +36,7 @@ Scope {
         }
         implicitHeight: Theme.barHeight
         // A gapless monocle window starts after the gap as well, where a tiled one starts.
-        exclusiveZone: scope.band ? Theme.barHeight + Theme.windowGap : Theme.barHeight
+        exclusiveZone: scope.hides ? 0 : scope.band ? Theme.barHeight + Theme.windowGap : Theme.barHeight
         color: "transparent"
         mask: Region {}
         WlrLayershell.namespace: "quickshell-spacer"
@@ -131,10 +133,9 @@ Scope {
         }
         // Full height only while something below the bar is shown; the size
         // changes when a panel opens or closes, never per animation frame.
-        // Room for the largest island face is always there, so a song or
-        // notification never resizes the window.
+        // Room for the open song is always there, so it never resizes the window.
         readonly property bool tall: scope.interactive || host.visible || edge.visible
-        implicitHeight: tall ? scope.screen.height : Theme.barHeight + 150
+        implicitHeight: tall ? scope.screen.height : Math.round(island.deep) + 16
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         visible: !scope.fullscreenHere || scope.interactive
@@ -143,9 +144,9 @@ Scope {
         WlrLayershell.keyboardFocus: scope.interactive ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         mask: Region {
-            item: scope.interactive ? everything : bar
+            item: scope.interactive ? everything : scope.hides ? strip : bar
             Region {
-                item: island.expanded ? island : null
+                item: island.visible ? island.pieces : null
             }
             Region {
                 item: edge.visible ? edge : null
@@ -220,18 +221,28 @@ Scope {
                     screen: scope.screen
                 }
             }
+            TopStrip {
+                id: strip
+                width: parent.width
+                band: scope.band
+                hides: scope.hides
+                held: island.mode !== "clock" || scope.interactive
+            }
             Bar {
                 id: bar
+                y: strip.lift
                 width: parent.width
                 screen: scope.screen
                 island: island
-                band: scope.band
+                band: scope.band || scope.hides
             }
             Island {
                 id: island
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: Theme.barInset
-                band: scope.band
+                solid: scope.band || scope.hides
+                lift: strip.lift
+                room: bar.rightStart - bar.width / 2 - Theme.barInset
                 show: Shale.isPrimary(scope.screen.name)
                 visible: show
                 screen: scope.screen

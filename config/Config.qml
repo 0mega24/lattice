@@ -31,6 +31,14 @@ Singleton {
     property real panelOpacity
     property real barOpacity
     property string barStyle
+    property var barHide
+    property real barSolid
+    property int islandClock
+    property int islandText
+    property string islandDate
+    property int islandCover
+    property int islandHeight
+    property int islandSong
     property bool showStats
     property bool showBusy
     property string weatherLocation

@@ -24,18 +24,6 @@ Item {
     // Same in both styles, so switching between monocle and tiled moves nothing.
     readonly property real groupY: Theme.barInset
 
-    Rectangle {
-        width: parent.width
-        height: Theme.barHeight + Theme.windowGap
-        color: Colors.bar
-        opacity: root.band ? 1 : 0
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Motion.moderate1
-            }
-        }
-    }
-
     // Opens a panel growing out of `item`.
     function openFrom(name, item) {
         const p = item.mapToItem(null, 0, 0);
@@ -44,6 +32,8 @@ Item {
 
     // Only Shale's primary has the full bar; the others show the workspaces, centred.
     readonly property bool primary: Shale.isPrimary(screen.name)
+    // Where the right groups begin: the island ends before it.
+    readonly property alias rightStart: right.x
 
     // The mark right before the workspaces joins their group as its first cell,
     // so it is not a lone square at the edge.
@@ -105,14 +95,15 @@ Item {
             Layout.fillWidth: true
         }
     }
-    // Keeps the left group clear of the island.
+    // Keeps the left group clear of the island: a title gets shorter while the island is wide.
     Item {
         id: centreGap
         anchors.horizontalCenter: parent.horizontalCenter
-        width: root.island.restWidth + 2 * Theme.barInset
+        width: Math.max(root.island.restWidth, 2 * root.island.reachLeft) + 2 * Theme.barInset
         height: parent.height
     }
     RowLayout {
+        id: right
         anchors.right: parent.right
         anchors.rightMargin: Theme.barInset
         anchors.top: parent.top
