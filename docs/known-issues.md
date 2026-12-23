@@ -9,7 +9,7 @@
 - Moving an output (a display layout restore) does not move Shale's windows on desktops that are not
   focused. Lattice restores a saved layout only when the connected screens change, never at start.
 
-- 2026-12-06: a new inline `component X: ...` added to an existing file can fail on hot reload with "X is not a type" and take the whole shell down. Put new reusable parts in their own file under components/.
+- 2026-12-06: a new inline `component X: ...` added to an existing file can fail on hot reload with "X is not a type" and take the whole shell down. Put new reusable parts in their own file under components/. The old shell keeps running after the failed reload, and a corrected file loads. To test: start a headless shell on the old commit, check out the new one under it, read its log.
 - Shale sends no pointer enter to a layer surface that opens under a still pointer: in the capture tool the
   first click counts only after the pointer moved.
 - On an output with no hardware cursor (a headless Shale) the pointer is part of every frame, so the capture
