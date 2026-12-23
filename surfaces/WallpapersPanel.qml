@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Layouts
 import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
@@ -11,22 +10,23 @@ import qs.components
 import "../components/frame.js" as Frame
 import "../components/picture.js" as Picture
 
-// Wallpapers: an upright strip of slanted pictures on the right edge, which slide under a fixed
-// middle, so the desktop stays in view. The desktop does not
-// change while browsing. Enter closes the panel and then sets the picture, so the transition has
-// the whole screen; space sets it and stays. e opens the frame editor: which part of the picture
-// the screen shows.
+// Wallpapers: one ribbon down the right edge of the screen, cut into slanted slices. The chosen picture
+// is open and carries its own words, the others are folded above and below it. The desktop does not
+// change while browsing. Enter closes the ribbon and then sets the picture, so the transition has
+// the whole screen; space sets it and stays. e makes the ribbon level and shows the whole picture,
+// to move the part the screen shows.
 Item {
     id: root
     // The screen the frame is for.
     property real screenW: 1920
     property real screenH: 1080
 
-    // The pictures grow with the screen, the words do not; the least width holds two actions.
-    implicitWidth: Math.round(Math.min(Math.max(412 * Math.max(0.9, Math.min(1.3, screenH / 900)) * Config.pickerSize, 400 * Config.textScale), screenW - 2 * Theme.barInset))
-    implicitHeight: screenH - Theme.barHeight - 2 * Theme.barInset
-    readonly property real s: implicitWidth / 412
-    readonly property int side: 18
+    // How far the ribbon is in, 0 to 1, from the panel host.
+    property real shown: 1
+
+    implicitWidth: Math.round(Math.min(Math.max(640 * screenH / 1200 * Config.pickerSize, 460 * Config.textScale), screenW * 0.7))
+    implicitHeight: screenH
+    readonly property int side: Math.round(width * 0.055)
 
     readonly property string thumbDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/lattice/slats"
     readonly property var shaders: ["", "outline", "colonies", "liquid", "wipe", "glitch", "crossfade"]
@@ -57,6 +57,10 @@ Item {
     // The frame being edited, or null.
     property var frame: null
     readonly property bool editing: frame !== null
+    // The last frame that was edited, shown until the ribbon has folded back.
+    property var lastFrame: null
+    onFrameChanged: if (frame)
+        lastFrame = frame
 
     function name(path) {
         return path.split("/").pop();
@@ -66,9 +70,9 @@ Item {
         return words.charAt(0).toUpperCase() + words.slice(1);
     }
 
-    // A strip with enough pictures to fill both sides is a circle: `row.at` counts on past the ends,
+    // A ribbon with enough pictures to fill the screen is a circle: `row.at` counts on past the ends,
     // so it turns the short way round. A short one is a line.
-    readonly property bool circle: order.length > 6
+    readonly property bool circle: order.length >= 2 * Config.pickerReach + 3
     function move(by) {
         const n = order.length, i = ((row.at + by) % n + n) % n;
         if (!n)
@@ -173,6 +177,10 @@ Item {
         // Once it shows: a hidden field drops the focus again.
         Qt.callLater(folder.focusInput);
     }
+    function find() {
+        filter.asked = true;
+        Qt.callLater(filter.focusInput);
+    }
     function toggleMode() {
         Config.mode = Config.mode === "dark" ? "light" : "dark";
     }
@@ -237,10 +245,19 @@ Item {
         else if (event.text === "?")
             more = !more;
         else if (event.text === "/")
-            filter.focusInput();
+            find();
         else
             return false;
         return true;
+    }
+    // The next colour family that has a picture, then all again.
+    function nextFamily() {
+        for (let i = family + 1; i < Picture.families.length; i++)
+            if (paths.some(p => facts[p]?.family === i)) {
+                family = i;
+                return;
+            }
+        family = -1;
     }
     Keys.onEscapePressed: event => {
         if (editing)
@@ -323,39 +340,187 @@ Item {
         }
     }
 
-    ColumnLayout {
-        id: column
+    Item {
+        id: row
         anchors.fill: parent
-        anchors.topMargin: 12
-        anchors.bottomMargin: 14
-        spacing: 0
-
-        // The name and the filter; the folder takes their place while it is typed.
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.leftMargin: root.side
-            Layout.rightMargin: root.side
-            Layout.preferredHeight: 36
-            Layout.fillHeight: false
-            spacing: 8
-            Label {
-                text: root.editing ? "Edit frame" : "Wallpapers"
-                visible: !folder.visible
-                font.pixelSize: Theme.textLarge
-                font.weight: Font.DemiBold
-                Layout.rightMargin: 10
+        property int at: 0
+        property real pos: at
+        property bool slide: false
+        Behavior on pos {
+            enabled: row.slide
+            NumberAnimation {
+                duration: Motion.slow1
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Motion.enter
             }
+        }
+        // 1 while a frame is edited: the slices lie level and the open one fits the whole picture.
+        property real level: root.editing ? 1 : 0
+        Behavior on level {
+            NumberAnimation {
+                duration: Motion.slow1
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Motion.expressive
+            }
+        }
+        readonly property real tan: Math.tan(Config.pickerSlant * Math.PI / 180) * (1 - level)
+        readonly property real seam: Math.max(2, Math.round(height / 300))
+        readonly property real openHeight: height * 0.4 * (1 - level) + (whole.height + words.height + 44) * level
+        // Each slice is thinner than the one before; `pickerReach` of them fill the space on a side.
+        readonly property real thinner: 0.86
+        readonly property int count: Math.ceil(Config.pickerReach) + 4
+        readonly property var heights: {
+            const first = (height - openHeight) / 2 * (1 - thinner) / (1 - Math.pow(thinner, Config.pickerReach));
+            return [openHeight].concat(Array.from({
+                length: count
+            }, (_, i) => first * Math.pow(thinner, i)));
+        }
+        readonly property var middles: heights.reduce((all, h, i) => all.concat([i ? all[i - 1] + (heights[i - 1] + h) / 2 : 0]), [])
+        // Heights and places are given for whole steps from the middle and mixed in between.
+        function between(list, d) {
+            const i = Math.min(list.length - 2, Math.floor(d));
+            return list[i] + (list[i + 1] - list[i]) * (d - i);
+        }
+        Rectangle {
+            anchors.fill: parent
+            visible: root.circle
+            color: Qt.rgba(0.03, 0.03, 0.045, 1)
+        }
+        Repeater {
+            model: root.paths
             Item {
-                Layout.fillWidth: true
-                visible: !folder.visible
+                id: slice
+                required property string modelData
+                readonly property int place: root.places[modelData] ?? -1
+                // Steps from the middle.
+                readonly property real d: {
+                    const n = root.order.length;
+                    return place < 0 ? 99 : !root.circle ? place - row.pos : ((place - row.pos + n / 2) % n + n) % n - n / 2;
+                }
+                readonly property real ad: Math.abs(d)
+                readonly property real open: Math.max(0, 1 - ad)
+                visible: ad < row.count
+                width: row.width
+                height: visible ? Math.max(1, row.between(row.heights, ad) - row.seam) : 1
+                // Slices farther from the middle come in later.
+                x: (1 - root.shown) * ad * 60
+                y: row.height / 2 + (visible ? Math.sign(d) * row.between(row.middles, ad) : 0) - height / 2
+                Image {
+                    id: picture
+                    visible: false
+                    asynchronous: true
+                    // Far slices load nothing; a picture comes when its facts say it is built.
+                    source: slice.ad < row.count + 1 && root.facts[slice.modelData] ? "file://" + root.thumbDir + "/" + Qt.md5(slice.modelData) + ".jpg" : ""
+                }
+                ShaderEffect {
+                    readonly property real most: row.height * 0.4 + row.width * Math.tan(Config.pickerSlant * Math.PI / 180)
+                    readonly property real k: Math.max(row.width / 960, most / 600)
+                    property real slant: slice.width * row.tan
+                    property vector2d full: Qt.vector2d(width, height)
+                    property vector2d body: Qt.vector2d(slice.width, slice.height)
+                    property vector2d drawn: Qt.vector2d(960 * k, 600 * k)
+                    property real hover: sliceMouse.containsMouse ? 1 : 0
+                    property real light: 0.55 + 0.2 * hover * (1 - slice.open) + 0.45 * slice.open
+                    property real colour: 0.8 + 0.2 * Math.max(hover, slice.open)
+                    property real ground: slice.open
+                    property var source: picture
+                    Behavior on hover {
+                        NumberAnimation {
+                            duration: Motion.fast2
+                        }
+                    }
+                    visible: picture.status === Image.Ready
+                    anchors.centerIn: parent
+                    width: slice.width
+                    height: slice.height + slant
+                    fragmentShader: Qt.resolvedUrl("../components/shaders/fold.frag.qsb")
+                }
+                MouseArea {
+                    id: sliceMouse
+                    anchors.fill: parent
+                    enabled: !root.editing
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: slice.modelData === root.selected ? root.set(false) : root.move(root.steps(slice.place))
+                }
             }
+        }
+
+        // The whole picture; the bright part is what the screen shows.
+        Rectangle {
+            visible: row.level > 0
+            opacity: row.level
+            y: (row.height - row.openHeight) / 2
+            width: row.width
+            height: row.openHeight - row.seam
+            color: Qt.rgba(0.03, 0.03, 0.045, 1)
+        }
+        Image {
+            id: whole
+            readonly property real aspect: root.info ? root.info.w / root.info.h : 1.6
+            readonly property var crop: root.info && root.lastFrame ? Frame.crop(root.info.w, root.info.h, root.screenW, root.screenH, root.lastFrame) : [0, 0, 1, 1]
+            visible: row.level > 0
+            opacity: row.level
+            y: (row.height - row.openHeight) / 2
+            anchors.horizontalCenter: parent.horizontalCenter
+            height: Math.min(row.height * 0.6, row.width / aspect)
+            width: height * aspect
+            source: visible ? "file://" + root.selected : ""
+            sourceSize.width: Math.round(root.width * 1.5)
+            asynchronous: true
+            cache: false
+            clip: true
+            // One border wide enough to cover the rest of the picture.
+            Rectangle {
+                readonly property real wide: whole.width + whole.height
+                x: whole.crop[0] * whole.width - wide
+                y: whole.crop[1] * whole.height - wide
+                width: whole.crop[2] * whole.width + 2 * wide
+                height: whole.crop[3] * whole.height + 2 * wide
+                color: "transparent"
+                border.width: wide
+                border.color: Qt.rgba(0, 0, 0, 0.68)
+            }
+            Rectangle {
+                x: whole.crop[0] * whole.width
+                y: whole.crop[1] * whole.height
+                width: whole.crop[2] * whole.width
+                height: whole.crop[3] * whole.height
+                color: "transparent"
+                border.width: Theme.focusWidth
+                border.color: "white"
+            }
+            MouseArea {
+                anchors.fill: parent
+                enabled: root.editing
+                property point last
+                cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                onPressed: m => last = Qt.point(m.x, m.y)
+                // The bright part follows the pointer.
+                onPositionChanged: m => {
+                    root.setFrame(root.frame.x + (m.x - last.x) / width, root.frame.y + (m.y - last.y) / height, root.frame.zoom);
+                    last = Qt.point(m.x, m.y);
+                }
+            }
+        }
+
+        // The words of the chosen picture, on the picture.
+        Column {
+            id: words
+            x: root.side
+            width: row.width - 2 * root.side
+            // Above the slanted edge at the right end of the words.
+            y: (row.height + row.openHeight) / 2 - height - 14 - row.tan * row.width * 0.4
+            spacing: 8
             Field {
                 id: folder
                 property bool asked: false
-                // What the field does not take (enter, backspace when empty) must not act on the row.
+                // What the field does not take (enter, backspace when empty) must not act on the ribbon.
                 visible: asked && !root.editing
-                Layout.fillWidth: true
-                implicitHeight: 32
+                width: parent.width
+                implicitHeight: 34
+                color: Qt.rgba(0, 0, 0, 0.55)
+                input.color: "white"
                 prompt: "f"
                 text: Config.wallpaperDirectory
                 // Hidden with the focus in it, it would leave the panel without keys.
@@ -377,484 +542,92 @@ Item {
             }
             Field {
                 id: filter
-                visible: !root.editing && !folder.visible
-                Layout.preferredWidth: 170
-                implicitHeight: 32
+                property bool asked: false
+                visible: (asked || text !== "") && !root.editing && !folder.visible
+                width: parent.width
+                implicitHeight: 34
+                color: Qt.rgba(0, 0, 0, 0.55)
+                input.color: "white"
                 prompt: "/"
-                placeholder: "filter"
+                input.onActiveFocusChanged: if (!input.activeFocus)
+                    asked = false
                 onAccepted: root.forceActiveFocus()
-                Keys.onPressed: event => event.accepted = event.key !== Qt.Key_Alt
+                // The arrows browse while a name is typed.
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_Down || event.key === Qt.Key_Up)
+                        root.move(event.key === Qt.Key_Down ? 1 : -1);
+                    event.accepted = event.key !== Qt.Key_Alt;
+                }
                 Keys.onEscapePressed: {
                     text = "";
                     root.forceActiveFocus();
                 }
             }
-        }
-
-        // The colour families.
-        RowLayout {
-            Layout.leftMargin: root.side - 4
-            Layout.preferredHeight: 28
-            Layout.fillHeight: false
-            visible: !root.editing
-            spacing: 6
-            Repeater {
-                model: [["all", "", 0]].concat(Picture.families)
-                Rectangle {
-                    id: square
-                    required property int index
-                    required property var modelData
-                    readonly property bool on: root.family === index - 1
-                    implicitWidth: 24
-                    implicitHeight: 24
-                    radius: Theme.radiusRow
-                    color: "transparent"
-                    border.width: on ? 1.5 : 0
-                    border.color: Colors.ink
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: 4
-                        radius: Theme.radiusChip
-                        color: square.modelData[1] || "transparent"
-                        opacity: square.on || squareMouse.containsMouse ? 1 : 0.8
-                        // All: a corner of each family.
-                        Grid {
-                            visible: square.index === 0
-                            anchors.fill: parent
-                            columns: 2
-                            spacing: 2
-                            Repeater {
-                                model: [0, 1, 3, 2]
-                                Rectangle {
-                                    required property int modelData
-                                    width: 7
-                                    height: 7
-                                    radius: 2
-                                    color: Picture.families[modelData][1]
-                                }
-                            }
-                        }
-                    }
-                    MouseArea {
-                        id: squareMouse
-                        anchors.fill: parent
-                        onContainsMouseChanged: familyText.hovered = containsMouse ? square.index : familyText.hovered === square.index ? -1 : familyText.hovered
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.family = square.index - 1
-                    }
-                }
-            }
-            // What the squares do: the one under the pointer, else the chosen one.
             Label {
-                id: familyText
-                Layout.leftMargin: 8
-                readonly property int at: hovered >= 0 ? hovered : root.family + 1
-                readonly property int count: root.paths.filter(p => root.facts[p]?.family === at - 1).length
-                text: at === 0 ? "every main colour" : `mainly ${Picture.families[at - 1][0]}, ${count}`
-                font.pixelSize: Theme.textSmall
-                color: Colors.dim
-                property int hovered: -1
+                width: parent.width
+                text: root.selected ? root.title(root.selected) : root.paths.length ? "No picture matches" : "No pictures here"
+                font.pixelSize: Math.round(38 * Config.textScale)
+                font.weight: Font.Bold
+                font.letterSpacing: -1
+                color: "white"
             }
-        }
-
-        Item {
-            id: stage
-            clip: true
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.topMargin: 8
-
-            // Slats placed by hand above and below a moving position. Widths, heights and places are given
-            // for whole steps from the middle and mixed in between.
-            Item {
-                id: row
-                anchors.fill: parent
-                visible: !root.editing
-                property int at: 0
-                property real pos: at
-                property bool slide: false
-                Behavior on pos {
-                    enabled: row.slide
-                    NumberAnimation {
-                        duration: Motion.slow1
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Motion.enter
-                    }
-                }
-                readonly property var widths: [368, 344, 330, 322, 322, 322]
-                readonly property var heights: [214, 104, 84, 70, 70, 70]
-                readonly property var middles: heights.map((h, i) => heights.slice(0, i).reduce((y, v, n) => y + (v + heights[n + 1]) / 2 + 10, 0))
-                function between(list, d) {
-                    const i = Math.min(list.length - 2, Math.floor(d));
-                    return (list[i] + (list[i + 1] - list[i]) * (d - i)) * root.s;
-                }
-                // Where the strip ends: no picture shows on both sides at once.
-                readonly property real reach: root.circle ? Math.min(Config.pickerReach, root.order.length / 2) : Config.pickerReach
-                Repeater {
-                    model: root.paths
-                    Item {
-                        id: slot
-                        required property string modelData
-                        readonly property int place: root.places[modelData] ?? -1
-                        // Steps from the middle.
-                        readonly property real d: {
-                            const n = root.order.length;
-                            return place < 0 ? 99 : !root.circle ? place - row.pos : ((place - row.pos + n / 2) % n + n) % n - n / 2;
-                        }
-                        readonly property real ad: Math.abs(d)
-                        readonly property real lift: Math.max(0, 1 - ad)
-                        visible: ad < row.reach
-                        opacity: Math.min(1, (row.reach - ad) * 2)
-                        width: visible ? row.between(row.widths, ad) : 0
-                        height: visible ? row.between(row.heights, ad) : 0
-                        x: (row.width - width) / 2
-                        y: row.height / 2 + (visible ? Math.sign(d) * row.between(row.middles, ad) : 0) - height / 2
-                        z: 10 - ad
-                        Image {
-                            id: picture
-                            visible: false
-                            asynchronous: true
-                            // Far slats load nothing; a picture comes when its facts say it is built.
-                            source: slot.ad < 6 && root.facts[slot.modelData] ? "file://" + root.thumbDir + "/" + Qt.md5(slot.modelData) + ".jpg" : ""
-                        }
-                        ShaderEffect {
-                            readonly property real scale0: Math.max(row.widths[0] * root.s / 960, (row.heights[0] * root.s + slant) / 600)
-                            property real margin: 40 * root.s
-                            property real slant: slot.width * Math.tan(Config.pickerSlant * Math.PI / 180)
-                            property vector2d full: Qt.vector2d(width, height)
-                            property vector2d body: Qt.vector2d(slot.width, slot.height)
-                            property vector2d drawn: Qt.vector2d(960 * scale0, 600 * scale0)
-                            property real corner: Theme.inner(Theme.radiusPanel, 4)
-                            property real lift: slot.lift
-                            property real hover: slotMouse.containsMouse ? 1 : 0
-                            property real place: slot.y + y
-                            property real span: stage.height
-                            property var source: picture
-                            Behavior on hover {
-                                NumberAnimation {
-                                    duration: Motion.fast2
-                                }
-                            }
-                            visible: picture.status === Image.Ready
-                            anchors.centerIn: parent
-                            width: slot.width + 2 * margin
-                            height: slot.height + slant + 2 * margin
-                            fragmentShader: Qt.resolvedUrl("../components/shaders/strip.frag.qsb")
-                        }
-                        Rectangle {
-                            visible: slot.modelData === Config.wallpaper
-                            opacity: Math.max(0, Math.min(1, slot.y / stage.height / 0.14, (stage.height - slot.y - slot.height) / stage.height / 0.14))
-                            anchors.left: parent.left
-                            anchors.bottom: parent.bottom
-                            anchors.leftMargin: 14
-                            anchors.bottomMargin: 8
-                            width: used.implicitWidth + 16
-                            height: 22
-                            radius: Theme.radiusChip
-                            color: Qt.rgba(0, 0, 0, 0.6)
-                            Label {
-                                id: used
-                                anchors.centerIn: parent
-                                text: "In use"
-                                font.pixelSize: Theme.textSmall
-                                color: "white"
-                            }
-                        }
-                        MouseArea {
-                            id: slotMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: slot.modelData === root.selected ? root.set(false) : root.move(root.steps(slot.place))
-                        }
-                    }
-                }
-                Label {
-                    anchors.centerIn: parent
-                    visible: !root.order.length
-                    text: root.paths.length ? "no picture matches" : "no images in " + Config.wallpaperDirectory
-                    color: Colors.dim
-                }
-            }
-
-            // The whole picture; the bright part is what the screen shows.
-            ColumnLayout {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: root.side
-                anchors.rightMargin: root.side
-                visible: root.editing
-                spacing: 16
-                Image {
-                    id: whole
-                    readonly property real aspect: root.info ? root.info.w / root.info.h : 1.6
-                    readonly property var crop: root.editing ? Frame.crop(root.info.w, root.info.h, root.screenW, root.screenH, root.frame) : [0, 0, 1, 1]
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredHeight: Math.min(stage.height * 0.7, (stage.width - 2 * root.side) / aspect)
-                    Layout.preferredWidth: Layout.preferredHeight * aspect
-                    source: root.editing ? "file://" + root.selected : ""
-                    sourceSize.width: Math.round(root.width * 1.5)
-                    asynchronous: true
-                    clip: true
-                    // One border wide enough to cover the rest of the picture.
-                    Rectangle {
-                        readonly property real wide: whole.width + whole.height
-                        x: whole.crop[0] * whole.width - wide
-                        y: whole.crop[1] * whole.height - wide
-                        width: whole.crop[2] * whole.width + 2 * wide
-                        height: whole.crop[3] * whole.height + 2 * wide
-                        color: "transparent"
-                        border.width: wide
-                        border.color: Qt.rgba(0, 0, 0, 0.62)
-                    }
-                    Rectangle {
-                        x: whole.crop[0] * whole.width
-                        y: whole.crop[1] * whole.height
-                        width: whole.crop[2] * whole.width
-                        height: whole.crop[3] * whole.height
-                        radius: Theme.mini
-                        color: "transparent"
-                        border.width: Theme.focusWidth
-                        border.color: Colors.accent
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        property point last
-                        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                        onPressed: m => last = Qt.point(m.x, m.y)
-                        // The bright part follows the pointer.
-                        onPositionChanged: m => {
-                            root.setFrame(root.frame.x + (m.x - last.x) / width, root.frame.y + (m.y - last.y) / height, root.frame.zoom);
-                            last = Qt.point(m.x, m.y);
-                        }
-                    }
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-                    Label {
-                        Layout.fillWidth: true
-                        text: "The bright part is what the screen shows. Drag it, scroll to zoom, or use the keys below."
-                        wrapMode: Text.Wrap
-                        color: Colors.dim
-                    }
-                    Label {
-                        Layout.fillWidth: true
-                        text: root.editing ? `Across ${Math.round(root.frame.x * 100)} %, down ${Math.round(root.frame.y * 100)} %, zoom ${root.frame.zoom.toFixed(2)}` : ""
-                        color: Colors.faint
-                    }
-                }
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.leftMargin: root.side
-            Layout.rightMargin: root.side
-            Layout.topMargin: 12
-            Layout.preferredHeight: 48
-            Layout.fillHeight: false
-            spacing: 2
-            ColumnLayout {
-                spacing: 0
-                Label {
-                    Layout.fillWidth: true
-                    text: root.selected ? root.title(root.selected) : "No picture"
-                    font.pixelSize: Theme.textTitle
-                    font.weight: Font.DemiBold
-                }
-                Label {
-                    Layout.fillWidth: true
-                    text: !root.selected ? "" : [`${root.places[root.selected] + 1} of ${root.order.length}`, root.info ? `${root.info.w} × ${root.info.h}` : "", root.inUse ? "in use" : ""].filter(t => t).join(", ")
-                    font.pixelSize: Theme.textSmall
-                    color: Colors.faint
-                }
-            }
-            // The colours that can lead the palette.
             Row {
-                spacing: 5
-                visible: !root.editing
-                Repeater {
-                    model: root.info?.leads ?? []
-                    Rectangle {
-                        id: swatch
-                        required property int index
-                        required property string modelData
-                        width: 34
-                        height: 26
-                        radius: Theme.radiusRow
-                        color: "transparent"
-                        border.width: modelData === root.lead ? 1.5 : 0
-                        border.color: Colors.ink
+                spacing: 16
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.editing ? `Across ${Math.round(root.frame.x * 100)} %, down ${Math.round(root.frame.y * 100)} %, zoom ${root.frame.zoom.toFixed(2)}` : !root.selected ? Config.wallpaperDirectory : [`${root.places[root.selected] + 1} of ${root.order.length}`, root.info ? `${root.info.w} × ${root.info.h}` : "", root.inUse ? "on your desktop" : ""].filter(t => t).join("   ")
+                    color: Qt.rgba(1, 1, 1, 0.78)
+                }
+                // The colours that can lead the palette.
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 6
+                    visible: !root.editing
+                    Repeater {
+                        model: root.info?.leads ?? []
                         Rectangle {
-                            anchors.fill: parent
-                            anchors.margins: 3
+                            id: swatch
+                            required property int index
+                            required property string modelData
+                            readonly property bool on: modelData === root.lead
+                            width: on ? 34 : 16
+                            height: 16
                             radius: Theme.radiusChip
                             // The accent it gives, not the raw colour of the picture.
-                            color: Colors.accentFor(Qt.color(swatch.modelData))
+                            color: Colors.accentFor(Qt.color(modelData))
                             border.width: 1
-                            border.color: Colors.alpha(Colors.ink, 0.12)
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.setLead(swatch.index)
+                            border.color: Qt.rgba(1, 1, 1, on ? 0.75 : 0.25)
+                            Behavior on width {
+                                NumberAnimation {
+                                    duration: Motion.moderate1
+                                    easing.type: Easing.BezierSpline
+                                    easing.bezierCurve: Motion.standard
+                                }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.margins: -4
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.setLead(swatch.index)
+                            }
                         }
                     }
                 }
             }
-        }
-
-        GridLayout {
-            Layout.fillWidth: true
-            Layout.leftMargin: root.side - 8
-            Layout.rightMargin: root.side - 8
-            Layout.topMargin: 6
-            Layout.fillHeight: false
-            columns: 2
-            uniformCellWidths: true
-            columnSpacing: 0
-            rowSpacing: 0
-            Action {
-                Layout.fillWidth: true
-                visible: !root.editing
-                enabled: root.selected !== ""
-                key: "t"
-                words: "Transition"
-                value: root.ownShader || "auto"
-                reserve: "crossfade"
-                onRun: root.cycleShader(1)
+            Flow {
+                width: parent.width
+                spacing: 16
+                topPadding: 4
+                Repeater {
+                    model: root.editing ? [["h j k l", "move, or drag"], ["shift", "further"], ["+ −", "zoom, or scroll"], ["0", "centre", () => root.setFrame(0.5, 0.5, 1)], ["enter", "keep", () => root.keepFrame()], ["esc", "back", () => root.frame = null]] : [["enter", "set", () => root.set(false)], ["space", "set and stay", () => root.set(true)], ["e", "move it", () => root.edit()], ["a", "colour", () => root.setLead((root.info?.leads.indexOf(root.lead) ?? 0) + 1)], ["t", root.ownShader || "usual change", () => root.cycleShader(1)], ["/", "find", () => root.find()], ["1-7", root.family < 0 ? "every colour" : "mainly " + Picture.families[root.family][0], () => root.nextFamily()]].concat(root.more ? [["j k", "browse"], ["g G", "first, last"], ["r", "random", () => root.random()], ["m", Config.mode, () => root.toggleMode()], ["f", "folder", () => root.openFolder()], ["?", "fewer", () => root.more = false], ["esc", "close", () => ShellState.close()]] : [["?", "more", () => root.more = true]])
+                    WordKey {
+                        required property var modelData
+                        key: modelData[0]
+                        words: modelData[1]
+                        run: modelData[2] ?? null
+                    }
+                }
             }
-            Action {
-                Layout.fillWidth: true
-                visible: !root.editing
-                enabled: root.selected !== ""
-                key: "a"
-                words: "Accent"
-                value: root.info?.leads.length ? `${root.info.leads.indexOf(root.lead) + 1} of ${root.info.leads.length}` : ""
-                onRun: root.setLead((root.info?.leads.indexOf(root.lead) ?? 0) + 1)
-            }
-            Action {
-                Layout.fillWidth: true
-                visible: !root.editing
-                enabled: root.selected !== ""
-                key: "e"
-                words: "Edit frame"
-                onRun: root.edit()
-            }
-            Action {
-                Layout.fillWidth: true
-                visible: !root.editing
-                enabled: root.selected !== ""
-                key: "r"
-                words: "Random"
-                onRun: root.random()
-            }
-            Action {
-                Layout.fillWidth: true
-                visible: !root.editing
-                key: "m"
-                words: "Mode"
-                value: Config.mode
-                reserve: "light"
-                onRun: root.toggleMode()
-            }
-            Action {
-                Layout.fillWidth: true
-                visible: !root.editing
-                key: "f"
-                words: "Folder"
-                onRun: root.openFolder()
-            }
-            Action {
-                Layout.fillWidth: true
-                visible: root.editing
-                key: "0"
-                words: "Centre"
-                onRun: root.setFrame(0.5, 0.5, 1)
-            }
-            Action {
-                Layout.fillWidth: true
-                visible: root.editing
-                key: "esc"
-                words: "Back"
-                onRun: root.frame = null
-            }
-        }
-
-        Button {
-            Layout.fillWidth: true
-            Layout.leftMargin: root.side
-            Layout.rightMargin: root.side
-            Layout.topMargin: 8
-            kind: "primary"
-            text: root.editing ? "Keep this frame" : root.inUse ? "Close" : "Set wallpaper"
-            enabled: root.selected !== ""
-            onClicked: root.editing ? root.keepFrame() : root.set(false)
-        }
-
-        KeyHints {
-            Layout.fillWidth: true
-            Layout.leftMargin: root.side
-            Layout.rightMargin: root.side
-            Layout.topMargin: 12
-            keys: root.editing ? [["h j k l", "move"], ["shift", "further"], ["+ −", "zoom"], ["0", "centre"], ["enter", "keep"], ["esc", "back"]] : root.more ? [["j k", "browse"], ["g G", "first, last"], ["enter", "set and close"], ["space", "set, stay here"], ["1-7", "colour family"], ["/", "filter"], ["f", "folder"], ["t a e r m", "as lit above"], ["?", "fewer"], ["esc", "close"]] : [["enter", "set"], ["space", "set, stay here"], ["?", "all keys"], ["esc", "close"]]
-            run: ({
-                    "enter": () => root.editing ? root.keepFrame() : root.set(false),
-                    "space": () => root.set(true),
-                    "?": () => root.more = !root.more,
-                    "/": () => filter.focusInput(),
-                    "f": () => root.openFolder(),
-                    "esc": () => root.editing ? root.frame = null : ShellState.close()
-                })
-        }
-    }
-
-    // A word that does something, with its key lit in it and the present value after it.
-    component Action: Rectangle {
-        id: act
-        property string key
-        property string words
-        property string value: ""
-        property string reserve: ""
-        signal run
-        implicitWidth: content.implicitWidth + 16
-        implicitHeight: 32
-        radius: Theme.radiusRow
-        opacity: enabled ? 1 : 0.45
-        color: actMouse.containsMouse ? Colors.layer2 : "transparent"
-        Row {
-            id: content
-            x: 8
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 7
-            KeyChip {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !label.has
-                key: act.key
-            }
-            KeyText {
-                id: label
-                words: act.words
-                key: act.key
-                color: actMouse.containsMouse ? Colors.ink : Colors.dim
-            }
-            Label {
-                visible: act.value !== ""
-                text: act.value
-                color: Colors.faint
-                reserve: act.reserve
-                horizontalAlignment: Text.AlignLeft
-            }
-        }
-        MouseArea {
-            id: actMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: act.run()
         }
     }
 }
