@@ -49,6 +49,9 @@ Variants {
         // This side screen moves with the shared clock, in the crossing `crossing`.
         property bool joined: false
         readonly property string crossing: side && Wallpapers.crossing ? Wallpapers.crossingFor(screen.name) : ""
+        // A screen that turns into the primary, or stops being it, can get its new source first: ask
+        // again, or it waits for itself and the others for it.
+        onCrossingChanged: Qt.callLater(sync)
         Connections {
             target: Wallpapers
             function onStarted() {
