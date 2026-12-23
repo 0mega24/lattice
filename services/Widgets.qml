@@ -12,7 +12,7 @@ Singleton {
 
     // Name, label and the key that adds or removes it.
     readonly property var kinds: [["clock", "Clock", "o"], ["system", "System", "s"], ["storage", "Storage", "r"], ["media", "Media", "m"], ["weather", "Weather", "w"], ["date", "Date", "d"], ["calendar", "Calendar", "c"]]
-    readonly property int step: 12
+    readonly property int step: Config.widgetGrid
     readonly property bool editing: ShellState.panel === "widgets"
 
     // The known entries, each with an id that lasts while the list only grows or moves: item:nth.
@@ -76,6 +76,8 @@ Singleton {
     }
     // Where the widget is on its screen, a drag included.
     function rect(id) {
+        if (id === "deep")
+            return selected.includes(id) ? DeepClock.rect(drag.x, drag.y) : DeepClock.rect();
         let w = find(id);
         const s = w ? screenFor(w.screen) : null, [sw, sh] = sizes[id] ?? [0, 0];
         if (!s)
@@ -85,7 +87,14 @@ Singleton {
         return Qt.rect(pixel(w.x, sw, s.width, step), pixel(w.y, sh, s.height, roof), sw, sh);
     }
     function on(screen) {
-        return list.filter(w => screenFor(w.screen)?.name === screen?.name);
+        const here = list.filter(w => screenFor(w.screen)?.name === screen?.name);
+        // The big clock is not in the list: its place belongs to the wallpaper. It is under the cards.
+        return DeepClock.on && DeepClock.screen.name === screen?.name ? [
+            {
+                id: "deep",
+                item: "deep"
+            }
+        ].concat(here) : here;
     }
     // The widget under a point, the ones a box touches.
     function hit(screen, x, y) {
@@ -113,15 +122,25 @@ Singleton {
         const by = drag;
         const next = list.map(w => selected.includes(w.id) ? moved(w, by.x, by.y) : w);
         drag = Qt.point(0, 0);
-        if (by.x || by.y)
+        if (!by.x && !by.y)
+            return;
+        if (selected.includes("deep"))
+            DeepClock.move(by.x, by.y);
+        if (selected.some(id => id !== "deep"))
             save(next);
     }
     function nudge(dx, dy) {
+        if (selected.includes("deep"))
+            DeepClock.move(dx * step, dy * step);
         save(list.map(w => selected.includes(w.id) ? moved(w, dx * step, dy * step) : w));
     }
     function remove() {
         const gone = selected;
         selected = [];
+        if (gone.includes("deep"))
+            DeepClock.set({
+                layer: "off"
+            });
         save(list.filter(w => !gone.includes(w.id)));
     }
     // Adds the widget to the screen, or takes it away.

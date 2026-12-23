@@ -80,6 +80,19 @@ when the configuration is built:
 | `dock` | bool | `false` | Auto-hiding dock on the bottom edge: rest the pointer on the edge to show it. |
 | `dockApps` | 3 to 16 | `8` | How many of the most launched apps the dock shows. |
 | `lyrics` | bool | `false` | The current lyric line in the island. Sends the playing track's name to lrclib.net. |
+| `accentLift` | 0.35 to 0.85 | `0.55` | How far a dark wallpaper colour is lifted for the accent: its least lightness. Higher is paler. In light mode the same number lowers a light colour. |
+| `accentStrength` | 0.4 to 2 | `1.1` | How strong the accent is against the wallpaper's own colour. 100 % leaves it as it is. |
+| `deepClock` | bool | `true` | A big clock behind the subject of the wallpaper, for each picture that has a clear one. Needs the subject maps (scripts/wallmap). |
+| `clockSize` | 0.08 to 0.5 | `0.24` | The height of the big clock's digits against the screen. Smaller when a picture leaves less room. |
+| `clockCover` | 0.05 to 0.6 | `0.35` | How much of the digits may go behind the subject where the shell looks for a place. |
+| `clockWeight` | 100 to 900 | `700` | How bold the big clock is, as far as its font has weights. |
+| `clockSpacing` | -0.2 to 0.2 | `-0.09` | Space between the digits of the big clock, against the font size. Below 0 they stand closer. |
+| `fontClock` | text | `""` | The font of the big clock. Empty: the font for words. |
+| `clockAccent` | bool | `true` | The colon of the big clock in the accent colour. |
+| `clockOpacity` | 0.1 to 1 | `1` | How solid the big clock is. |
+| `clockShadow` | 0 to 1 | `0.35` | The soft shadow under the big clock. 0 turns it off. |
+| `widgetOpacity` | 0 to 1 | `0.6` | Fill of the desktop widgets. |
+| `widgetGrid` | 1 to 48 | `12` | The steps in which widgets move. |
 
 ## Bar
 
@@ -105,5 +118,6 @@ when the configuration is built:
 | `wallpaperTransitions` | object | `{}` | A transition per wallpaper file name, for example { "city.jpg": { "shader": "liquid" } }. |
 | `wallpaperFrames` | object | `{}` | Where each wallpaper sits on screen, by file name: { x, y, zoom }. Set in the wallpaper picker. |
 | `widgets` | list | `[{"item":"clock","screen":"primary","x":60,"y":-48},{"item":"media","screen":"primary","x":60,"y":-228},{"item":"system","screen":"primary","x":-24,"y":-24},{"item":"storage","screen":"primary","x":-408,"y":-24},{"item":"weather","screen":"primary","x":-24,"y":60}]` | The desktop widgets: { item, screen, x, y }. item: clock, system, storage, media, weather, date or calendar. screen: primary or an output name such as DP-2. x and y are pixels from the left and top edge, or from the right and bottom edge when negative. Arrange them with the desktop menu or `latticectl open widgets`. |
+| `clockPlaces` | object | `{}` | The big clock for each wallpaper, by file name: { x, y, size, layer }. x and y are its middle and size the height of its digits, from 0 to 1 of the screen. layer: auto (behind the subject), front or off. Set with the desktop menu, Edit widgets. |
 | `workRepos` | list | `[]` | Repos whose bd ready list the dashboard work tab shows. |
 | `bar` | object | `{"left":["mark","workspaces","window"],"center":["island"],"right":["privacy","stats","recording","tray","authix","status","notifications","power"]}` | Bar modules per group, in order. Unknown names are skipped; plugin:<name> loads plugins/<name>/Bar.qml. Edit in settings › bar. |

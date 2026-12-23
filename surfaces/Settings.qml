@@ -346,6 +346,14 @@ Item {
                         }
                         SettingGroup {
                             section: "appearance"
+                            group: "colour"
+                        }
+                        SettingGroup {
+                            section: "appearance"
+                            group: "big clock"
+                        }
+                        SettingGroup {
+                            section: "appearance"
                             group: "desktop"
                         }
                         Entry {

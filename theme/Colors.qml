@@ -19,19 +19,15 @@ Singleton {
     function shade(s, l) {
         return Qt.hsla(baseHue, baseNeutral ? 0 : Math.min(1, s), l, 1);
     }
-    // The accent keeps the character of the wallpaper's own colour: it is lifted only until it reads on
-    // the panels, a dull colour gains some strength and a grey stays grey.
+    // The accent keeps the character of the wallpaper's own colour. Both knobs are settings: how far a
+    // dark colour is lifted (in light mode: how far a light one is lowered) and how strong it gets.
     function accentFor(c) {
-        const grey = c.hslHue < 0 || c.hslSaturation < 0.12;
-        if (light)
-            return Qt.hsla(Math.max(0, c.hslHue), grey ? 0.08 : Math.min(0.75, Math.max(0.3, c.hslSaturation)), Math.min(0.48, Math.max(0.36, c.hslLightness)), 1);
-        const s = grey ? 0.12 : Math.min(0.8, Math.max(0.48, c.hslSaturation * 1.15));
-        let l = Math.min(0.8, Math.max(0.62, c.hslLightness));
-        while (l < 0.8 && luminance(Qt.hsla(Math.max(0, c.hslHue), s, l, 1)) < 0.3)
-            l += 0.01;
-        return Qt.hsla(Math.max(0, c.hslHue), s, l, 1);
+        const hue = Math.max(0, c.hslHue), grey = c.hslHue < 0 || c.hslSaturation < 0.12;
+        const s = grey ? c.hslSaturation : Math.min(0.9, Math.max(0.25, c.hslSaturation * Config.accentStrength));
+        const l = light ? Math.min(1 - Config.accentLift, Math.max(0.3, c.hslLightness)) : Math.min(0.85, Math.max(Config.accentLift, c.hslLightness));
+        return Qt.hsla(hue, s, l, 1);
     }
-    // Relative luminance: 0.3 is a contrast of about 6 on the dark panels.
+    // Relative luminance.
     function luminance(c) {
         const f = v => v <= 0.04 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
         return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
@@ -55,7 +51,8 @@ Singleton {
     readonly property color dim: light ? shade(baseSat * 0.6, 0.42) : shade(baseSat * 0.8, 0.7)
     readonly property color faint: light ? shade(baseSat * 0.5, 0.6) : shade(baseSat * 0.6, 0.5)
     readonly property color accent: accentFor(seed)
-    readonly property color onAccent: light ? "#ffffff" : Qt.hsla(Math.max(0, seed.hslHue), 0.5, 0.15, 1)
+    // Words on the accent: dark or white, whichever reads better.
+    readonly property color onAccent: luminance(accent) < 0.18 ? "#ffffff" : Qt.hsla(Math.max(0, seed.hslHue), 0.5, 0.12, 1)
     // Selected rows: a tonal fill between the layer and the accent.
     readonly property color selected: alpha(mix(layer2, accent, light ? 0.3 : 0.32), 0.6)
 

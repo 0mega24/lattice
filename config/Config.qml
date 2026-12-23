@@ -48,6 +48,20 @@ Singleton {
     property var launcherModes
     property var dashboardTabs
     property var widgets
+    property int widgetGrid
+    property real widgetOpacity
+    property bool deepClock
+    property real clockSize
+    property real clockCover
+    property int clockWeight
+    property real clockSpacing
+    property string fontClock
+    property bool clockAccent
+    property real clockOpacity
+    property real clockShadow
+    property var clockPlaces
+    property real accentLift
+    property real accentStrength
     property int radiusPanel
     property bool iconDuotone
     property string keyLabels

@@ -55,7 +55,7 @@ PanelWindow {
         onWidthChanged: Widgets.measure(win.modelData, width, height)
         onHeightChanged: Widgets.measure(win.modelData, width, height)
         radius: Theme.radiusPanel
-        color: win.plain ? "transparent" : Colors.panel
+        color: win.plain ? "transparent" : Colors.alpha(Colors.layer1, Config.widgetOpacity)
         border.width: win.selected ? Theme.focusWidth : win.plain && !Widgets.editing ? 0 : 1
         border.color: win.selected ? Colors.accent : Colors.alpha(Colors.ink, Widgets.editing ? 0.3 : 0.07)
         // Steps out while a new wallpaper comes in.

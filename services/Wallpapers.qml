@@ -315,6 +315,8 @@ Singleton {
     readonly property string wallmap: Qt.resolvedUrl("../scripts/wallmap").toString().replace("file://", "")
     readonly property string mapDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/wallmap/"
     property var mapQueue: []
+    // A map was built, or the picture has no clear subject.
+    signal mapReady
     function mapUrl(path) {
         return "file://" + mapDir + Qt.md5(path) + ".png";
     }
@@ -350,6 +352,7 @@ Singleton {
                 return;
             root.mapQueue = root.mapQueue.slice(1);
             root.ensureMap("");
+            root.mapReady();
         }
         stderr: StdioCollector {
             onStreamFinished: if (text)
