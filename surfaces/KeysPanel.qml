@@ -50,7 +50,6 @@ Item {
         id: panel
         width: root.width
         title: "keys"
-        crumb: ShellState.parents.keys ? "controls" : ""
         shortcut: "super ?"
         keys: [["↵", "run"], ["↑↓", "move"], ["esc", "close"]]
         Field {

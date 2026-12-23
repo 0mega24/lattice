@@ -98,7 +98,7 @@ Item {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: ShellState.back()
+                    onClicked: ShellState.close()
                 }
             }
             Label {
