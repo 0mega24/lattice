@@ -51,6 +51,8 @@ Singleton {
             bluetooth: "controls",
             audio: "controls"
         })
+    // Alt is down while a panel has the keyboard: key labels show then (Config.keyLabels "alt").
+    property bool altHeld: false
     readonly property bool anyOpen: panel !== ""
 
     // Screens compare by output name: after a restart the same monitor can be a new object.

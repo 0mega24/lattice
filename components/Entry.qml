@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import qs.config
 import qs.theme
 
 // One line (entry) of a panel: key, icon, label, then a value, a chip or a chevron.
@@ -32,7 +33,9 @@ Item {
     function activate() {
         if (!enabled)
             return;
-        keyChip.flash();
+        words.flash();
+        leading.flash();
+        ending.flash();
         activated();
     }
 
@@ -60,9 +63,9 @@ Item {
         anchors.rightMargin: Theme.gap + 2
         spacing: 10
         KeyChip {
-            id: keyChip
+            id: leading
             key: root.key
-            visible: root.key !== "" || root.keySpace
+            visible: Config.keyLabels === "chips" && (root.key !== "" || root.keySpace)
             opacity: root.key !== "" ? 1 : 0
         }
         AppIcon {
@@ -74,9 +77,12 @@ Item {
             name: root.icon
             color: root.dimmed ? Colors.dim : Colors.ink
         }
-        Label {
+        KeyText {
+            id: words
             Layout.fillWidth: true
-            text: root.label
+            words: root.label
+            key: root.key
+            light: root.chip < 0 && !root.chevron && root.value === ""
             color: root.dimmed ? Colors.dim : Colors.ink
         }
         Item {
@@ -103,6 +109,13 @@ Item {
             name: "chevron-right"
             size: 14
             color: Colors.faint
+        }
+        // Without chips the key goes last, unless its letter is lit in the label.
+        KeyChip {
+            id: ending
+            key: root.key
+            visible: Config.keyLabels !== "chips" && (root.key !== "" || root.keySpace) && !words.has
+            opacity: root.key !== "" ? 1 : 0
         }
     }
     // Under the row's contents, so a meter or field in the trailing slot gets its own clicks.

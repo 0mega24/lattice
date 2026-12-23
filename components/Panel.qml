@@ -149,31 +149,14 @@ Item {
             color: Colors.rule
             visible: root.keys.length > 0
         }
-        Flow {
+        KeyHints {
             Layout.fillWidth: true
             Layout.leftMargin: Theme.pad
             Layout.rightMargin: Theme.pad
             Layout.topMargin: 9
             Layout.bottomMargin: 9
             visible: root.keys.length > 0
-            spacing: 14
-            Repeater {
-                model: root.keys
-                Row {
-                    required property var modelData
-                    spacing: 6
-                    KeyChip {
-                        key: parent.modelData[0]
-                    }
-                    Label {
-                        text: parent.modelData[1]
-                        mono: true
-                        font.pixelSize: Theme.textHint
-                        color: Colors.faint
-                        height: 18
-                    }
-                }
-            }
+            keys: root.keys
         }
     }
 }

@@ -15,6 +15,7 @@ Rectangle {
         if (!enabled)
             return;
         chip.flash();
+        words.flash();
         clicked();
     }
 
@@ -34,8 +35,12 @@ Rectangle {
             size: 14
             color: root.tint
         }
-        Label {
-            text: root.text
+        KeyText {
+            id: words
+            words: root.text
+            key: root.key
+            // A filled button has no second colour for the letter.
+            litColor: root.kind === "secondary" ? Colors.accent : root.tint
             visible: text !== ""
             mono: true
             font.pixelSize: Theme.textSmall
@@ -45,7 +50,8 @@ Rectangle {
         KeyChip {
             id: chip
             key: root.key
-            visible: root.key !== ""
+            tone: Colors.alpha(root.tint, 0.65)
+            visible: root.key !== "" && !words.has
         }
     }
     MouseArea {

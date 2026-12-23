@@ -151,7 +151,12 @@ Scope {
         IdleInhibitor {
             window: win
             enabled: ShellState.caffeine && scope.primary
+            Keys.onReleased: event => {
+                if (event.key === Qt.Key_Alt)
+                    ShellState.altHeld = false;
+            }
         }
+                ShellState.altHeld = event.key === Qt.Key_Alt || (event.modifiers & Qt.AltModifier) !== 0;
 
         Item {
             id: everything
@@ -174,6 +179,8 @@ Scope {
                 if (event.key === Qt.Key_Backspace) {
                     ShellState.back();
                     event.accepted = true;
+                    else
+                        ShellState.altHeld = false;
                 }
             }
             Connections {

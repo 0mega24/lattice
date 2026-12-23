@@ -49,6 +49,7 @@ Singleton {
     property var desktopItems
     property int radiusPanel
     property bool iconDuotone
+    property string keyLabels
     property real textScale
     property string fontSans
     property string fontMono
