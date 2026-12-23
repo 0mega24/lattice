@@ -5,40 +5,46 @@ import qs.theme
 import qs.services
 import qs.components
 
-// The networks and tunnels. A click joins one; on the one in use, or `x`, it leaves it.
+// The networks and tunnels, below their row. A click joins one; `x` leaves the one in use.
 Column {
     id: root
-    spacing: 2
-    property int letters
-    // The password goes back to the keys of the panel.
+    property var panel
+    // The password gives the keys back to the panel.
     signal done
     // The network that waits for a password, if any.
     property var tried: null
     readonly property var asking: tried && Network.error.toLowerCase().includes("password") ? tried : null
     readonly property var wifi: Network.connections.find(c => c.type === "802-11-wireless") ?? null
-    Component.onCompleted: if (Network.status.wifi)
-        Network.run({
-            action: "scan"
-        })
+    function scan() {
+        if (Network.status.wifi)
+            Network.run({
+                action: "scan"
+            });
+    }
+    Component.onCompleted: scan()
 
     ControlRow {
-        key: "s"
-        letters: root.letters
-        icon: "rotate"
-        words: Network.busy ? "Working" : "Scan again"
-        enabled: Network.status.wifi === true && !Network.busy
+        panel: root.panel
+        part: true
+        key: "r"
+        icon: "wifi"
+        words: "Wi-Fi"
+        about: Network.status.wifi ? "on" : "off"
+        live: Network.status.wifi === true
+        enabled: Network.status.hasWifi === true && !Network.busy
         onUsed: Network.run({
-            action: "scan"
+            action: "radio",
+            enabled: !Network.status.wifi
         })
     }
     Label {
         visible: text !== ""
-        x: 40
-        width: parent.width - 52
+        x: 46
+        width: parent.width - 60
         text: Network.error
         color: Colors.red
         wrapMode: Text.Wrap
-        font.pixelSize: root.letters
+        font.pixelSize: root.panel.letters
     }
     // Saved VPN and WireGuard profiles. Only the first has a key; the arrows reach the rest.
     Repeater {
@@ -46,12 +52,13 @@ Column {
         ControlRow {
             required property var modelData
             required property int index
+            panel: root.panel
+            part: true
             key: index === 0 ? "v" : ""
-            letters: root.letters
-            icon: modelData.active ? "shield-check" : "shield"
+            icon: "shield"
             words: modelData.name
-            about: modelData.active ? "on" : "VPN"
-            on: !!modelData.active
+            about: modelData.active ? "VPN on" : "VPN off"
+            live: !!modelData.active
             enabled: !Network.busy
             onUsed: Network.run({
                 action: "vpn",
@@ -70,12 +77,13 @@ Column {
             readonly property bool asks: root.asking?.ssid === modelData.ssid
             width: root.width
             ControlRow {
+                panel: root.panel
+                part: true
                 key: one.index < 9 ? String(one.index + 1) : ""
-                letters: root.letters
-                icon: "wifi"
+                icon: one.modelData.active ? "check" : ""
+                live: one.modelData.active
                 words: one.modelData.ssid
                 about: one.modelData.active ? "connected" : (one.modelData.security === "open" ? "open  " : "") + one.modelData.strength + " %"
-                on: one.modelData.active
                 enabled: !Network.busy
                 drops: one.modelData.active && root.wifi !== null
                 onDropped: Network.run({
@@ -96,8 +104,8 @@ Column {
             }
             Field {
                 visible: one.asks
-                x: 40
-                width: parent.width - 48
+                x: 46
+                width: parent.width - 60
                 password: true
                 placeholder: "password"
                 color: Colors.alpha(Colors.glassInk, 0.1)
@@ -116,5 +124,14 @@ Column {
                 }
             }
         }
+    }
+    ControlRow {
+        panel: root.panel
+        part: true
+        key: "s"
+        icon: "rotate"
+        words: Network.busy ? "Working" : "Scan again"
+        enabled: Network.status.wifi === true && !Network.busy
+        onUsed: root.scan()
     }
 }

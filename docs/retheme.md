@@ -73,16 +73,17 @@ Read off the three finished parts. A new part has to pass all of them.
   the password after the choice; the battery is for laptops only. No glass at the edge either: the music is laid out as
   the open song of the island (cover, title, line, buttons below), plain on the blur; messages, battery and power are a
   quiet line in the other corner.
-- **Controls.** Areas of glass under the right end of the bar, 48 px off the edge, no frame, no header, no footer. An icon
-  switches, words open. The list of networks, devices or outputs opens below its own row and the neighbour folds to its icon;
-  half a row at the end of a long list says that there is more. Levels look as in the island. Switches are an icon above a word.
+- **Controls.** One list on three sheets of glass under the right end of the bar, 48 px off the edge: levels, connections, switches.
+  All rows have the same columns (sign, name, value). Only the chosen row has a ground, and pointer and keys share it. A list opens
+  below its own row, with a tick on what is in use; half a row at its end says that there is more. While alt is held the signs are
+  the keys. The first version had a tile for each action with a key in its corner: "mess of buttons", not cohesive.
 
 ## Tried and dropped
 
 Do not bring these back: windows that step down or shrink for a part; wallpapers across the top or as thin spines; the ribbon shape
 for the launcher; huge typed text or a list of results; a dial on the lock, spikes, the login inside the clock, a card
 around the login; only the wallpaper behind the lock; blur of the wallpaper through the windows; thin lines around glass;
-a gradient under words; a line of pieces that drops down below the island; glass cards at the edge of the lock; upright scroll bars; slanted boxes, slanted colouring, a hint line or glass behind the words in the
+a gradient under words; a line of pieces that drops down below the island; glass cards at the edge of the lock; upright scroll bars; a tile of glass for each action, keys in the corners of tiles; slanted boxes, slanted colouring, a hint line or glass behind the words in the
 screenshot tool.
 
 ## Next
