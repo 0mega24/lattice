@@ -23,6 +23,16 @@ assert.ok(apart(monocle));
 assert.ok(monocle.every(l => l.x >= 0 && l.y >= 0 && l.x + W <= 1280 && l.y + H <= 720));
 assert.deepEqual(monocle.find(l => l.id === 1), { id: 1, screen: "one", x: 540, y: 340 });
 
+// A scratchpad window has no label, and takes no place from the window under it.
+const under = windows([[0, 0, 1280, 720], [320, 180, 640, 360]]);
+under[2].mode = "scratch";
+assert.deepEqual(place({ 1: screen("one", 0, [2, 1]) }, under, W, H, GAP), [{ id: 1, screen: "one", x: 540, y: 340 }]);
+
+// Behind a fullscreen window nothing has a label; what floats above it has one.
+const behind = windows([[0, 0, 640, 720], [0, 0, 1280, 720], [900, 500, 300, 200]]);
+behind[2].fullscreen = true;
+assert.deepEqual(place({ 1: screen("one", 0, [3, 2, 1]) }, behind, W, H, GAP).map(l => l.id), [2, 3]);
+
 // A window that hangs off the screen keeps its label on it.
 const [off] = place({ 1: screen("one", 0, [1]) }, windows([[1200, 700, 400, 300]]), W, H, GAP);
 assert.deepEqual([off.x, off.y], [1080, 680]);
