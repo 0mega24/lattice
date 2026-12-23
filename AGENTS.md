@@ -31,6 +31,7 @@ in the running process by its path.
 |---|---|
 | `config/` | Config (layers in `layers.js`: schema defaults, `defaults.json`, `config.json`, `fixed.json`; live reload), Store (`~/.local/state/lattice/state.json`), ShellState (open panel, origin rect, levels). |
 | `components/` | Shared parts. Every surface is a `Panel` of `Entry` rows with key chips. `icons.js` is the one Lucide icon set. |
+| `widgets/` | The desktop widgets: one window each (`WidgetWindow`), one file per kind. Places, selection and edit mode are in `services/Widgets.qml`. A new kind: add it to `Widgets.kinds` and to the map in `WidgetWindow`. |
 | `surfaces/` | Bar, Island, PanelHost (container transform) and the panels it hosts. |
 | `lock/` | Separate Quickshell process for the session lock, started by `scripts/lock-session`; `greeter.qml` is the login screen (decision 0003). Its own config root: `lock/icons.js` links to `components/icons.js`. PAM service: `pam_service` in `scripts/lock-session` (decision 0002). |
 | `bin/latticectl` | Entry point for Shale binds and scripts. |
@@ -51,7 +52,7 @@ in the running process by its path.
 - A new setting goes in `data/settings.json` and as a typed property with no default in `Config.qml`
   (`tests/config.mjs` checks both), then `make docs`. The home-manager option comes from the schema too (`nix/hm-module.nix`). A setting with a section gets its settings row from the
   schema; hand-made rows are only for actions (keep awake, screens off) and editors (bar, displays).
-- A list of parts (controls chips, launcher modes, dashboard tabs, desktop items) is a `list` setting with
+- A list of parts (controls chips, launcher modes, dashboard tabs) is a `list` setting with
   `choices`; the surface keeps a name-to-part map, as `Bar.modules` does. A new part: add it to both.
 - Every new row has a key and works with the mouse too. Panels list their keys in the footer.
 - Motion uses the Motion tokens only. No literal durations.

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 
 const root = new URL("../", import.meta.url);
 const read = f => readFileSync(new URL(f, root), "utf8");
-const qml = ["components", "surfaces", "lock"].flatMap(d => readdirSync(new URL(d, root)).filter(f => f.endsWith(".qml")).map(f => `${d}/${f}`));
+const qml = ["components", "surfaces", "widgets", "lock"].flatMap(d => readdirSync(new URL(d, root)).filter(f => f.endsWith(".qml")).map(f => `${d}/${f}`));
 
 const src = read("components/icons.js").replace(/^\.pragma.*$/m, "");
 const icons = new Function(`${src}; return icons;`)();

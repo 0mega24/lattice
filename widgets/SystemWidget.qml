@@ -35,7 +35,7 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 8
             Label {
-                Layout.preferredWidth: 118 * root.scale
+                Layout.preferredWidth: 136 * root.scale
                 text: line.load.name
             }
             Sparkline {
@@ -65,7 +65,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 8
         Label {
-            Layout.preferredWidth: 118 * root.scale
+            Layout.preferredWidth: 136 * root.scale
             text: "Memory"
         }
         Rectangle {
