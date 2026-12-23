@@ -24,7 +24,6 @@ Item {
             bluetooth: bluetoothC,
             audio: audioC,
             notifications: notificationsC,
-            session: sessionC,
             launcher: launcherC,
             polkit: polkitC,
             keys: keysC,
@@ -197,10 +196,6 @@ Item {
     Component {
         id: notificationsC
         NotificationsPanel {}
-    }
-    Component {
-        id: sessionC
-        SessionPanel {}
     }
     Component {
         id: launcherC
