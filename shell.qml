@@ -270,6 +270,8 @@ ShellRoot {
 
     Capture {}
     ShotCard {}
+    WhichKey {}
+    ConfigErrors {}
     Variants {
         model: Shots.pins
         ShotPin {}
