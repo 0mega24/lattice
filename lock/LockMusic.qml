@@ -3,12 +3,14 @@ import QtQuick
 import Quickshell.Widgets
 import Quickshell.Services.Mpris
 
-// The music: cover, title, how far it is, and the buttons that this player has. It stays with the player that played
+// The music, laid out as the open song of the island but plain on the blur: the cover, and beside it the title, how far
+// it is, and the buttons that this player has. It stays with the player that played
 // last (a pause must not hand the buttons to another), and with more than one, the name of the player changes to the next.
 Item {
     id: root
     // Ctrl is down: the keys show instead of the artist.
     property bool hints: false
+    property color ink: LockTheme.foreground
     readonly property var players: Mpris.players.values.filter(p => p.trackTitle)
     readonly property var playing: players.find(p => p.isPlaying) ?? null
     property var last: null
@@ -74,17 +76,15 @@ Item {
 
     ClippingRectangle {
         id: cover
-        x: 12
-        anchors.verticalCenter: parent.verticalCenter
-        width: root.height - 24
-        height: width
-        radius: 10
-        color: LockTheme.alpha(LockTheme.foreground, 0.1)
+        width: Math.round(height * 1.3)
+        height: parent.height
+        radius: LockTheme.settings.pieceRadius ?? 14
+        color: LockTheme.alpha(root.ink, 0.1)
         LockIcon {
             anchors.centerIn: parent
             visible: art.status !== Image.Ready
             name: "music"
-            size: 26
+            size: 30
         }
         Image {
             id: art
@@ -92,27 +92,28 @@ Item {
             source: root.player?.trackArtUrl ?? ""
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
-            sourceSize.width: 160
-            sourceSize.height: 160
+            sourceSize.width: 480
+            mipmap: true
         }
     }
-    Column {
+    Item {
         anchors.left: cover.right
-        anchors.leftMargin: 14
-        anchors.right: buttons.left
-        anchors.rightMargin: 14
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 3
+        anchors.leftMargin: 18
+        anchors.right: parent.right
+        height: parent.height
         LockWords {
+            id: title
             width: parent.width
             text: root.player?.trackTitle ?? ""
-            font.pixelSize: 17
+            font.pixelSize: 18
             strong: true
+            color: root.ink
         }
         LockWords {
+            y: title.height + 1
             width: parent.width
             text: root.hints ? "space, ← and →" + (root.players.length > 1 ? ", ↓ next player" : "") : [root.player?.trackArtist, root.players.length > 1 && root.player?.identity !== root.player?.trackArtist ? root.player?.identity : ""].filter(s => s).join(", ")
-            color: root.hints ? LockTheme.bright : LockTheme.foreground
+            color: root.hints ? LockTheme.bright : root.ink
             MouseArea {
                 anchors.fill: parent
                 enabled: root.players.length > 1
@@ -120,61 +121,55 @@ Item {
                 onClicked: root.other()
             }
         }
-        Item {
+        Rectangle {
+            id: groove
             visible: root.timed
+            y: buttons.y - 10
             width: parent.width
-            height: 18
+            height: 3
+            color: LockTheme.alpha(root.ink, 0.3)
             Rectangle {
-                id: groove
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - length.width - 10
-                height: 4
-                radius: 2
-                color: LockTheme.alpha(LockTheme.foreground, 0.2)
-                Rectangle {
-                    width: root.timed ? parent.width * Math.min(1, root.player.position / root.player.length) : 0
-                    height: parent.height
-                    radius: 2
-                    color: LockTheme.bright
-                }
-            }
-            LockWords {
-                id: length
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                text: root.timed ? root.time(root.player.position) + " / " + root.time(root.player.length) : ""
-                font.pixelSize: 13
+                width: root.timed ? parent.width * Math.min(1, root.player.position / root.player.length) : 0
+                height: parent.height
+                color: LockTheme.bright
             }
             MouseArea {
-                anchors.fill: groove
+                anchors.fill: parent
                 anchors.margins: -7
                 enabled: root.player?.canSeek ?? false
                 cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                 onClicked: event => root.player.position = root.player.length * Math.max(0, Math.min(1, (event.x - 7) / groove.width))
             }
         }
-    }
-    Row {
-        id: buttons
-        anchors.right: parent.right
-        anchors.rightMargin: 14
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 2
-        LockButton {
-            visible: root.can("previous")
-            icon: "skip-back"
-            onClicked: root.run("previous")
+        Row {
+            id: buttons
+            anchors.bottom: parent.bottom
+            spacing: 4
+            LockButton {
+                visible: root.can("previous")
+                icon: "skip-back"
+                ink: root.ink
+                onClicked: root.run("previous")
+            }
+            LockButton {
+                visible: root.can("togglePlaying")
+                icon: root.player?.isPlaying ? "pause" : "play"
+                lit: true
+                onClicked: root.run("togglePlaying")
+            }
+            LockButton {
+                visible: root.can("next")
+                icon: "skip-forward"
+                ink: root.ink
+                onClicked: root.run("next")
+            }
         }
-        LockButton {
-            visible: root.can("togglePlaying")
-            icon: root.player?.isPlaying ? "pause" : "play"
-            lit: true
-            onClicked: root.run("togglePlaying")
-        }
-        LockButton {
-            visible: root.can("next")
-            icon: "skip-forward"
-            onClicked: root.run("next")
+        LockWords {
+            anchors.right: parent.right
+            anchors.verticalCenter: buttons.verticalCenter
+            visible: root.timed
+            text: root.timed ? root.time(root.player.position) + " / " + root.time(root.player.length) : ""
+            color: root.ink
         }
     }
 }

@@ -70,21 +70,26 @@ Read off the three finished parts. A new part has to pass all of them.
 - **Lock.** The blurred session with the clock pulled forward, exactly at its desktop place; it moves only for the screen
   edge or for the login. Beside it, on the side with more room, one stack: ring (the old i3 one), name, what to do. No card,
   no outline. Music and power at the bottom, at the top when the clock is low. The controls work; a power act asks for
-  the password after the choice; the battery is for laptops only.
+  the password after the choice; the battery is for laptops only. No glass at the edge either: the music is laid out as
+  the open song of the island (cover, title, line, buttons below), plain on the blur; messages, battery and power are a
+  quiet line in the other corner.
 
 ## Tried and dropped
 
 Do not bring these back: windows that step down or shrink for a part; wallpapers across the top or as thin spines; the ribbon shape
 for the launcher; huge typed text or a list of results; a dial on the lock, spikes, the login inside the clock, a card
 around the login; only the wallpaper behind the lock; blur of the wallpaper through the windows; thin lines around glass;
-a gradient under words; upright scroll bars; slanted boxes, slanted colouring, a hint line or glass behind the words in the
+a gradient under words; a line of pieces that drops down below the island; glass cards at the edge of the lock; upright scroll bars; slanted boxes, slanted colouring, a hint line or glass behind the words in the
 screenshot tool.
 
 ## Next
 
 1. Done: part 4 (PR 83) and the faults of the feature check (PR 84).
-2. The island, the first half of part 5: built on `rebuild`, waits for an opinion. The clock stays exactly in the middle, song,
-   level and message are pieces to its right; the card of the song is the picker's.
+2. The island, the first half of part 5: built on `rebuild`, waits for an opinion. Asked for on 2026-12-23: it changes in its
+   place, as the old one, and nothing pops up below it. One row of launcher glass: the cover as a slice, then the clock,
+   which opens for a level, a message or a new song. Under the pointer the song opens in areas: cover, words, line, controls.
+   Tiled the bar floats; in monocle it is one solid bar with the window (`barSolid`); it can hide in monocle or on the other
+   displays and then comes over the window (`barHide`). Sizes, date format and cover are settings (`island...`).
 3. The parts that hardly need Shale, one at a time: the island (half of 5), then 6, 7, 8, 11, 12 and the settings half of 9.
 4. The move to the new Shale, when the user says it is finished. It moves up when Shale is finished earlier.
 5. The parts that show Shale's state, on the new backing: the bar, the overview (10), the display editor. Then the last pass.

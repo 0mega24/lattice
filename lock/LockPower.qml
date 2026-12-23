@@ -8,6 +8,7 @@ Row {
     id: root
     required property var context
     property bool hints: false
+    property color ink: LockTheme.foreground
     property bool open: false
     property int at: 0
     readonly property bool able: LockTheme.parts.includes("power") && context.action !== undefined
@@ -63,7 +64,7 @@ Row {
         id: fact
         property string icon
         property string text
-        property color ink: LockTheme.foreground
+        property color ink: root.ink
         height: 44
         spacing: 7
         leftPadding: 10
@@ -89,11 +90,12 @@ Row {
         readonly property real rest: root.charging ? root.battery.timeToFull : root.battery.timeToEmpty
         icon: root.charging ? "battery-charging" : "battery"
         text: Math.round(root.battery.percentage * 100) + " %" + (rest > 60 ? ", " + Math.floor(rest / 3600) + " h " + Math.floor(rest % 3600 / 60) + " min" : "")
-        ink: root.low ? LockTheme.red : LockTheme.foreground
+        ink: root.low ? LockTheme.red : root.ink
     }
     Repeater {
         model: root.open ? root.acts : []
         LockButton {
+            ink: root.ink
             required property var modelData
             required property int index
             icon: modelData[1]
@@ -106,6 +108,7 @@ Row {
     }
     // The menu, or what was chosen: a click takes it back.
     LockButton {
+        ink: root.ink
         visible: root.able
         icon: root.open ? "x" : root.act ? root.act[1] : "power"
         word: root.act && !root.open ? root.act[2] : ""
