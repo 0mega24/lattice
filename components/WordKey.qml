@@ -2,7 +2,7 @@ import QtQuick
 import qs.config
 import qs.theme
 
-// A key and what it does, as plain words on a picture: the key bright, the rest dim.
+// A key and what it does, as plain words on glass: the key bright, the rest dim.
 Text {
     id: root
     property string key
@@ -10,8 +10,8 @@ Text {
     property var run: null
     readonly property bool shown: Config.keyLabels !== "alt" || ShellState.altHeld
     textFormat: Text.StyledText
-    text: (shown ? `<font color="#ffffff"><b>${key}</b></font>&nbsp;&nbsp;` : "") + words.replace(/&/g, "&amp;").replace(/</g, "&lt;")
-    color: Qt.rgba(1, 1, 1, mouse.containsMouse && run ? 1 : 0.72)
+    text: (shown ? `<font color="${Colors.glassBright}"><b>${key}</b></font>&nbsp;&nbsp;` : "") + words.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    color: mouse.containsMouse && run ? Colors.glassInk : Colors.glassDim
     font.family: Theme.faces.words.family
     font.weight: Theme.faces.words.weight
     font.variableAxes: Theme.faces.words.axes

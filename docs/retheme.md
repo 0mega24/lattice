@@ -23,11 +23,13 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
 
 ## Design
 
-1. The slant is an accent (the user: "it should be an accent not a primary thing"). What is chosen is almost
-   straight, with a tiny slant (`chosenSlant`); only what is folded around it is cut at 10 degrees (`pickerSlant`).
+1. The slant is an accent (the user: "it should be an accent not a primary thing"). One surface has one small slant
+   (`chosenSlant`), so its joints and rows are parallel; only the folded pictures of the picker are steeper
+   (`pickerSlant`). Small things (colour squares, thin bars) are not slanted and round at once. A round corner inside
+   another has the same centre.
 2. A part belongs to one edge of the screen, comes from there and floats a little off it.
 3. Clear dark glass that shows the windows; no frosted cards.
-4. The wallpaper's colour is in words and icons, not in the ground.
+4. Nothing is laid over a picture, no gradient either: its words have their own piece. The wallpaper's colour is in words and icons, not in the ground.
 5. Small and calm: three rows at most, words hold still, nothing overlaps, nothing is shown twice.
 6. Soft like the user's windows: round corners (`pieceRadius` 14) and gaps with the desktop in them (`pieceGap` 8). A part
    that runs along an edge goes the whole way and stands 48 px off it.
@@ -35,6 +37,6 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
 
 ## Next
 
-- Third opinion on the picker and the launcher (2026-12-23): the launcher as far off the bottom as the picker is off the
-  right, and edge to edge; round corners and gaps, as the user's windows have. Built, waits for the user's look.
+- Fourth opinion (2026-12-23): liked; the roundness and slants did not fit where pieces meet, and the dark gradient hid
+  the picture. Both are gone; waits for the user's look.
 - After that: part 3, the lock screen with the dial from the bottom edge.
