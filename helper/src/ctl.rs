@@ -1,4 +1,5 @@
 //! What Shale binds and scripts call.
+use crate::shale::Shale;
 use crate::sys::{self, Res};
 use crate::{lock, setup};
 use rustix::process::{Pid, Signal};
@@ -91,13 +92,19 @@ pub fn shot(file: &str, kind: &str) -> bool {
     shells().first().and_then(answer).is_some_and(|text| text.trim() == "card")
 }
 
-/// Quickshell names screens by connector, Shale by a name of its own.
-fn focused() -> Res<String> {
-    let mut shalec = sys::shalec()?;
-    let text = sys::output(shalec.args(["query", "-M", "-m", "focused", "--json"]), Duration::from_secs(2))?;
-    let answer: Value = serde_json::from_str(&text)?;
-    let screen = answer.get(0).unwrap_or(&answer);
-    Ok(screen["connector"].as_str().unwrap_or_default().to_owned())
+/// What the capture tool needs of Shale: the connector of the focused screen, and the boxes of the windows in
+/// view as JSON, the topmost last.
+fn view() -> Res<(String, String)> {
+    let shale = Shale::connect(Duration::from_secs(1))?;
+    let focused = &shale.state["focus"]["screen"];
+    let screen = shale.screens().find(|s| s["id"] == *focused).and_then(|s| s["connector"].as_str());
+    let front_first = shale.screens().filter_map(|s| s["stack"].as_array()).flatten();
+    let mut boxes: Vec<&Value> = front_first
+        .map(|id| &shale.state["windows"][id.to_string()]["box"])
+        .filter(|b| b.is_object())
+        .collect();
+    boxes.reverse();
+    Ok((screen.unwrap_or_default().to_owned(), serde_json::to_string(&boxes)?))
 }
 
 /// region, window, screen and record are the capture tool in capture/, which ends after one capture.
@@ -114,7 +121,10 @@ fn screenshot(mode: &str) -> Res<ExitCode> {
     }
     let mut qs = sys::qs();
     qs.args(["-n", "-p"]).arg(folder);
-    qs.env("HQF_MODE", mode).env("HQF_KIND", kind).env("HQF_SCREEN", focused().unwrap_or_default());
+    qs.env("HQF_MODE", mode).env("HQF_KIND", kind);
+    // It can do without: then a click does not pick a window.
+    let (screen, windows) = view().unwrap_or_default();
+    qs.env("HQF_SCREEN", screen).env("HQF_WINDOWS", windows);
     sys::detach(&qs)?;
     Ok(ExitCode::SUCCESS)
 }

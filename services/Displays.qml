@@ -133,14 +133,12 @@ Singleton {
         }
     }
     onPendingChanged: now = Date.now() / 1000
-    // A screen came, went, or has another mode or place.
-    Connections {
-        target: Shale
-        function onScreensChanged() {
-            if (!root.refresh())
-                deferredRefresh.restart();
-        }
-    }
+    // A screen came, went, or has another mode or place. Not the windows on it, which change all the time.
+    readonly property string arrangement: JSON.stringify(Object.values(Shale.screens).map(screen => Object.assign({}, screen, {
+            stack: null
+        })))
+    onArrangementChanged: if (!refresh())
+        deferredRefresh.restart()
     Timer {
         id: deferredRefresh
         interval: 300

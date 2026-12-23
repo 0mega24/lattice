@@ -12,7 +12,7 @@ ShellRoot {
     id: root
     readonly property string run: Quickshell.env("QS_GREETER_RUN") || ""
     property string primaryName: ""
-    property bool queried: false
+    property bool asked: false
     // The first screen when the primary one is off or unknown: the prompt is never nowhere.
     readonly property var primary: Quickshell.screens.find(s => s.name === primaryName) ?? Quickshell.screens[0] ?? null
     Component.onCompleted: Quickshell.watchFiles = false
@@ -32,19 +32,19 @@ ShellRoot {
         id: okFile
         name: "ok"
     }
-    Process {
-        command: ["shalec", "query", "-M", "--json"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    root.primaryName = JSON.parse(text).find(m => m.primary)?.connector ?? "";
-                } catch (e) {
-                    console.warn("greeter: no monitor list:", e);
-                }
-                root.queried = true;
-            }
+    Stream {
+        onReceived: message => {
+            if (message.type !== "full")
+                return;
+            root.primaryName = Object.values(message.screens).find(s => s.primary)?.connector ?? "";
+            root.asked = true;
         }
+    }
+    // Without an answer the prompt comes on the first screen.
+    Timer {
+        running: !root.asked
+        interval: 1000
+        onTriggered: root.asked = true
     }
     GreeterContext {
         id: greeter
@@ -56,7 +56,7 @@ ShellRoot {
         }
     }
     Variants {
-        model: root.queried ? Quickshell.screens : []
+        model: root.asked ? Quickshell.screens : []
         PanelWindow {
             id: window
             required property var modelData

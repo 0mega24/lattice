@@ -1,8 +1,7 @@
 //! Readings of the system as lines of JSON: one every 10 s, or every 2 s when asked.
 //!
 //! The shell writes what it wants on stdin, one line of words: `fast` (every 2 s), `drives` (traffic
-//! and temperature per drive), `clients` (graphics use by process), `procs` (top processes), `shale`
-//! (the compositor's own numbers). A line with `hw` names the parts and how full each volume is; it
+//! and temperature per drive), `clients` (graphics use by process), `procs` (top processes). A line with `hw` names the parts and how full each volume is; it
 //! comes at the start, when a mount changes (the kernel wakes us) and once a minute.
 mod disks;
 mod gpus;
@@ -11,7 +10,7 @@ mod procs;
 
 use crate::sys::{self, Res};
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
-use serde_json::{Value, json};
+use serde_json::json;
 use std::collections::HashSet;
 use std::fs::File;
 use std::io::{Read, Seek, Write};
@@ -62,33 +61,6 @@ fn memory() -> (f64, f64) {
         line.split_whitespace().next().and_then(|n| n.parse().ok()).unwrap_or(0.0)
     };
     (get("MemTotal:"), get("MemAvailable:"))
-}
-
-fn shale() -> Value {
-    let ask = |what: &str| -> Option<Value> {
-        let mut command = sys::shalec().ok()?;
-        let text = sys::output(command.args(["query", what]), Duration::from_secs(1)).ok()?;
-        serde_json::from_str(&text).ok()
-    };
-    let Some(perf) = ask("--perf") else { return Value::Null };
-    let effects = ask("--effects").unwrap_or_default();
-    let windows = ask("--windows").unwrap_or_default();
-    let windows = windows.as_array().map(Vec::as_slice).unwrap_or_default();
-    let num = |v: &Value| v.as_f64().unwrap_or(0.0);
-    let or = |v: &Value, other: Value| if v.is_null() { other } else { v.clone() };
-    json!({
-        "fps": num(&perf["fps"]), "frames": num(&perf["frames"]), "uptime": num(&perf["uptime_s"]),
-        "commitAvg": num(&perf["commit_us"]["avg"]) / 1000.0,
-        "commitMax": num(&perf["commit_us"]["max"]) / 1000.0,
-        "blurNodes": num(&perf["blur_nodes_active"]),
-        "renderer": or(&effects["renderer"], "?".into()),
-        "blur": or(&effects["blur"]["enabled"], false.into()), "blurStrength": num(&effects["blur"]["strength"]),
-        "corner": num(&effects["corner"]["configured_radius"]),
-        "animations": or(&effects["animation"]["enabled"], false.into()),
-        "windows": windows.len(),
-        "visible": windows.iter().filter(|w| w["visible"] == true).count(),
-        "floating": windows.iter().filter(|w| w["state"] == "floating").count(),
-    })
 }
 
 /// The next reading. Readings land on even seconds, in step with the shell's clock.
@@ -183,9 +155,6 @@ pub fn run() -> Res {
             let current = procs::times();
             out["processes"] = procs::top(&procs, &current, (now - procs_time).as_secs_f64());
             (procs, procs_time) = (current, now);
-        }
-        if want.contains("shale") {
-            out["shale"] = shale();
         }
         if writeln!(std::io::stdout(), "{out}").is_err() {
             return Ok(());

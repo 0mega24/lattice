@@ -1,4 +1,5 @@
 //! Screens: what is connected, changes through Shale with a timed way back, and saved layouts.
+use crate::shale::Shale;
 use crate::sys::{self, Res};
 use crate::wayland::{self, Mode, Output};
 use rustix::fs::{FlockOperation, flock};
@@ -8,7 +9,6 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const TRANSFORMS: [&str; 8] =
@@ -191,7 +191,7 @@ fn mode_text(o: &Layout) -> String {
     format!("{}x{}{rate}", o.width, o.height)
 }
 
-/// The words for `shalec monitor`: only what changes. To move or turn a screen must not set its mode.
+/// The words for the command `monitor`: only what changes. To move or turn a screen must not set its mode.
 fn changes(output: &Layout, before: Option<&Layout>) -> Vec<String> {
     let mut args = Vec::new();
     let mut add = |name: &str, value: String| args.extend([name.to_owned(), value]);
@@ -224,6 +224,10 @@ fn changes(output: &Layout, before: Option<&Layout>) -> Vec<String> {
 /// Gives the errors. Without `all` it stops at the first.
 fn configure(outputs: &[Layout], before: &[Layout], all: bool) -> Vec<String> {
     let mut errors = Vec::new();
+    let mut shale = match Shale::connect(Duration::from_secs(4)) {
+        Ok(shale) => shale,
+        Err(e) => return vec![e.to_string()],
+    };
     // Turn screens on and move them before one goes off.
     let mut order: Vec<&Layout> = outputs.iter().collect();
     order.sort_by_key(|o| !o.enabled);
@@ -232,10 +236,9 @@ fn configure(outputs: &[Layout], before: &[Layout], all: bool) -> Vec<String> {
         if args.is_empty() {
             continue;
         }
-        let set = |mut c: Command| {
-            sys::output(c.args(["monitor", &output.connector]).args(args), Duration::from_secs(4))
-        };
-        if let Err(e) = sys::shalec().and_then(set) {
+        let words: Vec<&str> =
+            ["monitor", &output.connector].into_iter().chain(args.iter().map(String::as_str)).collect();
+        if let Err(e) = shale.run(&words) {
             errors.push(format!("{}: {e}", output.connector));
             if !all {
                 break;

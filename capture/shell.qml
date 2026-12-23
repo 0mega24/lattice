@@ -1,6 +1,6 @@
 /*
  * HyprQuickFrame, adapted for Lattice on Shale: the focused screen comes from
- * HQF_SCREEN, monitor positions from Quickshell, windows from Shale, colours
+ * HQF_SCREEN, monitor positions from Quickshell, windows from HQF_WINDOWS, colours
  * from the Lattice palette. Started by `latticectl screenshot`.
  *
  * Copyright (c) 2026 Ronin-CK
@@ -73,7 +73,8 @@ Scope {
     // The selection: { x, y, width, height } in global logical pixels, over one or more screens.
     // It stays until it is taken.
     property var selection: null
-    property var windows: []   // global rectangles, the topmost last
+    // Global rectangles, the topmost last, as they were when the capture began.
+    readonly property var windows: JSON.parse(Quickshell.env("HQF_WINDOWS") || "[]")
     property bool overlaysVisible: true
 
     function parseTOML(text) {
@@ -402,21 +403,6 @@ Scope {
             property bool gif: false
             property int wait: 0
             property string sound: "none"
-        }
-    }
-
-    // Windows come from Shale.
-    Process {
-        running: true
-        command: [root.latticectl, "run", "shalec", "query", "--windows", "--json"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    root.windows = JSON.parse(text).filter(w => w.visible).map(w => w.rectangle);
-                } catch (e) {
-                    root.windows = [];
-                }
-            }
         }
     }
 
