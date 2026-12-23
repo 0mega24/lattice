@@ -133,6 +133,7 @@ Singleton {
     property real iconColour
     property string keyLabels
     property string labelKeys
+    property bool overviewTitles
     property real textScale
     property string fontSans
     property string fontMono

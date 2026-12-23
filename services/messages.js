@@ -2,8 +2,9 @@
 // The messages of Shale's event stream (docs/stream.md in its repo) as state. Pure functions, tested by
 // tests/messages.mjs.
 
-const maps = ["screens", "workspaces", "sections", "windows"];
-const single = ["focus", "session"];
+// In the order in which they are set: what a card moves by (overview.move) is there before its new box.
+const kinds = ["screens", "workspaces", "sections", "windows", "focus", "session", "overview", "cards"];
+const single = ["focus", "session", "overview"];
 
 function same(a, b) {
     return JSON.stringify(a) === JSON.stringify(b);
@@ -13,7 +14,12 @@ function same(a, b) {
 // same is not in the answer: a new object runs every binding on it again.
 function changes(state, message) {
     const out = {}, full = message.type === "full";
-    for (const kind of maps) {
+    for (const kind of kinds) {
+        if (single.includes(kind)) {
+            if (kind in message && !same(message[kind], state[kind]))
+                out[kind] = message[kind];
+            continue;
+        }
         const given = message[kind] ?? {};
         const next = full ? {} : Object.assign({}, state[kind]);
         for (const id in given) {
@@ -24,10 +30,6 @@ function changes(state, message) {
         }
         if (!same(next, state[kind]))
             out[kind] = next;
-    }
-    for (const kind of single) {
-        if (message[kind] && !same(message[kind], state[kind]))
-            out[kind] = message[kind];
     }
     return out;
 }
@@ -56,6 +58,14 @@ function sectionsOn(sections, screen) {
 function shownOn(sections, screen, focused) {
     const shown = sectionsOn(sections, screen).filter(s => s.shown);
     return shown.find(s => s.id === focused) ?? shown[0] ?? null;
+}
+
+// The ids of the cards of the open Overview with their middle in this box.
+function cardsIn(cards, box) {
+    return Object.keys(cards).filter(id => {
+        const c = cards[id].box, x = c.x + c.width / 2, y = c.y + c.height / 2;
+        return x >= box.x && x < box.x + box.width && y >= box.y && y < box.y + box.height;
+    }).map(Number);
 }
 
 // The workspaces of a screen, in the order of its sections, each with the ids of its sections there.

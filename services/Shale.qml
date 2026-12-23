@@ -26,6 +26,9 @@ Singleton {
                 error_count: 0
             }
         })
+    // Shale's own Overview: null while it is closed, and then there are no cards.
+    property var overview: null
+    property var cards: ({})
     // See summary() in messages.js.
     property var used: ({})
     property var covered: ({})
@@ -51,6 +54,10 @@ Singleton {
     }
     function workspacesOn(connector) {
         return Messages.workspacesOn(sections, screenFor(connector)?.id, used);
+    }
+    function cardsOn(connector) {
+        const screen = screenFor(connector);
+        return screen ? Messages.cardsIn(cards, screen.box) : [];
     }
     function coveredOn(connector) {
         return covered[screenFor(connector)?.id] ?? false;
