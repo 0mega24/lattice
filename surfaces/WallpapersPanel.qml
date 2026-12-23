@@ -83,6 +83,24 @@ Item {
         row.goal = row.at;
         selected = order[i];
     }
+    // Alt with a digit goes to a picture in view, counted from the top; the open one is in the middle.
+    readonly property int middle: 1 + Math.min(4, Math.floor(Config.pickerReach))
+    function jump(digit) {
+        const by = digit - middle;
+        if (editing || Math.abs(by) >= middle || !circle && !order[row.at + by])
+            return false;
+        move(by);
+        return true;
+    }
+    // How a picture lies on the ribbon: the width of all of it, and the point that is in the middle. It is the
+    // part that the screen will show, cut only at its sides.
+    function lies(path) {
+        const i = facts[path], f = i ? Wallpapers.frameFor(path) : null, aspect = i ? i.w / i.h : 1.6;
+        if (!f)
+            return [Math.max(960, 600 * aspect) * row.scaled, 0.5, 0.5];
+        const c = Frame.crop(i.w, i.h, screenW, screenH, f);
+        return [Math.max(960 / c[2], 600 * aspect / c[3]) * row.scaled, c[0] + c[2] / 2, c[1] + c[3] / 2];
+    }
     // Any part of a step, for a wheel, fingers or the bar; the nearest picture is the chosen one.
     function scroll(by) {
         const n = order.length;
@@ -213,6 +231,8 @@ Item {
 
     function handleKey(event) {
         const k = event.key, shift = event.modifiers & Qt.ShiftModifier;
+        if (event.modifiers & Qt.AltModifier && k >= Qt.Key_1 && k <= Qt.Key_9)
+            return jump(k - Qt.Key_0);
         if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier))
             return false;
         const left = k === Qt.Key_Left || k === Qt.Key_H, right = k === Qt.Key_Right || k === Qt.Key_L;
@@ -403,7 +423,8 @@ Item {
         readonly property real photo: (height - plaque.height - rail.height) * 0.46
         readonly property real photoY: (height - openHeight + seam) / 2
         // From the 960 x 600 of a small picture to its size on the ribbon.
-        readonly property real scaled: Math.max(width / 960, (height * 0.46 + width * Theme.tan) / 600)
+        // A little more than the open picture has, as one on its way is taller for a moment.
+        readonly property real scaled: Math.max(width / 960, (photo * 1.04 + width * Theme.tanChosen) / 600)
         readonly property real openHeight: photo + rail.height + plaque.height + 3 * seam
         // Each slice is thinner than the one before; `pickerReach` of them fill the space on a side.
         readonly property real thinner: 0.86
@@ -451,28 +472,41 @@ Item {
                     // Far slices load nothing; a picture comes when its facts say it is built.
                     source: slice.ad < row.count + 1 && root.facts[slice.modelData] ? "file://" + root.thumbDir + "/" + Qt.md5(slice.modelData) + ".jpg" : ""
                 }
+                // One with its own frame is drawn from the file: the small picture has only its middle.
+                readonly property var lies: root.lies(modelData)
+                readonly property var fact: root.facts[modelData] ?? null
+                Image {
+                    id: own
+                    visible: false
+                    asynchronous: true
+                    cache: false
+                    sourceSize.width: slice.fact ? Math.min(slice.fact.w, Math.round(slice.lies[0])) : 0
+                    source: slice.ad < row.count + 1 && slice.fact && Wallpapers.frameFor(slice.modelData) ? "file://" + slice.modelData : ""
+                }
+                readonly property bool framed: own.status === Image.Ready
                 ShaderEffect {
                     id: shape
                     property real upper: row.cut(slice.d - 0.5)
                     property real lower: row.cut(slice.d + 0.5)
                     property vector2d full: Qt.vector2d(width, height)
                     property vector2d body: Qt.vector2d(slice.width, slice.tall)
-                    property vector2d drawn: Qt.vector2d(960 * row.scaled, 600 * row.scaled)
+                    property vector2d drawn: slice.framed ? Qt.vector2d(slice.lies[0], slice.lies[0] * slice.fact.h / slice.fact.w) : Qt.vector2d(960 * row.scaled, 600 * row.scaled)
+                    property vector2d centre: slice.framed ? Qt.vector2d(slice.lies[1], slice.lies[2]) : Qt.vector2d(0.5, 0.5)
                     property real hover: sliceMouse.containsMouse ? 1 : 0
                     property real light: 0.7 + 0.15 * hover * (1 - slice.open) + 0.3 * slice.open
                     property real colour: 0.8 + 0.2 * Math.max(hover, slice.open)
                     property real radius: Theme.radiusPiece
-                    property var source: picture
+                    property var source: slice.framed ? own : picture
                     Behavior on hover {
                         NumberAnimation {
                             duration: Motion.fast2
                         }
                     }
-                    visible: picture.status === Image.Ready && !(view.visible && slice.modelData === root.selected)
+                    visible: (slice.framed || picture.status === Image.Ready) && !(view.visible && slice.modelData === root.selected)
                     y: (slice.tall - height) / 2
                     width: slice.width
                     height: slice.tall + Math.max(upper, lower)
-                    fragmentShader: Qt.resolvedUrl("../components/shaders/photo.frag.qsb")
+                    fragmentShader: Qt.resolvedUrl("../components/shaders/strip.frag.qsb")
                 }
                 MouseArea {
                     id: sliceMouse
@@ -490,6 +524,32 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: slice.modelData === root.selected ? root.set(false) : root.move(root.steps(slice.place))
+                }
+                // Its digit while alt is held, beside the picture: at the right where the gap has room, else at the left.
+                Piece {
+                    readonly property int digit: Math.round(slice.d) + root.middle
+                    readonly property bool beside: Config.pickerGap >= width + 12
+                    width: Math.round(28 * Config.textScale)
+                    height: width
+                    x: beside ? slice.width + (Config.pickerGap - width) / 2 : -width - 8
+                    // Those at the ends of the screen stand one after the other, not on each other.
+                    y: Math.max(8 + (digit - 1) * (height + 4) - slice.y, Math.min(row.height - 8 - height - (2 * root.middle - 1 - digit) * (height + 4) - slice.y, (slice.tall - height) / 2 - (shape.upper + shape.lower) / 4 * (beside ? 1 : -1)))
+                    radius: Theme.radiusChip
+                    color: Colors.glass
+                    edge: Colors.glassEdge
+                    visible: opacity > 0
+                    opacity: ShellState.altHeld && !root.editing && slice.ad > 0.5 && digit > 0 && digit < 2 * root.middle ? 1 : 0
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: Motion.fast1
+                        }
+                    }
+                    Label {
+                        use: "key"
+                        anchors.centerIn: parent
+                        text: parent.digit
+                        color: Colors.glassBright
+                    }
                 }
             }
         }
@@ -513,7 +573,9 @@ Item {
             }
             readonly property real most: Math.min(row.photo * whole.aspect, root.screenW - Config.pickerGap - 48)
             // The same part and size as in the ribbon, to begin with.
-            readonly property real k: Math.max(960, 600 * whole.aspect) * row.scaled
+            readonly property var lies: root.lies(root.selected)
+            readonly property real k: lies[0]
+            property vector2d centre: Qt.vector2d(mix(lies[1], 0.5), mix(lies[2], 0.5))
             property vector2d drawn: Qt.vector2d(mix(k, most), mix(k, most) / whole.aspect)
             property vector2d body: Qt.vector2d(mix(row.width, most), mix(row.photo, most / whole.aspect))
             property vector2d full: Qt.vector2d(width, height)
@@ -530,7 +592,7 @@ Item {
             // A wide one keeps its right end, a narrow one its middle.
             x: Math.min(row.width - width, (row.width - width) / 2)
             y: row.photoY + (row.photo - height) / 2 + (row.width / 2 - x - width / 2) * Theme.tanChosen * (1 - row.wide)
-            fragmentShader: Qt.resolvedUrl("../components/shaders/framed.frag.qsb")
+            fragmentShader: Qt.resolvedUrl("../components/shaders/crop.frag.qsb")
             MouseArea {
                 anchors.fill: parent
                 enabled: root.editing
@@ -660,6 +722,7 @@ Item {
                 color: Colors.alpha(Colors.glassInk, 0.1)
                 input.color: Colors.glassInk
                 prompt: "/"
+                altKeys: root.handleKey
                 input.onActiveFocusChanged: if (!input.activeFocus)
                     asked = false
                 onAccepted: root.forceActiveFocus()
@@ -758,7 +821,7 @@ Item {
                 spacing: 8
                 topPadding: 6
                 Repeater {
-                    model: root.editing ? [["h j k l", "move, or drag"], ["shift", "further"], ["+ −", "zoom, or scroll"], ["0", "centre", () => root.setFrame(0.5, 0.5, 1)], ["enter", "keep", () => root.keepFrame()], ["esc", "back", () => root.frame = null]] : [["enter", "set", () => root.set(false)], ["space", "set and stay", () => root.set(true)], ["e", "move it", () => root.edit()], ["a", "colour", () => root.setLead((root.info?.leads.indexOf(root.lead) ?? 0) + 1)], ["t", "change", () => root.cycleShader(1)], ["/", "find", () => root.find()], ["1-7", "family", () => root.nextFamily()], ["?", root.more ? "less" : "more", () => root.more = !root.more]].concat(root.more ? [["j k", "browse"], ["g G", "first, last"], ["r", "random", () => root.random()], ["m", "light, dark", () => root.toggleMode()], ["f", "folder", () => root.openFolder()], ["esc", "close", () => ShellState.close()]] : [])
+                    model: root.editing ? [["h j k l", "move, or drag"], ["shift", "further"], ["+ −", "zoom, or scroll"], ["0", "centre", () => root.setFrame(0.5, 0.5, 1)], ["enter", "keep", () => root.keepFrame()], ["esc", "back", () => root.frame = null]] : [["enter", "set", () => root.set(false)], ["space", "set and stay", () => root.set(true)], ["e", "move it", () => root.edit()], ["a", "colour", () => root.setLead((root.info?.leads.indexOf(root.lead) ?? 0) + 1)], ["t", "change", () => root.cycleShader(1)], ["/", "find", () => root.find()], ["1-7", "family", () => root.nextFamily()], ["?", root.more ? "less" : "more", () => root.more = !root.more]].concat(root.more ? [["j k", "browse"], ["alt 1-9", "go to"], ["g G", "first, last"], ["r", "random", () => root.random()], ["m", "light, dark", () => root.toggleMode()], ["f", "folder", () => root.openFolder()], ["esc", "close", () => ShellState.close()]] : [])
                     WordKey {
                         required property var modelData
                         key: modelData[0]

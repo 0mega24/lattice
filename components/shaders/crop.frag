@@ -10,6 +10,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 full;      // the item: the picture and its slant
     vec2 body;      // the picture
     vec2 drawn;     // the whole picture as drawn
+    vec2 centre;    // the point of it in the middle, 0 to 1
     vec4 shows;     // what the screen shows: x, y, width, height, 0 to 1
     float upper;    // how far the right end of the two edges is above the left end
     float lower;
@@ -23,7 +24,7 @@ layout(binding = 1) uniform sampler2D source;
 void main() {
     vec2 p = (qt_TexCoord0 - 0.5) * full;
     float d = quad(p, body, upper, lower, radius);
-    vec2 uv = p / drawn + 0.5;
+    vec2 uv = p / drawn + centre;
     vec3 c = texture(source, uv).rgb;
     vec2 off = (abs(uv - shows.xy - shows.zw * 0.5) - shows.zw * 0.5) * drawn;
     // At a round corner of the picture the frame goes round with it, though it means the corner itself.
