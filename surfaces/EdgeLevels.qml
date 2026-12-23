@@ -31,7 +31,7 @@ Rectangle {
     }
     Timer {
         id: leave
-        interval: 600
+        interval: Config.hideDelay * 1000
         onTriggered: ShellState.edgeOpen = false
     }
     onOpenChanged: if (open)

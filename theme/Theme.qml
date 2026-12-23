@@ -6,23 +6,23 @@ import qs.config
 // Lattice tokens: Carbon structure (8 px grid, 0xProto, flat layers, 2 px
 // focus), Material colour (Colors.qml) and motion (Motion.qml).
 Singleton {
-    // Fonts, text size and corners are settings (data/settings.json); the rest is fixed.
+    // Fonts, sizes and corners are settings (data/settings.json); the grid is fixed.
     readonly property string sans: Config.fontSans
     readonly property string mono: Config.fontMono
 
     readonly property int grid: 8
     readonly property int mini: 2
 
-    // The bar follows Shale's outer window gap (window_gap = 4): groups sit
+    // The bar follows Shale's outer window gap (window_gap, 4 in both): groups sit
     // barInset from the screen edge and from each other, and windows start
     // barInset below them.
-    readonly property int barInset: 4
-    readonly property int barGroup: 32
+    readonly property int barInset: Config.barGap
+    readonly property int barGroup: Config.barSize
     readonly property int barHeight: barInset + barGroup
     // Shale's outer window gap (config.lua window_gap). The band covers it, so a
     // gapless monocle window starts where a tiled one does.
-    readonly property int windowGap: 4
-    readonly property int rowHeight: 36
+    readonly property int windowGap: Config.windowGap
+    readonly property int rowHeight: Config.rowHeight
     readonly property int pad: 16
     readonly property int gap: 8
 
@@ -41,7 +41,7 @@ Singleton {
     readonly property int radiusGroup: radiusPanel - 2 // bar groups and the resting island
     readonly property int radiusRow: radiusPanel - gap
     readonly property int radiusChip: Math.max(0, radiusRow - 2)
-    readonly property int focusWidth: 2
+    readonly property int focusWidth: Config.focusWidth
     // Bar peeks stay short: each part at most 18 characters.
     function clip(text) {
         return text.length > 18 ? text.slice(0, 17).replace(/\s+$/, "") + "…" : text;
@@ -50,9 +50,9 @@ Singleton {
         return Math.max(radiusChip, outer - inset);
     }
 
-    readonly property int panelNarrow: 360
-    readonly property int panelRegular: 480
-    readonly property int panelWide: 760
+    readonly property int panelNarrow: Math.round(360 * Config.panelScale)
+    readonly property int panelRegular: Math.round(480 * Config.panelScale)
+    readonly property int panelWide: Math.round(760 * Config.panelScale)
 
     readonly property real panelOpacity: Config.panelOpacity
 }

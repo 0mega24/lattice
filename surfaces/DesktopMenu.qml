@@ -9,7 +9,7 @@ import qs.components
 // Right-click on an empty desktop: most of the shell, one key away.
 Item {
     id: root
-    implicitWidth: 300
+    implicitWidth: Math.round(300 * Config.panelScale)
     implicitHeight: panel.implicitHeight
     readonly property string latticectl: Qt.resolvedUrl("../bin/latticectl").toString().replace("file://", "")
 

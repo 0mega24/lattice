@@ -58,7 +58,7 @@ Singleton {
         fetch.running = true;
     }
     Timer {
-        interval: 30 * 60 * 1000
+        interval: Config.weatherEvery * 60 * 1000
         running: root.enabled
         repeat: true
         triggeredOnStart: true

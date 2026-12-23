@@ -20,7 +20,7 @@ Item {
     readonly property bool searching: search.text.trim() !== ""
     property var results: []
 
-    implicitWidth: 920
+    implicitWidth: Math.round(920 * Config.panelScale)
     implicitHeight: 620
 
     function setSection(i) {
@@ -364,6 +364,10 @@ Item {
                             section: "appearance"
                             group: "desktop"
                         }
+                        SettingGroup {
+                            section: "appearance"
+                            group: "wallpaper picker"
+                        }
                         Entry {
                             key: "j"
                             icon: "grid"
@@ -430,6 +434,18 @@ Item {
                         SettingGroup {
                             section: "bar"
                             group: "modules"
+                        }
+                        SettingGroup {
+                            section: "bar"
+                            group: "size"
+                        }
+                        SettingGroup {
+                            section: "bar"
+                            group: "how long things show"
+                        }
+                        SettingGroup {
+                            section: "bar"
+                            group: "warnings"
                         }
                         Repeater {
                             model: [["left", Config.bar.left ?? []], ["right", Config.bar.right ?? []], ["hidden", bar.hidden]]

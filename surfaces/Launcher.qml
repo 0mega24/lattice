@@ -32,7 +32,7 @@ Item {
     readonly property string term: (prefix ? query.slice(1) : query).trim()
     readonly property string termLower: term.toLowerCase()
     property int current: 0
-    readonly property int maxRows: 9
+    readonly property int maxRows: Config.launcherRows
 
     implicitWidth: Theme.panelWide
     // What enter does, per mode, for the preview pane.

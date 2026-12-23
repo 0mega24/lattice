@@ -8,7 +8,7 @@ Item {
     property real level: 1          // 0..1
     property bool charging: false
     property color color: Colors.ink
-    readonly property bool low: level <= 0.15 && !charging
+    readonly property bool low: level * 100 <= Config.batteryLow && !charging
     readonly property color tint: low ? Colors.red : charging ? Colors.green : color
     implicitWidth: 24
     implicitHeight: 13

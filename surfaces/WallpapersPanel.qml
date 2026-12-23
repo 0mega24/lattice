@@ -23,7 +23,7 @@ Item {
     property real screenH: 1080
 
     // The pictures grow with the screen, the words do not; the least width holds two actions.
-    implicitWidth: Math.round(Math.min(Math.max(412 * Math.max(0.9, Math.min(1.3, screenH / 900)), 400 * Config.textScale), screenW - 2 * Theme.barInset))
+    implicitWidth: Math.round(Math.min(Math.max(412 * Math.max(0.9, Math.min(1.3, screenH / 900)) * Config.pickerSize, 400 * Config.textScale), screenW - 2 * Theme.barInset))
     implicitHeight: screenH - Theme.barHeight - 2 * Theme.barInset
     readonly property real s: implicitWidth / 412
     readonly property int side: 18
@@ -490,7 +490,7 @@ Item {
                     return (list[i] + (list[i + 1] - list[i]) * (d - i)) * root.s;
                 }
                 // Where the strip ends: no picture shows on both sides at once.
-                readonly property real reach: root.circle ? Math.min(4.5, root.order.length / 2) : 4.5
+                readonly property real reach: root.circle ? Math.min(Config.pickerReach, root.order.length / 2) : Config.pickerReach
                 Repeater {
                     model: root.paths
                     Item {
@@ -521,7 +521,7 @@ Item {
                         ShaderEffect {
                             readonly property real scale0: Math.max(row.widths[0] * root.s / 960, (row.heights[0] * root.s + slant) / 600)
                             property real margin: 40 * root.s
-                            property real slant: slot.width * Math.tan(5 * Math.PI / 180)
+                            property real slant: slot.width * Math.tan(Config.pickerSlant * Math.PI / 180)
                             property vector2d full: Qt.vector2d(width, height)
                             property vector2d body: Qt.vector2d(slot.width, slot.height)
                             property vector2d drawn: Qt.vector2d(960 * scale0, 600 * scale0)
