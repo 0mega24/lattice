@@ -1,0 +1,159 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import qs.config
+import qs.theme
+
+// The desktop widgets: which ones, on which screen and where (Config.widgets), what is selected, and
+// the moves of the edit mode (panel "widgets"). A place counts from the left and top edge, or from
+// the right and bottom edge when it is negative, so a layout holds at any screen size.
+Singleton {
+    id: root
+
+    // Name, label and the key that adds or removes it.
+    readonly property var kinds: [["clock", "Clock", "o"], ["system", "System", "s"], ["storage", "Storage", "r"], ["media", "Media", "m"], ["weather", "Weather", "w"], ["date", "Date", "d"], ["calendar", "Calendar", "c"]]
+    readonly property int step: 12
+    readonly property bool editing: ShellState.panel === "widgets"
+
+    // The known entries, each with an id that lasts while the list only grows or moves: item:nth.
+    readonly property var list: {
+        const seen = {};
+        return (Config.widgets ?? []).filter(w => kinds.some(k => k[0] === w?.item)).map(w => {
+            seen[w.item] = (seen[w.item] ?? 0) + 1;
+            return {
+                id: w.item + ":" + seen[w.item],
+                item: w.item,
+                screen: w.screen || "primary",
+                x: Number(w.x) || step,
+                y: Number(w.y) || step
+            };
+        });
+    }
+    readonly property var ids: list.map(w => w.id)
+    // The primary, then the others from left to right: keys 1 to 9.
+    readonly property var screens: [...Quickshell.screens].sort((a, b) => Shale.isPrimary(b.name) - Shale.isPrimary(a.name) || a.x - b.x)
+
+    property var selected: []
+    // The size each widget has now, by id: its content sets it.
+    property var sizes: ({})
+    // How far the selected widgets are being dragged.
+    property point drag: Qt.point(0, 0)
+    onEditingChanged: {
+        drag = Qt.point(0, 0);
+        if (!editing)
+            selected = [];
+    }
+
+    function measure(id, w, h) {
+        sizes = Object.assign({}, sizes, {
+            [id]: [w, h]
+        });
+    }
+    function find(id) {
+        return list.find(w => w.id === id) ?? null;
+    }
+    function screenFor(name) {
+        return (name === "primary" ? screens[0] : screens.find(s => s.name === name)) ?? null;
+    }
+    // The first free pixel from the top: under the bar.
+    readonly property int roof: Theme.barHeight + step
+
+    function pixel(at, size, total, low) {
+        return Math.max(low, Math.min(total - size - step, at < 0 ? total - size + at : at));
+    }
+    // The nearest step, counted from the nearer edge.
+    function settle(at, size, total, low) {
+        const px = Math.max(low, Math.min(total - size - step, at)), snap = v => Math.max(step, Math.round(v / step) * step);
+        return px + size / 2 > total / 2 ? -snap(total - size - px) : Math.max(low, snap(px));
+    }
+    // The entry `w`, moved by a number of pixels.
+    function moved(w, dx, dy) {
+        const s = screenFor(w.screen), [sw, sh] = sizes[w.id] ?? [0, 0];
+        return !s ? w : Object.assign({}, w, {
+            x: dx ? settle(pixel(w.x, sw, s.width, step) + dx, sw, s.width, step) : w.x,
+            y: dy ? settle(pixel(w.y, sh, s.height, roof) + dy, sh, s.height, roof) : w.y
+        });
+    }
+    // Where the widget is on its screen, a drag included.
+    function rect(id) {
+        let w = find(id);
+        const s = w ? screenFor(w.screen) : null, [sw, sh] = sizes[id] ?? [0, 0];
+        if (!s)
+            return Qt.rect(0, 0, 0, 0);
+        if (selected.includes(id))
+            w = moved(w, drag.x, drag.y);
+        return Qt.rect(pixel(w.x, sw, s.width, step), pixel(w.y, sh, s.height, roof), sw, sh);
+    }
+    function on(screen) {
+        return list.filter(w => screenFor(w.screen)?.name === screen?.name);
+    }
+    // The widget under a point, the ones a box touches.
+    function hit(screen, x, y) {
+        return on(screen).map(w => w.id).filter(id => {
+            const r = rect(id);
+            return x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height;
+        }).pop() ?? "";
+    }
+    function within(screen, box) {
+        return on(screen).map(w => w.id).filter(id => {
+            const r = rect(id);
+            return r.x < box.x + box.width && r.x + r.width > box.x && r.y < box.y + box.height && r.y + r.height > box.y;
+        });
+    }
+
+    function save(next) {
+        Config.widgets = next.map(w => ({
+                    item: w.item,
+                    screen: w.screen,
+                    x: w.x,
+                    y: w.y
+                }));
+    }
+    function drop() {
+        const by = drag;
+        const next = list.map(w => selected.includes(w.id) ? moved(w, by.x, by.y) : w);
+        drag = Qt.point(0, 0);
+        if (by.x || by.y)
+            save(next);
+    }
+    function nudge(dx, dy) {
+        save(list.map(w => selected.includes(w.id) ? moved(w, dx * step, dy * step) : w));
+    }
+    function remove() {
+        const gone = selected;
+        selected = [];
+        save(list.filter(w => !gone.includes(w.id)));
+    }
+    // Adds the widget to the screen, or takes it away.
+    function toggle(item, screen) {
+        const there = on(screen).filter(w => w.item === item).map(w => w.id);
+        selected = [];
+        if (there.length) {
+            save(list.filter(w => !there.includes(w.id)));
+            return;
+        }
+        save(list.concat({
+            item,
+            screen: Shale.isPrimary(screen.name) ? "primary" : screen.name,
+            x: Math.round(screen.width / 2 / step - 14) * step,
+            y: Math.round(screen.height / 2 / step - 8) * step
+        }));
+        selected = [list.filter(w => w.item === item).pop().id];
+    }
+    // Goes to a screen, and takes the selected widgets with it.
+    function toScreen(i) {
+        const s = screens[i];
+        if (!s)
+            return;
+        if (selected.length)
+            save(list.map(w => selected.includes(w.id) ? Object.assign({}, w, {
+                    screen: i === 0 ? "primary" : s.name
+                }) : w));
+        ShellState.screen = s;
+    }
+    function next(by, screen) {
+        const here = on(screen).map(w => w.id), i = here.indexOf(selected[0]);
+        if (here.length)
+            selected = [here[i < 0 ? (by > 0 ? 0 : here.length - 1) : (i + by + here.length) % here.length]];
+    }
+}

@@ -15,6 +15,7 @@ Item {
     property int capacity: 30
     property int interval: 2000          // sampling period, for the scroll
     property color color: Colors.accent
+    property real stroke: 2
     property real scaleMax: max
     readonly property real step: width / Math.max(1, capacity - 2)
     property real offset: 0
@@ -89,7 +90,7 @@ Item {
         }
         ShapePath {
             strokeColor: root.color
-            strokeWidth: 2
+            strokeWidth: root.stroke
             fillColor: "transparent"
             joinStyle: ShapePath.RoundJoin
             capStyle: ShapePath.RoundCap

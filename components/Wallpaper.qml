@@ -24,6 +24,11 @@ Variants {
         WlrLayershell.layer: WlrLayer.Background
         WlrLayershell.namespace: "quickshell-wallpaper"
         color: Colors.ground
+        SelectArea {
+            anchors.fill: parent
+            z: 1
+            screen: win.screen
+        }
         // Right-click on the empty desktop opens the desktop menu at the pointer.
         MouseArea {
             anchors.fill: parent

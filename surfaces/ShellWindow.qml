@@ -70,10 +70,6 @@ Scope {
         }
     }
 
-    DesktopWidgets {
-        screen: scope.screen
-    }
-
     Dock {
         screen: scope.screen
     }
@@ -165,7 +161,7 @@ Scope {
                     event.accepted = true;
                     return;
                 }
-                if (host.handleKey(event)) {
+                if (scope.panel === "widgets" ? widgetEditor.item.handleKey(event) : host.handleKey(event)) {
                     event.accepted = true;
                     return;
                 }
@@ -190,6 +186,14 @@ Scope {
                 enabled: scope.interactive && !scope.polkitHere
                 onClicked: ShellState.close()
             }
+            Loader {
+                id: widgetEditor
+                anchors.fill: parent
+                active: scope.panel === "widgets"
+                sourceComponent: WidgetEditor {
+                    screen: scope.screen
+                }
+            }
             Bar {
                 id: bar
                 width: parent.width
@@ -209,7 +213,7 @@ Scope {
             PanelHost {
                 id: host
                 anchors.fill: parent
-                panel: scope.panel
+                panel: scope.panel === "widgets" ? "" : scope.panel
             }
             EdgeLevels {
                 id: edge

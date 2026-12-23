@@ -10,6 +10,7 @@ import qs.theme
 import qs.services
 import qs.components
 import qs.surfaces
+import qs.widgets
 
 ShellRoot {
     id: root
@@ -251,5 +252,9 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
         ShellWindow {}
+    }
+    Variants {
+        model: Widgets.ids
+        WidgetWindow {}
     }
 }
