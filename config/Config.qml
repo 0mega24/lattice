@@ -121,7 +121,7 @@ Singleton {
     property int controlsWidth
     property int controlsHeight
     property int controlsText
-    property int controlsGap
+    property int controlsFold
     property real launcherGlass
     property bool launcherBlur
     property string glassShows

@@ -6,7 +6,7 @@ import Quickshell
 Singleton {
     id: root
 
-    // controls, wifi, bluetooth, audio, notifications, session, launcher, polkit, keys, dashboard, authix, settings, tray, desktop, wallpapers, widgets
+    // controls, notifications, session, launcher, polkit, keys, dashboard, authix, settings, tray, desktop, wallpapers, widgets
     property string panel: ""
     property var screen: null
     property var focusedScreen: null
@@ -47,12 +47,13 @@ Singleton {
         shotSerial++;
     }
 
-    // Pages one level down; Backspace goes back to the parent.
-    readonly property var parents: ({
-            wifi: "controls",
-            bluetooth: "controls",
-            audio: "controls"
+    // The controls: which piece of them is open. The first names are those that keys and scripts ask for.
+    readonly property var sections: ({
+            wifi: "network",
+            bluetooth: "bluetooth",
+            audio: "sound"
         })
+    property string section: "sound"
     readonly property bool anyOpen: panel !== ""
     // Alt is down while a panel has the keyboard: key labels show then (Config.keyLabels "alt").
     property bool altHeld: false
@@ -66,6 +67,15 @@ Singleton {
     }
     function open(name, s, rect) {
         const target = screenOr(s);
+        const part = sections[name];
+        if (part) {
+            name = "controls";
+            const other = section !== part;
+            section = part;
+            // It is open at another piece: that one opens in its place.
+            if (panel === name && other && sameScreen(screen, target))
+                return;
+        }
         // The launcher has one place, so asking again closes it from every screen.
         if (panel === name && (name === "launcher" || sameScreen(screen, target))) {
             close();
@@ -82,19 +92,15 @@ Singleton {
     function go(name) {
         panel = name;
     }
-    function back() {
-        const parent = parents[panel];
-        if (parent)
-            panel = parent;
-        else
-            close();
-    }
     function close() {
         const from = wallpapers ? wallpapersFrom : "";
         wallpapersFrom = "";
         panel = from;
     }
     function tell(icon, name, about, tone) {
+        // The controls show it themselves.
+        if (panel === "controls")
+            return;
         news = {
             icon,
             name,
@@ -103,6 +109,13 @@ Singleton {
         };
     }
     function showLevel(kind, value, muted) {
+        // The open piece of the controls shows it already.
+        if (panel === "controls" && section === ({
+                volume: "sound",
+                mic: "microphone",
+                brightness: "light"
+            })[kind])
+            return;
         level = kind;
         levelValue = value;
         levelMuted = !!muted;

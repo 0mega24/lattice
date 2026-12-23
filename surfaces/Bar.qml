@@ -35,6 +35,13 @@ Item {
     // Where the right groups begin: the island ends before it.
     readonly property alias rightStart: right.x
 
+    // The controls grow out of the status group (Controls.qml): how far they are out, and what they start from.
+    property real out: 0
+    property Item statusItem: null
+    readonly property var slices: statusItem?.slices ?? ({})
+    readonly property real statusEnd: statusItem ? right.x + statusItem.parent.x + statusItem.width : width - Theme.barInset
+    readonly property int statusAt: (Config.bar.right ?? []).indexOf("status")
+
     // The mark right before the workspaces joins their group as its first cell,
     // so it is not a lone square at the edge.
     readonly property bool markJoins: {
@@ -113,10 +120,14 @@ Item {
             model: root.primary ? Config.bar.right ?? [] : []
             Loader {
                 required property string modelData
+                required property int index
                 sourceComponent: root.modules[modelData] ?? null
                 // "plugin:<name>" loads plugins/<name>/Bar.qml (see plugins/README.md).
                 source: modelData.startsWith("plugin:") ? Qt.resolvedUrl("../plugins/" + modelData.slice(7) + "/Bar.qml") : ""
                 // A hidden module must not leave a gap in the row.
+                // The controls take the place of the status group and of what stands before it.
+                opacity: index === root.statusAt ? (root.out > 0 ? 0 : 1) : index < root.statusAt ? Math.max(0, 1 - 3 * root.out) : 1
+                enabled: root.out === 0 || index > root.statusAt
                 visible: item?.shown ?? item?.visible ?? false
             }
         }
@@ -371,6 +382,23 @@ Item {
         Group {
             id: status
             band: root.band
+            Component.onCompleted: root.statusItem = status
+            // Each icon with its part of the group, cut half way to the next one: {w, at}, the width and the middle of the icon.
+            readonly property var slices: {
+                const parts = [["network", netAt, vpnAt], ["bluetooth", bluetoothAt], ["sound", soundAt], ["microphone", micAt], ["quiet", quietAt], ["battery", batteryAt]].filter(p => p[1].visible);
+                const found = {};
+                let from = 0;
+                parts.forEach(([name, first, more], i) => {
+                    const last = more?.visible ? more : first, next = parts[i + 1]?.[1];
+                    const to = next ? statusRow.x + (last.x + last.width + next.x) / 2 : width;
+                    found[name] = {
+                        w: to - from,
+                        at: statusRow.x + first.x + 8 - from
+                    };
+                    from = to;
+                });
+                return found;
+            }
             readonly property var battery: UPower.displayDevice
             readonly property bool hasBattery: battery?.isLaptopBattery ?? false
             readonly property bool charging: battery?.state === UPowerDeviceState.Charging || battery?.state === UPowerDeviceState.FullyCharged
@@ -381,22 +409,26 @@ Item {
                 anchors.centerIn: parent
                 spacing: 16
                 Icon {
+                    id: netAt
                     name: Network.wired ? "plug" : Network.status.wifi && Network.primary ? "wifi" : "wifi-off"
                     color: Network.primary ? Colors.ink : Colors.faint
                 }
                 // One icon family in the group: a nerd glyph here read as a stray shape.
                 Icon {
+                    id: vpnAt
                     visible: Network.vpn !== null
                     name: "shield-check"
                     color: Colors.accent
                 }
                 Icon {
+                    id: bluetoothAt
                     visible: Bt.enabled
                     name: "bluetooth"
                 }
                 // A value sits close to its icon and takes only its own width, so every gap
                 // in the group is the same; the group grows by a digit only at 10 and 100.
                 RowLayout {
+                    id: soundAt
                     spacing: 5
                     Icon {
                         name: Audio.muted ? "volume-x" : "volume"
@@ -409,16 +441,19 @@ Item {
                     }
                 }
                 Icon {
+                    id: micAt
                     visible: Audio.micMuted
                     name: "mic-off"
                     color: Colors.yellow
                 }
                 Icon {
+                    id: quietAt
                     visible: Config.doNotDisturb
                     name: "bell-off"
                     color: Colors.yellow
                 }
                 RowLayout {
+                    id: batteryAt
                     visible: status.hasBattery
                     spacing: 5
                     // One battery shape; charging shows in green. The split charging icon read as "(5)" at 16 px.
@@ -437,7 +472,18 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.openFrom("controls", status)
+                // The piece of the icon under the pointer opens.
+                onClicked: m => {
+                    let x = 0;
+                    for (const name in status.slices) {
+                        x += status.slices[name].w;
+                        if (m.x <= x) {
+                            ShellState.section = name;
+                            break;
+                        }
+                    }
+                    root.openFrom("controls", status);
+                }
                 onWheel: w => Audio.setVolume(Audio.volume + (w.angleDelta.y > 0 ? 5 : -5))
             }
         }

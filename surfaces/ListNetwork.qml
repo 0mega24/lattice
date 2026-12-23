@@ -25,7 +25,6 @@ Column {
 
     ControlRow {
         panel: root.panel
-        part: true
         key: "r"
         icon: "wifi"
         words: "Wi-Fi"
@@ -38,9 +37,10 @@ Column {
         })
     }
     Label {
+        id: trouble
         visible: text !== ""
-        x: 46
-        width: parent.width - 60
+        x: root.panel.from(trouble) + root.panel.fold + 2
+        width: root.panel.to(trouble) - x - 14
         text: Network.error
         color: Colors.red
         wrapMode: Text.Wrap
@@ -53,7 +53,6 @@ Column {
             required property var modelData
             required property int index
             panel: root.panel
-            part: true
             key: index === 0 ? "v" : ""
             icon: "shield"
             words: modelData.name
@@ -78,7 +77,6 @@ Column {
             width: root.width
             ControlRow {
                 panel: root.panel
-                part: true
                 key: one.index < 9 ? String(one.index + 1) : ""
                 icon: one.modelData.active ? "check" : ""
                 live: one.modelData.active
@@ -103,9 +101,10 @@ Column {
                 }
             }
             Field {
+                id: secret
                 visible: one.asks
-                x: 46
-                width: parent.width - 60
+                x: root.panel.from(secret) + root.panel.fold + 2
+                width: root.panel.to(secret) - x - 14
                 password: true
                 placeholder: "password"
                 color: Colors.alpha(Colors.glassInk, 0.1)
@@ -127,7 +126,6 @@ Column {
     }
     ControlRow {
         panel: root.panel
-        part: true
         key: "s"
         icon: "rotate"
         words: Network.busy ? "Working" : "Scan again"

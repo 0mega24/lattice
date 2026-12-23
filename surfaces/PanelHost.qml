@@ -7,8 +7,7 @@ import qs.components
 
 // Shows the open panel. Container transform: the panel grows out of the
 // control that opened it (ShellState.origin) and shrinks back into it.
-// Moving to another panel morphs the frame to the new size, and the content
-// slides 24 px along a shared axis (forward left, back right).
+// Moving to another panel morphs the frame to the new size.
 Item {
     id: root
     required property string panel
@@ -16,13 +15,9 @@ Item {
     // The panel the frame shows; it outlives `panel` until the close finishes.
     property string shown: ""
     property real t: 0 // 0 = the origin, 1 = fully open
-    property real slide: 0
 
     readonly property var components: ({
             controls: controlsC,
-            wifi: controlsC,
-            bluetooth: controlsC,
-            audio: controlsC,
             notifications: notificationsC,
             polkit: polkitC,
             keys: keysC,
@@ -44,13 +39,19 @@ Item {
     readonly property real anchorX: ShellState.origin.width > 0 ? ShellState.origin.x + ShellState.origin.width / 2 : shown === "dashboard" ? width / 2 : width - Theme.barInset - contentW / 2
     // The wallpaper ribbon has no frame: it slides in from the right edge and has its gap (pickerGap) in itself, as tall as the screen.
     readonly property bool atEdge: shown === "wallpapers"
-    // The controls are pieces of glass with no frame around them, as far off the edge as the ribbon.
-    readonly property bool loose: ["controls", "wifi", "bluetooth", "audio"].includes(shown)
+    // The controls are pieces of glass with no frame around them: they take the whole window and grow out of the bar.
+    readonly property bool loose: shown === "controls"
+    // What the bar and the island must know: how far the controls are out, where they begin, whether they need the island's place.
+    readonly property real out: loose ? t : 0
+    readonly property real reach: loose ? loader.item?.reach ?? width : width
+    readonly property bool covers: loose && (loader.item?.covers ?? false)
+    property Item bar
+    property Item island
     readonly property bool bare: atEdge || loose
     // The desktop menu opens at the pointer, kept on screen.
     readonly property bool atPointer: shown === "desktop"
-    readonly property real wantX: atEdge ? width - contentW : loose ? width - contentW - Config.controlsGap : atPointer ? Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, ShellState.origin.x)) : isFloating ? (width - contentW) / 2 : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
-    readonly property real wantY: atEdge ? 0 : atPointer ? Math.max(Theme.barHeight + Theme.barInset, Math.min(height - contentH - Theme.barInset, ShellState.origin.y)) : isFloating ? (height - contentH) / 2 : Theme.barHeight + Theme.barInset + (loose ? Config.pieceGap : 0)
+    readonly property real wantX: atEdge ? width - contentW : loose ? 0 : atPointer ? Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, ShellState.origin.x)) : isFloating ? (width - contentW) / 2 : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
+    readonly property real wantY: bare ? 0 : atPointer ? Math.max(Theme.barHeight + Theme.barInset, Math.min(height - contentH - Theme.barInset, ShellState.origin.y)) : isFloating ? (height - contentH) / 2 : Theme.barHeight + Theme.barInset
     property real targetX: wantX
     property real targetY: wantY
     property real targetW: contentW
@@ -97,12 +98,7 @@ Item {
             return;
         }
         if (shown !== "" && t > 0) {
-            // Shared axis: going to a child page slides left, to a parent right.
-            slide = ShellState.parents[panel] === shown ? 24 : ShellState.parents[shown] === panel ? -24 : 0;
             shown = panel;
-            if (loose)
-                slide = 0;
-            slideAnim.restart();
             // The old panel was still closing: turn back, or the new one shrinks away with it.
             if (closeAnim.running) {
                 closeAnim.stop();
@@ -119,7 +115,7 @@ Item {
         target: root
         property: "t"
         to: 1
-        duration: root.atEdge ? Motion.slow1 : Motion.moderate2
+        duration: root.bare ? Motion.slow1 : Motion.moderate2
         easing.type: Easing.BezierSpline
         easing.bezierCurve: Motion.enter
     }
@@ -129,22 +125,13 @@ Item {
             target: root
             property: "t"
             to: 0
-            duration: Motion.fast2 + 40
+            duration: root.loose ? Motion.moderate2 : Motion.fast2 + 40
             easing.type: Easing.BezierSpline
-            easing.bezierCurve: Motion.exit
+            easing.bezierCurve: root.loose ? Motion.standard : Motion.exit
         }
         ScriptAction {
             script: root.shown = ""
         }
-    }
-    NumberAnimation {
-        id: slideAnim
-        target: root
-        property: "slide"
-        to: 0
-        duration: Motion.moderate2
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: Motion.standard
     }
 
     function handleKey(event) {
@@ -170,23 +157,28 @@ Item {
         // Clicks inside the panel must not reach the outside-click catcher.
         MouseArea {
             anchors.fill: parent
+            enabled: !root.loose
         }
         Loader {
             id: loader
-            x: root.atEdge ? 0 : root.targetX - frame.x + root.slide
+            x: root.atEdge ? 0 : root.targetX - frame.x
             y: root.targetY - frame.y
             width: root.contentW
             sourceComponent: root.components[root.shown] ?? null
             // Rows fade in over the last 40% of the grow.
-            opacity: root.bare ? 1 : Math.max(0, (root.t - 0.6) / 0.4) * (1 - Math.abs(root.slide) / 30)
+            opacity: root.bare ? 1 : Math.max(0, (root.t - 0.6) / 0.4)
         }
     }
 
     Component {
         id: controlsC
         Controls {
+            implicitWidth: root.width
+            implicitHeight: root.height
+            height: root.height
             shown: root.t
-            most: root.height - root.wantY - Theme.barInset
+            bar: root.bar
+            island: root.island
         }
     }
     Component {

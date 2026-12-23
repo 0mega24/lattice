@@ -14,7 +14,6 @@ Column {
 
     ControlRow {
         panel: root.panel
-        part: true
         key: "r"
         icon: "bluetooth"
         words: "Bluetooth"
@@ -29,7 +28,6 @@ Column {
             required property var modelData
             required property int index
             panel: root.panel
-            part: true
             key: index < 9 ? String(index + 1) : ""
             icon: modelData.connected ? "check" : ""
             live: modelData.connected
@@ -50,7 +48,6 @@ Column {
     }
     ControlRow {
         panel: root.panel
-        part: true
         key: "s"
         icon: "search"
         words: Bt.adapter?.discovering ? "Scanning" : "Scan for devices"

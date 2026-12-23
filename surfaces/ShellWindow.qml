@@ -183,7 +183,7 @@ Scope {
                     return;
                 }
                 if (event.key === Qt.Key_Backspace) {
-                    ShellState.back();
+                    ShellState.close();
                     event.accepted = true;
                 }
             }
@@ -235,6 +235,7 @@ Scope {
                 screen: scope.screen
                 island: island
                 band: scope.band || scope.hides
+                out: host.out
             }
             Island {
                 id: island
@@ -242,7 +243,8 @@ Scope {
                 y: Theme.barInset
                 solid: scope.band || scope.hides
                 lift: strip.lift
-                room: bar.rightStart - bar.width / 2 - Theme.barInset
+                room: Math.min(bar.rightStart, host.reach) - bar.width / 2 - Theme.barInset
+                opacity: host.covers ? 1 - host.out : 1
                 show: Shale.isPrimary(scope.screen.name)
                 visible: show
                 screen: scope.screen
@@ -251,6 +253,8 @@ Scope {
                 id: host
                 anchors.fill: parent
                 panel: scope.wide ? "" : scope.panel
+                bar: bar
+                island: island
                 // The wallpaper ribbon covers the bar too.
                 z: atEdge ? 1 : 0
             }

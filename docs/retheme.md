@@ -73,10 +73,12 @@ Read off the three finished parts. A new part has to pass all of them.
   the password after the choice; the battery is for laptops only. No glass at the edge either: the music is laid out as
   the open song of the island (cover, title, line, buttons below), plain on the blur; messages, battery and power are a
   quiet line in the other corner.
-- **Controls.** One list on three sheets of glass under the right end of the bar, 48 px off the edge: levels, connections, switches.
-  All rows have the same columns (sign, name, value). Only the chosen row has a ground, and pointer and keys share it. A list opens
-  below its own row, with a tick on what is in use; half a row at its end says that there is more. While alt is held the signs are
-  the keys. The first version had a tile for each action with a key in its corner: "mess of buttons", not cohesive.
+- **Controls.** The status group of the bar spreads out where it stands: each icon becomes a piece, cut from its neighbours by the
+  slant. One is open, the others stay an icon as tall as the bar. The right end does not move; the row grows to the left, the open
+  piece down. Every open piece has one line in the same order (sign, level or words, figure) and its choices below it, along
+  the cut. A level is a line, a choice is a row with a tick, a switch is one press, acts are in the launcher (`!`). In monocle the
+  open piece hangs from the solid bar as a part of it. Before it: a tile for each action ("mess of buttons"), then one list below
+  the bar ("large mix of inputs", unlike the bar, the picker and the launcher).
 
 ## Tried and dropped
 
@@ -98,7 +100,7 @@ screenshot tool.
    stays under the pointer and is handled there (mute, line, next output), no old panel; the accent is in the colon; the glass can go
    (`islandGlass`); the cover is there while music plays (`islandArt`). The island is where small changes of state are told
    (`ShellState.tell`, `services/Changes.qml`, `islandNews`): a new part tells its changes there, not with `notify-send`.
-3. Part 6, the controls: live, waits for an opinion (`controls...` settings). Volume per program, leaving a network, forgetting a
+3. Part 6, the controls: live, waits for an opinion (`controls...` settings). Third form, out of the bar. Volume per program, leaving a network, forgetting a
    device, direct switches, long lists and the recording are back; the uptime goes to the dashboard (8).
 4. The parts that hardly need Shale, one at a time: 7, 8, 11, 12 and the settings half of 9.
 5. The move to the new Shale, when the user says it is finished. It moves up when Shale is finished earlier.
