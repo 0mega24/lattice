@@ -22,7 +22,7 @@ pub fn capture(args: &[&str]) -> Res {
 /// is set in from the left, top, right and bottom edge (underscan).
 fn primary() -> Res<(String, String)> {
     let shale = Shale::connect(Duration::from_secs(1))?;
-    let Some(screen) = shale.screens().find(|s| s["primary"] == true) else { return Ok(Default::default()) };
+    let Some(screen) = shale.monitors().find(|s| s["primary"] == true) else { return Ok(Default::default()) };
     let get = |area: &str| ["x", "y", "width", "height"].map(|k| screen[area][k].as_i64().unwrap_or(0));
     let ([x, y, w, h], [ax, ay, aw, ah]) = (get("box"), get("area"));
     let (left, top) = (ax - x, ay - y);

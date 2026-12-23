@@ -97,9 +97,9 @@ pub fn shot(file: &str, kind: &str) -> bool {
 /// view as JSON, the topmost last.
 fn view() -> Res<(String, String)> {
     let shale = Shale::connect(Duration::from_secs(1))?;
-    let focused = &shale.state["focus"]["screen"];
-    let screen = shale.screens().find(|s| s["id"] == *focused).and_then(|s| s["connector"].as_str());
-    let front_first = shale.screens().filter_map(|s| s["stack"].as_array()).flatten();
+    let focused = &shale.state["focus"]["monitor"];
+    let screen = shale.monitors().find(|s| s["id"] == *focused).and_then(|s| s["connector"].as_str());
+    let front_first = shale.monitors().filter_map(|s| s["stack"].as_array()).flatten();
     let mut boxes: Vec<&Value> = front_first
         .map(|id| &shale.state["windows"][id.to_string()]["box"])
         .filter(|b| b.is_object())

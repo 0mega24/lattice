@@ -12,13 +12,13 @@ const shell = {
     "settings 4": "settings, keys", "settings 5": "settings, lock"
 };
 const rules = [
-    [/^group -a (\S+)$/, m => `desktop ${m[1]}`],
-    [/^(?:easymotion|labels) node \{\} -d (\S+)$/, m => `pick a window for desktop ${m[1]}`],
+    [/^workspace -a (\S+)$/, m => `workspace ${m[1]}`],
+    [/^(?:easymotion|labels) node \{\} -w (\S+)$/, m => `pick a window for workspace ${m[1]}`],
     [/^(?:easymotion|labels) node \{\} -t (\S+)$/, m => `pick a window to make ${m[1] === "floating" ? "float" : "full screen"}`],
     [/^(?:easymotion|labels) node \{\} -c$/, () => "pick a window to close"],
     [/^(?:easymotion|labels) node \{\} -g marked/, () => "pick a window to mark"],
     [/^(?:easymotion|labels)$/, () => "pick a window"],
-    [/^node -d (\S+)$/, m => `window to desktop ${m[1]}`],
+    [/^node -w (\S+)$/, m => `window to workspace ${m[1]}`],
     [/^node -o 0?\.(\d)$/, m => `next split at ${m[1]}0 %`],
     [/^node -p (\w+)$/, m => `next window ${m[1] === "east" ? "to the right" : m[1] === "west" ? "to the left" : m[1] === "south" ? "below" : "above"}`],
     [/^node -s (\w+)\.tiled$/, m => `swap with the window ${side[m[1]]}`],
@@ -32,9 +32,9 @@ const rules = [
         return `${out ? "grow" : "shrink"} at the ${side[m[1]]}`;
     }],
     [/^node -t (\w+)$/, m => ({ tiled: "tile the window", pseudo_tiled: "tile at its own size", floating: "float the window", fullscreen: "full screen" })[m[1]]],
-    [/^node -g (\w+)$/, m => ({ sticky: "keep on every desktop", private: "make the window private", marked: "mark the window", locked: "lock the window" })[m[1]]],
-    [/^desktop -l next$/, () => "next layout"],
-    [/^desktop \^\d.* -s /, () => "swap the desktops of two screens"],
+    [/^node -g (\w+)$/, m => ({ sticky: "keep on every workspace", private: "make the window private", marked: "mark the window", locked: "lock the window" })[m[1]]],
+    [/^subspace -l next$/, () => "next layout"],
+    [/^subspace \^\d.* -s /, () => "swap the workspaces of two screens"],
     [/^overview toggle$/, () => "window overview"],
     [/^scratchpad toggle (term|spotify|notes|firefox)$/, m => ({ term: "drop-down terminal", spotify: "drop-down Spotify", notes: "drop-down notes", firefox: "drop-down Firefox" })[m[1]]],
     [/^scratchpad toggle last$/, () => "last drop-down window"],

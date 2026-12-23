@@ -8,14 +8,14 @@ import "messages.js" as Messages
 // fields are in docs/stream.md of Shale. After a lost connection the last state stays until the next one.
 Singleton {
     id: root
-    property var screens: ({})
+    property var monitors: ({})
     property var workspaces: ({})
-    property var sections: ({})
+    property var subspaces: ({})
     property var windows: ({})
     property var focus: ({
             window: null,
-            screen: null,
-            section: null
+            monitor: null,
+            subspace: null
         })
     property var session: ({
             locked: false,
@@ -34,16 +34,16 @@ Singleton {
     property var used: ({})
     property var covered: ({})
 
-    // The connectors, by which Quickshell names screens. Empty while there is none.
+    // The connectors, by which Quickshell names its screens. Empty while there is none.
     property string focusedScreen: ""
-    readonly property string primaryScreen: Object.values(screens).find(s => s.primary && s.connected)?.connector ?? ""
+    readonly property string primaryScreen: Object.values(monitors).find(s => s.primary && s.connected)?.connector ?? ""
     // False while there is no Shale to talk to.
     readonly property alias live: stream.ready
     // From the first idle stage (the dimmed screen) until the next input.
     readonly property bool away: session.idle !== null
 
     function screenFor(connector) {
-        return Object.values(screens).find(s => s.connected && s.connector === connector) ?? null;
+        return Object.values(monitors).find(s => s.connected && s.connector === connector) ?? null;
     }
     // The first screen stands in while no primary is known, so there is always exactly one.
     function isPrimary(connector) {
@@ -51,10 +51,10 @@ Singleton {
     }
     // See shownOn() and workspacesOn() in messages.js.
     function shownOn(connector) {
-        return Messages.shownOn(sections, screenFor(connector)?.id, focus.section);
+        return Messages.shownOn(subspaces, screenFor(connector)?.id, focus.subspace);
     }
     function workspacesOn(connector) {
-        return Messages.workspacesOn(sections, screenFor(connector)?.id, used);
+        return Messages.workspacesOn(subspaces, screenFor(connector)?.id, used);
     }
     function cardsOn(connector) {
         const screen = screenFor(connector);
@@ -83,11 +83,11 @@ Singleton {
     function run(args, then) {
         stream.run(args, then);
     }
-    // One of workspacesOn(). The focus stays in it when it is there. By id: two sections on one screen can have the
+    // One of workspacesOn(). The focus stays in it when it is there. By id: two subspaces on one screen can have the
     // same name.
     function showWorkspace(workspace) {
-        const section = workspace.sections.includes(focus.section) ? focus.section : workspace.sections[0];
-        run(["desktop", "0x" + section.toString(16), "-f"]);
+        const subspace = workspace.subspaces.includes(focus.subspace) ? focus.subspace : workspace.subspaces[0];
+        run(["subspace", "0x" + subspace.toString(16), "-f"]);
     }
     // What may be written for a window. Empty for a private one: a recording has it black, but has the text of the
     // shell. The caller then names the app.
@@ -102,8 +102,8 @@ Singleton {
         const parts = Messages.changes(root, message);
         for (const part in parts)
             root[part] = parts[part];
-        // Not a binding: between two parts of one message it would find no screen.
-        focusedScreen = screens[focus.screen]?.connector ?? "";
+        // Not a binding: between two parts of one message it would find no monitor.
+        focusedScreen = monitors[focus.monitor]?.connector ?? "";
         if (!parts.windows)
             return;
         const now = Messages.summary(windows);

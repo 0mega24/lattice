@@ -5,7 +5,7 @@ import Quickshell.Io
 import qs.config
 import qs.theme
 
-// Quarter-size screenshots of each workspace, keyed "screen/desktop", for
+// Quarter-size screenshots of each workspace, keyed "screen/subspace", for
 // the overview. Taken with grim into the private runtime directory, which
 // is cleared at logout.
 Singleton {
@@ -20,14 +20,14 @@ Singleton {
     onPausedChanged: next()
     signal taken(string key)
 
-    function take(screenName, desktop) {
-        const key = screenName + "/" + desktop;
+    function take(screenName, subspace) {
+        const key = screenName + "/" + subspace;
         if (!queue.some(q => q.key === key))
             queue = queue.concat([
                 {
                     key,
                     screenName,
-                    path: dir + "/" + screenName + "-" + desktop + ".png"
+                    path: dir + "/" + screenName + "-" + subspace + ".png"
                 }
             ]);
         next();

@@ -23,7 +23,7 @@ Scope {
         target: ShellState
         function onLabelsChanged() {
             // shortcut: a window past the last key gets no label, two-key labels when 26 are too few.
-            root.labels = ShellState.labels === "" ? [] : Labels.place(Shale.screens, Shale.windows, root.labelWidth, root.labelHeight, Theme.gap).slice(0, Config.labelKeys.length).map((label, i) => Object.assign(label, {
+            root.labels = ShellState.labels === "" ? [] : Labels.place(Shale.monitors, Shale.windows, root.labelWidth, root.labelHeight, Theme.gap).slice(0, Config.labelKeys.length).map((label, i) => Object.assign(label, {
                     key: Config.labelKeys[i]
                 }));
             if (root.labels.length === 0)

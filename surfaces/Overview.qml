@@ -37,7 +37,7 @@ PanelWindow {
 
     readonly property string screenName: screen?.name ?? ""
     readonly property int current: Shale.shownOn(screenName)?.id ?? 0
-    // The workspaces with a card, and the ids of the windows in them, those of the current section first.
+    // The workspaces with a card, and the ids of the windows in them, those of the current subspace first.
     readonly property var workspaces: Shale.workspacesOn(screenName).filter(w => w.shown || w.use)
     readonly property var windows: [...workspaces].sort((a, b) => b.shown - a.shown).reduce((all, w) => all.concat(windowsIn(w)), [])
     // Window id -> its picture.
@@ -56,16 +56,16 @@ PanelWindow {
             scroller.contentY = item.y + item.height - scroller.height;
     }
 
-    function sectionsIn(workspace) {
-        return [...workspace.sections].sort((a, b) => (b === current) - (a === current));
+    function subspacesIn(workspace) {
+        return [...workspace.subspaces].sort((a, b) => (b === current) - (a === current));
     }
     function windowsIn(workspace) {
-        const sections = sectionsIn(workspace);
-        return Object.values(Shale.windows).filter(w => sections.includes(w.section)).sort((a, b) => sections.indexOf(a.section) - sections.indexOf(b.section)).map(w => w.id);
+        const subspaces = subspacesIn(workspace);
+        return Object.values(Shale.windows).filter(w => subspaces.includes(w.subspace)).sort((a, b) => subspaces.indexOf(a.subspace) - subspaces.indexOf(b.subspace)).map(w => w.id);
     }
-    // The snapshot of a section has its name, also in the file.
-    function shotKey(section) {
-        return screenName + "/" + (Shale.sections[section]?.name ?? "");
+    // The snapshot of a subspace has its name, also in the file.
+    function shotKey(subspace) {
+        return screenName + "/" + (Shale.subspaces[subspace]?.name ?? "");
     }
     function close() {
         ShellState.overview = false;
@@ -83,7 +83,7 @@ PanelWindow {
 
     Component.onCompleted: {
         if (current)
-            Snapshots.take(screenName, Shale.sections[current].name);
+            Snapshots.take(screenName, Shale.subspaces[current].name);
         else
             ready = true;
         capture.running = true;
@@ -102,7 +102,7 @@ PanelWindow {
     }
 
     // Each window captured on its own with grim -T, so the windows of hidden
-    // sections show too (as they last drew).
+    // subspaces show too (as they last drew).
     Process {
         id: capture
         readonly property string folder: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/quickshell-windows"
@@ -186,8 +186,8 @@ PanelWindow {
                     required property int modelData
                     readonly property var workspace: root.workspaces.find(w => w.id === modelData) ?? null
                     readonly property bool isCurrent: workspace?.shown ?? false
-                    // The snapshot of a section, or before a visit, the capture of a window.
-                    readonly property string shot: workspace ? root.sectionsIn(workspace).map(id => Snapshots.shots[root.shotKey(id)]).find(Boolean) ?? root.windowsIn(workspace).map(id => root.shots[id]).find(Boolean) ?? "" : ""
+                    // The snapshot of a subspace, or before a visit, the capture of a window.
+                    readonly property string shot: workspace ? root.subspacesIn(workspace).map(id => Snapshots.shots[root.shotKey(id)]).find(Boolean) ?? root.windowsIn(workspace).map(id => root.shots[id]).find(Boolean) ?? "" : ""
                     spacing: 6
                     Rectangle {
                         implicitWidth: 200
@@ -319,7 +319,7 @@ PanelWindow {
                                 color: Colors.dim
                             }
                             Label {
-                                text: Shale.sections[card.win?.section]?.name ?? ""
+                                text: Shale.subspaces[card.win?.subspace]?.name ?? ""
                                 color: Colors.dim
                                 font.pixelSize: Theme.textSmall
                             }

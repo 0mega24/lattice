@@ -1,12 +1,12 @@
 .pragma library
 // Where the window labels go: each at the centre of its window, or at the nearest free place to it, so the
-// windows of a monocle section, which share one box, get a column of labels.
+// windows of a monocle subspace, which share one box, get a column of labels.
 
-// `screens` and `windows` as in Shale.qml. Gives {id, screen, x, y} per window, in global coordinates and
+// `monitors` and `windows` as in Shale.qml. Gives {id, screen, x, y} per window, in global coordinates and
 // in reading order: screens, then columns, from the left.
-function place(screens, windows, width, height, gap) {
+function place(monitors, windows, width, height, gap) {
     const labels = [];
-    for (const screen of Object.values(screens).filter(s => s.connected).sort((a, b) => a.box.x - b.box.x || a.box.y - b.box.y)) {
+    for (const screen of Object.values(monitors).filter(s => s.connected).sort((a, b) => a.box.x - b.box.x || a.box.y - b.box.y)) {
         const area = screen.area, taken = [];
         const free = at => !taken.some(o => Math.abs(o.x - at.x) < width + gap && Math.abs(o.y - at.y) < height + gap);
         // The front window has the first choice. A scratchpad window hides when the labels take the keyboard,

@@ -15,28 +15,28 @@ for (const message of lines)
 assert.deepEqual(state, { ...end, cards: {} });
 assert.deepEqual(changes(state, { type: "full", ...end }), {}, "the same state again changes nothing");
 
-const win = more => ({ section: 1, screen: 1, visible: true, mode: "tiled", fullscreen: false, maximized: false, flags: [], ...more });
+const win = more => ({ subspace: 1, monitor: 1, visible: true, mode: "tiled", fullscreen: false, maximized: false, flags: [], ...more });
 const cases = [
     ["a floating window leaves the desktop in view", [win({ mode: "floating" })], { used: { 1: "used" }, covered: {} }],
     ["also a fullscreen one covers it", [win({ mode: "floating", fullscreen: true })], { used: { 1: "used" }, covered: { 1: true } }],
-    ["a hidden section", [win({ visible: false })], { used: { 1: "used" }, covered: {} }],
+    ["a hidden subspace", [win({ visible: false })], { used: { 1: "used" }, covered: {} }],
     ["urgent wins, whatever the order", [win(), win({ flags: ["urgent"] }), win()], { used: { 1: "urgent" }, covered: { 1: true } }],
-    ["the scratchpad", [win({ section: null, screen: null, mode: "scratch" })], { used: {}, covered: {} }]
+    ["the scratchpad", [win({ subspace: null, monitor: null, mode: "scratch" })], { used: {}, covered: {} }]
 ];
 for (const [name, windows, want] of cases)
     assert.deepEqual(summary(windows), want, name);
 
 // dock.jsonl, recorded from Shale: the dock of a laptop goes, the shell goes through the workspaces, and the dock
 // comes back with a screen that no config names. What the bar of each screen has after each change: its workspaces, *
-// for a shown one, + for one with windows, then the section that stands for the screen.
+// for a shown one, + for one with windows, then the subspace that stands for the screen.
 const bars = [];
 state = {};
 for (const message of recording("dock.jsonl")) {
     state = { ...state, ...changes(state, message) };
     const { used } = summary(state.windows);
-    const bar = Object.values(state.screens).sort((a, b) => a.connector < b.connector ? -1 : 1).map(screen => {
-        const cells = workspacesOn(state.sections, screen.id, used).map(w => state.workspaces[w.id].name + (w.shown ? "*" : "") + (w.use ? "+" : ""));
-        return [...cells, shownOn(state.sections, screen.id, state.focus.section)?.id ?? "none"].join(" ");
+    const bar = Object.values(state.monitors).sort((a, b) => a.connector < b.connector ? -1 : 1).map(monitor => {
+        const cells = workspacesOn(state.subspaces, monitor.id, used).map(w => state.workspaces[w.id].name + (w.shown ? "*" : "") + (w.use ? "+" : ""));
+        return [...cells, shownOn(state.subspaces, monitor.id, state.focus.subspace)?.id ?? "none"].join(" ");
     }).join(" | ");
     if (bar !== bars.at(-1))
         bars.push(bar);
@@ -60,14 +60,14 @@ assert.deepEqual(bars, [
 
 // What the recording does not have: an urgent window in either part of a workspace, only the first part shown, an
 // order that is not the one of the ids, and a screen that shows none.
-const part = (id, more) => ({ id, workspace: 9, screen: 1, order: id, shown: false, ...more });
+const part = (id, more) => ({ id, workspace: 9, monitor: 1, order: id, shown: false, ...more });
 for (const used of [{ 1: "urgent", 2: "used" }, { 1: "used", 2: "urgent" }])
-    assert.deepEqual(workspacesOn({ 2: part(2), 1: part(1) }, 1, used), [{ id: 9, sections: [1, 2], shown: false, use: "urgent" }]);
-assert.deepEqual(workspacesOn({ 1: part(1), 2: part(2, { order: 0, shown: true }) }, 1, {}), [{ id: 9, sections: [2, 1], shown: true, use: "" }]);
-assert.equal(shownOn({ 1: part(1) }, 1, 1), null, "a hidden section does not stand for its screen");
+    assert.deepEqual(workspacesOn({ 2: part(2), 1: part(1) }, 1, used), [{ id: 9, subspaces: [1, 2], shown: false, use: "urgent" }]);
+assert.deepEqual(workspacesOn({ 1: part(1), 2: part(2, { order: 0, shown: true }) }, 1, {}), [{ id: 9, subspaces: [2, 1], shown: true, use: "" }]);
+assert.equal(shownOn({ 1: part(1) }, 1, 1), null, "a hidden subspace does not stand for its screen");
 
 // The Overview: its cards, and `overview`, which is null when it closes. The move time comes before the new boxes.
-const shut = { screens: {}, workspaces: {}, sections: {}, windows: {}, overview: null, cards: {} };
+const shut = { monitors: {}, workspaces: {}, subspaces: {}, windows: {}, overview: null, cards: {} };
 const card = (id, x, width) => ({ id, box: { x, y: 10, width, height: 60 } });
 const cards = { 7: card(7, 10, 80), 8: card(8, 90, 40) }, overview = { mode: "expose", search: "", selected: 7, move: 200 };
 const opened = changes(shut, { type: "patch", cards, overview });

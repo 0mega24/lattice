@@ -3,7 +3,7 @@
 // tests/messages.mjs.
 
 // In the order in which they are set: what a card moves by (overview.move) is there before its new box.
-const kinds = ["screens", "workspaces", "sections", "windows", "focus", "session", "overview", "cards"];
+const kinds = ["monitors", "workspaces", "subspaces", "windows", "focus", "session", "overview", "cards"];
 const single = ["focus", "session", "overview"];
 
 function same(a, b) {
@@ -35,28 +35,28 @@ function changes(state, message) {
 }
 
 // What the bar and the desktop widgets need of the windows, so that a new title or box changes nothing there.
-// used: section id -> "urgent" or "used". covered: screen id -> true when a window that does not float is on it.
+// used: subspace id -> "urgent" or "used". covered: monitor id -> true when a window that does not float is on it.
 function summary(windows) {
     const used = {}, covered = {};
     for (const id in windows) {
         const w = windows[id];
-        if (w.section !== null && used[w.section] !== "urgent")
-            used[w.section] = w.flags.includes("urgent") ? "urgent" : "used";
-        if (w.screen !== null && w.visible && (w.mode !== "floating" || w.fullscreen || w.maximized))
-            covered[w.screen] = true;
+        if (w.subspace !== null && used[w.subspace] !== "urgent")
+            used[w.subspace] = w.flags.includes("urgent") ? "urgent" : "used";
+        if (w.monitor !== null && w.visible && (w.mode !== "floating" || w.fullscreen || w.maximized))
+            covered[w.monitor] = true;
     }
     return { used, covered };
 }
 
-// The sections of a screen, in their order.
-function sectionsOn(sections, screen) {
-    return Object.values(sections).filter(s => s.screen === screen).sort((a, b) => a.order - b.order);
+// The subspaces of a monitor, in their order.
+function subspacesOn(subspaces, monitor) {
+    return Object.values(subspaces).filter(s => s.monitor === monitor).sort((a, b) => a.order - b.order);
 }
 
-// The section that a screen shows. With the dock away it can show several of one workspace side by side: then the
-// focused one, or the first. A blank screen shows none.
-function shownOn(sections, screen, focused) {
-    const shown = sectionsOn(sections, screen).filter(s => s.shown);
+// The subspace that a monitor shows. With the dock away it can show several of one workspace side by side: then the
+// focused one, or the first. A blank monitor shows none.
+function shownOn(subspaces, monitor, focused) {
+    const shown = subspacesOn(subspaces, monitor).filter(s => s.shown);
     return shown.find(s => s.id === focused) ?? shown[0] ?? null;
 }
 
@@ -68,15 +68,15 @@ function cardsIn(cards, box) {
     }).map(Number);
 }
 
-// The workspaces of a screen, in the order of its sections, each with the ids of its sections there.
+// The workspaces of a monitor, in the order of its subspaces, each with the ids of its subspaces there.
 // `used` is the one of summary().
-function workspacesOn(sections, screen, used) {
+function workspacesOn(subspaces, monitor, used) {
     const found = new Map();
-    for (const s of sectionsOn(sections, screen)) {
+    for (const s of subspacesOn(subspaces, monitor)) {
         if (!found.has(s.workspace))
-            found.set(s.workspace, { id: s.workspace, sections: [], shown: false, use: "" });
+            found.set(s.workspace, { id: s.workspace, subspaces: [], shown: false, use: "" });
         const workspace = found.get(s.workspace);
-        workspace.sections.push(s.id);
+        workspace.subspaces.push(s.id);
         workspace.shown = workspace.shown || s.shown;
         if (workspace.use !== "urgent")
             workspace.use = used[s.id] ?? workspace.use;

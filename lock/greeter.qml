@@ -36,7 +36,7 @@ ShellRoot {
         onReceived: message => {
             if (message.type !== "full")
                 return;
-            root.primaryName = Object.values(message.screens).find(s => s.primary)?.connector ?? "";
+            root.primaryName = Object.values(message.monitors).find(s => s.primary)?.connector ?? "";
             root.asked = true;
         }
     }

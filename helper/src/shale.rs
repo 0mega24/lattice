@@ -6,7 +6,7 @@ use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::time::Duration;
 
-const PROTOCOL: u64 = 1;
+const PROTOCOL: u64 = 2;
 
 pub struct Shale {
     stream: BufReader<UnixStream>,
@@ -43,9 +43,9 @@ impl Shale {
         if done["ok"] == true { Ok(text("output")) } else { Err(text("error").into()) }
     }
 
-    /// The screens that are there.
-    pub fn screens(&self) -> impl Iterator<Item = &Value> {
-        self.objects("screens").filter(|s| s["connected"] == true)
+    /// The monitors that are there.
+    pub fn monitors(&self) -> impl Iterator<Item = &Value> {
+        self.objects("monitors").filter(|s| s["connected"] == true)
     }
 
     pub fn objects(&self, kind: &str) -> impl Iterator<Item = &Value> {
@@ -84,15 +84,15 @@ mod tests {
         let (ours, theirs) = UnixStream::pair()?;
         // All of it is there before we ask: the kernel keeps it.
         (&theirs).write_all(
-            br#"{"type":"hello","protocol":1}
-{"type":"full","screens":{"1":{"connected":true},"2":{"connected":false}}}
-{"type":"patch","screens":{"1":null}}
+            br#"{"type":"hello","protocol":2}
+{"type":"full","monitors":{"1":{"connected":true},"2":{"connected":false}}}
+{"type":"patch","monitors":{"1":null}}
 {"type":"done","ok":true,"output":"x"}
 {"type":"done","ok":false,"error":"no such window"}
 "#,
         )?;
         let mut shale = Shale::over(ours, Duration::from_secs(5))?;
-        assert_eq!(shale.screens().count(), 1);
+        assert_eq!(shale.monitors().count(), 1);
         assert_eq!(shale.run(&["query"])?, "x");
         let error = shale.run(&["node", "9", "-f"]).err().map(|e| e.to_string());
         assert_eq!(error.as_deref(), Some("no such window"));

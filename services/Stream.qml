@@ -9,7 +9,7 @@ Socket {
     // A `full` or a `patch`.
     signal received(var message)
 
-    readonly property int protocol: 1
+    readonly property int protocol: 2
     readonly property int shortest: 250
     readonly property int longest: 8000
     property int pause: shortest

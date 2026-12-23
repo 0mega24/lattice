@@ -10,11 +10,11 @@ ShellRoot {
     }
     Connections {
         target: Shale
-        function onScreensChanged() {
-            root.say("screens", Shale.screens);
+        function onMonitorsChanged() {
+            root.say("monitors", Shale.monitors);
         }
-        function onSectionsChanged() {
-            root.say("sections", Shale.sections);
+        function onSubspacesChanged() {
+            root.say("subspaces", Shale.subspaces);
         }
         function onWindowsChanged() {
             root.say("windows", Shale.windows);

@@ -10,8 +10,8 @@ assert.equal(keys("@super+comma"), "super ,");
 assert.equal(plain("latticectl open dashboard"), "dashboard");
 // The binds of `latticectl setup` find the program first: the last name counts.
 assert.equal(plain('/bin/sh -c "$(command -v latticectl || echo "$HOME/projects/lattice/bin/latticectl")" open wifi'), "Wi-Fi");
-assert.equal(plain("shalec node -d 3"), "window to desktop 3");
-assert.equal(plain("/bin/sh -c latticectl labels node {} -d 4"), "pick a window for desktop 4");
+assert.equal(plain("shalec node -w 3"), "window to workspace 3");
+assert.equal(plain("/bin/sh -c latticectl labels node {} -w 4"), "pick a window for workspace 4");
 // Not known: the command itself, never nothing.
 assert.equal(plain("shalec something new"), "something new");
 assert.equal(plain("firefox --private-window"), "firefox --private-window");

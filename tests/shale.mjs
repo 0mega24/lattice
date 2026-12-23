@@ -35,15 +35,15 @@ const server = createServer(socket => {
     if (!greet)
         return socket.destroy();
     createInterface({ input: socket }).on("line", line => asked.put(JSON.parse(line)));
-    send({ type: "hello", protocol: 1, version: "test" });
+    send({ type: "hello", protocol: 2, version: "test" });
 });
 const send = message => client.write(JSON.stringify(message) + "\n");
 
-const screen = { id: 1, connector: "DP-1", connected: true, primary: true };
-const section = { id: 2, name: "1", workspace: 2, screen: 1, order: 0, layout: "tiled", shown: true };
-const win = { id: 7, title: "a", app_id: "foot", section: 2, screen: 1, mode: "tiled", fullscreen: false, maximized: false, visible: true, flags: [] };
+const monitor = { id: 1, connector: "DP-1", connected: true, primary: true };
+const subspace = { id: 2, name: "1", workspace: 2, monitor: 1, order: 0, layout: "tiled", shown: true };
+const win = { id: 7, title: "a", app_id: "foot", subspace: 2, monitor: 1, mode: "tiled", fullscreen: false, maximized: false, visible: true, flags: [] };
 const session = { locked: false, idle: null, chord: null, config: { loads: 1, errors: [], error_count: 0 } };
-const full = { type: "full", revision: 1, screens: { 1: screen }, workspaces: {}, sections: { 2: section }, windows: { 7: win }, focus: { window: 7, screen: 1, section: 2 } };
+const full = { type: "full", revision: 1, monitors: { 1: monitor }, workspaces: {}, subspaces: { 2: subspace }, windows: { 7: win }, focus: { window: 7, monitor: 1, subspace: 2 } };
 
 mkdirSync(join(dir, "services"));
 for (const file of ["Shale.qml", "Stream.qml", "messages.js"])
@@ -84,7 +84,7 @@ try {
     await new Promise(resolve => server.listen(path, resolve));
     assert.deepEqual(await asked.next(), { type: "watch" });
     let got = await changes(full);
-    assert.deepEqual(got, { screens: full.screens, sections: full.sections, windows: full.windows, used: { 2: "used" }, covered: { 1: true }, focused: "DP-1" });
+    assert.deepEqual(got, { monitors: full.monitors, subspaces: full.subspaces, windows: full.windows, used: { 2: "used" }, covered: { 1: true }, focused: "DP-1" });
 
     // A new title reaches the windows and nothing that the bar reads. A field and a type of a later Shale do no harm.
     assert.deepEqual(await changes({ type: "patch", revision: 2, colour: { 1: {} }, windows: { 7: { ...win, title: "b", later: 1 } } }), { windows: { 7: { ...win, title: "b", later: 1 } } });
@@ -95,7 +95,7 @@ try {
         assert.deepEqual(await changes({ type: "patch", windows: { 7: now } }), { windows: { 7: now }, written });
     }
     // A patch that repeats what is there.
-    assert.deepEqual(await changes({ type: "patch", revision: 3, sections: { 2: section } }), {});
+    assert.deepEqual(await changes({ type: "patch", revision: 3, subspaces: { 2: subspace } }), {});
     assert.deepEqual(await changes({ type: "patch", revision: 4, windows: { 7: null } }), { windows: {}, used: {}, covered: {} });
 
     // Commands: an answer, and one that the end of the connection takes away.
@@ -121,8 +121,8 @@ try {
     // The next Shale has other ids: nothing of the old state is left.
     greet = true;
     assert.deepEqual(await asked.next(), { type: "watch" });
-    got = await changes({ ...full, screens: { 3: { ...screen, id: 3 } }, sections: { 4: { ...section, id: 4, screen: 3 } }, windows: {}, focus: { window: null, screen: 3, section: 4 } });
-    assert.deepEqual(Object.keys(got.screens), ["3"]);
+    got = await changes({ ...full, monitors: { 3: { ...monitor, id: 3 } }, subspaces: { 4: { ...subspace, id: 4, monitor: 3 } }, windows: {}, focus: { window: null, monitor: 3, subspace: 4 } });
+    assert.deepEqual(Object.keys(got.monitors), ["3"]);
     assert.deepEqual([got.windows, got.used, got.covered], [{}, {}, {}]);
     console.log("shale: ok");
 } catch (error) {
