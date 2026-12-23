@@ -68,6 +68,17 @@ Singleton {
     readonly property color redOnDark: own(Config.colourRed, "#ffa0b6")
     readonly property color yellowOnDark: own(Config.colourYellow, "#ecd39a")
 
+    // Clear glass over the windows: the ground is quiet, the words and icons carry the accent's hue.
+    function tone(most, l) {
+        return Qt.hsla(Math.max(0, accent.hslHue), Math.min(most, accent.hslSaturation), l, 1);
+    }
+    readonly property color glass: alpha(tone(0.3, light ? 0.95 : 0.055), Config.launcherGlass)
+    readonly property color glassInk: tone(0.5, light ? 0.1 : 0.94)
+    readonly property color glassDim: tone(0.3, light ? 0.28 : 0.75)
+    readonly property color glassFaint: tone(0.25, light ? 0.38 : 0.6)
+    readonly property color glassBright: Qt.hsla(Math.max(0, accent.hslHue), Math.min(0.85, accent.hslSaturation * 1.5), light ? 0.3 : 0.76, 1)
+    readonly property color glassSeam: Qt.rgba(0, 0, 0, light ? 0.18 : 0.42)
+
     readonly property color panel: alpha(layer1, Config.panelOpacity)
     readonly property color bar: alpha(layer1, Config.barOpacity)
     readonly property color barHover: alpha(layer2, Math.max(Config.barOpacity, 0.6))

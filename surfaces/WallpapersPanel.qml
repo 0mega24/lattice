@@ -363,7 +363,7 @@ Item {
                 easing.bezierCurve: Motion.expressive
             }
         }
-        readonly property real tan: Math.tan(Config.pickerSlant * Math.PI / 180) * (1 - level)
+        readonly property real tan: Theme.tan * (1 - level)
         readonly property real seam: Math.max(2, Math.round(height / 300))
         readonly property real openHeight: height * 0.4 * (1 - level) + (whole.height + words.height + 44) * level
         // Each slice is thinner than the one before; `pickerReach` of them fill the space on a side.
@@ -413,7 +413,7 @@ Item {
                     source: slice.ad < row.count + 1 && root.facts[slice.modelData] ? "file://" + root.thumbDir + "/" + Qt.md5(slice.modelData) + ".jpg" : ""
                 }
                 ShaderEffect {
-                    readonly property real most: row.height * 0.4 + row.width * Math.tan(Config.pickerSlant * Math.PI / 180)
+                    readonly property real most: row.height * 0.4 + row.width * Theme.tan
                     readonly property real k: Math.max(row.width / 960, most / 600)
                     property real slant: slice.width * row.tan
                     property vector2d full: Qt.vector2d(width, height)
