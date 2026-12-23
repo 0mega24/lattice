@@ -39,7 +39,7 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
 | `widgets/` | The desktop widgets: one window each (`WidgetWindow`), one file per kind. Places, selection and edit mode are in `services/Widgets.qml`. A new kind: add it to `Widgets.kinds` and to the map in `WidgetWindow`. |
 | `surfaces/` | Bar, Island, PanelHost (container transform) and the panels it hosts. |
 | `lock/` | Separate Quickshell process for the session lock, started by `latticectl lock`; `greeter.qml` is the login screen (decision 0003). Its own config root: `lock/icons.js` links to `components/icons.js`. PAM service: `pam_service` in `helper/src/lock.rs` (decision 0002). |
-| `helper/` | `latticectl` (decision 0007): what Shale binds and scripts call, and the helpers, which the shell starts as `[Config.ctl, "run", NAME, ...]`: stats, network, displays, windows, thumbs, spans, colours, gowall, record, screenshot, lock-capture, sleep-lock, child. A program that runs as long as the shell, or for minutes, is a `Child`, not a `Process`. |
+| `helper/` | `latticectl` (decision 0007): what Shale binds and scripts call, and the helpers, which the shell starts as `[Config.ctl, "run", NAME, ...]`: stats, network, displays, windows, thumbs, spans, colours, gowall, record, screenshot, lock-capture, sleep-lock, watch (starts the shell again when it ends by itself; its log is `~/.local/state/lattice/watch.log`), child. A program that runs as long as the shell, or for minutes, is a `Child`, not a `Process`. |
 | `scripts/` | `wallmap` (Python: it runs a model), generators for `data/` and `docs/`, `qs`. |
 | `plugins/` | Scoped plugins (`plugin:<name>` in Config.bar); see `plugins/README.md`. |
 | `data/` | `settings.json`: every setting (type, default, label, row key, help); the settings panel rows and `docs/config.md` come from it. `tools.json`: each external command, its nixpkgs package and the feature it enables (the package and `latticectl doctor` read it). `symbols.json`. |
@@ -61,7 +61,7 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
   `choices`; the surface keeps a name-to-part map, as `Bar.modules` does. A new part: add it to both.
 - Every new row has a key and works with the mouse too. Panels list their keys in the footer.
 - Motion uses the Motion tokens only. No literal durations.
-- Never stop a shell with `pkill -f <path>`. Use `bin/latticectl stop` (it stops by PID).
+- Never stop a shell with `pkill -f <path>`. Use `bin/latticectl stop` (it stops by PID): a shell that ends in another way comes back.
 - A live test takes the keyboard. Do not run one while the user types; ask first.
 
 Decision record for: a change to the config file format (`config.toml` keys and types),

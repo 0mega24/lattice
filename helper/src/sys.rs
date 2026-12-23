@@ -72,6 +72,10 @@ pub fn cache_home() -> PathBuf {
     env("XDG_CACHE_HOME").map_or_else(|| home().join(".cache"), Into::into)
 }
 
+pub fn state_home() -> PathBuf {
+    env("XDG_STATE_HOME").map_or_else(|| home().join(".local/state"), Into::into)
+}
+
 pub fn runtime_dir() -> PathBuf {
     env("XDG_RUNTIME_DIR").unwrap_or_else(|| "/tmp".into()).into()
 }

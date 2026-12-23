@@ -1,7 +1,7 @@
 //! What Shale binds and scripts call.
 use crate::shale::Shale;
 use crate::sys::{self, Res};
-use crate::{lock, setup};
+use crate::{lock, setup, watch};
 use rustix::fs::{FlockOperation, flock};
 use rustix::process::{Pid, Signal};
 use serde_json::Value;
@@ -44,6 +44,7 @@ fn shells() -> Vec<Pid> {
 
 /// By process number: `qs kill` lets the crash supervisor of 0.3.2 start the shell again.
 fn stop() -> Res {
+    watch::forget();
     let shells = shells();
     for pid in &shells {
         sys::signal(*pid, Signal::TERM);
@@ -62,23 +63,69 @@ fn sleep_lock() -> Res {
     sys::detach(&own)
 }
 
-/// Starts the shell when none runs, or in place of the one that runs. A shell that still starts is not in the
-/// list, and `-n` does not see it either: one start at a time, and the next one finds the shell of this one.
-fn start(replace: bool) -> Res {
-    // The programs that we start do not get this file, so the lock ends here.
+/// A shell that still starts is not in the list, and `-n` does not see it either: one start at a time, and the next
+/// one finds the shell of this one. The programs that we start do not get the file, so the lock ends with it.
+fn one_start() -> Res<File> {
     let lock = File::create(sys::runtime_dir().join("lattice-start.lock"))?;
     flock(&lock, FlockOperation::LockExclusive)?;
-    if replace {
-        stop()?;
-    } else if !shells().is_empty() {
-        return Ok(());
+    Ok(lock)
+}
+
+/// Also true for a shell that crashed and comes back in its own process: it is in the list again soon.
+fn runs() -> bool {
+    for _ in 0..100 {
+        if !shells().is_empty() {
+            return true;
+        }
+        if !watch::shell().is_some_and(sys::alive) {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(100));
     }
+    false
+}
+
+fn launch() -> Res<Pid> {
     // It ends when the shell has loaded, and says that all is well also when it has not.
     let mut qs = sys::qs().args(["-n", "-d", "-p"]).arg(sys::root()?).spawn()?;
     if sys::ends(sys::pid(qs.id())?, Duration::from_secs(10))? {
         qs.wait()?;
     }
-    if shells().is_empty() { Err("lattice did not start".into()) } else { Ok(()) }
+    shells().first().copied().ok_or_else(|| "lattice did not start".into())
+}
+
+/// Starts the shell when none runs, or in place of the one that runs, and something that watches it.
+fn start(replace: bool) -> Res {
+    let _lock = one_start()?;
+    let running = runs();
+    if replace {
+        stop()?;
+    } else if running {
+        return Ok(());
+    }
+    let shell = launch();
+    watch::want(shell.as_ref().ok().copied())?;
+    let mut own = sys::myself()?;
+    own.args(["run", "watch"]);
+    sys::detach(&own)?;
+    shell.map(|_| ())
+}
+
+/// For the watcher, after the shell ended by itself. When somebody was faster it is their shell from now on.
+pub fn start_again(wanted: impl Fn() -> bool) -> Res {
+    let _lock = one_start()?;
+    if !wanted() {
+        return Ok(());
+    }
+    if runs() {
+        return watch::want(shells().first().copied());
+    }
+    let shell = launch();
+    // `stop` does not wait for the lock: what it could not find yet ends here.
+    if !wanted() {
+        return stop();
+    }
+    watch::want(shell.ok())
 }
 
 fn ask(pid: Pid, call: &[&str]) -> Res<String> {
