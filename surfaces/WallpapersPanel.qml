@@ -363,7 +363,7 @@ Item {
                 easing.bezierCurve: Motion.expressive
             }
         }
-        readonly property real tan: Math.tan(Config.pickerSlant * Math.PI / 180) * (1 - level)
+        readonly property real tan: Theme.tan * (1 - level)
         // The slant of the cut that is `e` steps from the middle: the two cuts of the chosen picture are straight.
         function cut(e) {
             return tan * width * (Config.pickerStraight ? Math.max(0, Math.min(1, Math.abs(e) - 0.5)) : 1);
@@ -421,7 +421,7 @@ Item {
                 }
                 ShaderEffect {
                     id: shape
-                    readonly property real most: row.height * 0.4 + row.width * Math.tan(Config.pickerSlant * Math.PI / 180)
+                    readonly property real most: row.height * 0.4 + row.width * Theme.tan
                     readonly property real k: Math.max(row.width / 960, most / 600)
                     property real upper: row.cut(slice.d - 0.5)
                     property real lower: row.cut(slice.d + 0.5)

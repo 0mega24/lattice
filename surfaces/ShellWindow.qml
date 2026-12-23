@@ -14,7 +14,7 @@ Scope {
     required property var modelData
     readonly property var screen: modelData
     readonly property bool here: ShellState.sameScreen(ShellState.screen, screen)
-    readonly property string panel: polkitHere ? "polkit" : here ? ShellState.panel : ""
+    readonly property string panel: polkitHere ? "polkit" : here && ShellState.panel !== "launcher" ? ShellState.panel : ""
     readonly property bool polkitHere: (ShellState.polkit?.isActive ?? false) && ShellState.sameScreen(screen, ShellState.screenOr(null))
     readonly property bool interactive: panel !== ""
     // These take the whole screen; the others grow in the PanelHost.
@@ -69,6 +69,19 @@ Scope {
         active: ShellState.overview && ShellState.sameScreen(scope.screen, ShellState.screenOr(null))
         Overview {
             screen: scope.screen
+        }
+    }
+
+    // A window of its own, over everything, on the main screen. It stays until it has gone down again.
+    LazyLoader {
+        id: launcher
+        readonly property bool asked: ShellState.panel === "launcher" && !(ShellState.polkit?.isActive ?? false) && Shale.isPrimary(scope.screen.name)
+        onAskedChanged: if (asked)
+            active = true
+        Launcher {
+            screen: scope.screen
+            asked: launcher.asked
+            onGone: launcher.active = false
         }
     }
 

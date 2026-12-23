@@ -3,12 +3,14 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.config
+import "keynames.js" as Names
 
 // Shale's live bindings (`shalec wm --binds`), with a readable label and a
 // group for each. Refreshed every time something asks, so it never goes stale.
 Singleton {
     id: root
     property var binds: []
+    readonly property alias busy: proc.running
     // Commands bound to more than one combo.
     readonly property var duplicates: {
         const seen = {};
@@ -21,33 +23,12 @@ Singleton {
         if (!proc.running)
             proc.running = true;
     }
-    // "super+shift+d" -> "super ⇧ d"
-    function pretty(combo) {
-        return combo.replace(/^@/, "").replace(/shift/g, "⇧").replace(/Return/g, "↵").replace(/BackSpace/g, "⌫").replace(/comma/g, ",").replace(/period/g, ".").replace(/grave/g, "`").replace(/\+/g, " ");
-    }
-    function describe(command) {
-        // The last one: the binds of setup say `"$(command -v latticectl || echo ".../latticectl")" open x`.
-        const ctl = command.match(/^.*(?:shellctl|latticectl)"?\)?"?\s+(.*)$/);
-        if (ctl)
-            return {
-                group: "shell",
-                label: ctl[1]
-            };
-        const shale = command.match(/shalec"?\s+(.*)$/);
-        if (shale)
-            return {
-                group: shale[1].startsWith("scratchpad") ? "scratchpads" : "windows",
-                label: shale[1].replace(/\s*\{\}\s*/g, " ").trim()
-            };
-        if (/XF86|pactl|brightnessctl|playerctl/.test(command))
-            return {
-                group: "media",
-                label: command.replace(/^\/bin\/sh -c\s*/, "")
-            };
-        return {
-            group: "apps",
-            label: command.replace(/^\/bin\/sh -c\s*/, "").replace(/"\$\{XDG_CONFIG_HOME:-\$HOME\/\.config\}\//, "~/.config/").replace(/"/g, "")
-        };
+    function group(command) {
+        if (/^.*(?:shellctl|latticectl)"?\)?"?\s+\S/.test(command))
+            return "shell";
+        if (/shalec"?\s+scratchpad/.test(command))
+            return "scratchpads";
+        return /shalec"?\s/.test(command) ? "windows" : /XF86|pactl|brightnessctl|playerctl/.test(command) ? "media" : "apps";
     }
     Process {
         id: proc
@@ -61,13 +42,12 @@ Singleton {
                         continue;
                     const combo = line.slice(0, at).trim();
                     const command = line.slice(at + 4).trim();
-                    const d = root.describe(command);
                     out.push({
                         combo,
-                        keys: root.pretty(combo),
+                        keys: Names.keys(combo),
                         command,
-                        group: d.group,
-                        label: d.label
+                        group: root.group(command),
+                        label: Names.plain(command)
                     });
                 }
                 root.binds = out;

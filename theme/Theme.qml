@@ -46,6 +46,8 @@ Singleton {
     readonly property int radiusGroup: radiusPanel - 2 // bar groups and the resting island
     readonly property int radiusRow: radiusPanel - gap
     readonly property int radiusChip: Math.max(0, radiusRow - 2)
+    // The cut between the slices of a sheet (the wallpaper ribbon, the launcher).
+    readonly property real tan: Math.tan(Config.pickerSlant * Math.PI / 180)
     readonly property int focusWidth: Config.focusWidth
     // Bar peeks stay short: each part at most 18 characters.
     function clip(text) {

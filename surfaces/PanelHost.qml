@@ -24,7 +24,6 @@ Item {
             bluetooth: bluetoothC,
             audio: audioC,
             notifications: notificationsC,
-            launcher: launcherC,
             polkit: polkitC,
             keys: keysC,
             dashboard: dashboardC,
@@ -34,7 +33,7 @@ Item {
             desktop: desktopC,
             wallpapers: wallpapersC
         })
-    readonly property var floating: ["launcher", "polkit", "keys", "authix", "settings"]
+    readonly property var floating: ["polkit", "keys", "authix", "settings"]
 
     readonly property real contentW: loader.item?.implicitWidth ?? 0
     readonly property real contentH: loader.item?.implicitHeight ?? 0
@@ -48,8 +47,7 @@ Item {
     // The desktop menu opens at the pointer, kept on screen.
     readonly property bool atPointer: shown === "desktop"
     readonly property real wantX: atEdge ? width - contentW - Config.pickerGap : atPointer ? Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, ShellState.origin.x)) : isFloating ? (width - contentW) / 2 : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
-    // The launcher keeps a fixed top, so it does not jump as results change; 28% puts a full list near the middle.
-    readonly property real wantY: atEdge ? Config.pickerGap : atPointer ? Math.max(Theme.barHeight + Theme.barInset, Math.min(height - contentH - Theme.barInset, ShellState.origin.y)) : shown === "launcher" ? Math.round(height * 0.28) : isFloating ? (height - contentH) / 2 : Theme.barHeight + Theme.barInset
+    readonly property real wantY: atEdge ? Config.pickerGap : atPointer ? Math.max(Theme.barHeight + Theme.barInset, Math.min(height - contentH - Theme.barInset, ShellState.origin.y)) : isFloating ? (height - contentH) / 2 : Theme.barHeight + Theme.barInset
     property real targetX: wantX
     property real targetY: wantY
     property real targetW: contentW
@@ -197,10 +195,6 @@ Item {
     Component {
         id: notificationsC
         NotificationsPanel {}
-    }
-    Component {
-        id: launcherC
-        Launcher {}
     }
     Component {
         id: polkitC

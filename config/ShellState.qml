@@ -63,7 +63,8 @@ Singleton {
     }
     function open(name, s, rect) {
         const target = screenOr(s);
-        if (panel === name && sameScreen(screen, target)) {
+        // The launcher has one place, so asking again closes it from every screen.
+        if (panel === name && (name === "launcher" || sameScreen(screen, target))) {
             close();
             return;
         }

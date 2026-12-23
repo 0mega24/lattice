@@ -95,6 +95,10 @@ Singleton {
     property int dockSize
     property int weatherEvery
     property int launcherRows
+    property int launcherHeight
+    property real launcherGlass
+    property bool launcherStraight
+    property int launcherGap
     property int sessionHold
     property real sessionDim
     property var widgets
