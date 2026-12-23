@@ -14,7 +14,8 @@ Singleton {
     readonly property bool micMuted: source?.audio?.muted ?? false
     readonly property var sinks: Pipewire.nodes.values.filter(n => n.audio !== null && n.isSink && !n.isStream)
     readonly property var sources: Pipewire.nodes.values.filter(n => n.audio !== null && !n.isSink && !n.isStream)
-    readonly property var streams: Pipewire.nodes.values.filter(n => n.audio !== null && n.isSink === false && n.isStream)
+    // The programs that play. One that listens is no sink.
+    readonly property var streams: Pipewire.nodes.values.filter(n => n.audio !== null && n.isSink && n.isStream)
     readonly property string icon: muted || volume === 0 ? "󰝟" : volume < 34 ? "󰕿" : volume < 67 ? "󰖀" : "󰕾"
     // Changes during startup are device enumeration, not user actions.
     property bool settled: false

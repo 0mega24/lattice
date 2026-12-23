@@ -20,9 +20,9 @@ Item {
 
     readonly property var components: ({
             controls: controlsC,
-            wifi: wifiC,
-            bluetooth: bluetoothC,
-            audio: audioC,
+            wifi: controlsC,
+            bluetooth: controlsC,
+            audio: controlsC,
             notifications: notificationsC,
             polkit: polkitC,
             keys: keysC,
@@ -44,16 +44,19 @@ Item {
     readonly property real anchorX: ShellState.origin.width > 0 ? ShellState.origin.x + ShellState.origin.width / 2 : shown === "dashboard" ? width / 2 : width - Theme.barInset - contentW / 2
     // The wallpaper ribbon has no frame: it slides in from the right edge and has its gap (pickerGap) in itself, as tall as the screen.
     readonly property bool atEdge: shown === "wallpapers"
+    // The controls are pieces of glass with no frame around them, as far off the edge as the ribbon.
+    readonly property bool loose: ["controls", "wifi", "bluetooth", "audio"].includes(shown)
+    readonly property bool bare: atEdge || loose
     // The desktop menu opens at the pointer, kept on screen.
     readonly property bool atPointer: shown === "desktop"
-    readonly property real wantX: atEdge ? width - contentW : atPointer ? Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, ShellState.origin.x)) : isFloating ? (width - contentW) / 2 : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
-    readonly property real wantY: atEdge ? 0 : atPointer ? Math.max(Theme.barHeight + Theme.barInset, Math.min(height - contentH - Theme.barInset, ShellState.origin.y)) : isFloating ? (height - contentH) / 2 : Theme.barHeight + Theme.barInset
+    readonly property real wantX: atEdge ? width - contentW : loose ? width - contentW - Config.controlsGap : atPointer ? Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, ShellState.origin.x)) : isFloating ? (width - contentW) / 2 : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
+    readonly property real wantY: atEdge ? 0 : atPointer ? Math.max(Theme.barHeight + Theme.barInset, Math.min(height - contentH - Theme.barInset, ShellState.origin.y)) : isFloating ? (height - contentH) / 2 : Theme.barHeight + Theme.barInset + (loose ? Config.pieceGap : 0)
     property real targetX: wantX
     property real targetY: wantY
     property real targetW: contentW
     property real targetH: contentH
     // A panel opened by a key has no control: it grows from a line at its own top.
-    readonly property rect originRect: atEdge ? Qt.rect(width, wantY, contentW, contentH) : ShellState.origin.width > 0 ? ShellState.origin : Qt.rect(wantX + contentW / 2 - 40, wantY, 80, 2)
+    readonly property rect originRect: loose ? Qt.rect(wantX, wantY, contentW, contentH) : atEdge ? Qt.rect(width, wantY, contentW, contentH) : ShellState.origin.width > 0 ? ShellState.origin : Qt.rect(wantX + contentW / 2 - 40, wantY, 80, 2)
 
     Behavior on targetX {
         enabled: root.t === 1
@@ -97,6 +100,8 @@ Item {
             // Shared axis: going to a child page slides left, to a parent right.
             slide = ShellState.parents[panel] === shown ? 24 : ShellState.parents[shown] === panel ? -24 : 0;
             shown = panel;
+            if (loose)
+                slide = 0;
             slideAnim.restart();
             // The old panel was still closing: turn back, or the new one shrinks away with it.
             if (closeAnim.running) {
@@ -157,11 +162,11 @@ Item {
         y: root.lerp(root.originRect.y, root.targetY)
         width: root.lerp(root.originRect.width, root.targetW)
         height: root.lerp(root.originRect.height, root.targetH)
-        radius: root.atEdge ? 0 : root.lerp(Math.min(Theme.radiusRow, root.originRect.height / 2), Theme.radiusPanel)
-        color: root.atEdge ? "transparent" : Colors.panel
+        radius: root.bare ? 0 : root.lerp(Math.min(Theme.radiusRow, root.originRect.height / 2), Theme.radiusPanel)
+        color: root.bare ? "transparent" : Colors.panel
         // The ribbon opens its picture to the left, out of its own width.
-        clip: !root.atEdge
-        opacity: Math.min(1, root.t * 4)
+        clip: !root.bare
+        opacity: root.loose ? 1 : Math.min(1, root.t * 4)
         // Clicks inside the panel must not reach the outside-click catcher.
         MouseArea {
             anchors.fill: parent
@@ -173,25 +178,16 @@ Item {
             width: root.contentW
             sourceComponent: root.components[root.shown] ?? null
             // Rows fade in over the last 40% of the grow.
-            opacity: root.atEdge ? 1 : Math.max(0, (root.t - 0.6) / 0.4) * (1 - Math.abs(root.slide) / 30)
+            opacity: root.bare ? 1 : Math.max(0, (root.t - 0.6) / 0.4) * (1 - Math.abs(root.slide) / 30)
         }
     }
 
     Component {
         id: controlsC
-        Controls {}
-    }
-    Component {
-        id: wifiC
-        WifiPage {}
-    }
-    Component {
-        id: bluetoothC
-        BluetoothPage {}
-    }
-    Component {
-        id: audioC
-        AudioPage {}
+        Controls {
+            shown: root.t
+            most: root.height - root.wantY - Theme.barInset
+        }
     }
     Component {
         id: notificationsC
