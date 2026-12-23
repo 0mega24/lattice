@@ -22,7 +22,8 @@ shell uses the system Quickshell (`/usr/bin/qs`) when there is one: see `scripts
 `make check` parses QML but does not load it. A type or property error shows only when Quickshell loads
 the file: after a change, read the live log (`qs -p ~/projects/lattice log`) for "Failed to load" and
 "Failed to open file". A shell in a clone reloads once per commit, checkout or pull, not per edit; a shell
-in a worktree reloads on each edit.
+in a worktree reloads on each edit. A changed shader (`.frag`) needs a new file name: Qt keeps the old one
+in the running process by its path.
 
 ## Folder map
 
