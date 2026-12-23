@@ -23,6 +23,8 @@ Singleton {
     property real levelValue: 0
     property bool levelMuted: false
     property int levelSerial: 0
+    // Island: one small change that just happened: {icon, name, about}.
+    property var news: null
     property int trackPeekSerial: 0
     property int islandSerial: 0 // `latticectl island`
     property bool edgeOpen: false
@@ -91,6 +93,13 @@ Singleton {
         const from = wallpapers ? wallpapersFrom : "";
         wallpapersFrom = "";
         panel = from;
+    }
+    function tell(icon, name, about) {
+        news = {
+            icon,
+            name,
+            about: about || ""
+        };
     }
     function showLevel(kind, value, muted) {
         level = kind;

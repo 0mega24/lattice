@@ -70,7 +70,9 @@ Singleton {
             if (server.trackedNotifications.values.length > 60)
                 server.trackedNotifications.values[0].dismiss();
             const critical = notification.urgency === NotificationUrgency.Critical;
-            if (!Config.doNotDisturb || critical)
+            // The answer to a key the user pressed is no disturbance.
+            const own = ["Lattice", "Screenshot", "Screen recorder"].includes(notification.appName);
+            if (!Config.doNotDisturb || critical || own)
                 root.toasts = [notification].concat(root.toasts.filter(n => n.id !== id)).slice(0, 4);
         }
     }

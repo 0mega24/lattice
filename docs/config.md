@@ -213,6 +213,9 @@ when the configuration is built:
 | `islandCover` | 0 to 160 | `50` | The slice of the cover beside the clock while there is a song. 0: none; then only latticectl island opens the song. |
 | `islandHeight` | 32 to 96 | `56` | How tall a message gets under the pointer. |
 | `islandSong` | 80 to 240 | `128` | How tall the open song is, with its cover and controls. |
+| `islandArt` | `"always"`, `"playing"`, `"change"` | `"playing"` | When the cover stands beside the clock. The pointer on the island always brings it. |
+| `islandNews` | `"network"`, `"bluetooth"`, `"power"`, `"output"`, `"recording"`, `"switches"` | `["network","bluetooth","power","output","recording","switches"]` | What the island tells for a moment when it changes. |
+| `newsTime` | 0.5 to 10 | `2.5` | How long the island tells it. |
 | `islandGlass` | bool | `true` | Off: at rest the words of the island stand on the wallpaper, with nothing behind them. |
 | `islandSide` | `"messages"`, `"weather"`, `"battery"` | `["messages","weather","battery"]` | The first one that has something to say stands there. None: nothing does. |
 | `levelTime` | 0.5 to 10 | `1.6` | How long a changed level stays in the island. |

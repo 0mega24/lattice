@@ -18,6 +18,7 @@ ShellRoot {
     Component.onCompleted: {
         Notifs.count;
         Audio.volume;
+        Changes.settled;
         Brightness.percent;
         Wallpapers.path;
         ShellState.polkit = polkitAgent;

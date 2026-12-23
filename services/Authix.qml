@@ -179,7 +179,7 @@ Singleton {
                 if (c.type === "hotp")
                     refreshAccounts();
             } catch (e) {}
-            Quickshell.execDetached(["notify-send", "-a", "Authenticator", "-t", "2000", "-h", "boolean:transient:true", "Code copied", label]);
+            ShellState.tell("check", label, "code copied");
         });
     }
     // source: "clipboard" (QR image or URI text). Screen capture uses scan().

@@ -26,6 +26,8 @@ Item {
     property bool levelOn: false
     property bool trackOn: false
     property var toast: null
+    // A small change of state (ShellState.tell).
+    property var news: null
     property bool pinned: false
     // The song with its controls.
     property bool asked: false
@@ -33,9 +35,11 @@ Item {
     readonly property bool titled: Media.active !== null && Media.title !== ""
     property bool song: titled
     onTitledChanged: titled ? song = true : untitled.restart()
-    readonly property string mode: !show ? "clock" : levelOn ? "level" : toast ? "message" : song && (asked || trackOn) ? "song" : song && Lyrics.line && Media.playing ? "lyrics" : "clock"
+    readonly property string mode: !show ? "clock" : levelOn ? "level" : toast ? "message" : news ? "news" : song && (asked || trackOn) ? "song" : song && Lyrics.line && Media.playing ? "lyrics" : "clock"
     readonly property bool full: mode === "song" && asked
     // It grows only under the hand of the user: what comes by itself just widens it.
+    // The cover beside the clock at rest (Config.islandArt).
+    readonly property bool arty: song && slice > 0 && (Config.islandArt === "always" || Config.islandArt === "playing" && Media.playing)
     readonly property bool grown: full || (mode === "message" || mode === "level") && over.hovered
 
     readonly property real low: Theme.barGroup
@@ -51,7 +55,7 @@ Item {
         Glide {}
     }
     // The bar keeps this much clear around the middle: what always shows.
-    readonly property real restWidth: dial.implicitWidth + 28 + (song && slice ? slice + Config.pieceGap : 0) + (side.has ? side.wide + Config.pieceGap : 0)
+    readonly property real restWidth: dial.implicitWidth + 28 + (arty ? slice + Config.pieceGap : 0) + (side.has ? side.wide + Config.pieceGap : 0)
     readonly property real slice: Config.islandCover
     readonly property alias pieces: row
     // From the middle of the screen to its left end now.
@@ -81,10 +85,24 @@ Item {
             root.levelOn = true;
             levelTimer.restart();
         }
+        function onNewsChanged() {
+            // A hand on the level sees there what it changes.
+            if (root.mode === "level" && root.grown)
+                return;
+            root.news = ShellState.news;
+            newsTimer.restart();
+        }
         function onTrackPeekSerialChanged() {
             root.trackOn = true;
             trackTimer.restart();
         }
+    }
+    // Its time counts from when it shows: a level or a message goes first.
+    Timer {
+        id: newsTimer
+        interval: Config.newsTime * 1000
+        running: root.mode === "news"
+        onTriggered: root.news = null
     }
     Timer {
         id: trackTimer
@@ -175,7 +193,7 @@ Item {
             tone: root.tone
             scaled: root.scaled
             first: true
-            on: root.song && root.show && (root.slice > 0 || root.full) && ["clock", "song", "lyrics"].includes(root.mode)
+            on: root.song && root.show && (root.full || root.slice > 0 && (root.mode === "song" || ["clock", "lyrics"].includes(root.mode) && (root.arty || over.hovered)))
             wide: root.full ? Math.round(root.songTall * 1.3) : root.slice
             picture: Media.art
             onClicked: root.turn()
@@ -194,16 +212,16 @@ Item {
             tone: root.tone
             scaled: root.scaled
             first: true
-            on: root.mode === "level" || root.mode === "message"
+            on: ["level", "message", "news"].includes(root.mode)
             wide: Math.round(row.height * 1.25)
-            onClicked: root.mode === "message" ? root.press("notifications") : level.mute()
+            onClicked: root.mode === "message" ? root.press("notifications") : root.mode === "news" ? root.news = null : level.mute()
             // It keeps its picture while it goes.
             property bool told: false
             Connections {
                 target: root
                 function onModeChanged() {
                     if (sign.on)
-                        sign.told = root.mode === "message";
+                        sign.told = root.mode !== "level";
                 }
             }
             Image {
@@ -219,7 +237,7 @@ Item {
             Icon {
                 anchors.centerIn: parent
                 visible: !sign.told || face.status !== Image.Ready
-                name: sign.told ? "bell" : level.dims ? "sun" : level.kind === "mic" ? (level.off ? "mic-off" : "mic") : level.off ? "volume-x" : "volume"
+                name: sign.told ? message.told?.sign ?? "bell" : level.dims ? "sun" : level.kind === "mic" ? (level.off ? "mic-off" : "mic") : level.off ? "volume-x" : "volume"
                 color: Colors.glassBright
             }
         }
@@ -240,6 +258,8 @@ Item {
                     return root.grown ? 340 : 270;
                 case "message":
                     return Math.min(most, 480, root.grown ? Math.max(who.implicitWidth, what.implicitWidth) + 34 : brief.need);
+                case "news":
+                    return Math.min(most, 480, brief.need);
                 case "song":
                     return root.full ? Math.round(320 * Config.textScale) : Math.min(most, 420, peek.need);
                 case "lyrics":
@@ -254,6 +274,8 @@ Item {
                     return;
                 case "message":
                     return root.press("notifications");
+                case "news":
+                    return root.news = null;
                 case "song":
                     return root.turn();
                 }
@@ -422,11 +444,25 @@ Item {
             }
             IslandFace {
                 id: message
-                on: root.mode === "message"
+                on: root.mode === "message" || root.mode === "news"
                 // It keeps its words while it goes.
                 property var told: null
                 Connections {
                     target: root
+                    function onModeChanged() {
+                        if (root.mode === "news")
+                            onNewsChanged();
+                    }
+                    function onNewsChanged() {
+                        const n = root.news;
+                        if (n && root.mode === "news")
+                            message.told = {
+                                icon: "",
+                                sign: n.icon,
+                                name: n.name,
+                                words: n.about
+                            };
+                    }
                     function onToastChanged() {
                         const t = root.toast;
                         if (!t)
