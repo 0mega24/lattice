@@ -28,3 +28,16 @@ function layout(outputs, primary) {
         names: side.map(b => b.name)
     };
 }
+
+// Side screen `i` stands beside the primary (they share rows), so a horizon can run on into it.
+function beside(layout, i) {
+    const p = layout.primary, s = layout.screens[i];
+    return s[1] < p[1] + p[3] && p[1] < s[1] + s[3];
+}
+
+// Distance from the primary to the farthest corner of the side screens, in logical pixels.
+function reach(layout) {
+    const p = layout.primary;
+    const past = (from, to, start, size) => Math.max(start - from, to - start - size, 0);
+    return Math.max(1, ...layout.screens.map(s => Math.hypot(past(s[0], s[0] + s[2], p[0], p[2]), past(s[1], s[1] + s[3], p[1], p[3]))));
+}

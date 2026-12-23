@@ -154,13 +154,9 @@ Singleton {
         interval: 30
         onTriggered: root.queryWindows()
     }
-    // Before Shale had monitor_geometry, a new mode or scale showed only here.
-    property Connections screens: Connections {
-        target: Quickshell
-        function onScreensChanged() {
-            root.queryOutputs();
-        }
-    }
+    // Before Shale had monitor_geometry, a new mode, scale or position showed only here.
+    readonly property string geometry: Quickshell.screens.map(s => [s.name, s.x, s.y, s.width, s.height, s.devicePixelRatio].join()).join(" ")
+    onGeometryChanged: queryOutputs()
     property Process initial: Process {
         command: [Qt.resolvedUrl("../scripts/shalec").toString().replace("file://", ""), "wm", "-g"]
         running: true

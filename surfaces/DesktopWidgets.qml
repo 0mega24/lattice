@@ -68,9 +68,10 @@ Scope {
         font.pixelSize: 13
         font.weight: Font.DemiBold
     }
-    // A widget: fades with the desktop.
+    // A widget: fades with the desktop, and steps out while a new wallpaper comes in.
     component Widget: Item {
-        opacity: root.shown ? 1 : 0
+        property bool wanted: true
+        opacity: root.shown && !(Wallpapers.changing && Shale.isPrimary(root.screen.name)) ? 1 : 0
         visible: opacity > 0
         Behavior on opacity {
             NumberAnimation {
@@ -88,12 +89,14 @@ Scope {
         margins.bottom: 64 - bleed
         Widget {
             id: nowPlaying
+            wanted: left.clockShown || left.mediaShown
             width: left.implicitWidth
             height: left.implicitHeight
             ColumnLayout {
                 id: left
                 spacing: 6
                 readonly property bool clockShown: root.has("clock") && Shale.isPrimary(root.screen.name)
+                readonly property bool mediaShown: root.has("media") && Shale.isPrimary(root.screen.name) && Media.active !== null && Media.title !== ""
                 Ink {
                     visible: left.clockShown
                     text: Qt.formatTime(Clock.date, Config.use24Hour ? "HH:mm" : "h:mm")
@@ -114,7 +117,7 @@ Scope {
                 RowLayout {
                     id: media
                     Layout.topMargin: Theme.pad
-                    visible: root.has("media") && Shale.isPrimary(root.screen.name) && Media.active !== null && Media.title !== ""
+                    visible: left.mediaShown
                     spacing: 14
                     Image {
                         Layout.alignment: Qt.AlignTop
@@ -188,9 +191,9 @@ Scope {
         bleed: 0
         Widget {
             id: machine
-            readonly property bool wanted: root.has("system") && Shale.isPrimary(root.screen.name)
-            width: wanted ? 312 + 64 + 88 : 0
-            height: wanted ? readout.implicitHeight + 64 + 72 : 0
+            wanted: root.has("system") && Shale.isPrimary(root.screen.name)
+            width: 312 + 64 + 88
+            height: readout.implicitHeight + 64 + 72
 
             // A soft dark ground, so the readout holds on a bright wallpaper; no edge to see.
             RectangularShadow {
@@ -322,6 +325,7 @@ Scope {
         margins.right: 64 - bleed
         Widget {
             id: weather
+            wanted: root.has("weather") && Weather.ready
             width: right.width
             height: right.implicitHeight
             ColumnLayout {

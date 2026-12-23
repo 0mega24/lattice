@@ -10,15 +10,8 @@ Singleton {
     readonly property string path: Config.wallpaper
     // A transition for the next change only (IPC `wallpaper PATH SHADER`).
     property string once: ""
-    // The wallpaper the picker is browsing: drawn over the real one, with no
-    // recolour, until it is applied or the picker closes.
-    property string preview: ""
-    // The frame being tuned in the picker ({ path, x, y, zoom }): shown live, saved on enter.
-    property var tuning: null
     // The saved frame of a wallpaper, by full path or file name, or null for a centred crop.
     function frameFor(path) {
-        if (tuning && tuning.path === path)
-            return tuning;
         const all = Config.wallpaperFrames;
         return all[path] ?? all[path.split("/").pop()] ?? null;
     }
@@ -105,10 +98,14 @@ Singleton {
         }
         return best;
     }
-    // With two or more screens on, the side screens continue the primary's wallpaper in the
-    // look Config.sideWallpaper: screen name -> file. Empty with one screen. scripts/spans
-    // draws the pictures: the saved wallpaper's first, then the rest of the picker's folder.
+    // With two or more screens on, the side screens follow the primary's wallpaper in the look
+    // Config.sideWallpaper. Some looks need a drawn picture: screen name -> file, empty with one
+    // screen. scripts/spans draws them: the saved wallpaper's first, then the rest of the
+    // picker's folder.
     property var spans: ({})
+    // Drawn pictures of the folder for `spanKey`: wallpaper -> folder of its files. A side screen
+    // then has its picture at once, without a run of the script.
+    property var drawn: ({})
     readonly property var layout: Span.layout(Displays.outputs, Shale.primaryOutput)
     readonly property bool multi: layout !== null
     // The saved wallpaper the shown span was made from: its transition plays the span in.
@@ -118,20 +115,101 @@ Singleton {
     }
     readonly property string spanDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/lattice/span/"
     readonly property string spansScript: Qt.resolvedUrl("../scripts/spans").toString().replace("file://", "")
+    // The look to draw, or "" when every screen shows the wallpaper itself.
+    readonly property string spanLook: {
+        if (!multi || Config.sideWallpaper === "same")
+            return "";
+        if (Config.sideWallpaper !== "place")
+            return Config.sideWallpaper;
+        return layout.screens.some((s, i) => Span.beside(layout, i)) ? "horizon" : "";
+    }
     // Compared as text: a refresh of the same layout draws nothing.
-    readonly property string spanKey: multi ? JSON.stringify([layout, Config.wallpaperFrames, Config.sideWallpaper]) : ""
+    readonly property string spanKey: spanLook ? JSON.stringify([layout, Config.wallpaperFrames, spanLook]) : ""
+    // The picture of a side screen: the wallpaper itself or its drawn one, "" while there is none.
+    function sidePicture(name) {
+        const i = layout ? layout.names.indexOf(name) : -1;
+        if (i < 0)
+            return "";
+        const whole = Config.sideWallpaper === "same" || Config.sideWallpaper === "place" && !Span.beside(layout, i);
+        return whole ? (Config.ready ? path : "") : spans[name] ?? "";
+    }
+
+    // A new wallpaper crosses the screens as one movement on one clock. The primary plays its own
+    // transition from 0 and waits for nothing. The others start at `lead` of the whole change, when
+    // the primary's front nears its edge; one whose picture is late keeps the old one, then fades.
+    readonly property bool crossing: multi && Config.wallpaperCrossing !== "separate"
+    readonly property bool together: Config.wallpaperCrossing === "together" || Config.wallpaperCrossing === "match" && Config.sideWallpaper === "same"
+    readonly property real primaryPart: 0.68
+    readonly property real lead: 0.42
+    readonly property real grace: 0.08 // a side screen this far behind still joins
+    // The primary's transition plays: the desktop's clock and readout step out.
+    property bool changing: false
+    // The picture at rest on the primary, and the one the clock runs for.
+    property string shown: ""
+    property string target: ""
+    // How the primary plays it: shader, duration, dir, origin, softness, push, seed.
+    property var played: ({})
+    property real clock: 0 // 0 to 1 over the whole change
+    readonly property bool crossingNow: change.running
+    // The primary has not started on the saved wallpaper yet.
+    readonly property bool due: crossing && path !== "" && shown !== path && !(change.running && target === path)
+    // The progress of a side screen.
+    readonly property real sideProgress: together ? clock : Math.max(0, (clock - lead) / (1 - lead))
+    readonly property bool joinable: due || change.running && target === path && sideProgress <= grace
+    signal started
+    signal crossed
+    function begin(how) {
+        target = path;
+        played = how;
+        change.duration = together ? how.duration : how.duration / primaryPart;
+        change.restart();
+        started();
+    }
+    function crossingFor(name) {
+        if (Config.wallpaperCrossing !== "match")
+            return Config.wallpaperCrossing;
+        const i = layout.names.indexOf(name);
+        if (Config.sideWallpaper === "place")
+            return i >= 0 && Span.beside(layout, i) ? "stretch" : "fade";
+        return ({
+                horizon: "stretch",
+                facets: "shards",
+                mist: "wave",
+                same: "together"
+            })[Config.sideWallpaper] ?? "fade";
+    }
+    NumberAnimation {
+        id: change
+        target: root
+        property: "clock"
+        from: 0
+        to: 1
+        onFinished: root.crossed()
+    }
     function spanCommand(target) {
-        return [spansScript, spanDir, JSON.stringify(layout), JSON.stringify(Config.wallpaperFrames), Config.sideWallpaper, target];
+        return [spansScript, spanDir, JSON.stringify(layout), JSON.stringify(Config.wallpaperFrames), spanLook, target];
     }
     property bool spanPending: false
-    onSpanKeyChanged: span()
+    onSpanKeyChanged: {
+        drawn = {};
+        span();
+    }
+    function useSpan(base, names, dir) {
+        const next = {};
+        names.forEach((n, i) => next[n] = dir + "/wall-" + (i + 1) + ".png");
+        spanBase = base;
+        spans = next;
+    }
     function span() {
-        if (!multi) {
+        if (!spanLook) {
             spans = {};
             return;
         }
         if (!path || !Config.ready)
             return;
+        // The script still runs: the file can have changed since.
+        if (drawn[path])
+            useSpan(path, layout.names, drawn[path]);
         if (spanner.running) {
             spanPending = true;
             return;
@@ -142,7 +220,7 @@ Singleton {
         spanner.running = true;
     }
     function warmSpans() {
-        if (!multi || !Config.wallpaperDirectory || warmer.running)
+        if (!spanLook || !Config.wallpaperDirectory || warmer.running)
             return;
         warmer.key = spanKey + Config.wallpaperDirectory;
         warmer.command = ["nice", "-n", "19"].concat(spanCommand(Config.wallpaperDirectory));
@@ -155,12 +233,9 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const dir = text.trim();
-                if (!dir || !root.multi) // the screens can go down to one meanwhile
-                    return;
-                const next = {};
-                spanner.names.forEach((n, i) => next[n] = dir + "/wall-" + (i + 1) + ".png");
-                root.spanBase = spanner.base;
-                root.spans = next;
+                // The screens, the look or the wallpaper can change meanwhile.
+                if (dir && root.spanLook && spanner.base === root.path)
+                    root.useSpan(spanner.base, spanner.names, dir);
             }
         }
         onExited: {
@@ -180,8 +255,15 @@ Singleton {
         id: warmer
         property string key: ""
         // The folder, the layout or the look changed during the run: do it again for the new one.
-        onExited: if (root.multi && key !== root.spanKey + Config.wallpaperDirectory)
+        onExited: if (root.spanLook && key !== root.spanKey + Config.wallpaperDirectory)
             root.warmSpans()
+        stdout: SplitParser {
+            onRead: line => {
+                const [image, dir] = line.split("\t");
+                if (dir && warmer.key === root.spanKey + Config.wallpaperDirectory)
+                    root.drawn[image] = dir;
+            }
+        }
         stderr: StdioCollector {
             onStreamFinished: if (text)
                 console.warn(text)

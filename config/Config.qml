@@ -36,6 +36,7 @@ Singleton {
     property var workRepos
     property string notesFile
     property string sideWallpaper
+    property string wallpaperCrossing
     property string desktopWidgets
     property bool dock
     property int dockApps
