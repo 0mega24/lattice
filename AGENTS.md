@@ -23,7 +23,8 @@ shell uses the system Quickshell (`/usr/bin/qs`) when there is one: see `scripts
 the file: after a change, read the live log (`qs -p ~/projects/lattice log`) for "Failed to load" and
 "Failed to open file". A shell in a clone reloads once per commit, checkout or pull, not per edit; a shell
 in a worktree reloads on each edit. A changed shader (`.frag`) needs a new file name: Qt keeps the old one
-in the running process by its path.
+in the running process by its path. In the same way a new inline `component` in a file that is already loaded
+fails on reload ("X is not a type"), and only there: give a new part its own file.
 
 ## Folder map
 
