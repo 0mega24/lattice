@@ -4,9 +4,9 @@ import Quickshell
 import qs.config
 
 // Lock, suspend and leaving the session. The lock runs as its own process
-// (lock/, started by scripts/lock-session), so a shell crash never unlocks.
+// (lock/, started by `latticectl lock`), so a shell crash never unlocks.
 Singleton {
-    readonly property string ctl: Qt.resolvedUrl("../bin/latticectl").toString().replace("file://", "")
+    readonly property string ctl: Config.ctl
 
     function lock() {
         ShellState.close();

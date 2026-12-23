@@ -37,7 +37,7 @@ Item {
             id: capture
             required property var modelData
             readonly property string destination: root.directory + "/" + Quickshell.screens.indexOf(modelData) + ".ppm"
-            command: [Quickshell.env("QS_LOCK_CAPTURE_HELPER"), "--capture", modelData.name, destination]
+            command: [Quickshell.env("QS_LOCK_CAPTURE_HELPER"), "run", "lock-capture", modelData.name, destination]
             running: true
             onExited: (exitCode, exitStatus) => root.finished(modelData.name, destination, exitCode === 0)
         }

@@ -1,22 +1,20 @@
-// Runs scripts/setup (latticectl doctor and setup) as a process, with a fake PATH and config folder.
-import { spawnSync, execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, symlinkSync, rmSync } from "node:fs";
+// Runs latticectl doctor and setup as a process, with a fake PATH and config folder.
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 
-const script = fileURLToPath(new URL("../scripts/setup", import.meta.url));
-const python = execFileSync("sh", ["-c", "command -v python3"], { encoding: "utf8" }).trim();
+const ctl = fileURLToPath(new URL("../bin/latticectl", import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), "lattice-setup-"));
 try {
-    // PATH has python3 and qs (the two required tools) and nothing else.
+    // PATH has qs (the one required tool) and nothing else.
     const bin = join(dir, "bin");
     mkdirSync(bin);
-    symlinkSync(python, join(bin, "python3"));
     writeFileSync(join(bin, "qs"), "#!/bin/sh\n", { mode: 0o755 });
     const config = join(dir, "config");
-    const run = (...args) => spawnSync(python, [script, ...args], { encoding: "utf8", env: { PATH: bin, HOME: dir, XDG_CONFIG_HOME: config } });
+    const run = (...args) => spawnSync(ctl, args, { encoding: "utf8", env: { PATH: bin, HOME: dir, XDG_CONFIG_HOME: config } });
 
     // 1. Optional tools are missing with what they turn off; the required ones are there.
     let r = run("doctor");

@@ -11,7 +11,7 @@ Item {
     id: root
     implicitWidth: Math.round(300 * Config.panelScale)
     implicitHeight: panel.implicitHeight
-    readonly property string latticectl: Qt.resolvedUrl("../bin/latticectl").toString().replace("file://", "")
+    readonly property string latticectl: Config.ctl
 
     function handleKey(event) {
         return panel.handleKey(event);

@@ -216,7 +216,7 @@ Scope {
         const file = root.tempActive ? (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/shell-screenshot-last.png" : `${dir}/screenshot-${timestamp}.png`;
         root.lastTimestamp = timestamp;
         root.lastSavedPath = root.tempActive ? "" : file;
-        const helper = shellEscape(root.shellRoot + "/scripts/screenshot"), out = shellEscape(file);
+        const helper = shellEscape(root.latticectl) + " run screenshot", out = shellEscape(file);
 
         // With no -s, grim uses the largest scale of the screens it touches: one screen keeps its
         // own pixels, and over a seam the sharpest screen does while the others are scaled up.
@@ -404,7 +404,7 @@ Scope {
     // Windows come from Shale.
     Process {
         running: true
-        command: [root.shellRoot + "/scripts/shalec", "query", "--windows", "--json"]
+        command: [root.latticectl, "run", "shalec", "query", "--windows", "--json"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {

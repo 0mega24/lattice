@@ -1,7 +1,7 @@
 .pragma library
 
 // The enabled screens in one picture, in logical pixels: Shale positions are logical, so a
-// shape keeps one size across screens. For scripts/spans, which draws the picture of the side
+// shape keeps one size across screens. For the spans helper, which draws the picture of the side
 // screens around the primary's wallpaper: { width, height, primary, screens, names }, with
 // boxes as [x, y, width, height] and `names` in the order of `screens`. Null when fewer than
 // two screens are on.

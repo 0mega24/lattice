@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.config
 import Quickshell.Networking
 
 Singleton {
@@ -103,7 +104,7 @@ Singleton {
     }
     Process {
         id: poll
-        command: ["python3", Qt.resolvedUrl("../scripts/network.py").toString().replace("file://", ""), "status"]
+        command: [Config.ctl, "run", "network", "status"]
         running: true
         onExited: if (root.stale)
             root.refresh()
@@ -123,7 +124,7 @@ Singleton {
     }
     Process {
         id: action
-        command: ["python3", Qt.resolvedUrl("../scripts/network.py").toString().replace("file://", ""), "action"]
+        command: [Config.ctl, "run", "network", "action"]
         stdinEnabled: true
         onStarted: {
             write(root.pending);

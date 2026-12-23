@@ -13,7 +13,6 @@ import qs.components
 // capture tool's (capture/).
 Scope {
     id: root
-    readonly property string script: Qt.resolvedUrl("../scripts/screenshot").toString().replace("file://", "")
     property string tmp: ""
     property string file: ""
     property var screen: null
@@ -29,7 +28,7 @@ Scope {
         if (mode === "cancel")
             return cancel();
         if (mode !== "full" && mode !== "pick") {
-            Quickshell.execDetached([Qt.resolvedUrl("../bin/latticectl").toString().replace("file://", ""), "screenshot", mode]);
+            Quickshell.execDetached([Config.ctl, "screenshot", mode]);
             return;
         }
         if (freezer.running || file || delay.running)
@@ -50,11 +49,11 @@ Scope {
         interval: 60
         onTriggered: {
             if (full) {
-                Quickshell.execDetached(["env", "SCREENSHOT_DIR=" + Config.screenshotFolder, root.script, "full", "both", root.screen.name]);
+                Quickshell.execDetached(["env", "SCREENSHOT_DIR=" + Config.screenshotFolder, Config.ctl, "run", "screenshot", "full", "both", root.screen.name]);
                 return;
             }
             root.tmp = (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/shell-freeze-" + Date.now() + ".png";
-            freezer.command = [root.script, "freeze", root.screen.name, root.tmp];
+            freezer.command = [Config.ctl, "run", "screenshot", "freeze", root.screen.name, root.tmp];
             freezer.running = true;
         }
     }

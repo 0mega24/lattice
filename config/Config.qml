@@ -11,6 +11,8 @@ import "layers.js" as Layers
 // the state file instead, see Store.qml.
 Singleton {
     id: root
+    // The command, which also has every helper: [Config.ctl, "run", NAME, ...].
+    readonly property string ctl: Qt.resolvedUrl("../bin/latticectl").toString().replace("file://", "")
 
     // One property per setting of data/settings.json, with no default here (tests/config.mjs).
     property string mode

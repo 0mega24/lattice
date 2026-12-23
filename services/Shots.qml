@@ -11,7 +11,6 @@ Singleton {
     property var pins: [] // { id, file, screen }
     // The next key press belongs to the card (latticectl shot-keys).
     property bool keys: false
-    readonly property string script: Qt.resolvedUrl("../scripts/screenshot").toString().replace("file://", "")
     readonly property bool video: card?.kind === "recorded"
     readonly property string folder: card ? card.file.slice(0, card.file.lastIndexOf("/")) : ""
     readonly property string said: !card ? "" : card.kind === "copied" ? "Copied" : (video ? "Saved in " : "Copied, and saved in ") + folder.split("/").pop()
@@ -36,13 +35,13 @@ Singleton {
             return;
         const file = card.file;
         if (name === "edit")
-            Quickshell.execDetached([script, "edit", file, Config.captureEditor]);
+            Quickshell.execDetached([Config.ctl, "run", "screenshot", "edit", file, Config.captureEditor]);
         else if (name === "open")
             Quickshell.execDetached(["xdg-open", file]);
         else if (name === "folder")
             Quickshell.execDetached(["xdg-open", folder]);
         else if (name === "save")
-            Quickshell.execDetached(["env", "SCREENSHOT_DIR=" + Config.screenshotFolder, script, "keep", file]);
+            Quickshell.execDetached(["env", "SCREENSHOT_DIR=" + Config.screenshotFolder, Config.ctl, "run", "screenshot", "keep", file]);
         else if (name === "pin")
             pins = pins.concat([
                 {
