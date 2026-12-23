@@ -32,7 +32,8 @@ Item {
             authix: authixC,
             settings: settingsC,
             tray: trayC,
-            desktop: desktopC
+            desktop: desktopC,
+            wallpapers: wallpapersC
         })
     readonly property var floating: ["launcher", "polkit", "keys", "authix", "settings"]
 
@@ -41,8 +42,9 @@ Item {
     // Where the open panel sits: under its control, or centred when floating.
     readonly property bool isFloating: floating.includes(shown)
     // The centre the panel hangs from: its control, or without one (opened by
-    // a key) the island for the dashboard and the right group for the rest.
-    readonly property real anchorX: ShellState.origin.width > 0 ? ShellState.origin.x + ShellState.origin.width / 2 : shown === "dashboard" ? width / 2 : width - Theme.barInset - contentW / 2
+    // a key) the island for the dashboard and the right group for the rest. The wallpaper
+    // picker is nearly as wide as the screen: always centred.
+    readonly property real anchorX: shown === "wallpapers" ? width / 2 : ShellState.origin.width > 0 ? ShellState.origin.x + ShellState.origin.width / 2 : shown === "dashboard" ? width / 2 : width - Theme.barInset - contentW / 2
     // The desktop menu opens at the pointer, kept on screen.
     readonly property bool atPointer: shown === "desktop"
     readonly property real wantX: atPointer ? Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, ShellState.origin.x)) : isFloating ? (width - contentW) / 2 : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
@@ -216,6 +218,13 @@ Item {
         DesktopMenu {}
     }
     Component {
+        id: wallpapersC
+        WallpapersPanel {
+            screenW: root.width
+            screenH: root.height
+        }
+    }
+    Component {
         id: trayC
         Item {
             implicitWidth: menu.width + 2 * Theme.gap
@@ -236,7 +245,7 @@ Item {
         Panel {
             title: "dashboard"
             shortcut: "super a"
-            implicitWidth: dash.width + 2 * Theme.gap
+            implicitWidth: Theme.panelWide
             keys: [["1-" + dash.tabs.length, "tab"], ["tab", "next"]].concat(dash.tabName === "overview" ? [["space", "play"], ["[ ]", "track"]] : []).concat(dash.folds ? [["o", dash.unfolded ? "fold" : "all parts"]] : []).concat(dash.scrolls ? [["j k", "scroll"]] : []).concat([["esc", "close"]])
             // Tab / Shift+Tab, Left / Right and 1-6 switch tabs; on the overview, space and [ ] drive the player.
             function handleKey(event) {

@@ -333,8 +333,7 @@ Item {
                             // A hand-off: settings closes, and closing the picker comes back here.
                             onActivated: {
                                 ShellState.wallpapersFrom = "settings";
-                                ShellState.close();
-                                ShellState.wallpapers = true;
+                                ShellState.go("wallpapers");
                             }
                         }
                         SettingGroup {

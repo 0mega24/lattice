@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import qs.config
 import qs.theme
 
 // A toggle as a chip: its key, an icon and a short label; tonal when on.
@@ -14,7 +15,9 @@ Rectangle {
     function activate() {
         if (!enabled)
             return;
-        keyChip.flash();
+        words.flash();
+        leading.flash();
+        ending.flash();
         activated();
     }
     Layout.fillWidth: true
@@ -30,7 +33,8 @@ Rectangle {
         anchors.rightMargin: Theme.gap + 2
         spacing: 8
         KeyChip {
-            id: keyChip
+            id: leading
+            visible: Config.keyLabels === "chips"
             key: chip.key
             active: chip.checked
         }
@@ -38,10 +42,18 @@ Rectangle {
             name: chip.icon
             color: chip.checked ? Colors.accent : Colors.dim
         }
-        Label {
+        KeyText {
+            id: words
             Layout.fillWidth: true
-            text: chip.label
+            words: chip.label
+            key: chip.key
             color: chip.checked ? Colors.ink : Colors.dim
+        }
+        KeyChip {
+            id: ending
+            visible: Config.keyLabels !== "chips" && !words.has
+            key: chip.key
+            active: chip.checked
         }
     }
     MouseArea {

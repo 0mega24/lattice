@@ -17,5 +17,4 @@
 - 2026-12-22: Quickshell can crash in `QWindow::setScreen` on a hot reload after a screen was unplugged and plugged in
   again. It happens with and without the small widget surfaces; restart the shell after replugging before editing QML.
 - The launcher adds the raw launch count to the match score, so a much-used app can beat an exact prefix match.
-- A wallpaper replaced under the same file name keeps its old thumbnail (the name is the md5 of the path).
 - gowall can not read WebP, so a WebP wallpaper (also one named `.jpg`) keeps the colours of the one before.

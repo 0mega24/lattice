@@ -65,6 +65,7 @@ when the configuration is built:
 | `mode` | `"dark"`, `"light"` | `"dark"` | Dark or light. The colours always come from the wallpaper. |
 | `radiusPanel` | 8 to 20 | `14` | Panel corners. Bar groups, rows and chips follow it so nested corners stay concentric. Shale's windows use 14. |
 | `iconDuotone` | bool | `true` | Draw app icons in two tones of the wallpaper colour, in the launcher, dock, bar, tray and overview. |
+| `keyLabels` | `"quiet"`, `"chips"`, `"alt"` | `"quiet"` | How panels show their keys: a letter lit in the word or at the end of the row, a chip before every row, or nothing until alt is held. The keys always work. |
 | `textScale` | 0.8 to 1.4 | `1` | Scales every text size of the shell. |
 | `fontSans` | text | `"0xProto Nerd Font Propo"` | The font for words. The default matches the terminal (ghostty). |
 | `fontMono` | text | `"0xProto Nerd Font Mono"` | The font for keys and numbers. |

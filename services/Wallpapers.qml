@@ -55,6 +55,26 @@ Singleton {
         }
         return best;
     }
+    // A colour chosen in the picker leads the palette in place of the pick above ("" for the
+    // pick again). Kept by file name, like the frames.
+    function leadFor(path) {
+        return Store.wallpaperLeads[path.split("/").pop()] ?? "";
+    }
+    function setLead(target, hex) {
+        const all = Object.assign({}, Store.wallpaperLeads);
+        const name = target.split("/").pop();
+        if (hex)
+            all[name] = hex;
+        else
+            delete all[name];
+        Store.wallpaperLeads = all;
+        if (target !== path)
+            return;
+        if (hex)
+            Store.seedColor = Store.seedLight = hex;
+        else
+            extract();
+    }
     function base(text) {
         try {
             return JSON.parse(text).background || null;
@@ -264,10 +284,11 @@ Singleton {
         }
         stdout: StdioCollector {
             onStreamFinished: {
-                const seed = root.pick(text);
+                const lead = root.leadFor(root.path);
+                const seed = lead || root.pick(text);
                 if (seed)
                     Store.seedColor = seed;
-                const light = root.pickLight(text);
+                const light = lead || root.pickLight(text);
                 if (light)
                     Store.seedLight = light;
                 const base = root.base(text);

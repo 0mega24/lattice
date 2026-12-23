@@ -70,13 +70,6 @@ Scope {
         }
     }
 
-    LazyLoader {
-        active: ShellState.wallpapers && ShellState.sameScreen(scope.screen, ShellState.screenOr(null))
-        WallpaperPicker {
-            screen: scope.screen
-        }
-    }
-
     DesktopWidgets {
         screen: scope.screen
     }
@@ -158,7 +151,12 @@ Scope {
             width: win.width
             height: scope.screen.height
             focus: true
+            Keys.onReleased: event => {
+                if (event.key === Qt.Key_Alt)
+                    ShellState.altHeld = false;
+            }
             Keys.onPressed: event => {
+                ShellState.altHeld = event.key === Qt.Key_Alt || (event.modifiers & Qt.AltModifier) !== 0;
                 if (event.key === Qt.Key_Escape) {
                     if (scope.polkitHere)
                         ShellState.polkit.flow?.cancelAuthenticationRequest();
@@ -181,6 +179,8 @@ Scope {
                 function onPanelChanged() {
                     if (scope.panel !== "")
                         everything.forceActiveFocus();
+                    else
+                        ShellState.altHeld = false;
                 }
             }
 

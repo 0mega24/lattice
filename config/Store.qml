@@ -14,11 +14,13 @@ Singleton {
     property string seedLight: "#446d8e"
     property string baseColor: "#1e2021"
     property var launchCounts: ({})
+    // The colour picked to lead the palette, by wallpaper file name (the wallpaper picker).
+    property var wallpaperLeads: ({})
     // Resolved colours for the lock process and Shale.
     property var palette: ({})
     property bool ready: false
 
-    readonly property var keys: ["seedColor", "seedLight", "baseColor", "launchCounts", "palette"]
+    readonly property var keys: ["seedColor", "seedLight", "baseColor", "launchCounts", "wallpaperLeads", "palette"]
     readonly property string dir: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/lattice"
 
     function recordLaunch(id) {
