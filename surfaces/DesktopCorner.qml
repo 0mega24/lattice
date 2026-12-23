@@ -9,7 +9,7 @@ PanelWindow {
     default property alias content: holder.data
     property Item item
     // Room around the item for the text outline.
-    readonly property int bleed: 4
+    property int bleed: 4
 
     visible: item.opacity > 0 && item.width > 0 && item.height > 0
     implicitWidth: Math.max(1, item.width + 2 * bleed)

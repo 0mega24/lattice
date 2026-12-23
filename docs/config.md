@@ -85,6 +85,7 @@ when the configuration is built:
 | Key | Values | Default | What it does |
 |---|---|---|---|
 | `showStats` | bool | `false` | The stats module: CPU and memory readout. |
+| `showBusy` | bool | `true` | The stats module also shows a processor or graphics card over 80% busy, and a drive over 85% full, only while that lasts. |
 
 ## Lock
 

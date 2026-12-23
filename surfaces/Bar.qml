@@ -515,44 +515,89 @@ Item {
         Group {
             id: stats
             band: root.band
-            shown: Config.showStats && root.width > 1100
+            readonly property bool numbers: Config.showStats && root.width > 1100
+            readonly property bool watched: Config.showBusy
+            readonly property var parts: watched ? SystemStats.attention.slice(0, 2) : []
+            shown: numbers || parts.length > 0
             implicitWidth: statsRow.implicitWidth + 20
-            // A stats user only while shown, so a hidden readout does not keep the sampler running.
-            property bool counted: false
-            function syncUser() {
-                if (shown !== counted) {
-                    SystemStats.users += shown ? 1 : -1;
-                    counted = shown;
-                }
+            color: statsMouse.containsMouse ? Colors.barHover : root.band ? "transparent" : Colors.bar
+            // Readings run only for what shows: every 2 s for the numbers, every 10 s to watch.
+            property int asUser: 0
+            property int asWatcher: 0
+            function count(user, watcher) {
+                SystemStats.users += user - asUser;
+                SystemStats.watchers += watcher - asWatcher;
+                asUser = user;
+                asWatcher = watcher;
             }
-            onShownChanged: syncUser()
-            Component.onCompleted: syncUser()
-            Component.onDestruction: if (counted)
-                SystemStats.users--
+            onNumbersChanged: count(numbers ? 1 : 0, watched ? 1 : 0)
+            onWatchedChanged: count(numbers ? 1 : 0, watched ? 1 : 0)
+            Component.onCompleted: count(numbers ? 1 : 0, watched ? 1 : 0)
+            Component.onDestruction: count(0, 0)
             RowLayout {
                 id: statsRow
                 anchors.centerIn: parent
                 spacing: 6
                 Glyph {
+                    visible: stats.numbers
                     text: "󰍛"
                     size: 16
                     color: Colors.accent
                 }
                 Label {
+                    visible: stats.numbers
                     text: Math.round(SystemStats.cpu) + "%"
                     mono: true
                     font.pixelSize: Theme.textSmall
                 }
                 Glyph {
+                    visible: stats.numbers
                     Layout.leftMargin: 6 // sets the pair apart from the CPU value
                     text: "󰘚"
                     size: 16
                     color: Colors.accent
                 }
                 Label {
+                    visible: stats.numbers
                     text: SystemStats.memUsed.toFixed(1) + "G"
                     mono: true
                     font.pixelSize: Theme.textSmall
+                }
+                // A part shows up only while it is busy or nearly full.
+                Repeater {
+                    model: stats.parts.length
+                    RowLayout {
+                        id: part
+                        required property int index
+                        readonly property var info: stats.parts[index] ?? {
+                            name: "",
+                            value: "",
+                            level: 0
+                        }
+                        Layout.leftMargin: index > 0 || stats.numbers ? 8 : 0
+                        spacing: 6
+                        Label {
+                            text: Theme.clip(part.info.name)
+                            color: Colors.dim
+                            font.pixelSize: Theme.textSmall
+                        }
+                        Label {
+                            text: part.info.value
+                            color: [Colors.ink, Colors.yellow, Colors.red][part.info.level]
+                            mono: true
+                            font.pixelSize: Theme.textSmall
+                        }
+                    }
+                }
+            }
+            MouseArea {
+                id: statsMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    ShellState.dashTab = Math.max(0, Config.dashboardTabs.indexOf("system"));
+                    root.openFrom("dashboard", stats);
                 }
             }
         }
