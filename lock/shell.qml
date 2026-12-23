@@ -3,23 +3,26 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
-import "../services"
 
 ShellRoot {
     id: root
     property bool suspendPending: Quickshell.env("QS_SUSPEND_AFTER_LOCK") === "1"
     // Shale's primary monitor carries the prompt; other screens stay dark.
     readonly property string primaryScreen: Quickshell.env("QS_LOCK_PRIMARY") || ""
+    // Underscan of the primary: left, top, right, bottom.
+    readonly property var insets: (Quickshell.env("QS_LOCK_INSETS") || "").split(",").map(Number)
+    property bool leaving: false
+    readonly property bool instant: Quickshell.env("QS_SUSPEND_AFTER_LOCK") === "1"
     Component.onCompleted: Quickshell.watchFiles = false
     LockBackdrop {
         id: backdrop
-        screens: Quickshell.screens.filter(s => !root.primaryScreen || s.name === root.primaryScreen)
+        screens: LockTheme.picture ? [] : Quickshell.screens.filter(s => !root.primaryScreen || s.name === root.primaryScreen)
     }
     LockContext {
         id: lockContext
         onUnlocked: {
-            lock.locked = false;
-            Qt.quit();
+            root.leaving = true;
+            leave.start();
         }
     }
     WlSessionLock {
@@ -36,23 +39,34 @@ ShellRoot {
         WlSessionLockSurface {
             id: surface
             color: LockTheme.background
-            readonly property var content: Shale.contentFor(surface.screen)
             readonly property bool primary: !root.primaryScreen || (surface.screen !== null && surface.screen.name === root.primaryScreen)
             LockSurface {
                 anchors.fill: parent
-                anchors.leftMargin: surface.content.x
-                anchors.topMargin: surface.content.y
-                anchors.rightMargin: Math.max(0, surface.width - surface.content.x - surface.content.width)
-                anchors.bottomMargin: Math.max(0, surface.height - surface.content.y - surface.content.height)
+                anchors.leftMargin: root.insets[0] || 0
+                anchors.topMargin: root.insets[1] || 0
+                anchors.rightMargin: root.insets[2] || 0
+                anchors.bottomMargin: root.insets[3] || 0
                 visible: surface.primary
                 context: lockContext
+                instant: root.instant
+                leaving: root.leaving
                 snapshot: surface.screen ? (backdrop.snapshots[surface.screen.name] || "") : ""
             }
         }
     }
+    // A timer, so that the way out never depends on an animation.
+    Timer {
+        id: leave
+        interval: LockTheme.slow
+        onTriggered: {
+            lock.locked = false;
+            Qt.quit();
+        }
+    }
+    // Long enough for the desktop to be out of focus in the frame that is still there after sleep.
     Timer {
         id: suspendDelay
-        interval: 200
+        interval: 400
         onTriggered: {
             if (lock.secure)
                 Quickshell.execDetached(["sh", "-c", LockTheme.suspendCommand]);

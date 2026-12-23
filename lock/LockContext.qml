@@ -11,6 +11,8 @@ QtObject {
     property string pendingResponse: ""
     property bool pending: false
     readonly property bool busy: pam.active
+    // A password was sent and PAM has not answered (responseRequired stays on meanwhile).
+    property bool checking: false
     readonly property bool responseRequired: pam.responseRequired
     readonly property bool responseVisible: pam.responseVisible
     function begin() {
@@ -18,6 +20,7 @@ QtObject {
             status = "Could not start authentication";
     }
     function submit(value) {
+        checking = true;
         if (pam.responseRequired)
             pam.respond(value);
         else if (!pam.active) {
@@ -26,6 +29,7 @@ QtObject {
             if (!pam.start()) {
                 pendingResponse = "";
                 pending = false;
+                checking = false;
                 status = "Could not start authentication";
             }
         }
@@ -33,6 +37,7 @@ QtObject {
     function cancel() {
         pendingResponse = "";
         pending = false;
+        checking = false;
         if (pam.active)
             pam.abort();
         status = "Enter your password to unlock";
@@ -45,6 +50,7 @@ QtObject {
         onCompleted: result => {
             root.pendingResponse = "";
             root.pending = false;
+            root.checking = false;
             if (result === PamResult.Success)
                 root.unlocked();
             else if (result !== PamResult.Error) {
@@ -55,6 +61,7 @@ QtObject {
         onError: error => {
             root.pendingResponse = "";
             root.pending = false;
+            root.checking = false;
             root.status = "Authentication error: " + PamError.toString(error);
             root.failed();
         }
@@ -66,6 +73,11 @@ QtObject {
                 respond(response);
             }
         }
-        onPamMessage: root.status = message || "Password"
+        onPamMessage: {
+            root.status = message || "Password";
+            // Another question, such as a one-time code.
+            if (!root.pending)
+                root.checking = false;
+        }
     }
 }

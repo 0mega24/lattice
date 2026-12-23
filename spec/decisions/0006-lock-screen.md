@@ -1,0 +1,26 @@
+# 0006: What the lock screen shows, and how it learns it
+
+Date: 2026-12-22. Status: accepted.
+
+## Context
+The lock is its own process with its own config root. It read three JSON files without the schema,
+so a setting that nobody had set had no value there. The new look needs more: the clock's place
+behind the subject of the wallpaper, the weather, and how many notifications wait.
+
+## Decision
+- The lock reads `data/settings.json` and puts the layers together with `config/layers.js`, as the
+  shell does. `lock/layers.js`, `lock/frame.js` and `lock/depth.frag.qsb` are links, as
+  `lock/icons.js` is.
+- The shell writes what the lock shows of the desktop to `desktop` in `state.json`: picture, subject
+  map, clock place, weather, notification count. The lock only reads it, and works without it.
+- Notifications are a number. Their text never reaches the lock.
+- The background is the session out of focus (`lockBackdrop`: `session`). `wallpaper` shows the
+  sharp picture with the clock behind its subject, and then nothing of the session is captured.
+- After the right password the session comes into focus before the lock ends. A timer ends the lock,
+  not the animation. Before sleep the lock starts in its final look, so no sharp frame is left on
+  the screen.
+- `lock-session` passes the screen's underscan in `QS_LOCK_INSETS`.
+
+## Consequences
+- Unlocking takes 0.3 s longer (nothing with `reduceMotion`), sleep after locking 0.2 s longer.
+- The login screen has no session and no state file: it shows the wallpaper as before.

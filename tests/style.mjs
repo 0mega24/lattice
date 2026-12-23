@@ -10,8 +10,8 @@ const qml = ["components", "surfaces", "widgets", "lock"].flatMap(d => readdirSy
 const src = read("components/icons.js").replace(/^\.pragma.*$/m, "");
 const icons = new Function(`${src}; return icons;`)();
 
-// Round on purpose: the colon dots of the lock clock and the user picture.
-const roundOk = new Set(["lock/LockSurface.qml:colon", "lock/LockSurface.qml:avatar", "surfaces/SessionMenu.qml:mark", "surfaces/SessionMenu.qml:dot"]);
+// Round on purpose: the user picture and the marks of the session menu.
+const roundOk = new Set(["lock/LockPrompt.qml:avatar", "surfaces/SessionMenu.qml:mark", "surfaces/SessionMenu.qml:dot"]);
 
 const errors = [];
 for (const file of qml) {

@@ -49,6 +49,20 @@ ShellRoot {
         id: polkitAgent
         path: "/org/quickshell/PolicyKit1/AuthenticationAgent"
     }
+    // What the lock shows of the desktop: it is its own process and reads the state file.
+    Binding {
+        target: Store
+        property: "desktop"
+        when: Store.ready
+        restoreMode: Binding.RestoreNone
+        value: ({
+                picture: DeepClock.picture,
+                map: DeepClock.masked && (DeepClock.found !== null || DeepClock.own.x !== undefined) ? DeepClock.map : "",
+                place: DeepClock.found !== null || DeepClock.own.x !== undefined ? DeepClock.place : null,
+                weather: Weather.ready ? Math.round(Weather.temperature) + "° " + Weather.summary : "",
+                waiting: Notifs.count
+            })
+    }
     // Apps and the lock follow the palette: resolved colours go to the state
     // file, Spotify and Vesktop get theirs from the theme scripts.
     Timer {

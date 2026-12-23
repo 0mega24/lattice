@@ -499,6 +499,10 @@ Item {
                             section: "lock"
                             group: "lock"
                         }
+                        SettingGroup {
+                            section: "lock"
+                            group: "lock screen"
+                        }
                     }
                 }
             }

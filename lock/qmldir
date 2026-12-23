@@ -5,3 +5,5 @@ singleton LockTheme 1.0 LockTheme.qml
 LockIcon 1.0 LockIcon.qml
 LockRing 1.0 LockRing.qml
 GreeterContext 1.0 GreeterContext.qml
+LockScene 1.0 LockScene.qml
+LockPrompt 1.0 LockPrompt.qml
