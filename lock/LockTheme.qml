@@ -25,6 +25,8 @@ QtObject {
     readonly property color border: palette.border || (light ? "#d1c8df" : "#393f42")
     readonly property color surface: palette.surface || (light ? "#ffffff" : "#1d2122")
     readonly property color textOnAccent: palette.onAccent || (light ? "#ffffff" : "#132839")
+    // The glass of the shell (theme/Colors.qml).
+    readonly property color glass: alpha(surface, light ? (1 + (settings.launcherGlass ?? 0.4)) / 2 : settings.launcherGlass ?? 0.4)
     readonly property color red: palette.red || (light ? "#a52c50" : "#ffa0b6")
     readonly property var faces: Fonts.faces(settings)
     property FontLoader bundled: FontLoader {
@@ -46,6 +48,9 @@ QtObject {
 
     function alpha(c, a) {
         return Qt.rgba(c.r, c.g, c.b, a);
+    }
+    function mix(a, b, t) {
+        return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t);
     }
     function parse(file, fallback) {
         try {

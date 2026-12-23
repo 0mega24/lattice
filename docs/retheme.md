@@ -9,7 +9,7 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
 - [x] Font: Recursive, each use adjustable (PR 47)
 - [x] 1 Wallpaper picker (tay.27), live, second version waits for the opinion
 - [x] 2 Launcher (tay.28), live, waits for the opinion
-- [ ] 3 Lock screen with the dial from the bottom edge (tay.29; option C liked)
+- [x] 3 Lock screen (tay.29), live, waits for the opinion: clock in front, login card beside it, placed by rules
 - [ ] 4 Screenshot tool, words at the selection (tay.30; liked)
 - [ ] 5 Bar and island (tay.31)
 - [ ] 6 Controls, Wi-Fi, Bluetooth, sound (tay.32)
@@ -57,4 +57,8 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
   text size in the whole launcher (`launcherText`). Twelfth: the desktop moves
   and zooms to a saved frame (`wallpaperGlide`). Thirteenth: the first square of the card
   is the accent of a picture without a chosen colour. Fourteenth: thin glass over the windows, no xray, with a lighter blur of its own. Built, waits for the look.
-- After that: part 3, the lock screen with the dial from the bottom edge.
+- Part 3 (2026-12-23), what the user said: no literal dial, nothing spiky; the ring of the old i3 lock; the blurred screen
+  with the clock pulled forward, not only the wallpaper; the login beside the clock, as one clear stack in proportion;
+  placement by rules, tried on every wallpaper; no outline around glass; the media controls must work. The older lock on
+  the desktop machine was a good model (initial in the ring, name, cover card, lighter blur).
+- After that: part 4, the screenshot tool.

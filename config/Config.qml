@@ -52,6 +52,8 @@ Singleton {
     property var dashboardTabs
     property string lockBackdrop
     property string lockPrompt
+    property real lockRingSize
+    property bool lockFollow
     property var lockParts
     property real lockDim
     property real lockBlur
