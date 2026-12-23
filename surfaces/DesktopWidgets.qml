@@ -78,31 +78,6 @@ Scope {
             }
         }
     }
-    // A line of the readout: name, a quiet note, the value.
-    component Line: RowLayout {
-        id: line
-        property string name
-        property string note
-        property string value
-        property string unit
-        Layout.fillWidth: true
-        spacing: 8
-        Ink {
-            text: line.name
-        }
-        Soft {
-            Layout.fillWidth: true
-            text: line.note
-        }
-        Ink {
-            text: line.value
-        }
-        Soft {
-            visible: line.unit !== ""
-            text: line.unit
-        }
-    }
-
     // Clock, date and now playing, bottom left.
     DesktopCorner {
         screen: root.screen
@@ -281,7 +256,10 @@ Scope {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 5
-                    Line {
+                    ReadoutLine {
+                        ink: root.ink
+                        soft: root.soft
+                        edge: root.edge
                         name: "Memory"
                         value: SystemStats.memUsed.toFixed(1)
                         unit: "of " + Math.round(SystemStats.memTotal) + " GB"
@@ -303,7 +281,10 @@ Scope {
                     Layout.fillWidth: true
                     visible: SystemStats.volumes.length > 0
                     spacing: 5
-                    Line {
+                    ReadoutLine {
+                        ink: root.ink
+                        soft: root.soft
+                        edge: root.edge
                         name: "Storage"
                         note: SystemStats.drives.length + (SystemStats.drives.length === 1 ? " drive" : " drives")
                         value: SystemStats.size(SystemStats.free)
