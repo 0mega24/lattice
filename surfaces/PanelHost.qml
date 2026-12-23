@@ -43,8 +43,8 @@ Item {
     readonly property bool isFloating: floating.includes(shown)
     // The centre the panel hangs from: its control, or without one (opened by
     // a key) the island for the dashboard and the right group for the rest. The wallpaper
-    // picker is nearly as wide as the screen: always centred.
-    readonly property real anchorX: shown === "wallpapers" ? width / 2 : ShellState.origin.width > 0 ? ShellState.origin.x + ShellState.origin.width / 2 : shown === "dashboard" ? width / 2 : width - Theme.barInset - contentW / 2
+    // picker always stands on the right edge.
+    readonly property real anchorX: shown === "wallpapers" ? width : ShellState.origin.width > 0 ? ShellState.origin.x + ShellState.origin.width / 2 : shown === "dashboard" ? width / 2 : width - Theme.barInset - contentW / 2
     // The desktop menu opens at the pointer, kept on screen.
     readonly property bool atPointer: shown === "desktop"
     readonly property real wantX: atPointer ? Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, ShellState.origin.x)) : isFloating ? (width - contentW) / 2 : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
