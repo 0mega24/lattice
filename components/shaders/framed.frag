@@ -26,7 +26,8 @@ void main() {
     vec2 uv = p / drawn + 0.5;
     vec3 c = texture(source, uv).rgb;
     vec2 off = (abs(uv - shows.xy - shows.zw * 0.5) - shows.zw * 0.5) * drawn;
-    float far = max(off.x, off.y);
+    // At a round corner of the picture the frame goes round with it, though it means the corner itself.
+    float far = max(max(off.x, off.y), d);
     c *= 1.0 - 0.68 * amount * clamp(far + 0.5, 0.0, 1.0);
     c = mix(c, vec3(1.0), amount * clamp(far + 2.5, 0.0, 1.0) * clamp(0.5 - far, 0.0, 1.0));
     fragColor = vec4(c, 1.0) * clamp(0.5 - d / max(fwidth(d), 0.0001), 0.0, 1.0) * qt_Opacity;

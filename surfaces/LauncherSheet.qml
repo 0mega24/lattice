@@ -3,8 +3,8 @@ import qs.config
 import qs.theme
 import qs.components
 
-// The hits above the line, in lanes of at most `most` rows that go on to the right: the first is at the bottom
-// left, the next one above it. The rows go right as they go up, along the cut. The lanes scroll sideways, each on
+// The hits above the line, in lanes of `most` rows, all as wide: each is filled from the top down, then the next one
+// to the right, as a page of columns is read. The rows go right as they go up, along the cut. The lanes scroll sideways, each on
 // its piece of glass, out of the screen at both sides.
 Item {
     id: root
@@ -21,8 +21,7 @@ Item {
     signal picked(int i)
     signal chosen(int i)
 
-    // As few rows as the hits need, so a few of them stand side by side.
-    readonly property int rows: Math.max(1, Math.min(most, Math.ceil(results.length / columns)))
+    readonly property int rows: Math.max(1, Math.min(most, results.length))
     readonly property int lanes: Math.ceil(results.length / rows)
     readonly property int more: Math.max(0, lanes - columns)
     // At each side the end of the next piece shows.
@@ -33,8 +32,8 @@ Item {
     readonly property real foot: more > 0 ? rail.thick + Config.pieceGap : 0
     readonly property real body: Math.max(0, height - foot)
     implicitHeight: rows * cell + 2 * edge + foot
-    // How many columns stand on one piece: many small ones share it.
-    readonly property int joint: Math.ceil(columns / 8)
+    // How many columns stand on one piece: the small symbols share it.
+    readonly property int joint: mode === ":" ? Math.ceil(columns / 8) : 1
     readonly property int pieces: Math.ceil(lanes / joint)
     // The cut between two lanes, at the middle of the sheet.
     function cut(lane) {
@@ -47,11 +46,12 @@ Item {
             required property int index
             readonly property int nth: root.turn(index, Math.floor(root.first0 / root.joint), Math.ceil(root.columns / root.joint) + 3)
             readonly property real past: Theme.radiusPiece + root.body
-            // The first and the last one run out of the screen.
-            readonly property real from: nth > 0 ? root.cut(nth * root.joint) + Config.pieceGap / 2 : -past
-            visible: nth >= 0 && nth < root.pieces
+            // The first and the last one run out of the screen, but no lane is wider than the others: behind a
+            // few of them the glass goes on as a piece of its own.
+            readonly property real from: nth > 0 ? root.cut(Math.min(root.lanes, nth * root.joint)) + Config.pieceGap / 2 : -past
+            visible: nth >= 0 && nth < root.pieces + (root.lanes < root.columns ? 1 : 0)
             x: from
-            width: (nth < root.pieces - 1 ? root.cut((nth + 1) * root.joint) - Config.pieceGap / 2 : root.width + past) - from
+            width: (nth < root.pieces - (root.lanes < root.columns ? 0 : 1) ? root.cut(Math.min(root.lanes, (nth + 1) * root.joint)) - Config.pieceGap / 2 : root.width + past) - from
             height: root.body
             before: Theme.tanChosen
             color: Colors.glass
@@ -137,7 +137,7 @@ Item {
                 opacity: there
                 width: root.wide
                 height: root.cell
-                y: view.height - (row + 1) * root.cell
+                y: view.height - (root.rows - row) * root.cell
                 x: root.side + (lane - root.pos) * root.wide + (view.height - y - root.cell / 2) * Theme.tanChosen
                 Piece {
                     // Inside its piece, 6 from each side of it, so the round corners have one centre.
