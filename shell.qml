@@ -267,6 +267,8 @@ ShellRoot {
         model: Quickshell.screens
         ShellWindow {}
     }
+    // Before the clock, which lies on top of it.
+    LoadWindow {}
     DeepClockWindow {}
     Variants {
         model: Widgets.ids

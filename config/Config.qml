@@ -55,6 +55,12 @@ Singleton {
     property int sessionHold
     property real sessionDim
     property var widgets
+    property string loadLayer
+    property string loadSource
+    property real loadHeight
+    property real loadBase
+    property real loadOpacity
+    property real loadStroke
     property int widgetGrid
     property real widgetOpacity
     property bool deepClock

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import qs.config
 import qs.theme
 import qs.services
 import qs.components
@@ -42,11 +43,68 @@ Item {
             DeepClock.grow(1 / 1.05);
         else if (big && k === Qt.Key_0)
             DeepClock.reset();
+        else if (k === Qt.Key_G && screen.name === DeepClock.screen?.name)
+            Config.loadLayer = ({
+                    off: "behind",
+                    behind: "front",
+                    front: "off"
+                })[Config.loadLayer];
         else if (kind)
             Widgets.toggle(kind[0], screen);
         else
             return false;
         return true;
+    }
+
+    // Where something on the wallpaper lies: its name, the choices, and what the picture allows.
+    component Layers: RowLayout {
+        id: layers
+        property string words
+        property string key
+        property var choices: []
+        property string current
+        property var pick
+        property string note
+        Layout.leftMargin: 4
+        spacing: 4
+        KeyText {
+            Layout.preferredWidth: 136 * Config.textScale
+            words: layers.words
+            key: layers.key
+            color: Colors.dim
+        }
+        Repeater {
+            model: layers.choices
+            Rectangle {
+                id: layer
+                required property var modelData
+                readonly property bool on: layers.current === modelData[0]
+                implicitWidth: layerText.implicitWidth + 20
+                implicitHeight: 28
+                radius: Theme.radiusRow
+                color: on ? Colors.selected : layerMouse.containsMouse ? Colors.layer2 : "transparent"
+                Label {
+                    id: layerText
+                    anchors.centerIn: parent
+                    text: layer.modelData[1]
+                    color: layer.on ? Colors.ink : Colors.dim
+                }
+                MouseArea {
+                    id: layerMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: layers.pick(layer.modelData[0])
+                }
+            }
+        }
+        Label {
+            Layout.leftMargin: 8
+            Layout.fillWidth: true
+            text: layers.note
+            font.pixelSize: Theme.textSmall
+            color: Colors.faint
+        }
     }
 
     SelectArea {
@@ -153,49 +211,25 @@ Item {
                     }
                 }
             }
-            RowLayout {
+            Layers {
                 visible: root.big
-                Layout.leftMargin: 4
-                spacing: 4
-                KeyText {
-                    Layout.rightMargin: 8
-                    words: "Big clock"
-                    key: "b"
-                    color: Colors.dim
-                }
-                Repeater {
-                    model: [["auto", "Behind"], ["front", "In front"], ["off", "Off"]]
-                    Rectangle {
-                        id: layer
-                        required property var modelData
-                        implicitWidth: layerText.implicitWidth + 20
-                        implicitHeight: 28
-                        radius: Theme.radiusRow
-                        color: DeepClock.layer === modelData[0] ? Colors.selected : layerMouse.containsMouse ? Colors.layer2 : "transparent"
-                        Label {
-                            id: layerText
-                            anchors.centerIn: parent
-                            text: layer.modelData[1]
-                            color: DeepClock.layer === layer.modelData[0] ? Colors.ink : Colors.dim
-                        }
-                        MouseArea {
-                            id: layerMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: DeepClock.set({
-                                layer: layer.modelData[0]
-                            })
-                        }
-                    }
-                }
-                Label {
-                    Layout.leftMargin: 8
-                    Layout.fillWidth: true
-                    text: DeepClock.why
-                    font.pixelSize: Theme.textSmall
-                    color: Colors.faint
-                }
+                words: "Big clock"
+                key: "b"
+                choices: [["auto", "Behind"], ["front", "In front"], ["off", "Off"]]
+                current: DeepClock.layer
+                pick: name => DeepClock.set({
+                        layer: name
+                    })
+                note: DeepClock.why
+            }
+            Layers {
+                visible: root.screen.name === DeepClock.screen?.name
+                words: "Graph of load"
+                key: "g"
+                choices: [["behind", "Behind"], ["front", "In front"], ["off", "Off"]]
+                current: Config.loadLayer
+                pick: name => Config.loadLayer = name
+                note: Config.loadLayer === "behind" && !DeepClock.hasMap ? "no clear subject in this picture" : ""
             }
             KeyHints {
                 Layout.fillWidth: true
