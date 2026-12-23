@@ -1,0 +1,9 @@
+#!/bin/sh
+# Stands in for Quickshell in sleep_lock.rs. The lock is a sleep that leaves its process number.
+case "$*" in
+*status) [ -s "$XDG_RUNTIME_DIR/locked" ] && echo locked ;;
+"-n -p "*)
+    echo $$ > "$XDG_RUNTIME_DIR/locked"
+    exec sleep 60
+    ;;
+esac
