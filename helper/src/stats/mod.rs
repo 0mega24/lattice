@@ -81,7 +81,7 @@ fn shale() -> Value {
         "commitAvg": num(&perf["commit_us"]["avg"]) / 1000.0,
         "commitMax": num(&perf["commit_us"]["max"]) / 1000.0,
         "blurNodes": num(&perf["blur_nodes_active"]),
-        "renderer": or(&effects["renderer"], "?".into()), "scenefx": or(&effects["scenefx_version"], "".into()),
+        "renderer": or(&effects["renderer"], "?".into()),
         "blur": or(&effects["blur"]["enabled"], false.into()), "blurStrength": num(&effects["blur"]["strength"]),
         "corner": num(&effects["corner"]["configured_radius"]),
         "animations": or(&effects["animation"]["enabled"], false.into()),

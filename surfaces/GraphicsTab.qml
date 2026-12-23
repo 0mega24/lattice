@@ -181,7 +181,7 @@ ColumnLayout {
                     font.pixelSize: Theme.textSmall
                 }
                 Label {
-                    text: compositor.s ? compositor.s.renderer + " · scenefx " + compositor.s.scenefx : "no answer"
+                    text: compositor.s ? compositor.s.renderer : "no answer"
                     color: Colors.dim
                     font.pixelSize: Theme.textSmall + 1
                 }
