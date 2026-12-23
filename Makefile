@@ -42,6 +42,7 @@ shaders: $(FRAG:=.qsb) ## Compile changed .frag files to the .qsb Qt loads
 test: ## Run the unit tests (pure logic only)
 	@node tests/icons.mjs
 	node tests/frame.mjs
+	node tests/place.mjs
 	node tests/select.mjs
 	node tests/latticectl.mjs
 	node tests/span.mjs

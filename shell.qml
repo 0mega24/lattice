@@ -253,6 +253,7 @@ ShellRoot {
         model: Quickshell.screens
         ShellWindow {}
     }
+    DeepClockWindow {}
     Variants {
         model: Widgets.ids
         WidgetWindow {}

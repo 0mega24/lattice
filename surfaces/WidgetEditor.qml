@@ -10,6 +10,8 @@ import qs.components
 Item {
     id: root
     required property var screen
+    // The big clock is on this screen, or could be.
+    readonly property bool big: DeepClock.wanted && DeepClock.screen.name === screen.name
 
     function handleKey(event) {
         const k = event.key, by = event.modifiers & Qt.ShiftModifier ? 10 : 1;
@@ -32,6 +34,14 @@ Item {
             Widgets.remove();
         else if (k === Qt.Key_Return || k === Qt.Key_Enter)
             ShellState.close();
+        else if (big && k === Qt.Key_B)
+            DeepClock.cycle();
+        else if (big && (k === Qt.Key_Plus || k === Qt.Key_Equal))
+            DeepClock.grow(1.05);
+        else if (big && k === Qt.Key_Minus)
+            DeepClock.grow(1 / 1.05);
+        else if (big && k === Qt.Key_0)
+            DeepClock.reset();
         else if (kind)
             Widgets.toggle(kind[0], screen);
         else
@@ -143,11 +153,55 @@ Item {
                     }
                 }
             }
+            RowLayout {
+                visible: root.big
+                Layout.leftMargin: 4
+                spacing: 4
+                KeyText {
+                    Layout.rightMargin: 8
+                    words: "Big clock"
+                    key: "b"
+                    color: Colors.dim
+                }
+                Repeater {
+                    model: [["auto", "Behind"], ["front", "In front"], ["off", "Off"]]
+                    Rectangle {
+                        id: layer
+                        required property var modelData
+                        implicitWidth: layerText.implicitWidth + 20
+                        implicitHeight: 28
+                        radius: Theme.radiusRow
+                        color: DeepClock.layer === modelData[0] ? Colors.selected : layerMouse.containsMouse ? Colors.layer2 : "transparent"
+                        Label {
+                            id: layerText
+                            anchors.centerIn: parent
+                            text: layer.modelData[1]
+                            color: DeepClock.layer === layer.modelData[0] ? Colors.ink : Colors.dim
+                        }
+                        MouseArea {
+                            id: layerMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: DeepClock.set({
+                                layer: layer.modelData[0]
+                            })
+                        }
+                    }
+                }
+                Label {
+                    Layout.leftMargin: 8
+                    Layout.fillWidth: true
+                    text: DeepClock.why
+                    font.pixelSize: Theme.textSmall
+                    color: Colors.faint
+                }
+            }
             KeyHints {
                 Layout.fillWidth: true
                 Layout.leftMargin: 4
-                spacing: 18
-                keys: [["tab", "next"], ["h j k l", "move"], ["shift", "further"]].concat(Widgets.screens.length > 1 ? [["1-" + Widgets.screens.length, "screen"]] : []).concat([["x", "remove"], ["esc", "done"]])
+                spacing: 14
+                keys: [["tab", "next"], ["h j k l", "move"], ["shift", "further"]].concat(Widgets.screens.length > 1 ? [["1-" + Widgets.screens.length, "screen"]] : []).concat(root.big ? [["+ −", "clock size"], ["0", "clock back"]] : []).concat([["x", "remove"], ["esc", "done"]])
                 run: ({
                         "tab": () => Widgets.next(1, root.screen),
                         "x": () => Widgets.remove(),
