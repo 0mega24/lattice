@@ -4,12 +4,12 @@ import QtQuick.Effects
 import Quickshell
 
 // The lock screen: your session out of focus with the big clock pulled in front of it, the password beside the clock,
-// the date below it, and two pieces of glass at the edge: the music, and the machine (battery, messages, power).
+// the date below it, and at the edge the music and the machine (battery, messages, power), all of it plain on the blur.
 // Nothing has a fixed place. It follows from where the wallpaper puts the clock:
 // - the clock stays exactly there; it moves or shrinks only when the screen would cut it, or the login does not fit beside it;
 // - the login is to the right of the clock, or to the left when there is no room on the right;
 // - without a place for the clock, the clock and the login stand in the middle of the screen together;
-// - the pieces of glass are at the bottom, or at the top when the clock leaves more room there.
+// - what is at the edge is at the bottom, or at the top when the clock leaves more room there.
 Item {
     id: root
     required property var context
@@ -28,8 +28,7 @@ Item {
     // The pieces stand off the edge as the launcher does; on a small screen a little less.
     readonly property int off: Math.min(LockTheme.settings.launcherGap ?? 48, Math.round(height / 20))
     readonly property int gap: LockTheme.settings.pieceGap ?? 8
-    readonly property int tall: 88
-    readonly property real slope: Math.tan((LockTheme.settings.chosenSlant ?? 5) * Math.PI / 180)
+    readonly property int tall: 108
     function clamp(v, low, high) {
         return high < low ? (low + high) / 2 : Math.max(low, Math.min(high, v));
     }
@@ -116,47 +115,14 @@ Item {
         rise = 1;
     }
 
-    // On the sharp wallpaper the glass has a blur of its own; the session is out of focus as a whole.
-    ShaderEffectSource {
-        id: shapes
-        sourceItem: scene.picture ? glass : null
-        visible: false
-    }
-    ShaderEffectSource {
-        id: soft
-        sourceItem: scene.picture ? scene.soft : null
-        visible: false
-    }
-    MultiEffect {
-        anchors.fill: parent
-        visible: scene.picture
-        source: soft
-        maskEnabled: true
-        maskSource: shapes
-        maskThresholdMin: 0.1
-        maskSpreadAtMin: 0.1
-    }
-    Item {
-        id: glass
-        anchors.fill: parent
-        visible: root.prompt
-        opacity: root.rise
-        Glass {
-            on: musicBox
-        }
-        Glass {
-            on: powerBox
-        }
-    }
-    component Glass: LockPiece {
-        required property Item on
-        visible: on.visible
-        x: on.x
-        y: on.y
-        width: on.width
-        height: on.height
-        before: root.slope
-        after: root.slope
+    // On the sharp wallpaper: a soft shadow, so light words and icons can be read on a light sky.
+    component Shade: MultiEffect {
+        autoPaddingEnabled: false
+        paddingRect: Qt.rect(24, 24, 24, 24)
+        shadowEnabled: true
+        shadowColor: "black"
+        shadowBlur: 0.25
+        shadowVerticalOffset: 1
     }
 
     LockPrompt {
@@ -212,34 +178,41 @@ Item {
         id: musicBox
         x: root.off
         y: root.line
-        width: Math.min(560, root.width - 2 * root.off - (powerBox.visible ? powerBox.width + 2 * root.gap : 0))
+        width: Math.min(460, root.width - 2 * root.off - (powerBox.visible ? powerBox.width + 2 * root.gap : 0))
         height: root.tall
         visible: root.prompt && LockTheme.parts.includes("media") && asked && width > 300
         opacity: root.rise
         hints: entry.ctrl
+        ink: scene.ink
+        layer.enabled: scene.picture
+        layer.effect: Shade {}
     }
     Item {
         id: powerBox
         x: root.width - root.off - width
         y: root.line
-        width: machine.width + 32
+        width: machine.width
         height: root.tall
         visible: root.prompt && (power.asked || root.greeter)
         opacity: root.rise
+        layer.enabled: scene.picture
+        layer.effect: Shade {}
         Row {
             id: machine
-            anchors.centerIn: parent
+            y: root.low ? parent.height - height : 0
             LockWords {
                 visible: root.greeter
                 anchors.verticalCenter: parent.verticalCenter
                 leftPadding: 10
                 rightPadding: 10
                 text: "F1 for the text login"
+                color: scene.ink
             }
             LockPower {
                 id: power
                 visible: asked
                 context: root.context
+                ink: scene.ink
                 hints: entry.ctrl
                 typed: entry.typed
             }

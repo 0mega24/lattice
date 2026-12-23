@@ -63,8 +63,6 @@ Item {
         y: -part[1] * height
         fillMode: Image.Stretch
     }
-    // The same picture out of focus, for the glass on the sharp wallpaper.
-    readonly property Item soft: blurred
     // Snapshots arrive raw from the lock-capture helper and are blurred here, on the GPU (on the CPU
     // it held up the lock and spun the fans). At a quarter size, so that the blur is wide enough to
     // hide text.
@@ -151,7 +149,7 @@ Item {
         property real grain: 2
         fragmentShader: Qt.resolvedUrl("haze.frag.qsb")
     }
-    // The picture stays clear: the words have their own glass.
+    // The picture stays clear: the words have a shadow.
     Rectangle {
         anchors.fill: parent
         visible: root.picture

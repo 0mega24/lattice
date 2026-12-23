@@ -4,6 +4,7 @@ import QtQuick
 Item {
     id: root
     property string icon
+    property color ink: LockTheme.foreground
     property string word: ""
     property string key: ""
     // The main one of its row, and the one that the keys are at.
@@ -17,7 +18,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 10
-        color: root.lit || root.at ? LockTheme.chosen : LockTheme.alpha(LockTheme.foreground, area.containsMouse ? 0.12 : 0)
+        color: root.lit || root.at ? LockTheme.chosen : LockTheme.alpha(ink, area.containsMouse ? 0.12 : 0)
     }
     Row {
         id: row
@@ -27,7 +28,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             name: root.icon
             size: 20
-            color: LockTheme.foreground
+            color: root.lit || root.at ? LockTheme.foreground : root.ink
         }
         LockWords {
             visible: root.key !== ""
@@ -40,6 +41,7 @@ Item {
             visible: root.word !== ""
             anchors.verticalCenter: parent.verticalCenter
             text: root.word
+            color: root.lit || root.at ? LockTheme.foreground : root.ink
         }
     }
     MouseArea {
