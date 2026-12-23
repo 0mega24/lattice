@@ -8,10 +8,12 @@ import qs.services
 import qs.components
 
 Panel {
+    id: root
     crumb: "controls"
     title: "bluetooth"
     implicitWidth: Theme.panelNarrow + 60
-    keys: [["1-9", "connect"], ["r", "radio"], ["s", "scan"], ["⌫", "back"]]
+    readonly property var devices: (Bt.adapter?.devices.values ?? []).filter(d => d.paired || d.name).sort((a, b) => b.connected - a.connected || b.paired - a.paired).slice(0, 9)
+    keys: (devices.length ? [["1-9", "connect"]] : []).concat(Bt.adapter ? [["r", "radio"], ["s", "scan"]] : []).concat([["⌫", "back"]])
     Component.onDestruction: {
         if (Bt.adapter?.discovering)
             Bt.adapter.discovering = false;
@@ -41,7 +43,7 @@ Panel {
         color: Colors.rule
     }
     Repeater {
-        model: (Bt.adapter?.devices.values ?? []).filter(d => d.paired || d.name).sort((a, b) => b.connected - a.connected || b.paired - a.paired).slice(0, 9)
+        model: root.devices
         Entry {
             required property var modelData
             required property int index

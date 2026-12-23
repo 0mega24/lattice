@@ -12,7 +12,7 @@ Rectangle {
     // The bare letter's colour.
     property color tone: Colors.faint
     readonly property bool quiet: Config.keyLabels === "quiet"
-    readonly property bool shown: Config.keyLabels !== "alt" || ShellState.altHeld
+    readonly property bool shown: enabled && (Config.keyLabels !== "alt" || ShellState.altHeld)
     implicitWidth: Math.max(quiet ? 12 : implicitHeight, label.implicitWidth + (quiet ? 0 : 10))
     implicitHeight: 18
     radius: Theme.radiusChip

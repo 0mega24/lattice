@@ -55,6 +55,7 @@ Singleton {
     property real lockDim
     property real lockBlur
     property int captureCard
+    property int captureKeys
     property string captureCorner
     property string captureEditor
     property real captureDim

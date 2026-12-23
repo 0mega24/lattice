@@ -9,14 +9,16 @@ import qs.theme
 import qs.services
 import qs.components
 
-// The last capture, in a corner for a while: edit it, pin it, open its folder. It takes the keyboard
-// only while the pointer is on it, so you can go on typing.
+// The last capture, in a corner for a while: edit it, pin it, open its folder. It has the keyboard
+// right after the capture (Config.captureKeys) and while the pointer is on it. Its letters are lit
+// just then, with a ring around it. Any other key gives the keyboard back.
 PanelWindow {
     id: win
     property var shot: null
     readonly property bool open: Shots.card !== null
     readonly property bool low: Config.captureCorner.startsWith("bottom")
     readonly property bool west: Config.captureCorner.endsWith("left")
+    readonly property bool keyed: open && (Shots.keys || hover.hovered)
     screen: shot?.screen ?? Quickshell.screens[0]
     visible: face.opacity > 0
     anchors {
@@ -36,7 +38,7 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-shot"
-    WlrLayershell.keyboardFocus: open && (Shots.keys || hover.hovered) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: keyed ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     // The card keeps its picture while it fades.
     Connections {
@@ -49,11 +51,19 @@ PanelWindow {
     Timer {
         // Starts again for each capture, and when the pointer leaves.
         interval: Config.captureCard * 1000
-        running: win.open && !hover.hovered && !Shots.keys && stamp > 0
+        running: win.open && !hover.hovered && stamp > 0
         readonly property real stamp: Shots.card?.stamp ?? 0
         onStampChanged: if (running)
             restart()
         onTriggered: Shots.card = null
+    }
+    Timer {
+        interval: Config.captureKeys * 1000
+        running: win.open && Shots.keys && interval > 0
+        readonly property real stamp: Shots.card?.stamp ?? 0
+        onStampChanged: if (running)
+            restart()
+        onTriggered: Shots.keys = false
     }
 
     Rectangle {
@@ -63,6 +73,8 @@ PanelWindow {
         color: Colors.panel
         opacity: win.open ? 1 : 0
         focus: true
+        border.width: win.keyed ? Theme.focusWidth : 0
+        border.color: Colors.accent
         transform: Translate {
             x: (win.west ? -24 : 24) * (1 - face.opacity)
         }
@@ -85,7 +97,7 @@ PanelWindow {
             else if (action)
                 Shots.run(action[2]);
             else
-                return;
+                Shots.keys = false;
             event.accepted = true;
         }
         ColumnLayout {
@@ -160,10 +172,12 @@ PanelWindow {
                                 id: words
                                 words: action.modelData[1]
                                 key: action.modelData[0]
+                                enabled: win.keyed
                             }
                             KeyChip {
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: !words.has
+                                enabled: win.keyed
                                 key: action.modelData[0]
                             }
                         }
