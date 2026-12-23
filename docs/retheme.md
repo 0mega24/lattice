@@ -79,9 +79,25 @@ screenshot tool.
    it as in the picker, 48 px off the corner. Then 4K, 1366x768, light mode and a selection over two screens again.
 2. A small change with the faults found by the feature check: keep awake is on after every start, so the automatic lock never
    comes; the buttons of a notification lie under its mouse area; the island ignores the mouse while a player exists.
-3. Part 5, after the opinion on part 4.
+3. The parts that hardly need Shale, one at a time: the island (half of 5), then 6, 7, 8, 11, 12 and the settings half of 9.
+4. The move to the new Shale, when the user says it is finished. It moves up when Shale is finished earlier.
+5. The parts that show Shale's state, on the new backing: the bar, the overview (10), the display editor. Then the last pass.
 
-Shale: one migration later. Until then only the look and small fixes.
+## The backing is rewritten after Shale
+
+Shale gets an event stream (`docs/stream.md` there): one socket with the full state, then each change, and commands. Shale,
+lattice, dots and nixos move to it in one migration (beads shale-pal3, shale-h52t.16). It replaces `services/Shale.qml`,
+`Displays.qml`, `Keybinds.qml`, the `windows`, `displays`, `screenshot` and lock lookups in `helper/`, the greeter's query, and what the
+bar, the overview and the desktop widgets read. New with it: which-key, window labels, a card for errors in Shale's config.
+
+Branch `stream` is a draft of that. On 2026-12-23 it reads `screens` and `sections`; Shale's main sends `monitors` and `subspaces`
+(protocol 2). Bring it up to date only when Shale has stopped changing. Until then, for every part:
+
+1. Look and data stay apart: a part draws the properties it is given and does not know their source.
+2. Shale only through `services/Shale.qml`: no `shalec` in a part, no new helper and no new polling for its state.
+3. No new work on the old backing, except a small fix for what is broken today.
+4. A lost feature that needs Shale's state waits for the new backing.
+5. `git merge-tree origin/main origin/stream` stays free of conflicts.
 
 ## Features that come back
 
