@@ -354,6 +354,10 @@ Item {
                         }
                         SettingGroup {
                             section: "appearance"
+                            group: "load graph"
+                        }
+                        SettingGroup {
+                            section: "appearance"
                             group: "desktop"
                         }
                         Entry {

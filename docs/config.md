@@ -94,6 +94,12 @@ when the configuration is built:
 | `clockShadow` | 0 to 1 | `0.35` | The soft shadow under the big clock. 0 turns it off. |
 | `widgetOpacity` | 0 to 1 | `0.6` | Fill of the desktop widgets. |
 | `widgetGrid` | 1 to 48 | `12` | The steps in which widgets move. |
+| `loadLayer` | `"off"`, `"behind"`, `"front"` | `"off"` | How busy the machine was in the last 80 seconds, as a line across the wallpaper on the primary. behind: the area is behind the picture's subject and the line in front of it. |
+| `loadSource` | `"busiest"`, `"processor"` | `"busiest"` | What the load graph follows: the busiest of the processor and the graphics cards at each moment, or the processor alone. |
+| `loadHeight` | 0.05 to 1 | `0.35` | How far 100 % is above 0 % in the load graph, against the screen. |
+| `loadBase` | 0 to 0.9 | `0.3` | Where 0 % of the load graph is, from the bottom of the screen. |
+| `loadOpacity` | 0 to 1 | `0.5` | How solid the area of the load graph is. 0 leaves the line. |
+| `loadStroke` | 0 to 8 | `2` | The thickness of the load graph's line. 0 leaves the area. |
 | `sessionDim` | 0.2 to 1 | `0.72` | How much the session menu covers what is behind it. |
 
 ## Bar
