@@ -9,7 +9,7 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
 - [x] Font: Recursive, each use adjustable (PR 47)
 - [x] 1 Wallpaper picker (tay.27), live, second version waits for the opinion
 - [x] 2 Launcher (tay.28), live, waits for the opinion
-- [x] 3 Lock screen (tay.29), live, waits for the opinion: clock in front, login card beside it, placed by rules
+- [x] 3 Lock screen (tay.29), live, waits for the opinion: clock in front at its own place, login (no card) beside it, placed by rules
 - [ ] 4 Screenshot tool, words at the selection (tay.30; liked)
 - [ ] 5 Bar and island (tay.31)
 - [ ] 6 Controls, Wi-Fi, Bluetooth, sound (tay.32)
@@ -61,4 +61,5 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
   with the clock pulled forward, not only the wallpaper; the login beside the clock, as one clear stack in proportion;
   placement by rules, tried on every wallpaper; no outline around glass; the media controls must work. The older lock on
   the desktop machine was a good model (initial in the ring, name, cover card, lighter blur).
+  Then: no slanted card around the login, and the clock stays exactly where the desktop has it.
 - After that: part 4, the screenshot tool.

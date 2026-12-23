@@ -103,7 +103,7 @@ Item {
         property color ink: "#f7f7f7"
         property color accent: LockTheme.accent
         property vector2d texel: Qt.vector2d(2 / Math.max(1, face.width), 2 / Math.max(1, face.height))
-        fragmentShader: Qt.resolvedUrl("unclock.frag.qsb")
+        fragmentShader: Qt.resolvedUrl("undigit.frag.qsb")
     }
     Unclock {
         id: bare

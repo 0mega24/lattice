@@ -1,7 +1,7 @@
 #version 440
 // A picture of the desktop without its big clock: the lock brings that clock forward, and must not show it twice.
-// Where a pixel is the wallpaper, darker (the clock's shadow), or on the way to the colour of a digit, the wallpaper
-// takes its place; a window in front of the clock stays.
+// Only pixels in the shape of a digit that have its colour, or are well on the way to it, give way to the wallpaper.
+// All else stays: a window in front of the clock is often clear and dark, and looks like a shaded wallpaper.
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {
@@ -24,10 +24,11 @@ float digit(vec2 p) {
             a = max(a, texture(digits, p + vec2(x, y) * texel).a);
     return a;
 }
-// How far a colour is from the line between two others.
-float off(vec3 c, vec3 a, vec3 b) {
-    vec3 way = b - a;
-    return distance(c, a + way * clamp(dot(c - a, way) / max(dot(way, way), 1e-4), 0.0, 1.0));
+// 1 where a colour lies on the way from one to another, past the first third.
+float toward(vec3 c, vec3 from, vec3 to) {
+    vec3 way = to - from;
+    float t = dot(c - from, way) / max(dot(way, way), 1e-4);
+    return smoothstep(0.25, 0.4, t) * (1.0 - smoothstep(0.1, 0.18, distance(c, from + way * min(t, 1.0))));
 }
 
 void main() {
@@ -35,8 +36,8 @@ void main() {
     vec3 bare = texture(wall, qt_TexCoord0).rgb;
     vec2 p = (qt_TexCoord0 - place.xy) / place.zw;
     float inside = step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0);
-    float far = off(now, bare, bare * 0.3);
+    float clock = 0.0;
     if (inside > 0.0 && digit(p) > 0.02)
-        far = min(far, min(off(now, bare * 0.6, ink.rgb), off(now, bare * 0.6, accent.rgb)));
-    fragColor = vec4(mix(now, bare, gone * inside * (1.0 - smoothstep(0.1, 0.18, far))), 1.0) * qt_Opacity;
+        clock = max(toward(now, bare, ink.rgb), toward(now, bare, accent.rgb));
+    fragColor = vec4(mix(now, bare, gone * clock), 1.0) * qt_Opacity;
 }
