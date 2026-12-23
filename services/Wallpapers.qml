@@ -298,7 +298,9 @@ Singleton {
             pending = true;
             return;
         }
-        extractor.command = ["sh", "-c", '"$1" apply --mode "$5" -- "$2" >/dev/null && { "$4"; "$6" >/dev/null 2>&1 & cat "$3"; }', "sh", gowall, path, gowallColors, ghosttyReload, mode, nvimReload];
+        // gowall reads PNG and JPEG only: it gets a PNG of any other picture.
+        const other = !/\.(png|jpe?g)$/i.test(path), copy = (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/lattice/gowall.png";
+        extractor.command = ["sh", "-c", (other ? 'mkdir -p "${7%/*}" && magick "$2[0]" -resize "1920x1920>" "png:$7" && set -- "$1" "$7" "$3" "$4" "$5" "$6" && ' : "") + '"$1" apply --mode "$5" -- "$2" >/dev/null && { "$4"; "$6" >/dev/null 2>&1 & cat "$3"; }', "sh", gowall, path, gowallColors, ghosttyReload, mode, nvimReload, copy];
         extractor.running = true;
     }
     property Connections ready: Connections {
