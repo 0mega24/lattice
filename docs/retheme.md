@@ -1,16 +1,20 @@
 # The retheme
 
-Goal: a shell that looks like nothing else, with every part clearly from the same hand. No feature is lost.
-One part at a time: build it in the real shell or as a running prototype, test it headless, put it live, get the
-user's opinion, fix it, then the next part. One part is open at a time. Beads: epic lattice-tay.
+Goal: a shell that looks like nothing else, usable every day, with every part clearly from the same hand. No feature is lost.
+The picker, the launcher and the lock as they run are the design; every other part is built from them. The two web
+boards are history: where a board and a running part differ, the running part is right. The same plan, with pictures,
+is the page "Lattice retheme: the plan".
+
+One part at a time: build it, test it headless, put it live, get the user's opinion, fix it, write the decision
+here and on the page, then the next part. Beads: epic lattice-tay.
 
 ## Parts
 
 - [x] Font: Recursive, each use adjustable (PR 47)
-- [x] 1 Wallpaper picker (tay.27), live, second version waits for the opinion
-- [x] 2 Launcher (tay.28), live, waits for the opinion
-- [x] 3 Lock screen (tay.29), live, waits for the opinion: clock in front at its own place, login (no card) beside it, placed by rules
-- [ ] 4 Screenshot tool, words at the selection (tay.30; liked)
+- [x] 1 Wallpaper picker (tay.27), live, approved
+- [x] 2 Launcher (tay.28), live, approved
+- [x] 3 Lock screen (tay.29), live, approved
+- [ ] 4 Screenshot tool (tay.30): built on branch `shot`; the card after a capture has to be redone
 - [ ] 5 Bar and island (tay.31)
 - [ ] 6 Controls, Wi-Fi, Bluetooth, sound (tay.32)
 - [ ] 7 Notifications (tay.33)
@@ -21,45 +25,91 @@ user's opinion, fix it, then the next part. One part is open at a time. Beads: e
 - [ ] 12 Desktop clock, widgets and their editor (tay.38; the clock fixes tay.4 to .7 go here)
 - [ ] Last: one pass over everything together (tay.39), then the code sweep (tay.25)
 
-## Design
+## Design language
 
-1. The slant is an accent (the user: "it should be an accent not a primary thing"). One surface has one small slant
-   (`chosenSlant`), so its joints and rows are parallel; only the folded pictures of the picker are steeper
-   (`pickerSlant`). Small things (colour squares, thin bars) are not slanted and round at once. A round corner inside
-   another has the same centre.
-2. A part belongs to one edge of the screen, comes from there and floats a little off it.
-3. Glass: the dark tone of the terminals, thin (40 %, `launcherGlass`), over a blur of the windows that are really below
-   it (`glassShows`), softer than that of the terminals (`glassBlur`, the rule `blur_strength` of Shale), so that lines of text
-   can be told apart. Not the wallpaper through the
-   windows (the user: "looks like an xray blur"), and never so dense that nothing shows.
-4. Nothing is laid over a picture, no gradient either: its words have their own piece.
-   Colours and glass as in the user's own programs (terminal, Zed, Discord, Spotify), which get the same palette: a
-   dark surface of the wallpaper's base colour (`launcherGlass`, `launcherBlur`), a thin line around it, ink and one muted tone for words. The accent is only for keys, signs and
-   icons; what is chosen has the container tone (`Colors.glassChosen`), never light or loud. Check over several wallpapers.
-   A scroll bar is a slim piece of its own (`Rail`) with the slant of the pieces beside it, never a line laid on one.
-   A mode does not shrink what is there: it grows out of it. In the frame edit of the picker only the edited picture
-   stands straight; the others and the words keep their slant, wedges stay open between them.
-   Scrolling follows the wheel, the fingers or the bar without steps, and glides to the nearest one when let go (`Follow`).
-   Words on a slanted piece may lean with it.
-5. Small and calm: three rows at most, words hold still, nothing overlaps, nothing is shown twice.
-6. Soft like the user's windows: round corners (`pieceRadius` 14) and gaps with the desktop in them (`pieceGap` 8). A part
-   that runs along an edge goes the whole way and stands 48 px off it.
-7. Keys and mouse both work; every look is a setting (Nix, file, settings page).
+Read off the three finished parts. A new part has to pass all of them.
+
+1. **One thing is open, the rest is folded.** The open picture, the open app and the clock are large and complete; what is
+   around them is a slice, an icon or one quiet line.
+2. **The thing itself is the interface.** Pictures, icons and digits carry the part. Few words; no line explains the tool.
+3. **Glass only where it is needed.** Words over live windows stand on a piece of glass: the terminal's dark tone at 40 %
+   (`launcherGlass`) over a blur of the windows really below (`glassShows`, `glassBlur`). Where the screen has stepped back,
+   blurred (lock) or dimmed (screenshot tool), words stand on it plainly.
+4. **No outlines, no shade over a picture,** no gradient either. A gap, a tone and size set things apart. The one line
+   allowed is the white frame around a part of a picture (edit in the picker, the selection of a screenshot).
+5. **It belongs to an edge:** comes from it, stands 48 px off it (`pickerGap`, `launcherGap`), runs the whole way along it.
+   Pieces have 14 px corners and 8 px gaps (`pieceRadius`, `pieceGap`); inner corners share the centre of the outer ones.
+6. **The slant is a cut between neighbours.** 5 degrees in one part (`chosenSlant`), 10 only for folded pictures
+   (`pickerSlant`). A thing that stands alone is straight. Words lean only on a piece that leans (`pickerLean`).
+   Nothing small is slanted and round at once.
+7. **Quiet ground, colour in small things.** Ground: the wallpaper's base tone. Words: near white and one muted tone. Accent:
+   keys, signs, icons. Chosen: `Colors.glassChosen`, never a loud fill.
+8. **One text size in a part, and one large thing:** the name, the clock or the measurement.
+9. **Placed by rules, not by numbers.** What belongs to the wallpaper stays there, the rest finds room around it. Check
+   every wallpaper, 1366x768, 1920x1200 and 3840x2160, light and dark.
+10. **Movement follows the hand** without steps, then glides to the nearest (`Follow`). A mode grows out of what is there;
+    nothing shrinks or jumps. At most three rows, words hold still, nothing is shown twice.
+11. **Keys and mouse both work,** and every look is a setting (Nix, `config.toml`, settings page).
+
+## The finished parts, and the decisions in them
+
+- **Picker.** One vertical ribbon at the right, top to bottom. The open picture is clear and nearly straight; it and its card are centred
+  together. Name, facts and keys on glass below the picture, leaning with it. A slim slanted bar between them, running
+  the other way. The ribbon shows the part a frame chose. `e`: only that picture straightens and opens to the left, as tall as
+  before; the frame follows round corners; on save the desktop glides there (`wallpaperGlide`). Alt with a digit goes to a picture.
+- **Launcher.** One line of glass pieces, edge to edge at the bottom of the main screen. The chosen app is open with name and note,
+  the others are icons. One text size (`launcherText`). All apps and the modes rise as columns three rows high, filled from
+  the top down, all as wide, and scroll sideways.
+- **Lock.** The blurred session with the clock pulled forward, exactly at its desktop place; it moves only for the screen
+  edge or for the login. Beside it, on the side with more room, one stack: ring (the old i3 one), name, what to do. No card,
+  no outline. Music and power at the bottom, at the top when the clock is low. The controls work; a power act asks for
+  the password after the choice; the battery is for laptops only.
+
+## Tried and dropped
+
+Do not bring these back: windows that step down or shrink for a part; wallpapers across the top or as thin spines; the ribbon shape
+for the launcher; huge typed text or a list of results; a dial on the lock, spikes, the login inside the clock, a card
+around the login; only the wallpaper behind the lock; blur of the wallpaper through the windows; thin lines around glass;
+a gradient under words; upright scroll bars; slanted boxes, slanted colouring, a hint line or glass behind the words in the
+screenshot tool.
 
 ## Next
 
-- Sixth opinion (2026-12-23): the frame edit straightened and shrank everything, the upright scroll bars did not fit, the
-  words should lean. Built, waits for the look. The user wants these two right before any other part.
-- Seventh opinion (2026-12-23): the sheet of the launcher scrolls sideways. Eighth: smooth scrolling that glides to the
-  nearest one, the bar of the picker the other way round, the edited picture straight. Ninth: the frame goes round
-  the corners of the picture; lanes fill from the top down, three high, all as wide. Tenth: the ribbon shows
-  the part of a picture that its frame chose; alt with a digit in the picker. Eleventh: one
-  text size in the whole launcher (`launcherText`). Twelfth: the desktop moves
-  and zooms to a saved frame (`wallpaperGlide`). Thirteenth: the first square of the card
-  is the accent of a picture without a chosen colour. Fourteenth: thin glass over the windows, no xray, with a lighter blur of its own. Built, waits for the look.
-- Part 3 (2026-12-23), what the user said: no literal dial, nothing spiky; the ring of the old i3 lock; the blurred screen
-  with the clock pulled forward, not only the wallpaper; the login beside the clock, as one clear stack in proportion;
-  placement by rules, tried on every wallpaper; no outline around glass; the media controls must work. The older lock on
-  the desktop machine was a good model (initial in the ring, name, cover card, lighter blur).
-  Then: no slanted card around the login, and the clock stays exactly where the desktop has it.
-- After that: part 4, the screenshot tool.
+1. Part 4: the card. Its words lie on a gradient over the picture (rule 4). The picture stays clear, the words go on glass below
+   it as in the picker, 48 px off the corner. Then 4K, 1366x768, light mode and a selection over two screens again.
+2. A small change with the faults found by the feature check: keep awake is on after every start, so the automatic lock never
+   comes; the buttons of a notification lie under its mouse area; the island ignores the mouse while a player exists.
+3. The parts that hardly need Shale, one at a time: the island (half of 5), then 6, 7, 8, 11, 12 and the settings half of 9.
+4. The move to the new Shale, when the user says it is finished. It moves up when Shale is finished earlier.
+5. The parts that show Shale's state, on the new backing: the bar, the overview (10), the display editor. Then the last pass.
+
+## The backing is rewritten after Shale
+
+Shale gets an event stream (`docs/stream.md` there): one socket with the full state, then each change, and commands. Shale,
+lattice, dots and nixos move to it in one migration (beads shale-pal3, shale-h52t.16). It replaces `services/Shale.qml`,
+`Displays.qml`, `Keybinds.qml`, the `windows`, `displays`, `screenshot` and lock lookups in `helper/`, the greeter's query, and what the
+bar, the overview and the desktop widgets read. New with it: which-key, window labels, a card for errors in Shale's config.
+
+Branch `stream` is a draft of that. On 2026-12-23 it reads `screens` and `sections`; Shale's main sends `monitors` and `subspaces`
+(protocol 2). Bring it up to date only when Shale has stopped changing. Until then, for every part:
+
+1. Look and data stay apart: a part draws the properties it is given and does not know their source.
+2. Shale only through `services/Shale.qml`: no `shalec` in a part, no new helper and no new polling for its state.
+3. No new work on the old backing, except a small fix for what is broken today.
+4. A lost feature that needs Shale's state waits for the new backing.
+5. `git merge-tree origin/main origin/stream` stays free of conflicts.
+
+## Features that come back
+
+Found by reading the code of the two older shells (`~/.config/quickshell`, and f02151e). Not tried live.
+
+| Part | What |
+|---|---|
+| Launcher | run in a terminal, search that forgives typos, suspend, light and dark, long clipboard preview, an app's working folder |
+| Picker | names and counts of the colour families, light or dark state, transitions in one row |
+| 5 Bar | window list from the title, scroll on tray icons, ctrl tab between panels, seek in the media card, icons that show state, IPC `keyboard` and `island` |
+| 6 Controls | volume per app, disconnect a network, forget a Bluetooth device, direct Wi-Fi and Bluetooth switches, lists over nine, recording block, header with uptime |
+| 7 Notifications | card with picture, body and actions; pause under the pointer; critical ones stay; long text; captures in the list |
+| 8 Dashboard | memory graph, battery time, storage totals |
+| 9 Displays | typed positions, choosing an off screen by mouse, list of modes, night light slider, fixed themes, tooltips |
+| 11, 12 | action name on the password question, uptime widget, a click on the lock's ring submits |
