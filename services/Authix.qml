@@ -324,9 +324,9 @@ Singleton {
     }
 
     // Live codes while the page is visible. Restarts if it stops early.
-    Process {
+    Child {
         id: watch
-        command: ["sh", "-c", 'PATH="$HOME/.local/bin:$HOME/.nix-profile/bin:/run/current-system/sw/bin:$PATH"; exec authix watch --json']
+        run: ["sh", "-c", 'PATH="$HOME/.local/bin:$HOME/.nix-profile/bin:/run/current-system/sw/bin:$PATH"; exec authix watch --json']
         stdout: SplitParser {
             onRead: line => {
                 let w;

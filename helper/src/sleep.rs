@@ -18,16 +18,40 @@ use zbus::zvariant::OwnedFd;
 /// logind waits 5 s at most (`InhibitDelayMaxSec`).
 const LIMIT: Duration = Duration::from_millis(4500);
 
-fn locked() -> bool {
-    let Ok(root) = sys::root() else { return false };
+/// Tells the lock that there is no time for its way in. Its answer is "locked" when nothing of the
+/// desktop is left on the screens; without a lock there is none.
+fn hurry() -> Option<String> {
     let mut ask = sys::qs();
-    ask.args(["ipc", "-p"]).arg(root.join("lock")).args(["call", "lock", "status"]);
-    sys::output(&mut ask, Duration::from_secs(1)).is_ok_and(|text| text.trim() == "locked")
+    ask.args(["ipc", "-p"]).arg(sys::root().ok()?.join("lock")).args(["call", "lock", "sleep"]);
+    sys::output(&mut ask, Duration::from_secs(1)).ok()
+}
+
+fn lock() {
+    let began = Instant::now();
+    let mut started = false;
+    while began.elapsed() < LIMIT {
+        match hurry() {
+            Some(answer) if answer.trim() == "locked" => return,
+            // Also when the user had just unlocked: that lock ends while we ask.
+            None if !started => {
+                started = true;
+                if let Err(error) = start("lock") {
+                    eprintln!("sleep-lock: {error}");
+                }
+            }
+            _ => {}
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
 }
 
 fn start(action: &str) -> Res {
     let mut own = sys::myself()?;
-    own.arg(action).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    own.arg(action)
+        .env("QS_LOCK_INSTANT", "1")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
     sys::detach(&own)
 }
 
@@ -93,15 +117,7 @@ pub fn run() -> Res {
             start("wake")?;
             continue;
         }
-        if !locked() {
-            if let Err(error) = start("lock") {
-                eprintln!("sleep-lock: {error}");
-            }
-            let began = Instant::now();
-            while began.elapsed() < LIMIT && !locked() {
-                std::thread::sleep(Duration::from_millis(100));
-            }
-        }
+        lock();
         delay = None;
     }
     Err("logind went away".into())

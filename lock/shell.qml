@@ -12,7 +12,9 @@ ShellRoot {
     // Underscan of the primary: left, top, right, bottom.
     readonly property var insets: (Quickshell.env("QS_LOCK_INSETS") || "").split(",").map(Number)
     property bool leaving: false
-    readonly property bool instant: Quickshell.env("QS_SUSPEND_AFTER_LOCK") === "1"
+    // No way in: the machine sleeps soon.
+    property bool instant: suspendPending || Quickshell.env("QS_LOCK_INSTANT") === "1"
+    property var surfaces: []
     Component.onCompleted: Quickshell.watchFiles = false
     LockBackdrop {
         id: backdrop
@@ -39,8 +41,13 @@ ShellRoot {
         WlSessionLockSurface {
             id: surface
             color: LockTheme.background
+            // The other screens are plain from the start.
+            readonly property bool covered: !primary || scene.covered
+            Component.onCompleted: root.surfaces.push(surface)
+            Component.onDestruction: root.surfaces = root.surfaces.filter(s => s !== surface)
             readonly property bool primary: !root.primaryScreen || (surface.screen !== null && surface.screen.name === root.primaryScreen)
             LockSurface {
+                id: scene
                 anchors.fill: parent
                 anchors.leftMargin: root.insets[0] || 0
                 anchors.topMargin: root.insets[1] || 0
@@ -81,7 +88,14 @@ ShellRoot {
                 root.suspendPending = true;
         }
         function status(): string {
-            return lock.secure ? "locked" : "locking";
+            if (root.leaving)
+                return "leaving";
+            return lock.secure && root.surfaces.every(s => s.covered) ? "locked" : "locking";
+        }
+        // For sleep-lock, which asks until the answer is "locked".
+        function sleep(): string {
+            root.instant = true;
+            return status();
         }
     }
 }

@@ -52,19 +52,32 @@ Item {
         color: LockTheme.background
     }
     property bool settled: instant
+    property real fade: settled && !leaving ? 1 : 0
+    Behavior on fade {
+        NumberAnimation {
+            duration: LockTheme.slow
+            easing.type: Easing.OutCubic
+        }
+    }
+    // The screen shows a frame in the locked look: nothing of the desktop can be read.
+    property int frames: 0
+    readonly property bool covered: frames > 1
     Component.onCompleted: settled = true
     LockScene {
         id: scene
         anchors.fill: parent
         snapshot: root.snapshot
         clockShown: root.prompt
-        veil: root.settled && !root.leaving ? 1 : 0
-        Behavior on veil {
-            enabled: !root.instant || root.leaving
-            NumberAnimation {
-                duration: LockTheme.slow
-                easing.type: Easing.OutCubic
-            }
+        // Not a Behavior that `instant` turns off: a fade that runs would run on.
+        veil: root.instant && !root.leaving ? 1 : root.fade
+        onVeilChanged: root.frames = 0
+    }
+    // Swaps are reported late: the first one can be of a frame from before the veil was closed.
+    Connections {
+        target: root.covered || scene.veil < 1 ? null : root.Window.window
+        function onFrameSwapped() {
+            root.frames++;
+            root.Window.window.update();
         }
     }
     MouseArea {

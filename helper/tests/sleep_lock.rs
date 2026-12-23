@@ -1,5 +1,6 @@
 //! Runs `latticectl run sleep-lock` with a bus, a logind, a session socket and a qs of its own.
 #![expect(clippy::unwrap_used, clippy::expect_used, reason = "a test stops at the first surprise")]
+use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use std::fs::{self, File};
 use std::io::{PipeReader, Read, pipe};
 use std::os::unix::fs::symlink;
@@ -174,14 +175,39 @@ fn the_lock_stays_when_it_ends() {
     let mut helper = world.helper("wayland-0");
     let delay = world.delay();
     world.sleep();
-    let locked = world.dir.join("locked");
-    let lock = soon("the lock", || fs::read_to_string(&locked).ok().filter(|pid| pid.ends_with('\n')));
+    let file = world.dir.join("lock");
+    let lock = soon("the lock", || fs::read_to_string(&file).ok().filter(|pid| pid.ends_with('\n')));
+    assert_eq!(
+        fs::read_to_string(world.dir.join("instant")).unwrap(),
+        "1\n",
+        "no slow way in before a sleep"
+    );
     given_back(delay);
     drop(session);
     ends("the helper", &mut helper);
     let there = Path::new("/proc").join(lock.trim()).exists();
     let _ = Command::new("kill").arg(lock.trim()).status();
     assert!(there, "the lock ended with the helper");
+}
+
+/// The user locked a moment ago: the desktop can still be read below the lock.
+#[test]
+fn it_waits_for_a_lock_on_its_way_in() {
+    let world = World::new("fading");
+    let session = world.session("wayland-0");
+    fs::write(world.dir.join("answer"), "fading\n").unwrap();
+    let mut helper = world.helper("wayland-0");
+    let delay = world.delay();
+    world.sleep();
+    let calls = || fs::read_to_string(world.dir.join("calls")).unwrap_or_default().lines().count();
+    soon("three questions", || (calls() >= 3).then_some(()));
+    let mut ends_now = [PollFd::new(&delay, PollFlags::empty())];
+    assert_eq!(poll(&mut ends_now, Some(&Timespec::default())).unwrap(), 0, "the machine sleeps too early");
+    fs::write(world.dir.join("answer"), "locked\n").unwrap();
+    given_back(delay);
+    assert!(!world.dir.join("lock").exists(), "a second lock");
+    drop(session);
+    ends("the helper", &mut helper);
 }
 
 /// Helpers from before this rule never end: in Python, and in Rust with one file for all sessions.
