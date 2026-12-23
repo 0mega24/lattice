@@ -24,7 +24,7 @@ Item {
     readonly property string words: (mode ? query.slice(1) : query).trim()
     readonly property string lower: words.toLowerCase()
     // A list that is still being read is not an empty one.
-    readonly property bool busy: clipList.running || Keybinds.busy
+    readonly property bool busy: clipList.running
 
     function matches(text) {
         const hay = text.toLowerCase();
@@ -156,12 +156,8 @@ Item {
         return apps();
     }
 
-    onModeChanged: {
-        if (mode === "#")
-            clipList.running = true;
-        if (mode === "?")
-            Keybinds.refresh();
-    }
+    onModeChanged: if (mode === "#")
+        clipList.running = true
     onWordsChanged: if (mode === "=")
         wait.restart()
 

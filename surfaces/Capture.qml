@@ -16,7 +16,7 @@ Scope {
     property string tmp: ""
     property string file: ""
     property var screen: null
-    readonly property var content: Shale.contentFor(screen)
+    readonly property var content: Shale.areaOf(screen)
 
     Connections {
         target: ShellState

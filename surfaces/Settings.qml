@@ -480,7 +480,6 @@ Item {
                     Section {
                         id: keys
                         index: 4
-                        Component.onCompleted: Keybinds.refresh()
                         Repeater {
                             model: ["shell", "windows", "scratchpads", "apps", "media"]
                             ColumnLayout {

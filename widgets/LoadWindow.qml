@@ -13,7 +13,7 @@ import "../components/frame.js" as Frame
 // memory; it redraws once per reading, every 2 s.
 PanelWindow {
     id: win
-    readonly property bool open: DeepClock.screen !== null && Config.loadLayer !== "off" && (Widgets.editing || Config.desktopWidgets === "always" || (Config.desktopWidgets === "desktop" && !Shale.coveredFor(DeepClock.screen.name)))
+    readonly property bool open: DeepClock.screen !== null && Config.loadLayer !== "off" && (Widgets.editing || Config.desktopWidgets === "always" || (Config.desktopWidgets === "desktop" && !Shale.coveredOn(DeepClock.screen.name)))
     readonly property bool cut: Config.loadLayer === "behind" && DeepClock.hasMap && mapImage.status === Image.Ready
 
     screen: DeepClock.screen ?? Quickshell.screens[0]

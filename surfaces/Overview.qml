@@ -33,27 +33,18 @@ PanelWindow {
     visible: ready
     property bool ready: false
     onReadyChanged: Snapshots.paused = ready
-    // Desktop chosen from a workspace card. Switched to only once this
-    // surface is gone: Shale restores focus to the previous window when an
-    // exclusive layer unmaps, and that window (still mid hide-animation)
-    // would pull the old desktop back.
-    property string pendingScreen: ""
-    property string pendingDesk: ""
-    Component.onDestruction: {
-        Snapshots.paused = false;
-        if (pendingDesk)
-            Shale.focus(pendingScreen, pendingDesk);
-    }
+    Component.onDestruction: Snapshots.paused = false
 
     readonly property string screenName: screen?.name ?? ""
-    readonly property var desktops: Shale.desktopsFor(screenName)
-    readonly property var current: desktops.find(d => d.letter === d.letter.toLowerCase()) ?? null
-    readonly property string currentName: current?.name ?? ""
-    readonly property var shown: desktops.filter(d => d.name === currentName || d.letter.toLowerCase() !== "f")
-    property var windows: []
+    readonly property int current: Shale.shownOn(screenName)?.id ?? 0
+    // Ids: the sections with a card, and the windows in them, those of the current section first.
+    readonly property var sections: Shale.sectionsOn(screenName).filter(id => id === current || Shale.used[id])
+    readonly property var windows: [current, ...sections.filter(id => id !== current)].reduce((all, id) => all.concat(Object.values(Shale.windows).filter(w => w.section === id).map(w => w.id)), [])
+    // Window id -> its picture.
+    property var shots: ({})
     property int selected: 0
     readonly property string query: search.text.trim().toLowerCase()
-    readonly property var matches: windows.filter(w => !query || w.title.toLowerCase().includes(query) || w.appId.toLowerCase().includes(query))
+    readonly property var matches: windows.filter(id => [Shale.windows[id]?.title, Shale.windows[id]?.app_id].some(text => text?.toLowerCase().includes(query)))
     onMatchesChanged: selected = Math.min(selected, Math.max(0, matches.length - 1))
     onSelectedChanged: {
         const item = cards.itemAt(selected);
@@ -65,40 +56,35 @@ PanelWindow {
             scroller.contentY = item.y + item.height - scroller.height;
     }
 
-    function shotKey(desk) {
-        return screenName + "/" + desk;
+    // The snapshot of a section has its name, also in the file.
+    function shotKey(section) {
+        return screenName + "/" + (Shale.sections[section]?.name ?? "");
     }
     function close() {
         ShellState.overview = false;
     }
-    function toplevelFor(w) {
-        const all = ToplevelManager.toplevels.values;
-        return all.find(t => t.appId === w.appId && t.title === w.title) ?? null;
-    }
-    function activate(w) {
-        if (!w)
+    function activate(window) {
+        if (!window)
             return;
-        Shale.focus(screenName, w.desk);
-        toplevelFor(w)?.activate();
+        Shale.focusWindow(window);
         close();
     }
-    function goTo(desk) {
-        pendingScreen = screenName;
-        pendingDesk = desk;
+    function goTo(section) {
+        Shale.showSection(section);
         close();
     }
 
     Component.onCompleted: {
         if (current)
-            Snapshots.take(screenName, current.name);
+            Snapshots.take(screenName, Shale.sections[current].name);
         else
             ready = true;
-        shots.running = true;
+        capture.running = true;
     }
     Connections {
         target: Snapshots
         function onTaken(key) {
-            if (root.current && key === root.shotKey(root.current.name))
+            if (root.current && key === root.shotKey(root.current))
                 root.ready = true;
         }
     }
@@ -108,28 +94,21 @@ PanelWindow {
         onTriggered: root.ready = true
     }
 
-    // Each window captured on its own with grim -T, so hidden workspaces'
-    // windows show too (as they last drew).
+    // Each window captured on its own with grim -T, so the windows of hidden
+    // sections show too (as they last drew).
     Process {
-        id: shots
-        command: [Config.ctl, "run", "windows", (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/quickshell-windows"]
+        id: capture
+        readonly property string folder: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/quickshell-windows"
+        command: [Config.ctl, "run", "windows", folder, ...root.windows.map(id => Shale.windows[id].identifier)]
         stdout: StdioCollector {
             onStreamFinished: {
-                let list = [];
-                try {
-                    list = JSON.parse(text);
-                } catch (e) {}
-                const output = Shale.outputs.find(o => o.connector === root.screenName);
-                const order = root.shown.map(d => d.name);
-                const stamp = Date.now();
-                root.windows = list.filter(w => !output || w.monitor?.id === output.id).map(w => ({
-                            desk: w.desktop?.name ?? "",
-                            w: w.rectangle.width,
-                            h: w.rectangle.height,
-                            appId: w.app_id || "",
-                            title: w.title || "",
-                            shot: w.shot ? "file://" + w.shot + "?" + stamp : ""
-                        })).sort((a, b) => (a.desk === root.currentName ? -1 : 0) - (b.desk === root.currentName ? -1 : 0) || order.indexOf(a.desk) - order.indexOf(b.desk));
+                const done = text.split("\n"), shots = {};
+                for (const id of root.windows) {
+                    const identifier = Shale.windows[id]?.identifier;
+                    if (done.includes(identifier))
+                        shots[id] = `file://${capture.folder}/${identifier}.png?${Date.now()}`;
+                }
+                root.shots = shots;
             }
         }
     }
@@ -146,7 +125,7 @@ PanelWindow {
         Image {
             id: backdrop
             anchors.fill: parent
-            source: root.current ? (Snapshots.shots[root.shotKey(root.current.name)] ?? "") : ""
+            source: Snapshots.shots[root.shotKey(root.current)] ?? ""
             fillMode: Image.PreserveAspectCrop
             visible: false
         }
@@ -192,13 +171,15 @@ PanelWindow {
             Layout.alignment: Qt.AlignHCenter
             spacing: 16
             Repeater {
-                model: root.shown
+                model: ScriptModel {
+                    values: root.sections
+                }
                 ColumnLayout {
                     id: deskCard
-                    required property var modelData
-                    readonly property bool isCurrent: modelData.name === root.currentName
+                    required property int modelData
+                    readonly property bool isCurrent: modelData === root.current
                     // Its snapshot, or before a visit, its first window's capture.
-                    readonly property string shot: Snapshots.shots[root.shotKey(modelData.name)] ?? root.windows.find(w => w.desk === modelData.name && w.shot)?.shot ?? ""
+                    readonly property string shot: Snapshots.shots[root.shotKey(modelData)] ?? root.shots[root.windows.find(id => Shale.windows[id]?.section === modelData && root.shots[id])] ?? ""
                     spacing: 6
                     Rectangle {
                         implicitWidth: 200
@@ -221,11 +202,11 @@ PanelWindow {
                             }
                         }
                         StateLayer {
-                            onClicked: root.goTo(deskCard.modelData.name)
+                            onClicked: root.goTo(deskCard.modelData)
                         }
                     }
                     Label {
-                        text: deskCard.modelData.name + (deskCard.isCurrent ? " · current" : "")
+                        text: (Shale.sections[deskCard.modelData]?.name ?? "") + (deskCard.isCurrent ? " · current" : "")
                         color: deskCard.isCurrent ? Colors.accent : Colors.dim
                         font.pixelSize: Theme.textSmall
                     }
@@ -268,17 +249,21 @@ PanelWindow {
                 readonly property real cardWidth: Math.min(440, (root.width - 160 - (columns - 1) * 28) / columns)
                 Repeater {
                     id: cards
-                    model: root.matches
+                    model: ScriptModel {
+                        values: root.matches
+                    }
                     ColumnLayout {
                         id: card
-                        required property var modelData
+                        required property int modelData
                         required property int index
                         readonly property bool isSelected: index === root.selected
-                        readonly property string shot: modelData.shot
+                        readonly property string shot: root.shots[modelData] ?? ""
+                        readonly property var win: Shale.windows[modelData] ?? null
+                        readonly property string appId: win?.app_id ?? ""
                         spacing: 8
                         Rectangle {
                             implicitWidth: grid.cardWidth
-                            implicitHeight: Math.round(Math.max(grid.cardWidth * 0.45, Math.min(grid.cardWidth * 0.7, grid.cardWidth * card.modelData.h / Math.max(1, card.modelData.w))))
+                            implicitHeight: Math.round(Math.max(grid.cardWidth * 0.45, Math.min(grid.cardWidth * 0.7, grid.cardWidth * (card.win?.box.height ?? 0) / Math.max(1, card.win?.box.width ?? 1))))
                             radius: Theme.radiusPanel
                             color: Colors.layer2
                             border.width: card.isSelected ? Theme.focusWidth : 0
@@ -300,7 +285,7 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     visible: card.shot === ""
                                     size: 48
-                                    source: Quickshell.iconPath(DesktopEntries.heuristicLookup(card.modelData.appId)?.icon ?? "", true) || Quickshell.iconPath("application-x-executable", true)
+                                    source: Quickshell.iconPath(DesktopEntries.heuristicLookup(card.appId)?.icon ?? "", true) || Quickshell.iconPath("application-x-executable", true)
                                 }
                             }
                             StateLayer {
@@ -314,19 +299,19 @@ PanelWindow {
                             spacing: 8
                             AppIcon {
                                 size: 18
-                                source: Quickshell.iconPath(DesktopEntries.heuristicLookup(card.modelData.appId)?.icon ?? "", true) || Quickshell.iconPath("application-x-executable", true)
+                                source: Quickshell.iconPath(DesktopEntries.heuristicLookup(card.appId)?.icon ?? "", true) || Quickshell.iconPath("application-x-executable", true)
                             }
                             Label {
-                                text: DesktopEntries.heuristicLookup(card.modelData.appId)?.name ?? card.modelData.appId
+                                text: DesktopEntries.heuristicLookup(card.appId)?.name ?? card.appId
                                 weight: Font.DemiBold
                             }
                             Label {
                                 Layout.fillWidth: true
-                                text: card.modelData.title
+                                text: card.win?.title ?? ""
                                 color: Colors.dim
                             }
                             Label {
-                                text: card.modelData.desk
+                                text: Shale.sections[card.win?.section]?.name ?? ""
                                 color: Colors.dim
                                 font.pixelSize: Theme.textSmall
                             }

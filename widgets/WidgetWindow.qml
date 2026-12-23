@@ -18,7 +18,7 @@ PanelWindow {
     readonly property var entry: Widgets.find(modelData)
     readonly property var home: entry ? Widgets.screenFor(entry.screen) : null
     readonly property bool primary: home !== null && Shale.isPrimary(home.name)
-    readonly property bool empty: home !== null && !Shale.coveredFor(home.name)
+    readonly property bool empty: home !== null && !Shale.coveredOn(home.name)
     readonly property bool selected: Widgets.selected.includes(modelData)
     // The readings run while the widget may show: what makes it ready can come from them.
     readonly property bool open: home !== null && (Widgets.editing || Config.desktopWidgets === "always" || (Config.desktopWidgets === "desktop" && empty))

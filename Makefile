@@ -59,6 +59,8 @@ test: helper ## Run the unit tests (pure logic only)
 	node tests/toml.mjs
 	node tests/keynames.mjs
 	node tests/setup.mjs
+	node tests/messages.mjs
+	node tests/shale.mjs
 	node tests/pam.mjs
 
 lint: ## Parse every QML, shell and Python file, lint helper/; fail on a stale .qsb

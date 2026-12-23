@@ -157,7 +157,7 @@ Singleton {
     // Drawn pictures of the folder for `spanKey`: wallpaper -> folder of its files. A side screen
     // then has its picture at once, without a run of the script.
     property var drawn: ({})
-    readonly property var layout: Span.layout(Displays.outputs, Shale.primaryOutput)
+    readonly property var layout: Span.layout(Displays.outputs, Shale.primaryScreen)
     readonly property bool multi: layout !== null
     // The saved wallpaper the shown span was made from: its transition plays the span in.
     property string spanBase: ""

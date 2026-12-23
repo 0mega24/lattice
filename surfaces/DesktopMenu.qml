@@ -25,7 +25,7 @@ Item {
         id: panel
         width: root.width
         crumb: "desktop"
-        title: Shale.desktopsFor(ShellState.screen?.name ?? "").find(d => d.letter === d.letter.toLowerCase())?.name ?? ""
+        title: Shale.shownOn(ShellState.screen?.name)?.name ?? ""
         shortcut: "right click"
         keys: [["↑↓", "move"], ["esc", "close"]]
 
