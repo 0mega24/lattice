@@ -13,11 +13,11 @@ const shell = {
 };
 const rules = [
     [/^group -a (\S+)$/, m => `desktop ${m[1]}`],
-    [/^easymotion node \{\} -d (\S+)$/, m => `pick a window for desktop ${m[1]}`],
-    [/^easymotion node \{\} -t (\S+)$/, m => `pick a window to make ${m[1] === "floating" ? "float" : "full screen"}`],
-    [/^easymotion node \{\} -c$/, () => "pick a window to close"],
-    [/^easymotion node \{\} -g marked/, () => "pick a window to mark"],
-    [/^easymotion$/, () => "pick a window"],
+    [/^(?:easymotion|labels) node \{\} -d (\S+)$/, m => `pick a window for desktop ${m[1]}`],
+    [/^(?:easymotion|labels) node \{\} -t (\S+)$/, m => `pick a window to make ${m[1] === "floating" ? "float" : "full screen"}`],
+    [/^(?:easymotion|labels) node \{\} -c$/, () => "pick a window to close"],
+    [/^(?:easymotion|labels) node \{\} -g marked/, () => "pick a window to mark"],
+    [/^(?:easymotion|labels)$/, () => "pick a window"],
     [/^node -d (\S+)$/, m => `window to desktop ${m[1]}`],
     [/^node -o 0?\.(\d)$/, m => `next split at ${m[1]}0 %`],
     [/^node -p (\w+)$/, m => `next window ${m[1] === "east" ? "to the right" : m[1] === "west" ? "to the left" : m[1] === "south" ? "below" : "above"}`],
@@ -55,9 +55,9 @@ const names = { Return: "enter", BackSpace: "back", comma: ",", period: ".", sla
 function plain(command) {
     const c = command.replace(/^\/bin\/sh -c\s*/, "").trim();
     const own = c.match(/^.*(?:shellctl|latticectl)"?\)?"?\s+(.*)$/);
-    if (own)
-        return shell[own[1]] ?? own[1];
-    const text = c.replace(/^\S*shalec"?\s+/, "");
+    const text = own ? own[1] : c.replace(/^\S*shalec"?\s+/, "");
+    if (own && shell[text])
+        return shell[text];
     for (const [is, say] of rules) {
         const m = text.match(is);
         if (m)

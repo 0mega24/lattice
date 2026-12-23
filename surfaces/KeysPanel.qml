@@ -15,8 +15,9 @@ Item {
     readonly property string termLower: field.text.trim().toLowerCase()
     readonly property var dupCombos: [].concat(...Keybinds.duplicates)
     readonly property var shown: {
-        const order = ["shell", "windows", "scratchpads", "apps", "media"];
-        return Keybinds.binds.filter(b => !termLower || `${b.keys} ${b.label} ${b.group}`.toLowerCase().includes(termLower)).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
+        const found = Keybinds.binds.filter(b => !termLower || `${b.keys} ${b.label} ${b.group}`.toLowerCase().includes(termLower));
+        // Not sort(): it mixes the rows of one group in QML.
+        return [].concat(...["shell", "windows", "scratchpads", "apps", "media"].map(group => found.filter(b => b.group === group)));
     }
     onShownChanged: current = 0
 
