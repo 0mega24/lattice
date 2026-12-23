@@ -45,3 +45,31 @@ function summary(windows) {
     }
     return { used, covered };
 }
+
+// The sections of a screen, in their order.
+function sectionsOn(sections, screen) {
+    return Object.values(sections).filter(s => s.screen === screen).sort((a, b) => a.order - b.order);
+}
+
+// The section that a screen shows. With the dock away it can show several of one workspace side by side: then the
+// focused one, or the first. A blank screen shows none.
+function shownOn(sections, screen, focused) {
+    const shown = sectionsOn(sections, screen).filter(s => s.shown);
+    return shown.find(s => s.id === focused) ?? shown[0] ?? null;
+}
+
+// The workspaces of a screen, in the order of its sections, each with the ids of its sections there.
+// `used` is the one of summary().
+function workspacesOn(sections, screen, used) {
+    const found = new Map();
+    for (const s of sectionsOn(sections, screen)) {
+        if (!found.has(s.workspace))
+            found.set(s.workspace, { id: s.workspace, sections: [], shown: false, use: "" });
+        const workspace = found.get(s.workspace);
+        workspace.sections.push(s.id);
+        workspace.shown = workspace.shown || s.shown;
+        if (workspace.use !== "urgent")
+            workspace.use = used[s.id] ?? workspace.use;
+    }
+    return [...found.values()];
+}
