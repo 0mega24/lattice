@@ -1,26 +1,33 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Widgets
 
-// The password: dashes that rise with each letter, or your picture in a ring. The field itself is
-// invisible, and shows for prompts that echo, such as one-time codes.
-Column {
+// The login card beside the clock, one stack: a ring in which each letter lights an arc, or dashes that rise; who it is;
+// and what to do. The field itself is invisible, and shows for prompts that echo, such as one-time codes.
+Item {
     id: root
     required property var context
     property bool preview: false
     property bool greeter: false
-    property color ink: LockTheme.foreground
-    readonly property bool ringed: LockTheme.settings.lockPrompt === "ring"
+    // What the password does instead of unlocking: [name, icon, word], or null.
+    property var act: null
+    readonly property bool ringed: LockTheme.settings.lockPrompt !== "dashes"
+    property real ringTall: 150
+    readonly property real words: Math.round(Math.max(18, Math.min(36, ringTall * 0.15)))
+    implicitWidth: Math.round(Math.max(240, ringTall * 1.75))
+    implicitHeight: Math.round(stack.height + 2 * 28)
+    readonly property int typed: password.text.length
     readonly property bool busy: context.checking ?? (context.busy && !context.responseRequired)
     readonly property bool failed: context.status.startsWith("Authentication failed") || context.status.startsWith("Authentication error")
     readonly property bool echo: context.responseVisible
     property bool caps: false
-    width: 320
-    spacing: 12
+    property bool ctrl: false
+    // Gets each key first; true when it took the key.
+    property var keys: () => false
 
+    signal dropped
     function take() {
         password.forceActiveFocus();
     }
@@ -36,8 +43,8 @@ Column {
         ignoreUnknownSignals: true
         function onFailed() {
             shake.restart();
-            if (ring.item)
-                ring.item.fail();
+            if (drawn.item?.fail)
+                drawn.item.fail();
         }
         function onResponseRequiredChanged() {
             if (root.context.responseRequired)
@@ -48,7 +55,7 @@ Column {
                 root.take();
         }
     }
-    transform: Translate {
+    Translate {
         id: shift
     }
     SequentialAnimation {
@@ -72,156 +79,195 @@ Column {
         duration: LockTheme.fast / 2.5
     }
 
-    Loader {
-        id: ring
-        anchors.horizontalCenter: parent.horizontalCenter
-        active: root.ringed
-        visible: active
-        sourceComponent: LockRing {
-            hasInput: password.text.length > 0
-            busy: root.busy
-            ClippingRectangle {
-                anchors.centerIn: parent
-                width: 112
-                height: 112
-                radius: 56 // round: avatar
-                color: LockTheme.surface
-                Text {
-                    anchors.centerIn: parent
-                    visible: face.status !== Image.Ready
-                    text: (Quickshell.env("USER") || "?").charAt(0).toUpperCase()
-                    color: LockTheme.accent
-                    font.family: LockTheme.faces.title.family
-                    font.weight: LockTheme.faces.title.weight
-                    font.variableAxes: LockTheme.faces.title.axes
-                    font.pixelSize: 44
+    Column {
+        id: stack
+        anchors.centerIn: parent
+        width: parent.width - 32
+        Loader {
+            id: drawn
+            anchors.horizontalCenter: parent.horizontalCenter
+            transform: shift
+            sourceComponent: root.ringed ? ring : dashes
+        }
+        Item {
+            width: 1
+            height: 16
+        }
+        LockWords {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: root.act ? root.act[2] : Quickshell.env("USER") || ""
+            font.pixelSize: root.words
+            strong: true
+        }
+        Item {
+            width: 1
+            height: 4
+        }
+        LockWords {
+            id: hint
+            font.pixelSize: Math.max(15, Math.round(root.words * 0.72))
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            readonly property bool bad: root.failed && root.typed === 0 && !root.busy
+            text: {
+                if (root.busy)
+                    return "Checking";
+                if (root.caps && root.typed > 0)
+                    return "Caps Lock is on";
+                if (root.typed > 0)
+                    return "Enter to " + (root.act ? root.act[2].toLowerCase() : root.greeter ? "log in" : "unlock");
+                if (root.failed)
+                    return root.context.status.startsWith("Authentication failed") ? "Wrong, try again" : root.context.status;
+                if (root.act)
+                    return "Password to " + root.act[2].toLowerCase();
+                return root.echo ? root.context.status : root.preview ? "Preview, not locked" : "Type your password";
+            }
+            color: bad ? LockTheme.red : LockTheme.foreground
+        }
+        Item {
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: parent.width
+            height: root.echo ? 38 : 0
+            Rectangle {
+                anchors.fill: parent
+                visible: root.echo
+                radius: 6
+                color: LockTheme.alpha(LockTheme.surface, 0.72)
+                border.width: password.activeFocus ? 2 : 0
+                border.color: LockTheme.accent
+            }
+            Controls.TextField {
+                id: password
+                anchors.fill: parent
+                anchors.leftMargin: 20
+                anchors.rightMargin: 20
+                opacity: root.echo ? 1 : 0
+                color: LockTheme.foreground
+                font.family: LockTheme.faces.typed.family
+                font.weight: LockTheme.faces.typed.weight
+                font.variableAxes: LockTheme.faces.typed.axes
+                font.pixelSize: 15
+                background: null
+                padding: 0
+                verticalAlignment: TextInput.AlignVCenter
+                echoMode: root.echo ? TextInput.Normal : TextInput.Password
+                enabled: !root.context.busy || root.context.responseRequired
+                focus: true
+                property int previousLength: 0
+                onTextChanged: {
+                    if (text.length !== previousLength && text.length > 0 && drawn.item?.hit)
+                        drawn.item.hit(text.length > previousLength ? "key" : "back");
+                    previousLength = text.length;
                 }
-                Image {
-                    id: face
-                    anchors.fill: parent
-                    source: "file://" + LockTheme.home + "/.face"
-                    fillMode: Image.PreserveAspectCrop
-                    sourceSize.width: 224
-                    sourceSize.height: 224
+                Component.onCompleted: forceActiveFocus()
+                onEnabledChanged: if (enabled)
+                    forceActiveFocus()
+                onAccepted: root.submit()
+                // Qt does not tell the state of Caps Lock: a letter without the case of Shift does.
+                Keys.onReleased: event => root.ctrl = event.key !== Qt.Key_Control && event.modifiers & Qt.ControlModifier
+                Keys.onPressed: event => {
+                    root.ctrl = event.key === Qt.Key_Control || event.modifiers & Qt.ControlModifier;
+                    if (root.keys(event)) {
+                        event.accepted = true;
+                        return;
+                    }
+                    const t = event.text;
+                    if (event.key === Qt.Key_CapsLock)
+                        root.caps = false;
+                    else if (t.length === 1 && t.toLowerCase() !== t.toUpperCase())
+                        root.caps = (t !== t.toLowerCase()) !== !!(event.modifiers & Qt.ShiftModifier);
+                    event.accepted = false;
+                }
+                Keys.onEscapePressed: {
+                    clear();
+                    root.dropped();
+                    root.context.cancel();
                 }
             }
         }
     }
-    Row {
-        id: dashes
-        anchors.horizontalCenter: parent.horizontalCenter
-        visible: !root.ringed && !root.echo
-        height: 44
-        spacing: 5
-        // The wave while the password is checked.
-        property real sweep: 0
-        NumberAnimation on sweep {
-            running: root.busy && dashes.visible && LockTheme.slow > 0
-            from: 0
-            to: 1
-            duration: LockTheme.slow * 3
-            loops: Animation.Infinite
+    Component {
+        id: ring
+        LockRing {
+            width: root.ringTall
+            height: root.ringTall
+            thickness: Math.max(6, Math.round(width / 26))
+            hasInput: root.typed > 0
+            busy: root.busy
+            // Your picture, or your letter; a chosen act has its sign there.
+            ClippingRectangle {
+                anchors.centerIn: parent
+                width: Math.round(parent.width * 0.74)
+                height: width
+                radius: width / 2 // round: avatar
+                color: LockTheme.surface
+                LockWords {
+                    anchors.centerIn: parent
+                    visible: face.status !== Image.Ready && root.act === null
+                    text: (Quickshell.env("USER") || "?").charAt(0).toUpperCase()
+                    color: root.failed && root.typed === 0 ? LockTheme.red : LockTheme.accent
+                    font.pixelSize: parent.width * 0.42
+                    strong: true
+                }
+                Image {
+                    id: face
+                    anchors.fill: parent
+                    visible: root.act === null
+                    source: "file://" + LockTheme.home + "/.face"
+                    fillMode: Image.PreserveAspectCrop
+                    sourceSize.width: 256
+                    sourceSize.height: 256
+                }
+                LockIcon {
+                    anchors.centerIn: parent
+                    visible: root.act !== null
+                    name: root.act?.[1] ?? "power"
+                    size: parent.width * 0.4
+                    color: LockTheme.accent
+                }
+            }
         }
-        Repeater {
-            model: 12
-            Item {
-                id: dash
-                required property int index
-                readonly property bool on: root.busy || index < password.text.length
-                width: 20
-                height: 44
-                Rectangle {
-                    anchors.bottom: parent.bottom
-                    width: parent.width
-                    height: root.busy && LockTheme.slow > 0 ? 6 + 22 * Math.max(0, Math.cos((dashes.sweep - dash.index / 12) * 2 * Math.PI)) : dash.on ? 28 : 6
-                    radius: 3
-                    color: dash.on ? LockTheme.accent : LockTheme.alpha(root.ink, 0.45)
-                    Behavior on height {
-                        enabled: !root.busy
-                        NumberAnimation {
-                            duration: LockTheme.fast
-                            easing.type: Easing.OutBack
+    }
+    Component {
+        id: dashes
+        Row {
+            id: dashRow
+            height: 44
+            spacing: 5
+            // The wave while the password is checked.
+            property real sweep: 0
+            NumberAnimation on sweep {
+                running: root.busy && LockTheme.slow > 0
+                from: 0
+                to: 1
+                duration: LockTheme.slow * 3
+                loops: Animation.Infinite
+            }
+            Repeater {
+                model: 12
+                Item {
+                    id: dash
+                    required property int index
+                    readonly property bool on: root.busy || index < password.text.length
+                    width: 13
+                    height: 44
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        width: parent.width
+                        height: root.busy && LockTheme.slow > 0 ? 6 + 22 * Math.max(0, Math.cos((dashRow.sweep - dash.index / 12) * 2 * Math.PI)) : dash.on ? 28 : 6
+                        radius: 3
+                        color: dash.on ? LockTheme.accent : LockTheme.alpha(LockTheme.foreground, 0.45)
+                        Behavior on height {
+                            enabled: !root.busy
+                            NumberAnimation {
+                                duration: LockTheme.fast
+                                easing.type: Easing.OutBack
+                            }
                         }
                     }
                 }
             }
         }
-    }
-    Item {
-        anchors.horizontalCenter: parent.horizontalCenter
-        width: 300
-        height: root.echo ? 48 : 0
-        Rectangle {
-            anchors.fill: parent
-            visible: root.echo
-            radius: 6
-            color: LockTheme.alpha(LockTheme.surface, 0.72)
-            border.width: password.activeFocus ? 2 : 0
-            border.color: LockTheme.accent
-        }
-        Controls.TextField {
-            id: password
-            anchors.fill: parent
-            anchors.leftMargin: 20
-            anchors.rightMargin: 20
-            opacity: root.echo ? 1 : 0
-            color: LockTheme.foreground
-            font.family: LockTheme.faces.typed.family
-            font.weight: LockTheme.faces.typed.weight
-            font.variableAxes: LockTheme.faces.typed.axes
-            font.pixelSize: 15
-            background: null
-            padding: 0
-            verticalAlignment: TextInput.AlignVCenter
-            echoMode: root.echo ? TextInput.Normal : TextInput.Password
-            enabled: !root.context.busy || root.context.responseRequired
-            focus: true
-            property int previousLength: 0
-            onTextChanged: {
-                if (ring.item && text.length !== previousLength && text.length > 0)
-                    ring.item.hit(text.length > previousLength ? "key" : "back");
-                previousLength = text.length;
-            }
-            Component.onCompleted: forceActiveFocus()
-            onEnabledChanged: if (enabled)
-                forceActiveFocus()
-            onAccepted: root.submit()
-            // Qt does not tell the state of Caps Lock: a letter without the case of Shift does.
-            Keys.onPressed: event => {
-                const t = event.text;
-                if (event.key === Qt.Key_CapsLock)
-                    root.caps = false;
-                else if (t.length === 1 && t.toLowerCase() !== t.toUpperCase())
-                    root.caps = (t !== t.toLowerCase()) !== !!(event.modifiers & Qt.ShiftModifier);
-                event.accepted = false;
-            }
-            Keys.onEscapePressed: {
-                clear();
-                root.context.cancel();
-            }
-        }
-    }
-    Text {
-        width: parent.width
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.WordWrap
-        textFormat: Text.PlainText
-        readonly property bool bad: root.failed && password.text.length === 0
-        text: {
-            if (root.busy)
-                return "Checking";
-            if (root.caps && password.text.length > 0)
-                return "Caps Lock is on";
-            if (password.text.length > 0)
-                return root.greeter ? "Enter to log in" : "Enter to unlock";
-            if (root.failed)
-                return root.context.status.startsWith("Authentication failed") ? "Wrong password, try again" : root.context.status;
-            return root.echo ? root.context.status : root.preview ? "Preview, not locked" : "Type your password";
-        }
-        color: bad ? LockTheme.red : root.ink
-        font.family: LockTheme.faces.words.family
-        font.weight: LockTheme.faces.words.weight
-        font.variableAxes: LockTheme.faces.words.axes
-        font.pixelSize: 14
     }
 }

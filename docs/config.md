@@ -221,10 +221,12 @@ when the configuration is built:
 | `idleLock` | bool | `true` | Lock the session after a time without input. |
 | `lockTimeout` | `60`, `120`, `300`, `600`, `900`, `1800` | `300` | Seconds without input before the session locks. |
 | `lockBackdrop` | `"session"`, `"wallpaper"` | `"session"` | What the lock screen shows: session is what was on the screen, out of focus; wallpaper is the sharp picture with the big clock behind its subject. |
-| `lockPrompt` | `"dashes"`, `"ring"` | `"dashes"` | How the lock screen shows typing: dashes that rise with each letter, or ~/.face in a ring, which does not show the length. |
-| `lockParts` | `"date"`, `"weather"`, `"media"`, `"notifications"`, `"battery"` | `["date","weather","media","notifications","battery"]` | What the lock screen shows besides the clock and the password. Notifications are only counted, never read out. |
-| `lockDim` | 0 to 0.9 | `0.5` | How much the lock screen covers its background. |
-| `lockBlur` | 0.3 to 1 | `1` | How far the session behind the lock is out of focus. Not below 30 %, where text could be read. |
+| `lockPrompt` | `"ring"`, `"dashes"` | `"ring"` | How the lock screen shows typing, beside the clock: a ring in which each letter lights an arc (with ~/.face in it when there is one), which does not show the length, or dashes that rise. |
+| `lockRingSize` | 0.5 to 1.6 | `1` | How large the ring on the login card is. The card grows with it. |
+| `lockFollow` | bool | `true` | The clock and the login card of the lock screen stand where the wallpaper has room for the clock. Off, they stay in the middle. |
+| `lockParts` | `"date"`, `"weather"`, `"media"`, `"notifications"`, `"battery"`, `"power"` | `["date","weather","media","notifications","battery","power"]` | What the lock screen shows besides the clock and the password. Notifications are only counted, never read out. |
+| `lockDim` | 0 to 0.9 | `0.4` | How much the lock screen covers its background. |
+| `lockBlur` | 0.3 to 1 | `0.5` | How far the session behind the lock is out of focus. Not below 30 %, where text could be read. |
 | `suspendCommand` | text | `"loginctl suspend"` | The command that suspends the machine. |
 
 ## Only in the file

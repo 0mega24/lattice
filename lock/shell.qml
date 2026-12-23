@@ -25,8 +25,21 @@ ShellRoot {
     LockContext {
         id: lockContext
         onUnlocked: {
-            root.leaving = true;
-            leave.start();
+            const act = action;
+            action = "";
+            if (act === "") {
+                root.leaving = true;
+                leave.start();
+                return;
+            }
+            // The session stays locked, also when the machine refuses.
+            Quickshell.execDetached(["sh", "-c", ({
+                        suspend: LockTheme.suspendCommand,
+                        restart: "loginctl reboot",
+                        logout: "loginctl terminate-session \"$XDG_SESSION_ID\"",
+                        poweroff: "loginctl poweroff"
+                    })[act]]);
+            Qt.callLater(begin);
         }
     }
     WlSessionLock {

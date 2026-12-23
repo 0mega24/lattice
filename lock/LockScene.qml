@@ -17,16 +17,22 @@ Item {
     readonly property bool picture: LockTheme.picture
     readonly property color ink: picture ? "#f7f7f7" : LockTheme.foreground
     readonly property color ground: picture ? "black" : LockTheme.background
-    readonly property real dim: LockTheme.settings.lockDim ?? 0.5
+    readonly property real dim: LockTheme.settings.lockDim ?? 0.4
     readonly property bool live: !picture && desktop.status === Image.Ready
 
     // The shell's place for this picture, so it lies on the desktop's clock, or the upper middle.
     readonly property var known: LockTheme.desktop.picture === LockTheme.wallpaper ? LockTheme.desktop : null
+    readonly property bool placed: !!known?.place
     readonly property var place: known?.place || ({
             x: 0.5,
             y: 0.36,
             size: LockTheme.settings.clockSize ?? 0.24
         })
+    // Where the clock goes as `forward` goes to 1: its middle, and the height of its digits, in pixels.
+    property vector3d front
+    property real forward: 1
+    // The width of the digits for a height of 1.
+    readonly property real aspect: line.advanceWidth / 100 / face.tall + 5 * (LockTheme.settings.clockSpacing ?? 0) / face.tall
     readonly property bool cut: picture && (known?.map ?? "") !== "" && map.status === Image.Ready
 
     SystemClock {
@@ -38,7 +44,7 @@ Item {
         id: desktop
         anchors.fill: parent
         source: root.picture ? "" : root.snapshot
-        visible: root.live && root.veil < 1
+        visible: root.live && root.veil < 1 && !clear.visible
         fillMode: Image.PreserveAspectCrop
         // Loaded before the first frame (about 0.1 s for 4K), so the wallpaper does not flash first.
         asynchronous: false
@@ -48,7 +54,7 @@ Item {
     Image {
         id: wallpaper
         readonly property var part: Frame.crop(implicitWidth, implicitHeight, root.width, root.height, LockTheme.settings.wallpaperFrames?.[LockTheme.wallpaper] ?? LockTheme.settings.wallpaperFrames?.[LockTheme.wallpaper.split("/").pop()] ?? null)
-        source: !root.live && LockTheme.wallpaper ? "file://" + LockTheme.wallpaper : ""
+        source: (!root.live || root.placed) && LockTheme.wallpaper ? "file://" + LockTheme.wallpaper : ""
         visible: root.picture && status === Image.Ready
         asynchronous: root.later || !root.picture
         width: root.width / part[2]
@@ -57,49 +63,100 @@ Item {
         y: -part[1] * height
         fillMode: Image.Stretch
     }
+    // The same picture out of focus, for the glass on the sharp wallpaper.
+    readonly property Item soft: blurred
     // Snapshots arrive raw from the lock-capture helper and are blurred here, on the GPU (on the CPU
     // it held up the lock and spun the fans). At a quarter size, so that the blur is wide enough to
     // hide text.
     ShaderEffectSource {
+        id: wall
+        sourceItem: bare.usable ? wallpaper : null
+        sourceRect: Qt.rect(-wallpaper.x, -wallpaper.y, root.width, root.height)
+        visible: false
+    }
+    ShaderEffectSource {
+        id: glyphs
+        sourceItem: bare.usable ? was : null
+        visible: false
+    }
+    // The digits as they were when the picture was taken: the minute goes on.
+    Text {
+        id: was
+        visible: false
+        width: face.width
+        height: face.height
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+        font: time.font
+        Component.onCompleted: text = time.now
+    }
+    component Unclock: ShaderEffect {
+        property real gone: 1
+        width: root.width
+        height: root.height
+        property var source: desktop
+        property var wall: wall
+        property var digits: glyphs
+        readonly property real wide: face.width * face.large / face.cap / root.width
+        readonly property real high: face.height * face.large / face.cap / root.height
+        property vector4d place: Qt.vector4d(root.place.x - wide / 2, root.place.y - high / 2, wide, high)
+        property color ink: "#f7f7f7"
+        property color accent: LockTheme.accent
+        property vector2d texel: Qt.vector2d(2 / Math.max(1, face.width), 2 / Math.max(1, face.height))
+        fragmentShader: Qt.resolvedUrl("unclock.frag.qsb")
+    }
+    Unclock {
+        id: bare
+        readonly property bool usable: root.live && root.placed && wallpaper.status === Image.Ready
+        visible: false
+    }
+    // Sharp, on the way in and out: the clock leaves its place as the other one comes forward.
+    Unclock {
+        id: clear
+        visible: bare.usable && root.veil < 1
+        gone: Math.min(1, 4 * root.forward)
+    }
+    ShaderEffectSource {
         id: small
-        sourceItem: root.live ? desktop : wallpaper
+        sourceItem: !root.live ? wallpaper : bare.usable ? bare : desktop
         textureSize: Qt.size(Math.max(1, root.width / 4), Math.max(1, root.height / 4))
         visible: false
     }
     MultiEffect {
+        id: blurred
         width: root.width / 4
         height: root.height / 4
         scale: 4
         transformOrigin: Item.TopLeft
-        visible: !root.picture && (root.live || wallpaper.status === Image.Ready)
-        opacity: root.live ? root.veil : 1
+        visible: false
         source: small
         autoPaddingEnabled: false
         blurEnabled: true
-        blur: LockTheme.settings.lockBlur ?? 1
+        blur: LockTheme.settings.lockBlur ?? 0.5
         blurMax: 48
     }
+    ShaderEffectSource {
+        id: hazy
+        sourceItem: root.picture ? null : blurred
+        visible: false
+        smooth: true
+    }
+    ShaderEffect {
+        anchors.fill: parent
+        visible: !root.picture && (root.live || wallpaper.status === Image.Ready)
+        opacity: root.live ? root.veil : 1
+        property var source: hazy
+        property color shade: root.ground
+        property real dim: root.dim * (root.live ? 1 : root.veil)
+        property real grain: 2
+        fragmentShader: Qt.resolvedUrl("haze.frag.qsb")
+    }
+    // The picture stays clear: the words have their own glass.
     Rectangle {
         anchors.fill: parent
+        visible: root.picture
         opacity: root.veil
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: LockTheme.alpha(root.ground, root.dim * (root.picture ? 0.3 : 0.7))
-            }
-            GradientStop {
-                position: 0.4
-                color: LockTheme.alpha(root.ground, root.picture ? 0 : root.dim)
-            }
-            GradientStop {
-                position: 0.6
-                color: LockTheme.alpha(root.ground, root.picture ? 0 : root.dim)
-            }
-            GradientStop {
-                position: 1
-                color: LockTheme.alpha(root.ground, Math.min(1, root.dim * (root.picture ? 1.3 : 1.5)))
-            }
-        }
+        color: LockTheme.alpha(root.ground, root.dim * 0.2)
     }
 
     TextMetrics {
@@ -112,6 +169,11 @@ Item {
         }
         text: "0"
     }
+    TextMetrics {
+        id: line
+        font: digits.font
+        text: time.now
+    }
     Image {
         id: map
         source: root.picture && root.known?.map || ""
@@ -119,16 +181,22 @@ Item {
     }
     Item {
         id: face
-        readonly property real cap: root.place.size * root.height
-        readonly property real pixels: Math.max(10, cap / Math.max(0.1, digits.tightBoundingRect.height / 100))
+        readonly property real tall: Math.max(0.1, digits.tightBoundingRect.height / 100)
+        readonly property real large: root.place.size * root.height
+        readonly property real cap: root.front.z
+        readonly property real pixels: Math.max(10, cap / tall)
+        readonly property real way: 1 - root.forward
+        // Smaller only when the clock and the ring do not fit side by side.
+        readonly property real grow: 1 + (large / Math.max(1, cap) - 1) * way
+        scale: grow
         // Room for the shadow and for letters that reach over their box.
         readonly property real room: cap * 0.3
         visible: root.clockShown
-        opacity: root.veil * (LockTheme.settings.clockOpacity ?? 1)
+        opacity: Math.min(1, 2 * root.veil) * (LockTheme.settings.clockOpacity ?? 1)
         width: time.implicitWidth + 2 * room
         height: cap + 2 * room
-        x: Math.round(root.place.x * root.width - width / 2)
-        y: Math.round(root.place.y * root.height - height / 2)
+        x: Math.round(root.front.x + (root.place.x * root.width - root.front.x) * way - width / 2)
+        y: Math.round(root.front.y + (root.place.y * root.height - root.front.y) * way - height / 2)
         Text {
             id: time
             anchors.fill: parent
@@ -150,8 +218,9 @@ Item {
             anchors.fill: parent
             source: time
             visible: !root.cut
-            shadowEnabled: LockTheme.settings.clockShadow > 0
-            shadowOpacity: LockTheme.settings.clockShadow ?? 0
+            // It lies in front of everything now.
+            shadowEnabled: true
+            shadowOpacity: Math.max(LockTheme.settings.clockShadow ?? 0, root.picture ? 0 : 0.5 * root.forward)
             shadowColor: "black"
             shadowBlur: 1
             shadowVerticalOffset: 3
@@ -168,7 +237,7 @@ Item {
             visible: root.cut
             property var source: flat
             property var map: map
-            property vector4d place: Qt.vector4d(face.x / root.width, face.y / root.height, face.width / root.width, face.height / root.height)
+            property vector4d place: Qt.vector4d((face.x + face.width * (1 - face.grow) / 2) / root.width, (face.y + face.height * (1 - face.grow) / 2) / root.height, face.width * face.grow / root.width, face.height * face.grow / root.height)
             property vector4d crop: Qt.vector4d(wallpaper.part[0], wallpaper.part[1], wallpaper.part[2], wallpaper.part[3])
             property real scale: root.width / Math.max(1, map.implicitWidth * wallpaper.part[2])
             property real soft: 1

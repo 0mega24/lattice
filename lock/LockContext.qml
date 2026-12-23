@@ -10,6 +10,8 @@ QtObject {
     property string status: "Enter your password to unlock"
     property string pendingResponse: ""
     property bool pending: false
+    // What the password does instead of unlocking: suspend, restart, logout or poweroff (LockPower).
+    property string action: ""
     readonly property bool busy: pam.active
     // A password was sent and PAM has not answered (responseRequired stays on meanwhile).
     property bool checking: false

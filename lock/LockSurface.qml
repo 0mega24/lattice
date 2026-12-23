@@ -2,12 +2,14 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 import Quickshell
-import Quickshell.Widgets
-import Quickshell.Services.Mpris
-import Quickshell.Services.UPower
 
-// The lock screen: the scene, the date at the left, the password in the middle, the music at the
-// right (`lockParts` picks which).
+// The lock screen: your session out of focus with the big clock pulled in front of it, the password beside the clock,
+// the date below it, and two pieces of glass at the edge: the music, and the machine (battery, messages, power).
+// Nothing has a fixed place. It follows from where the wallpaper puts the clock:
+// - the clock and the login card are one group, with its middle where the wallpaper has room for the clock, or in the
+//   middle of the screen when it has no place for one; it stays off the edges, and the clock shrinks when both do not fit;
+// - the card is on the side of the clock where the screen has more room;
+// - the pieces of glass are at the bottom, or at the top when the clock leaves more room there.
 Item {
     id: root
     required property var context
@@ -22,30 +24,37 @@ Item {
     property bool instant: false
     // The password was right: back to the plain desktop.
     property bool leaving: false
-    readonly property var player: Mpris.players.values.find(p => p.isPlaying) ?? Mpris.players.values[0] ?? null
-    readonly property var battery: UPower.displayDevice
-    readonly property int edge: Math.round(Math.max(24, height * 0.04))
-    readonly property real sideWidth: Math.max(120, (width - entry.width) / 2 - 2 * edge)
 
-    component Words: Text {
-        property bool strong: false
-        readonly property var face: strong ? LockTheme.faces.title : LockTheme.faces.words
-        color: scene.ink
-        font.family: face.family
-        font.weight: face.weight
-        font.variableAxes: face.axes
-        font.pixelSize: 15
-        textFormat: Text.PlainText
-        elide: Text.ElideRight
+    // The pieces stand off the edge as the launcher does; on a small screen a little less.
+    readonly property int off: Math.min(LockTheme.settings.launcherGap ?? 48, Math.round(height / 20))
+    readonly property int gap: LockTheme.settings.pieceGap ?? 8
+    readonly property int tall: 88
+    readonly property real slope: Math.tan((LockTheme.settings.chosenSlant ?? 5) * Math.PI / 180)
+    function clamp(v, low, high) {
+        return high < low ? (low + high) / 2 : Math.max(low, Math.min(high, v));
     }
-    component Shade: MultiEffect {
-        shadowEnabled: true
-        shadowColor: "black"
-        shadowOpacity: 0.6
-        shadowBlur: 0.5
-        blurMax: 24
-        shadowVerticalOffset: 1
-    }
+
+    readonly property bool follow: (LockTheme.settings.lockFollow ?? true) && scene.placed
+    readonly property real wantX: (follow ? scene.place.x : 0.5) * width
+    readonly property real wantY: (follow ? scene.place.y : 0.45) * height
+    readonly property real wantCap: scene.place.size * height
+    readonly property real space: Math.round(clamp(wantCap * 0.22, 36, 88))
+    // The group stands further from the sides than the pieces of glass.
+    readonly property real side: Math.round(Math.max(off, width * 0.05))
+    readonly property real cap: Math.min(wantCap, (width - 2 * side - space - entry.width) / scene.aspect)
+    readonly property real clockWide: cap * scene.aspect
+    readonly property real group: clockWide + space + entry.width
+    readonly property real groupX: Math.round(clamp(wantX - group / 2, side, width - side - group))
+    readonly property bool rightward: wantX <= width * 0.6
+    readonly property real clockX: Math.round(groupX + clockWide / 2 + (rightward ? 0 : entry.width + space))
+    // The date below the clock.
+    readonly property real foot: Math.round(clamp(cap * 0.12, 16, 32))
+    readonly property real words: Math.round(clamp(cap * 0.085, 15, 26))
+    readonly property real half: Math.max(cap, entry.height) / 2
+    readonly property real under: Math.max(half, cap / 2 + foot + words * 1.3 + 26)
+    readonly property real strip: off + tall + 3 * gap
+    readonly property bool low: height - wantY - under >= Math.min(strip, wantY - half)
+    readonly property real clockY: Math.round(clamp(wantY, half + (low ? off : strip), height - under - (low ? strip : off)))
 
     Rectangle {
         anchors.fill: parent
@@ -69,6 +78,8 @@ Item {
         snapshot: root.snapshot
         clockShown: root.prompt
         later: root.instant
+        front: Qt.vector3d(root.clockX, root.clockY, root.cap)
+        forward: root.rise
         // Not a Behavior that `instant` turns off: a fade that runs would run on.
         veil: root.instant && !root.leaving ? 1 : root.fade
         onVeilChanged: root.frames = 0
@@ -86,137 +97,148 @@ Item {
         onClicked: entry.take()
     }
 
-    Item {
-        id: front
+    // The rest comes in a little later than the screen goes out of focus, and is gone before it is clear.
+    property real rise: instant ? 1 : 0
+    readonly property bool up: settled && !leaving && prompt
+    onUpChanged: Qt.callLater(raise.restart)
+    NumberAnimation {
+        id: raise
+        target: root
+        property: "rise"
+        to: root.up ? 1 : 0
+        duration: root.up ? LockTheme.slow * 1.6 : LockTheme.slow * 0.6
+        easing.type: root.up ? Easing.OutQuint : Easing.InOutCubic
+    }
+    onInstantChanged: if (instant && up) {
+        raise.stop();
+        rise = 1;
+    }
+
+    // On the sharp wallpaper the glass has a blur of its own; the session is out of focus as a whole.
+    ShaderEffectSource {
+        id: shapes
+        sourceItem: scene.picture ? glass : null
+        visible: false
+    }
+    ShaderEffectSource {
+        id: soft
+        sourceItem: scene.picture ? scene.soft : null
+        visible: false
+    }
+    MultiEffect {
         anchors.fill: parent
-        anchors.margins: root.edge
+        visible: scene.picture
+        source: soft
+        maskEnabled: true
+        maskSource: shapes
+        maskThresholdMin: 0.1
+        maskSpreadAtMin: 0.1
+    }
+    Item {
+        id: glass
+        anchors.fill: parent
         visible: root.prompt
-        opacity: scene.veil
+        opacity: root.rise
+        Glass {
+            on: entry
+        }
+        Glass {
+            on: musicBox
+        }
+        Glass {
+            on: powerBox
+        }
+    }
+    component Glass: LockPiece {
+        required property Item on
+        visible: on.visible
+        x: on.x
+        y: on.y
+        width: on.width
+        height: on.height
+        before: root.slope
+        after: root.slope
+    }
 
-        Column {
-            anchors.left: parent.left
-            anchors.bottom: parent.bottom
-            width: root.sideWidth
+    LockPrompt {
+        id: entry
+        x: root.rightward ? root.groupX + root.group - width : root.groupX
+        y: Math.round(root.clockY - height / 2)
+        width: implicitWidth
+        height: Math.max(implicitHeight, root.cap)
+        ringTall: Math.round(root.clamp(root.wantCap * 0.5, 104, 280) * (LockTheme.settings.lockRingSize ?? 1))
+        opacity: root.rise
+        visible: root.prompt
+        context: root.context
+        preview: root.preview
+        greeter: root.greeter
+        act: power.act
+        keys: event => power.key(event) || LockTheme.parts.includes("media") && musicBox.key(event)
+        onDropped: power.drop()
+    }
+
+    SystemClock {
+        id: day
+        precision: SystemClock.Hours
+    }
+    Column {
+        // Below the ink of the first digit.
+        x: root.clockX - root.clockWide / 2 + root.cap * 0.09
+        y: root.clockY + root.cap / 2 + root.foot
+        visible: root.prompt
+        opacity: root.rise
+        spacing: 4
+        LockWords {
             visible: LockTheme.parts.includes("date")
-            layer.enabled: scene.picture
-            layer.effect: Shade {}
-            SystemClock {
-                id: day
-                precision: SystemClock.Hours
-            }
-            Words {
-                width: parent.width
-                text: Qt.formatDate(day.date, "dddd")
-                font.pixelSize: 32
-                strong: true
-            }
-            Words {
-                width: parent.width
-                text: [Qt.formatDate(day.date, "d MMMM"), LockTheme.parts.includes("weather") ? LockTheme.desktop.weather : ""].filter(s => s).join(", ")
-            }
+            text: Qt.formatDate(day.date, "dddd, d MMMM")
+            font.pixelSize: root.words
+            strong: true
+            color: scene.ink
         }
-
-        LockPrompt {
-            id: entry
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            context: root.context
-            preview: root.preview
-            greeter: root.greeter
-            ink: scene.ink
-            layer.enabled: scene.picture
-            layer.effect: Shade {}
+        LockWords {
+            visible: LockTheme.parts.includes("weather") && text !== ""
+            text: LockTheme.desktop.weather ?? ""
+            font.pixelSize: Math.max(15, Math.round(root.words * 0.72))
+            color: scene.ink
         }
+    }
 
+    // From the edge they stand at.
+    readonly property real line: (low ? height - off - tall : off) + (1 - rise) * off * (low ? 1 : -1)
+    LockMusic {
+        id: musicBox
+        x: root.off
+        y: root.line
+        width: Math.min(560, root.width - 2 * root.off - (powerBox.visible ? powerBox.width + 2 * root.gap : 0))
+        height: root.tall
+        visible: root.prompt && LockTheme.parts.includes("media") && asked && width > 300
+        opacity: root.rise
+        hints: entry.ctrl
+    }
+    Item {
+        id: powerBox
+        x: root.width - root.off - width
+        y: root.line
+        width: machine.width + 32
+        height: root.tall
+        visible: root.prompt && (power.asked || root.greeter)
+        opacity: root.rise
         Row {
-            id: media
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            spacing: 14
-            readonly property bool playing: LockTheme.parts.includes("media") && (root.player?.trackTitle ?? "") !== ""
-            readonly property int waiting: LockTheme.parts.includes("notifications") ? LockTheme.desktop.waiting ?? 0 : 0
-            readonly property string news: waiting > 0 ? waiting + (waiting === 1 ? " notification" : " notifications") : ""
-            layer.enabled: scene.picture
-            layer.effect: Shade {}
-            Column {
-                anchors.verticalCenter: parent.verticalCenter
-                Words {
-                    anchors.right: parent.right
-                    width: Math.min(implicitWidth, root.sideWidth - 64 - 100)
-                    visible: media.playing
-                    text: root.player?.trackTitle ?? ""
-                    font.pixelSize: 16
-                    strong: true
-                }
-                Words {
-                    anchors.right: parent.right
-                    width: Math.min(implicitWidth, root.sideWidth - 64 - 100)
-                    text: [media.playing ? root.player.trackArtist : "", media.news].filter(s => s).join(", ")
-                }
-            }
-            Row {
-                visible: media.playing
-                Repeater {
-                    model: [["skip-back", "previous"], [root.player?.isPlaying ? "pause" : "play", "togglePlaying"], ["skip-forward", "next"]]
-                    Item {
-                        id: mediaButton
-                        required property var modelData
-                        required property int index
-                        readonly property bool main: index === 1
-                        width: main ? 48 : 40
-                        height: 48
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: 12
-                            color: mediaButton.main ? LockTheme.accent : LockTheme.alpha(scene.ink, mediaArea.containsMouse ? 0.14 : 0)
-                        }
-                        LockIcon {
-                            anchors.centerIn: parent
-                            name: mediaButton.modelData[0]
-                            size: mediaButton.main ? 20 : 18
-                            color: mediaButton.main ? LockTheme.textOnAccent : scene.ink
-                        }
-                        MouseArea {
-                            id: mediaArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                // Not `player?.[name]()`: Qt drops the object of such a call, and nothing happens.
-                                const player = root.player;
-                                if (player)
-                                    player[mediaButton.modelData[1]]();
-                                entry.take();
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        Row {
-            anchors.right: parent.right
-            anchors.top: parent.top
-            spacing: 8
-            layer.enabled: scene.picture
-            layer.effect: Shade {}
-            Words {
+            id: machine
+            anchors.centerIn: parent
+            LockWords {
                 visible: root.greeter
-                text: "F1 for the text login"
-                rightPadding: 8
-            }
-            LockIcon {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: charge.visible
-                name: root.battery.state === UPowerDeviceState.Charging ? "battery-charging" : "battery"
-                size: 18
-                color: charge.color
+                leftPadding: 10
+                rightPadding: 10
+                text: "F1 for the text login"
             }
-            Words {
-                id: charge
-                visible: root.battery.isPresent && LockTheme.parts.includes("battery")
-                text: Math.round(root.battery.percentage * 100) + "%"
-                color: root.battery.percentage < 0.15 && root.battery.state !== UPowerDeviceState.Charging ? LockTheme.red : scene.ink
+            LockPower {
+                id: power
+                visible: asked
+                context: root.context
+                hints: entry.ctrl
+                typed: entry.typed
             }
         }
     }

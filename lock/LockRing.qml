@@ -31,7 +31,8 @@ Item {
 
     Shape {
         anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
+        layer.enabled: true
+        layer.samples: 8
         ShapePath {
             fillColor: "transparent"
             strokeColor: root.hasInput ? root.typing : root.idle
@@ -62,7 +63,8 @@ Item {
             property string kind: "key"
             property alias flash: flashAnim
             anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
+            layer.enabled: true
+            layer.samples: 8
             opacity: 0
             ShapePath {
                 fillColor: "transparent"
@@ -101,7 +103,8 @@ Item {
 
     Shape {
         anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
+        layer.enabled: true
+        layer.samples: 8
         opacity: root.busy ? 1 : 0
         Behavior on opacity {
             NumberAnimation {
@@ -134,7 +137,8 @@ Item {
     Shape {
         id: failRing
         anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
+        layer.enabled: true
+        layer.samples: 8
         opacity: 0
         ShapePath {
             fillColor: "transparent"
