@@ -22,7 +22,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 15 | Colour picker | done | `latticectl screenshot pick`, loupe |
 | 16 | Keys sheet | done | super / |
 | 17 | Which-key | blocked | Shale has no key chord event; needs a Shale change first |
-| 18 | Wallpaper picker | done | coverflow after pocket-dots (super+alt+w, `latticectl wallpapers`); settings button opens it; palette preview todo |
+| 18 | Wallpaper picker | done | a panel under the island with a circular row of slanted pictures (super+alt+w, `latticectl wallpapers`, settings, desktop menu); filter by name and colour family, transition, lead colour and frame per picture; the desktop changes only on enter (after the panel closes) or space |
 | 18b | Wallpaper transitions | done | own shaders; default: outline when the image has a subject (map from `scripts/wallmap`, cached), colonies otherwise; `latticectl wallpaper PATH [SHADER]` plays one; frame times in the log |
 | 18c | Spanned wallpaper | done | two or more screens on: Shale's primary keeps the full shell and the saved wallpaper (the others: workspaces only in the bar, no clock, media or System widget), and the side screens continue it (`sideWallpaper`: the horizon stretched outwards in low poly, or the photo breaking into facets), played in with that wallpaper's transition; `scripts/spans` draws it for every image of the picker's folder in the background (cache `~/.cache/lattice/span/`); no picker preview on a spanned screen; one screen: the full shell on it |
 | 18d | Key labels | done | Config.keyLabels: quiet letters (lit in the word or at the end of the row), chips, or shown while alt is held |

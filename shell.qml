@@ -129,8 +129,7 @@ ShellRoot {
             return "ok";
         }
         function wallpapers(): void {
-            ShellState.close();
-            ShellState.wallpapers = !ShellState.wallpapers;
+            ShellState.open("wallpapers");
         }
         function overview(): void {
             ShellState.close();

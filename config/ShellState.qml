@@ -6,7 +6,7 @@ import Quickshell
 Singleton {
     id: root
 
-    // controls, wifi, bluetooth, audio, notifications, session, launcher, polkit, keys, dashboard, authix, settings, tray
+    // controls, wifi, bluetooth, audio, notifications, session, launcher, polkit, keys, dashboard, authix, settings, tray, desktop, wallpapers
     property string panel: ""
     property var screen: null
     property var focusedScreen: null
@@ -33,8 +33,7 @@ Singleton {
     property int settingsTab: 0
     // Full-screen workspace and window overview.
     property bool overview: false
-    // Full-screen wallpaper coverflow.
-    property bool wallpapers: false
+    readonly property bool wallpapers: panel === "wallpapers"
     // The panel that handed off to the wallpaper picker; closing the picker reopens it.
     property string wallpapersFrom: ""
     // Capture: "region", "window", "screen", "record", or "full" (instant).
@@ -51,9 +50,9 @@ Singleton {
             bluetooth: "controls",
             audio: "controls"
         })
+    readonly property bool anyOpen: panel !== ""
     // Alt is down while a panel has the keyboard: key labels show then (Config.keyLabels "alt").
     property bool altHeld: false
-    readonly property bool anyOpen: panel !== ""
 
     // Screens compare by output name: after a restart the same monitor can be a new object.
     function sameScreen(a, b) {
@@ -72,6 +71,7 @@ Singleton {
         origin = rect || Qt.rect(0, 0, 0, 0);
         if (name === "launcher")
             launcherQuery = "";
+        wallpapersFrom = "";
         panel = name;
     }
     // Moves to a related page without closing, keeping the origin.
@@ -86,7 +86,9 @@ Singleton {
             close();
     }
     function close() {
-        panel = "";
+        const from = wallpapers ? wallpapersFrom : "";
+        wallpapersFrom = "";
+        panel = from;
     }
     function showLevel(kind, value, muted) {
         level = kind;

@@ -52,10 +52,7 @@ Item {
             key: "w"
             icon: "image"
             label: "Wallpapers"
-            onActivated: {
-                ShellState.close();
-                ShellState.wallpapers = true;
-            }
+            onActivated: ShellState.open("wallpapers")
         }
         Entry {
             key: "c"
