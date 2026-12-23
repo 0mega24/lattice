@@ -45,8 +45,10 @@ PanelWindow {
     // Lattice: a namespace with no blur rule in Shale, so the frozen frame stays sharp.
     WlrLayershell.namespace: "quickshell-screenshot"
     WlrLayershell.layer: WlrLayer.Overlay
-    // Lattice: Shale gives OnDemand layers no keyboard until clicked, so the keys did nothing.
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    // Lattice: Shale gives OnDemand layers no keyboard until clicked, so the keys did nothing. Not before all
+    // screens are frozen: a scratchpad window hides when it loses the keyboard, and the picture needs it.
+    property bool takesKeys: false
+    WlrLayershell.keyboardFocus: takesKeys ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     color: "transparent"
 
     anchors {
