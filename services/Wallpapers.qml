@@ -220,7 +220,7 @@ Singleton {
         if (!spanLook || !Config.wallpaperDirectory || warmer.running)
             return;
         warmer.key = spanKey + Config.wallpaperDirectory;
-        warmer.command = ["nice", "-n", "19"].concat(spanCommand(Config.wallpaperDirectory));
+        warmer.run = ["nice", "-n", "19"].concat(spanCommand(Config.wallpaperDirectory));
         warmer.running = true;
     }
     Process {
@@ -248,7 +248,7 @@ Singleton {
                 console.warn(text)
         }
     }
-    Process {
+    Child {
         id: warmer
         property string key: ""
         // The folder, the layout or the look changed during the run: do it again for the new one.
@@ -333,7 +333,7 @@ Singleton {
             mapQueue = mapQueue.concat([path]);
         }
         if (!mapper.running && mapQueue.length) {
-            mapper.command = ["nice", "-n", "19", wallmap, mapQueue[0]];
+            mapper.run = ["nice", "-n", "19", wallmap, mapQueue[0]];
             mapper.running = true;
         }
     }
@@ -342,7 +342,7 @@ Singleton {
         if (outline && Config.wallpaperDirectory)
             ensureMap(Config.wallpaperDirectory);
     }
-    Process {
+    Child {
         id: mapper
         onRunningChanged: {
             if (running)

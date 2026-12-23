@@ -1,9 +1,16 @@
 #!/bin/sh
-# Stands in for Quickshell in sleep_lock.rs. The lock is a sleep that leaves its process number.
+# Stands in for Quickshell in sleep_lock.rs. The lock is a sleep that leaves its process number; what
+# it says is in the file `answer`.
+cd "$XDG_RUNTIME_DIR" || exit 1
 case "$*" in
-*status) [ -s "$XDG_RUNTIME_DIR/locked" ] && echo locked ;;
+*" call lock sleep")
+    echo call >> calls
+    cat answer
+    ;;
 "-n -p "*)
-    echo $$ > "$XDG_RUNTIME_DIR/locked"
+    echo "$QS_LOCK_INSTANT" > instant
+    echo locked > answer
+    echo $$ > lock
     exec sleep 60
     ;;
 esac

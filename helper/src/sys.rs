@@ -1,6 +1,9 @@
 //! Files, folders and other programs.
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
-use rustix::process::{Pid, PidfdFlags, Signal, kill_process, pidfd_open, setsid, test_kill_process};
+use rustix::process::{
+    Pid, PidfdFlags, Signal, getppid, kill_process, pidfd_open, set_parent_process_death_signal, setsid,
+    test_kill_process,
+};
 use std::error::Error;
 use std::ffi::OsStr;
 use std::fs;
@@ -209,6 +212,19 @@ pub fn detach(command: &Command) -> Res {
 pub fn detached(args: &[&str]) -> Res {
     let [program, rest @ ..] = args else { return Err("usage: run detach PROGRAM [ARGS]".into()) };
     setsid()?;
+    Err(exec(Command::new(program).args(rest)))
+}
+
+/// `run child PARENT PROGRAM ARGS`: the program ends with the process that started it.
+pub fn child(args: &[&str]) -> Res {
+    let [parent, program, rest @ ..] = args else {
+        return Err("usage: run child PARENT PROGRAM [ARGS]".into());
+    };
+    set_parent_process_death_signal(Some(Signal::TERM))?;
+    // The kernel says nothing about a parent that was gone before that line.
+    if getppid() != Some(pid(parent.parse()?)?) {
+        return Err(format!("process {parent} is not the parent").into());
+    }
     Err(exec(Command::new(program).args(rest)))
 }
 

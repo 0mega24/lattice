@@ -66,10 +66,10 @@ Singleton {
         interval: 150
         onTriggered: root.refresh()
     }
-    Process {
+    Child {
         id: monitor
         running: true
-        command: ["nmcli", "monitor"]
+        run: ["nmcli", "monitor"]
         stdout: SplitParser {
             onRead: settle.restart()
         }

@@ -189,11 +189,11 @@ Singleton {
             fpsHistory = fpsHistory.concat([d.shale.fps]).slice(-points);
     }
 
-    Process {
+    Child {
         id: sampler
         running: root.active
         stdinEnabled: true
-        command: [Config.ctl, "run", "stats"]
+        run: [Config.ctl, "run", "stats"]
         function sendWant() {
             if (running)
                 write(root.want + "\n");

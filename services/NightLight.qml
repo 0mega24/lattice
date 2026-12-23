@@ -14,9 +14,9 @@ Singleton {
         command: ["sh", "-c", "command -v wlsunset"]
         onExited: code => found = code === 0
     }
-    Process {
+    Child {
         running: Config.ready && Config.nightLight && probe.found
         // wlsunset needs high > low; one kelvin apart pins the temperature.
-        command: ["wlsunset", "-T", String(Config.nightLightTemp + 1), "-t", String(Config.nightLightTemp)]
+        run: ["wlsunset", "-T", String(Config.nightLightTemp + 1), "-t", String(Config.nightLightTemp)]
     }
 }

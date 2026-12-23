@@ -165,8 +165,8 @@ Singleton {
             onRead: line => root.parseReport(line)
         }
     }
-    property Process subscription: Process {
-        command: [Config.ctl, "run", "shalec", "subscribe"]
+    property Process subscription: Child {
+        run: [Config.ctl, "run", "shalec", "subscribe"]
         running: true
         onStarted: {
             root.queryOutputs();
