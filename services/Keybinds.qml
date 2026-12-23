@@ -26,7 +26,8 @@ Singleton {
         return combo.replace(/^@/, "").replace(/shift/g, "⇧").replace(/Return/g, "↵").replace(/BackSpace/g, "⌫").replace(/comma/g, ",").replace(/period/g, ".").replace(/grave/g, "`").replace(/\+/g, " ");
     }
     function describe(command) {
-        const ctl = command.match(/(?:shellctl|latticectl)"?\s+(.*)$/);
+        // The last one: the binds of setup say `"$(command -v latticectl || echo ".../latticectl")" open x`.
+        const ctl = command.match(/^.*(?:shellctl|latticectl)"?\)?"?\s+(.*)$/);
         if (ctl)
             return {
                 group: "shell",
