@@ -49,8 +49,8 @@ Item {
     }
     readonly property var modules: ({
             mark: markC,
-            workspaces: workspacesC,
-            window: windowC,
+            workspaces: spacesC,
+            window: titleC,
             recording: recordingC,
             tray: trayC,
             status: statusC,
@@ -120,7 +120,43 @@ Item {
         active: !root.primary
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.groupY
-        sourceComponent: workspacesC
+        sourceComponent: spacesC
+    }
+
+    // What the slices of the workspaces and the title show. With the new Shale only these two change.
+    Component {
+        id: spacesC
+        BarSpaces {
+            readonly property var desktops: Shale.desktopsFor(root.screen.name)
+            band: root.band
+            marked: root.markJoins
+            spaces: desktops.map(d => ({
+                        name: d.name,
+                        active: d.letter === d.letter.toLowerCase(),
+                        use: ({
+                                u: "urgent",
+                                o: "used"
+                            })[d.letter.toLowerCase()] ?? "free"
+                    }))
+            onPicked: i => Shale.focus(root.screen.name, desktops[i].name)
+            onStepped: by => {
+                const next = active + by;
+                if (next >= 0 && next < desktops.length)
+                    Shale.focus(root.screen.name, desktops[next].name);
+            }
+            onLaunched: root.openFrom("launcher", this)
+        }
+    }
+    Component {
+        id: titleC
+        BarTitle {
+            readonly property var toplevel: ToplevelManager.activeToplevel
+            band: root.band
+            title: toplevel?.title ?? ""
+            shown: title !== "" && root.width > 1000
+            icon: Quickshell.iconPath(DesktopEntries.heuristicLookup(toplevel?.appId ?? "")?.icon ?? "", true) || Quickshell.iconPath("application-x-executable", true)
+            most: root.width * Config.barTitle
+        }
     }
 
     Component {
@@ -141,6 +177,8 @@ Item {
         }
     }
 
+    // Not in use: BarSpaces and BarTitle show these two now. They stay as they were until the move to the new Shale, because branch
+    // `stream` changes them; then they go, and spacesC and titleC take the data from there (docs/retheme.md).
     Component {
         id: workspacesC
         BarPiece {
@@ -148,14 +186,17 @@ Item {
             band: root.band
             readonly property var desktops: Shale.desktopsFor(root.screen.name)
             readonly property int active: desktops.findIndex(d => d.letter === d.letter.toLowerCase())
-            // Room for the joined Artix mark.
-            readonly property int lead0: root.markJoins ? 32 : 0
+            readonly property int cell: Theme.barGroup - 6
+            // Room for the joined Artix mark and the rule after it.
+            readonly property int lead0: root.markJoins ? 34 : 0
+            // The pill sits 5 px from the group's edge on every side (3 px
+            // padding + 2 px inside its cell), so its radius is concentric.
             readonly property int pad: 3
-            implicitWidth: lead0 + cells.width + 2 * pad
-            // The ground of the active one stretches to the next and then draws in: its leading edge moves first.
-            readonly property Item now: active >= 0 && all.count > active ? all.itemAt(active) : null
-            readonly property real target: now ? now.x + now.width / 2 : 0
-            property real wide: now?.width ?? 0
+            readonly property int pillInset: (Theme.barGroup - (cell - 4)) / 2
+            implicitWidth: lead0 + desktops.length * cell + 2 * pad
+            // The active mark stretches to the next workspace and then shrinks
+            // onto it: its leading edge moves first.
+            readonly property real target: Math.max(0, active) * cell
             property real lead: target
             property real trail: target
             Behavior on lead {
@@ -166,30 +207,36 @@ Item {
                 }
             }
             Behavior on trail {
-                Glide {}
+                NumberAnimation {
+                    duration: Motion.moderate2
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Motion.standard
+                }
             }
-            Behavior on wide {
-                Glide {}
-            }
-            Piece {
-                visible: ws.now !== null
-                x: ws.pad + ws.lead0 + Math.min(ws.lead, ws.trail) - ws.wide / 2 + 1
-                y: 3
-                width: Math.abs(ws.lead - ws.trail) + ws.wide - 2
-                height: parent.height - 6
-                before: Theme.tanChosen
-                radius: Theme.inner(Theme.radiusBar, 3)
-                color: Colors.glassChosen
+            Rectangle {
+                visible: ws.active >= 0
+                x: ws.pad + 2 + ws.lead0 + Math.min(ws.lead, ws.trail)
+                width: Math.abs(ws.lead - ws.trail) + ws.cell - 4
+                height: ws.cell - 4
+                anchors.verticalCenter: parent.verticalCenter
+                radius: Theme.inner(Theme.radiusGroup, ws.pillInset)
+                color: Colors.accent
             }
             Item {
                 visible: root.markJoins
                 width: ws.lead0
                 height: parent.height
                 ArtixMark {
-                    x: 11
+                    x: 10
                     anchors.verticalCenter: parent.verticalCenter
                     size: 16
-                    color: Colors.glassBright
+                }
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 1
+                    height: 14
+                    color: Colors.rule
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -198,11 +245,9 @@ Item {
                 }
             }
             Row {
-                id: cells
                 x: ws.pad + ws.lead0
-                height: parent.height
+                anchors.verticalCenter: parent.verticalCenter
                 Repeater {
-                    id: all
                     model: ws.desktops
                     Item {
                         id: cellItem
@@ -210,16 +255,14 @@ Item {
                         required property int index
                         readonly property bool isActive: index === ws.active
                         readonly property string state: modelData.letter.toLowerCase()
-                        // A name gets the room it needs.
-                        width: Math.max(ws.height - 4, name.implicitWidth + 18)
-                        height: parent.height
+                        width: ws.cell
+                        height: ws.cell
                         Label {
-                            id: name
                             anchors.centerIn: parent
                             text: cellItem.modelData.name
-                            font.pixelSize: Theme.textBar
-                            weight: cellItem.isActive ? 600 : Font.Normal
-                            color: cellItem.isActive ? Colors.glassInk : cellItem.state === "u" ? Colors.red : cellItem.state === "o" ? Colors.glassDim : Colors.faint
+                            font.pixelSize: Theme.textSmall
+                            weight: cellItem.isActive ? Font.DemiBold : Font.Normal
+                            color: cellItem.isActive ? Colors.onAccent : cellItem.state === "u" ? Colors.red : cellItem.state === "o" ? Colors.ink : Colors.faint
                         }
                         MouseArea {
                             anchors.fill: parent
@@ -262,8 +305,8 @@ Item {
                 Label {
                     Layout.fillWidth: true
                     text: Theme.clip(win.title)
-                    color: Colors.glassDim
-                    font.pixelSize: Theme.textBar
+                    color: Colors.dim
+                    font.pixelSize: Theme.textSmall + 1
                 }
             }
         }
