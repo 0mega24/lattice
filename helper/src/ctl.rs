@@ -164,10 +164,8 @@ fn boxes(state: &Value) -> Vec<&Value> {
 /// What the capture tool needs of Shale: the connector of the focused screen, those of the screens that are
 /// switched off (they give no picture), and the windows as JSON.
 fn view() -> Res<[(&'static str, String); 3]> {
-    let mut shale = Shale::connect(Duration::from_secs(1))?;
-    // The stream has no word on power.
-    let screens: Vec<Value> = serde_json::from_str(&shale.run(&["query", "-M", "--json"])?)?;
-    let dark = screens.iter().filter(|s| s["enabled"] == false).filter_map(|s| s["connector"].as_str());
+    let shale = Shale::connect(Duration::from_secs(1))?;
+    let dark = shale.monitors().filter(|s| s["on"] == false).filter_map(|s| s["connector"].as_str());
     let focused = &shale.state["focus"]["monitor"];
     let screen = shale.monitors().find(|s| s["id"] == *focused).and_then(|s| s["connector"].as_str());
     Ok([
