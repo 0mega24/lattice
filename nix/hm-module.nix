@@ -41,7 +41,13 @@ let
       types.coercedTo types.path (p: "${p}") types.str
     else if s.type == "list" then
       (if s.min or 0 > 0 then types.nonEmptyListOf else types.listOf) (
-        if s ? choices then types.enum (map lib.head s.choices ++ lib.attrNames (s.was or { })) else json
+        if s ? choices then
+          let
+            known = types.enum (map lib.head s.choices ++ lib.attrNames (s.was or { }));
+          in
+          if s.plugins or false then types.either known (types.strMatching "plugin:.+") else known
+        else
+          json
       )
     else if s.type == "object" then
       types.attrsOf json

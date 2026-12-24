@@ -22,6 +22,7 @@ Item {
             desktop: desktopC,
             traymenu: trayC,
             dock: dockC,
+            shortcut: shortcutC,
             wallpapers: wallpapersC
         })
 
@@ -48,7 +49,7 @@ Item {
     readonly property real veiled: shown === "polkit" ? t : 0
     readonly property bool bare: atEdge || loose || whole
     // The desktop menu opens at the pointer, kept on screen.
-    readonly property bool atPointer: shown === "desktop"
+    readonly property bool atPointer: shown === "desktop" || shown === "shortcut"
     // That of the dock stands on it.
     readonly property bool atDock: shown === "dock"
     readonly property real wantX: atEdge ? width - contentW : loose || whole ? 0 : atPointer ? Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, ShellState.origin.x)) : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
@@ -234,6 +235,12 @@ Item {
     Component {
         id: dockC
         DockMenu {
+            room: root.height
+        }
+    }
+    Component {
+        id: shortcutC
+        ShortcutMenu {
             room: root.height
         }
     }

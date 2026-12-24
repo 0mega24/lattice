@@ -2,9 +2,10 @@ import QtQuick
 import Quickshell
 import qs.config
 import qs.theme
+import qs.services
 import qs.components
 
-// An app in the dock: a press goes to its window or starts it. A slanted slice lies behind the one that has the keys, a mark below
+// An app in the dock: a press goes to its window or starts it, a drag puts it elsewhere or, up and away, unpins it. A slanted slice lies behind the one that has the keys, a mark below
 // each that runs.
 Item {
     id: root
@@ -29,6 +30,7 @@ Item {
     }
     AppIcon {
         anchors.centerIn: parent
+        opacity: root.entry && root.dock?.carried?.id === root.entry.id ? 0.35 : 1
         size: Math.round(Config.dockSize * 0.68)
         source: Quickshell.iconPath(root.entry?.icon ?? "", true)
     }
@@ -48,15 +50,35 @@ Item {
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
-        onContainsMouseChanged: if (containsMouse)
+        onContainsMouseChanged: if (root.dock && containsMouse)
             root.dock.over = root
-        else if (root.dock.over === root)
+        else if (root.dock?.over === root)
             root.dock.over = null
+        property point from
+        property bool moved: false
+        onPressed: m => {
+            from = Qt.point(m.x, m.y);
+            moved = false;
+        }
+        onPositionChanged: m => {
+            if (!(pressedButtons & Qt.LeftButton) || !root.entry || DockApps.fixed)
+                return;
+            moved = moved || Math.hypot(m.x - from.x, m.y - from.y) > 10;
+            if (moved && pressed)
+                root.dock.carry(root, m.x, m.y);
+        }
+        onReleased: if (root.dock?.carried)
+            root.dock.drop()
+        onCanceled: if (root.dock)
+            root.dock.carried = null
         onClicked: m => {
+            // The end of a drag is not a press.
+            if (moved)
+                return;
             if (m.button === Qt.RightButton) {
                 const screen = root.dock.screen, at = root.mapToItem(null, 0, 0);
                 ShellState.dockItem = root.modelData;
-                ShellState.open("dock", screen, Qt.rect(at.x, screen.height - Config.dockSize - 12 - 2 * Config.pieceGap, root.width, 1));
+                ShellState.open("dock", screen, Qt.rect(at.x, root.dock.menuY, root.width, 1));
             } else if (root.toplevel)
                 root.toplevel.activate();
             else if (root.entry) {

@@ -4,20 +4,22 @@ import Quickshell
 import Quickshell.Wayland
 import qs.config
 import qs.theme
+import qs.services
 import qs.components
 
 // The second button on an app of the dock: what it can start, whether it stays in the dock, and closing it.
 MenuSheet {
     id: root
     readonly property var entry: ShellState.dockItem?.entry ?? null
-    readonly property var windows: ToplevelManager.toplevels.values.filter(t => entry ? DesktopEntries.heuristicLookup(t.appId)?.id === entry.id : t === ShellState.dockItem?.toplevel)
-    readonly property bool pinned: entry !== null && Config.dockPinned.includes(entry.id)
+    readonly property var windows: ToplevelManager.toplevels.values.filter(t => entry ? DesktopEntries.heuristicLookup(t.appId)?.id === entry.id : ShellState.dockItem !== null && t === ShellState.dockItem.toplevel)
+    readonly property bool pinned: entry !== null && DockApps.has(entry.id)
     Column {
         width: parent.width
         spacing: 2
         RibbonRow {
             panel: root
             told: true
+            visible: ShellState.dockItem !== null
             picture: Quickshell.iconPath(root.entry?.icon ?? "", true)
             words: root.entry?.name ?? ShellState.dockItem?.toplevel?.title ?? ""
             strong: true
@@ -49,12 +51,12 @@ MenuSheet {
         RibbonRow {
             panel: root
             visible: root.entry !== null
+            enabled: !DockApps.fixed
             key: "p"
             icon: root.pinned ? "pin-off" : "pin"
             words: root.pinned ? Tr.t("dock.unpin") : Tr.t("dock.pin")
             onUsed: {
-                const id = root.entry.id;
-                Config.dockPinned = root.pinned ? Config.dockPinned.filter(e => e !== id) : Config.dockPinned.concat(id);
+                DockApps.toggle(root.entry.id);
                 ShellState.close();
             }
         }
@@ -70,6 +72,29 @@ MenuSheet {
                 const all = [...root.windows];
                 ShellState.close();
                 all.forEach(w => w.close());
+            }
+        }
+        Item {
+            width: 1
+            height: 10
+            visible: ShellState.dockItem !== null
+        }
+        RibbonRow {
+            panel: root
+            enabled: !DockApps.fixed
+            key: "a"
+            icon: "plus"
+            words: Tr.t("dock.add")
+            onUsed: ShellState.pick("dock")
+        }
+        RibbonRow {
+            panel: root
+            key: "s"
+            icon: "settings"
+            words: Tr.t("dock.settings")
+            onUsed: {
+                ShellState.settingsTab = 1;
+                ShellState.go("settings");
             }
         }
     }

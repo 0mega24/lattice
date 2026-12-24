@@ -14,6 +14,17 @@ Singleton {
     // grows out of this rectangle and shrinks back into it.
     property rect origin: Qt.rect(0, 0, 0, 0)
     property string launcherQuery: ""
+    // What the launcher picks apps for instead of starting them: "desktop" (shortcuts), "dock" or nothing; and the panel it goes back to.
+    property string launcherFor: ""
+    property string launcherFrom: ""
+    onPanelChanged: if (panel !== "launcher")
+        launcherFor = ""
+    function pick(goal) {
+        launcherFrom = panel === "settings" ? panel : "";
+        launcherQuery = "";
+        launcherFor = goal;
+        panel = "launcher";
+    }
     property var polkit: null
     // Off at the start: on, the session never locks by itself (IdleMonitor in shell.qml).
     // Stays over a reload of the shell, not over a new start.
@@ -39,8 +50,10 @@ Singleton {
     property string authixQuery: ""
     // The tray item whose menu the tray panel shows.
     property var trayItem: null
-    // The app of the dock whose menu shows: {entry, toplevel}.
+    // The app of the dock whose menu shows: {entry, toplevel}; null is the dock itself.
     property var dockItem: null
+    // The shortcut of the desktop whose menu shows: what it opens.
+    property string shortcut: ""
     property int settingsTab: 0
     // Settings open with the cursor in the words to find.
     property bool settingsFind: false
@@ -132,7 +145,7 @@ Singleton {
         panel = sections[name] ? "controls" : name;
     }
     function close() {
-        const from = wallpapers ? wallpapersFrom : "";
+        const from = wallpapers ? wallpapersFrom : launcherFor ? launcherFrom : "";
         wallpapersFrom = "";
         panel = from;
     }

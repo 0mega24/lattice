@@ -5,7 +5,9 @@ import Quickshell.Wayland
 import qs.config
 import qs.services
 
-// What each mode of the launcher finds. A hit: { name, note, more, icon | mark | glyph, run }, and `open` when it can be a shortcut on the desktop.
+// What each mode of the launcher finds. A hit: { name, note, more, icon | mark | glyph, run }, and when it has them: `open`, what a shortcut
+// on the desktop would open; `acts()`, more hits for what else can be done with it; `keep()`, for ctrl d; `badge`, a sign that says
+// it is kept or added; `stays`, when the launcher stays open after it.
 Item {
     id: root
     property string query: ""
@@ -19,9 +21,50 @@ Item {
             shell: ["!", Tr.t("mode.shell")],
             remind: ["+", Tr.t("mode.remind")]
         })
+    // What it picks apps for (ShellState.launcherFor); kept while the launcher fades.
+    property string goal: ShellState.launcherFor
+    Connections {
+        target: ShellState
+        function onPanelChanged() {
+            if (ShellState.panel === "launcher")
+                root.goal = ShellState.launcherFor;
+        }
+    }
+    Component.onCompleted: goal = ShellState.launcherFor
+    // The hit whose actions are the list now.
+    property var acting: null
+    readonly property string title: acting ? acting.name : goal === "desktop" ? Tr.t("launcher.toDesktop") : goal === "dock" ? Tr.t("launcher.toDock") : ""
+
+    // Modes of plugins (plugins/README.md), "plugin:<name>" in the list.
+    Instantiator {
+        id: plugged
+        model: Config.launcherModes.filter(n => n.startsWith("plugin:"))
+        delegate: Loader {
+            id: one
+            required property string modelData
+            readonly property bool on: item !== null && root.mode === item.sign
+            source: Plugins.url(modelData, "Launcher")
+            Binding {
+                target: one.item
+                property: "words"
+                value: one.on ? root.words : ""
+                when: one.item !== null
+            }
+        }
+        onObjectAdded: root.plugs = Array.from({
+            length: count
+        }, (_, i) => objectAt(i))
+        onObjectRemoved: root.plugs = []
+    }
+    property var plugs: []
+    function pluginOf(name) {
+        const item = plugs.find(l => l?.modelData === name)?.item;
+        return item ? [item.sign, item.label] : null;
+    }
+    readonly property var plugin: plugs.find(l => l?.on)?.item ?? null
     // A mode that is off is not in the line, and its sign is plain text.
-    readonly property var modes: Config.launcherModes.map(name => known[name])
-    readonly property string mode: query && modes.some(m => m[0] === query[0]) ? query[0] : ""
+    readonly property var modes: Config.launcherModes.map(name => known[name] ?? pluginOf(name)).filter(m => m)
+    readonly property string mode: !title && query && modes.some(m => m[0] === query[0]) ? query[0] : ""
     readonly property string words: (mode ? query.slice(1) : query).trim()
     readonly property string lower: words.toLowerCase()
     // A list that is still being read is not an empty one.
@@ -52,6 +95,7 @@ Item {
                     more: a.comment || a.genericName,
                     icon: a.icon,
                     open: a.id,
+                    acts: () => appActs(a),
                     run: () => {
                         Store.recordLaunch(a.id);
                         if (a.runInTerminal)
@@ -60,6 +104,59 @@ Item {
                             a.execute();
                     }
                 }));
+    }
+    // What else there is for an app: its own actions, the dock and the desktop.
+    function appActs(a) {
+        const start = (name, run) => ({
+                    name,
+                    icon: a.icon,
+                    more: a.name,
+                    run: () => {
+                        Store.recordLaunch(a.id);
+                        run();
+                    }
+                });
+        const docked = DockApps.has(a.id), there = Shortcuts.has(a.id);
+        return [start(Tr.t("shot.open"), () => a.execute()), ...a.actions.map(e => start(e.name, () => e.execute())),
+            {
+                name: docked ? Tr.t("dock.unpin") : Tr.t("dock.pin"),
+                more: a.name,
+                mark: docked ? "pin-off" : "pin",
+                stays: true,
+                run: () => {
+                    DockApps.toggle(a.id);
+                    // A pin says nothing while there is no dock.
+                    if (!docked && !Config.fixed.includes("dock"))
+                        Config.dock = true;
+                }
+            },
+            {
+                name: there ? Tr.t("launcher.offDesktop") : Tr.t("launcher.toDesktop"),
+                more: a.name,
+                mark: there ? "x" : "plus",
+                stays: true,
+                run: () => Shortcuts.toggle(a.id, ShellState.focusedScreen ?? Widgets.screens[0])
+            }
+        ];
+    }
+    // Apps to choose for the dock or the desktop, where enter adds one or takes it away; for the desktop a typed place, link or command too.
+    function picks() {
+        const dock = goal === "dock", has = id => dock ? DockApps.has(id) : Shortcuts.has(id);
+        const toggle = id => dock ? DockApps.toggle(id) : Shortcuts.toggle(id, ShellState.screen ?? ShellState.focusedScreen ?? Widgets.screens[0]);
+        const all = apps().map(h => Object.assign(h, {
+                badge: has(h.open) ? "check" : "",
+                more: has(h.open) ? Tr.t("launcher.added") : h.more,
+                stays: true,
+                acts: null,
+                run: () => toggle(h.open)
+            }));
+        const typed = !dock && /^([~/>]|[a-z][a-z0-9+.-]*:)/i.test(words) ? Shortcuts.read(words) : null;
+        return (typed ? [Object.assign(typed, {
+                    more: words,
+                    badge: has(words) ? "check" : "",
+                    stays: true,
+                    run: () => toggle(words)
+                })] : []).concat(all);
     }
     function windows() {
         return ToplevelManager.toplevels.values.filter(t => !words || matches(`${t.title} ${t.appId}`)).map(t => {
@@ -72,7 +169,20 @@ Item {
                     name: entry?.name ?? t.appId
                 }),
                 icon: entry?.icon ?? "",
-                run: () => t.activate()
+                run: () => t.activate(),
+                acts: () => [
+                        {
+                            name: Tr.t("launcher.goHere"),
+                            icon: entry?.icon ?? "",
+                            run: () => t.activate()
+                        },
+                        {
+                            name: Tr.t("dock.close"),
+                            mark: "x",
+                            stays: true,
+                            run: () => t.close()
+                        }
+                    ]
             };
         });
     }
@@ -132,7 +242,78 @@ Item {
                     }
                 })));
     }
+    // Copied things: the kept ones first, then the history.
+    function copies() {
+        const act = (name, mark, run, stays) => ({
+                    name,
+                    mark,
+                    run,
+                    stays
+                });
+        const own = kept.filter(k => !words || matches(k.name)).map(k => {
+            const picture = k.file.endsWith(".img"), copy = () => sh('wl-copy < "$1"', k.file), drop = () => clipDo('rm -f -- "$1"', k.file);
+            return {
+                name: picture ? Tr.t("launcher.picture") : k.name,
+                more: picture ? Tr.t("launcher.imageMore") : k.name,
+                icon: picture ? k.file : "",
+                picture: picture ? k.file : "",
+                mark: "clipboard",
+                badge: "pin",
+                run: copy,
+                keep: drop,
+                acts: () => [act(Tr.t("launcher.copyIt"), "clipboard", copy), act(Tr.t("launcher.unkeep"), "pin-off", drop, true)]
+            };
+        });
+        // What is kept is not there twice.
+        const twice = l => kept.some(k => k.name && k.name === l.replace(/^\d+\t/, "").trim());
+        return own.concat(clips.filter(l => (!words || matches(l)) && !twice(l)).map(l => {
+            const id = l.split("\t")[0], picture = l.match(/\[\[ binary data .* (\d+)x(\d+) \]\]/), name = l.replace(/^\d+\t/, "");
+            const copy = () => sh('printf "%s" "$1" | cliphist decode | wl-copy', l);
+            // Only the user can read what is kept.
+            const keep = () => clipDo('umask 077; mkdir -p "$2" && f="$2/$(date +%s%N)" && printf "%s" "$1" | cliphist decode > "$f.part" && mv "$f.part" "$f.$3"', l, keptDir, picture ? "img" : "txt");
+            return {
+                name: picture ? Tr.t("launcher.image", {
+                    w: picture[1],
+                    h: picture[2]
+                }) : name,
+                mark: picture ? "image" : "clipboard",
+                more: picture ? Tr.t("launcher.imageMore") : name,
+                clip: picture ? id : "",
+                run: copy,
+                keep,
+                acts: () => [act(Tr.t("launcher.copyIt"), "clipboard", copy), act(Tr.t("launcher.keep"), "pin", keep, true), act(Tr.t("shot.delete"), "trash", () => clipDo('printf "%s" "$1" | cliphist delete', l), true)]
+            };
+        }));
+    }
+    readonly property string keptDir: Store.dir + "/clips"
+    function clipDo(script, ...args) {
+        clipJob.exec(["sh", "-c", script, "sh", ...args]);
+    }
+    Process {
+        id: clipJob
+        onExited: root.readClips()
+    }
+    function readClips() {
+        clipList.running = true;
+        keptList.running = true;
+    }
+    // [{file, name}], the newest first.
+    property var kept: []
+    Process {
+        id: keptList
+        command: ["sh", "-c", 'cd "$1" 2>/dev/null || exit 0; for f in $(ls -r); do case $f in *.txt) printf "%s\\t" "$f"; head -c 400 "$f" | tr "\\n\\t\\0" "   "; echo;; *.img) printf "%s\\t\\n" "$f";; esac; done', "sh", root.keptDir]
+        stdout: StdioCollector {
+            onStreamFinished: root.kept = text.split("\n").filter(l => l).map(l => ({
+                        file: root.keptDir + "/" + l.split("\t")[0],
+                        name: l.slice(l.indexOf("\t") + 1).trim()
+                    }))
+        }
+    }
     readonly property var results: {
+        if (acting)
+            return acting.acts().filter(h => !words || matches(h.name));
+        if (goal)
+            return picks();
         switch (mode) {
         case "@":
             return windows();
@@ -168,30 +349,18 @@ Item {
                         run: () => sh(b.command)
                     }));
         case "#":
-            return clips.filter(l => !words || matches(l)).map(l => {
-                const id = l.split("\t")[0], picture = l.match(/\[\[ binary data .* (\d+)x(\d+) \]\]/);
-                return {
-                    name: picture ? Tr.t("launcher.image", {
-                        w: picture[1],
-                        h: picture[2]
-                    }) : l.replace(/^\d+\t/, ""),
-                    mark: picture ? "image" : "clipboard",
-                    more: picture ? Tr.t("launcher.imageMore") : l.replace(/^\d+\t/, ""),
-                    clip: picture ? id : "",
-                    run: () => sh('printf "%s" "$1" | cliphist decode | wl-copy', l)
-                };
-            });
+            return copies();
         case "!":
             return actions();
         case "+":
             return reminders();
         }
-        return apps();
+        return plugin ? plugin.hits ?? [] : apps();
     }
 
     onModeChanged: {
         if (mode === "#")
-            clipList.running = true;
+            readClips();
         if (mode === "?")
             Keybinds.refresh();
     }

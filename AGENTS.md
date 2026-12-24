@@ -43,7 +43,7 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
 | `examples/` | `config.toml`, which `latticectl setup` installs (each line in it must be a right setting: `tests/setup.mjs`), and Shale binds and rules. |
 | `docs/` | `design.md`: the design rules, read it before a change to the look; `features.md`: state of each part; `plans.md`: the move to the new Shale. |
 | `scripts/` | `wallmap` (Python: it runs a model), generators for `data/` and `docs/`, `qml-lint`, `qs`. |
-| `plugins/` | Scoped plugins (`plugin:<name>` in Config.bar); see `plugins/README.md`. |
+| `plugins/` | Plugins (`plugin:<name>` in `bar`, `launcherModes`, `dashboardTabs`), found by `services/Plugins.qml`, also in `~/.config/lattice/plugins`; see `plugins/README.md`. |
 | `lang/` | Every word a person reads: `en.json`, one key each; another language is one more file (`lang/README.md`). Code says `Tr.t("key", args)` (`config/Tr.qml`, also in `lock/`; `tr` in `capture/`). |
 | `data/` | `settings.json`: every setting (type, default, label, row key, help); the settings panel rows and `docs/config.md` come from it. `tools.json`: each external command, its nixpkgs package and the feature it enables (the package and `latticectl doctor` read it). `symbols.json`. |
 

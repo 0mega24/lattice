@@ -135,6 +135,9 @@ PanelWindow {
     }
     Component {
         id: shortcutsC
-        ShortcutsWidget {}
+        ShortcutsWidget {
+            screen: win.home
+            place: win.place
+        }
     }
 }

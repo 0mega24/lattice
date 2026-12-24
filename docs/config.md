@@ -91,8 +91,8 @@ when the configuration is built:
 | `barStatus` | `"switches"`, `"network"`, `"bluetooth"`, `"levels"`, `"battery"` | `["switches","network","bluetooth","levels","battery"]` | Status icons in the bar, in order. Each opens its section of the control center, which also has the hidden ones. |
 | `controlsAlone` | bool | `true` | An icon in the bar opens only its own section, below it. A click on the section's heading, or the . key, shows all of them. Off: all of them open every time. |
 | `controlsLevels` | `"volume"`, `"microphone"`, `"brightness"`, `"programs"` | `["volume","microphone","brightness","programs"]` | Sliders in the control center, in order. |
-| `launcherModes` | `"windows"`, `"run"`, `"calc"`, `"symbols"`, `"keys"`, `"clipboard"`, `"shell"`, `"remind"` | `["windows","run","calc","symbols","keys","clipboard","shell","remind"]` | Prefix modes in the launcher, in order. Apps (no prefix) are always on. |
-| `dashboardTabs` | `"system"`, `"music"`, `"today"`, `"weather"`, `"storage"`, `"work"` | `["system","music","today","weather","storage","work"]` | Dashboard tabs, left to right; keys 1–9 open them in this order. Keep at least one. Music shows while a player runs, Weather once a location is set. |
+| `launcherModes` | `"windows"`, `"run"`, `"calc"`, `"symbols"`, `"keys"`, `"clipboard"`, `"shell"`, `"remind"` | `["windows","run","calc","symbols","keys","clipboard","shell","remind"]` | Prefix modes in the launcher, in order. Apps (no prefix) are always on. plugin:<name> adds one from a plugin. |
+| `dashboardTabs` | `"system"`, `"music"`, `"today"`, `"weather"`, `"storage"`, `"work"` | `["system","music","today","weather","storage","work"]` | Dashboard tabs, left to right; keys 1–9 open them in this order. Keep at least one. Music shows while a player runs, Weather once a location is set. plugin:<name> adds one from a plugin. |
 | `dashboardHeight` | 320 to 800 | `372` | Height of the dashboard. The shell's text size also scales it. |
 | `dashboardDim` | 0 to 0.9 | `0` | How much the rest of the screen darkens and blurs behind the dashboard. 0 leaves it as it is. |
 | `dashboardLoads` | `"processor"`, `"memory"`, `"graphics"`, `"battery"` | `["processor","memory","graphics"]` | What the dashboard's System overview shows, top to bottom. |
@@ -111,6 +111,7 @@ when the configuration is built:
 | `gifWidth` | 200 to 2560 | `900` | Maximum width of recordings saved as GIF. |
 | `dockSize` | 32 to 80 | `44` | Size of app icons in the dock. |
 | `weatherEvery` | 10 to 240 | `30` | How often the weather updates. |
+| `launcherPreview` | 0 to 600 | `220` | Height of the large preview of a copied picture in the clipboard list. 0 turns it off. |
 | `launcherRows` | 1 to 8 | `3` | How many result rows show above the launcher. The rest scroll sideways. |
 | `controlsWidth` | 320 to 700 | `440` | Width of the control center, the panel at the right with sound, network, notifications and power. |
 | `menuHeight` | 0.2 to 0.95 | `0.6` | Tallest a menu gets, such as that of a tray icon, as a share of the screen. A longer one scrolls. |
@@ -261,13 +262,13 @@ when the configuration is built:
 | Key | Values | Default | What it does |
 |---|---|---|---|
 | `settingsAll` | bool | `false` | Whether the settings show every setting, or the ones most people change and those you changed. The key `.` in the settings switches it. The search always finds all. |
-| `dockPinned` | list | `[]` | Apps that stay in the dock, in this order, by the name of their .desktop file without the ending, such as firefox. Right-click an app in the dock to pin or unpin it. |
+| `dockPinned` | list | `[]` | Apps that stay in the dock, in this order, by the name of their .desktop file without the ending, such as firefox. The list is in Settings, Appearance. In the dock, drag an app to move it, or right-click it to pin or unpin it. |
 | `wallpaper` | path | `""` | The current wallpaper. Set by the wallpaper picker. |
 | `wallpaperTransition` | object | `{"shader":"outline","duration":2000,"fallback":"colonies","fallbackDuration":1800}` | The transition to a new wallpaper: shader and duration in ms. Outline needs a subject map (scripts/wallmap); fallback is used without one. |
 | `wallpaperTransitions` | object | `{}` | A transition per wallpaper file name, for example { "city.jpg": { "shader": "liquid" } }. |
 | `wallpaperFrames` | object | `{}` | Where each wallpaper sits on screen, by file name: { x, y, zoom }. Set in the wallpaper picker. |
 | `widgets` | list | `[{"item":"clock","screen":"primary","x":60,"y":-48},{"item":"media","screen":"primary","x":60,"y":-228},{"item":"system","screen":"primary","x":-24,"y":-24},{"item":"storage","screen":"primary","x":-408,"y":-24},{"item":"weather","screen":"primary","x":-24,"y":60}]` | The desktop widgets: { item, screen, x, y }. item: clock, system, storage, media, weather, date, calendar or shortcuts. screen: primary or an output name such as DP-2. x and y are pixels from the left and top edge, or from the right and bottom edge when negative. Arrange them with the desktop menu or `latticectl open widgets`. |
-| `shortcuts` | list | `[]` | Shortcuts on the desktop (widget shortcuts): the id of an app such as firefox, a file or folder such as ~/Documents, a link, or > and a command. An entry can be { open, name, icon } with a name and icon of its own. Drop files and links on the desktop to add them, or press ctrl d on an app in the launcher. |
+| `shortcuts` | list | `[]` | Shortcuts on the desktop (widget shortcuts): the id of an app such as firefox, a file or folder such as ~/Documents, a link, or > and a command. An entry can be { open, name, icon } with a name and an icon of its own: a file, or a name from the icon theme or from components/icons.js. To add one, right-click the desktop and choose Add shortcut, drop files and links on the desktop, or press ctrl d on an app in the launcher. Right-click a shortcut to rename it, change its icon or remove it. |
 | `clockPlaces` | object | `{}` | The big clock for each wallpaper, by file name: { x, y, size, layer, outline }. x and y are its middle and size the height of its digits, from 0 to 1 of the screen. layer: auto (behind the subject), front or off. outline: how far the subject's outline moves out, in pixels. Set with the desktop menu, Edit widgets. |
 | `barBlocks` | list | `[["workspaces"],["switches","network","bluetooth"],["levels","battery"],["notifications","authix","power"]]` | Which parts of the bar share one block when they stand next to each other. Each inner list is a block. Names: workspaces, and those of the right side and the status icons. An empty list gives every icon a piece of its own. |
 | `workRepos` | list | `[]` | Repos whose bd ready list the dashboard's Work tab shows. |

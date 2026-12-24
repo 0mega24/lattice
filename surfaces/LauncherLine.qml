@@ -6,7 +6,7 @@ import qs.components
 
 // The line of the launcher and the sheet above it. The first character picks the source (Config.launcherModes):
 // apps (none), @ windows, > run, = sums, : symbols, ? keys, # clipboard, ! actions of the shell. ^ or up lifts
-// all apps. Enter runs the chosen one, alt with a digit one of the first nine.
+// all apps. Enter runs the chosen one, alt with a digit one of the first nine, ctrl o or a right click shows what else it can do.
 Item {
     id: root
     property alias query: field.text
@@ -21,7 +21,7 @@ Item {
     readonly property int letters: px(Config.launcherText)
     // Three places with fixed ends: the typed words, the hits, the modes. Nothing typed: only a slash.
     readonly property bool typing: query !== ""
-    readonly property real typeTo: !typing ? px(58) : from.mode === ">" ? hintsAt - px(260) : from.mode === "=" ? px(420) : px(280)
+    readonly property real typeTo: !typing ? from.title ? px(300) : px(58) : from.mode === ">" ? hintsAt - px(260) : from.mode === "=" ? px(420) : px(280)
     property real typeWide: typeTo
     Behavior on typeWide {
         Glide {}
@@ -44,7 +44,7 @@ Item {
 
     // The sheet above the line. The apps rise when asked, the modes with long words by themselves.
     property bool asked: false
-    readonly property bool wide: "@:?#!+".includes(from.mode || " ")
+    readonly property bool wide: from.title !== "" || from.mode !== "" && !">=".includes(from.mode)
     readonly property bool up: many > 0 && (wide || asked && !from.mode)
     property real rise: up ? 1 : 0
     Behavior on rise {
@@ -95,12 +95,42 @@ Item {
         const hit = results[i];
         if (!hit)
             return;
+        if (hit.stays) {
+            hit.run();
+            if (from.acting)
+                back();
+            return;
+        }
         // Before: what the hit opens must not be closed again.
         ShellState.close();
         hit.run();
     }
-    // To the desktop as a shortcut, or away from it.
+    // The list turns into what can be done with a hit, and back to where it was.
+    property var before: null
+    function act(i) {
+        const hit = results[i];
+        if (!hit?.acts || from.acting)
+            return;
+        before = {
+            query,
+            index: i
+        };
+        from.acting = hit;
+        field.text = "";
+        home();
+    }
+    function back() {
+        from.acting = null;
+        field.text = before.query;
+        home();
+        go(Math.min(before.index, Math.max(0, many - 1)));
+    }
+    // A copied thing is kept; anything else goes to the desktop as a shortcut, or away from it.
     function pin() {
+        if (hit?.keep) {
+            hit.keep();
+            return;
+        }
         if (!hit?.open)
             return;
         Shortcuts.toggle(hit.open, ShellState.focusedScreen ?? Widgets.screens[0]);
@@ -109,7 +139,7 @@ Item {
     // The rest of the best name, when it starts with what was typed.
     readonly property string rest: {
         const name = hit?.name ?? "";
-        return !from.mode && query && name.toLowerCase().startsWith(query.toLowerCase()) ? name.slice(query.length) : "";
+        return !from.mode && !from.title && query && name.toLowerCase().startsWith(query.toLowerCase()) ? name.slice(query.length) : "";
     }
 
     LauncherSources {
@@ -201,11 +231,31 @@ Item {
                     "?": 4,
                     "#": 3,
                     ":": 24,
+                    " ": 4,
                     "!": 6,
                     "+": 4
-                }[from.mode] ?? 7) * Math.min(1.5, width / 1884)))
+                }[from.acting ? " " : from.mode] ?? (from.plugin ? from.plugin.columns ?? 3 : 7)) * Math.min(1.5, width / 1884)))
             onPicked: i => root.run(i)
+            onAsked: i => root.act(i)
             onChosen: i => root.go(i)
+        }
+        // The chosen picture, large, above its lane.
+        CutPicture {
+            readonly property string clip: root.hit?.clip ?? ""
+            readonly property real most: root.px(Config.launcherPreview)
+            x: Math.max(18, Math.min(root.width - width - 18, sheet.laneX(Math.floor(root.index / sheet.rows))))
+            y: sheet.y - height - root.gap
+            height: Math.min(most, root.height - root.tall - root.sheetTall - 80)
+            width: Math.max(0.6 * height, Math.min(2.2 * height, height * (shape || 1.6)))
+            before: Theme.tanChosen
+            visible: there && opacity > 0 && height > 20
+            opacity: root.rise * root.open
+            source: height < 20 ? "" : clip ? copy.there ? "file://" + copy.file : "" : root.hit?.picture ? "file://" + root.hit.picture : ""
+            Mark {
+                id: copy
+                opacity: 0
+                hit: parent.clip ? root.hit : null
+            }
         }
         Item {
             id: line
@@ -227,7 +277,7 @@ Item {
                 text: "/"
                 color: Colors.glassBright
                 font.pixelSize: root.letters
-                visible: !root.typing
+                visible: !root.typing && !from.title
             }
             // The typed words.
             Item {
@@ -263,13 +313,17 @@ Item {
                         else if (event.text === "^" && !text)
                             root.asked = !root.asked;
                         else if (k === Qt.Key_Escape)
-                            text ? text = "" : root.asked ? root.asked = false : ShellState.close();
+                            text ? text = "" : from.acting ? root.back() : root.asked ? root.asked = false : ShellState.close();
                         else if (alt && k >= Qt.Key_1 && k <= Qt.Key_9)
                             root.run(k - Qt.Key_1);
                         else if (k === Qt.Key_Return || k === Qt.Key_Enter)
                             root.run(root.index);
                         else if (ctrl && k === Qt.Key_D)
                             root.pin();
+                        else if (ctrl && k === Qt.Key_O || k === Qt.Key_Menu)
+                            root.act(root.index);
+                        else if (k === Qt.Key_Backspace && !text && from.acting)
+                            root.back();
                         else if (k === Qt.Key_Tab && root.rest)
                             text += root.rest;
                         else if (root.up && !ctrl && (k === Qt.Key_Right || k === Qt.Key_Left))
@@ -287,6 +341,15 @@ Item {
                         else
                             event.accepted = false;
                     }
+                }
+                Label {
+                    x: 4
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 4
+                    visible: !root.typing
+                    text: from.title
+                    color: Colors.glassDim
+                    font.pixelSize: root.letters
                 }
                 Label {
                     use: "typed"
@@ -461,7 +524,8 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.run(slice.index)
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            onClicked: m => m.button === Qt.RightButton ? root.act(slice.index) : root.run(slice.index)
                         }
                     }
                 }
@@ -509,11 +573,12 @@ Item {
                 id: modes
                 x: parent.width - width - 22
                 anchors.verticalCenter: parent.verticalCenter
-                columns: root.width < root.px(1500) ? Math.ceil((from.modes.length + 1) / 2) : from.modes.length + 1
+                columns: root.width < root.px(1700) && !from.title ? Math.ceil(all.length / 2) : all.length
+                readonly property var all: from.title ? [["enter", from.acting ? Tr.t("launcher.do") : Tr.t("launcher.addOff")], ["esc", from.acting ? Tr.t("launcher.back") : Tr.t("launcher.done")]] : from.modes.concat([["^", Tr.t("launcher.all")], ["ctrl o", Tr.t("launcher.more")]])
                 columnSpacing: 16
                 rowSpacing: 4
                 Repeater {
-                    model: from.modes.concat([["^", "all"]])
+                    model: modes.all
                     Item {
                         id: hint
                         required property var modelData
@@ -556,7 +621,14 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                if (hint.modelData[0] === "^")
+                                const sign = hint.modelData[0];
+                                if (sign === "enter")
+                                    root.run(root.index);
+                                else if (sign === "esc")
+                                    from.acting ? root.back() : ShellState.close();
+                                else if (sign === "ctrl o")
+                                    root.act(root.index);
+                                else if (sign === "^")
                                     root.asked = !root.asked;
                                 else
                                     field.text = hint.on ? "" : hint.modelData[0];

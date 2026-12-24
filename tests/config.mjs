@@ -75,6 +75,7 @@ assert.ok(valid(tabs, ["b", "a"]));
 assert.ok(!valid(tabs, ["a", "typo"]), "an unknown name");
 assert.ok(!valid(tabs, []), "fewer than min");
 assert.ok(valid({ type: "list" }, ["anything"]));
+assert.ok(!valid(tabs, ["a", "plugin:x"]) && valid({ ...tabs, plugins: true }, ["a", "plugin:x"]), "a plugin only where the setting takes them");
 // A name from an older version becomes what it is now, once each.
 const older = { ...tabs, was: { old: ["a", "b"] } };
 assert.deepEqual(layer([older], "/home/u", { tabs: ["b", "old"] }).tabs, ["b", "a"]);

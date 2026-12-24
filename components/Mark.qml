@@ -8,6 +8,8 @@ Item {
     id: root
     property var hit: null
     property real size: 32
+    // Of a line icon.
+    property color tone: Colors.glassBright
     width: size
     height: size
 
@@ -57,7 +59,7 @@ Item {
         sourceComponent: Icon {
             name: root.hit?.mark || "app-window"
             size: root.size * 0.82
-            color: Colors.glassBright
+            color: root.tone
         }
     }
     Label {

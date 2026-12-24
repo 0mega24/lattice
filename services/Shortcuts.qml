@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import qs.config
+import "../components/icons.js" as Icons
 
 // The shortcuts on the desktop (Config.shortcuts): apps, files, folders, links and commands. Each entry is what it opens, or
 // { open, name, icon } with words of its own.
@@ -17,14 +18,15 @@ Singleton {
         const own = typeof entry === "string" ? {} : entry ?? {}, open = String(typeof entry === "string" ? entry : own.open ?? "").trim();
         if (!open)
             return null;
+        const home = Quickshell.env("HOME");
         const hit = (name, icon, mark, run) => ({
                     open,
                     name: own.name || name,
-                    icon: own.icon ? own.icon : icon,
-                    mark,
+                    // An icon of its own is one of the shell, one of the theme or a file.
+                    icon: Icons.has(own.icon) ? "" : own.icon ? own.icon.replace(/^~/, home) : icon,
+                    mark: Icons.has(own.icon) ? own.icon : mark,
                     run
                 });
-        const home = Quickshell.env("HOME");
         if (open[0] === ">")
             return hit(open.slice(1).trim(), "", "terminal", () => Quickshell.execDetached(["sh", "-c", open.slice(1)]));
         if (open[0] === "/" || open[0] === "~") {
@@ -66,6 +68,31 @@ Singleton {
     }
     function remove(open) {
         Config.shortcuts = (Config.shortcuts ?? []).filter(e => keyOf(e) !== open);
+    }
+    // A name or an icon of its own; an empty one is the usual again.
+    function change(open, set) {
+        Config.shortcuts = (Config.shortcuts ?? []).map(e => {
+            if (keyOf(e) !== open)
+                return e;
+            const next = Object.assign({}, typeof e === "string" ? {
+                open
+            } : e, set);
+            for (const k of ["name", "icon"])
+                if (!next[k])
+                    delete next[k];
+            return next.name || next.icon ? next : open;
+        });
+    }
+    // The shown ones in another order. One whose app is not here now keeps its place in the file.
+    function arrange(order) {
+        const all = Config.shortcuts ?? [], next = [...order];
+        const own = e => read(e)?.open ?? "";
+        Config.shortcuts = all.map(e => {
+            if (!order.includes(own(e)))
+                return e;
+            const to = next.shift();
+            return all.find(o => own(o) === to);
+        });
     }
     function toggle(open, screen) {
         has(open) ? remove(named(open)) : add([open], screen);

@@ -2,14 +2,13 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Widgets
 import qs.config
 import qs.theme
 import qs.services
 import qs.components
 
-// The last capture, in a corner for a while: one piece of glass with the whole picture, what became of it, what can be done with it, and
-// the time left as a line along its foot. It takes the keyboard only if it
+// The last capture, in a corner for a while: two slices, as the dock and the ribbon have them. The left one is the picture, the right one
+// says what became of it and has what can be done with it, over a line for the time left. It takes the keyboard only if it
 // is told to: after a capture (Config.captureKeys), under the pointer (Config.captureHover) or by `latticectl shot-keys`.
 PanelWindow {
     id: win
@@ -17,7 +16,13 @@ PanelWindow {
     property var actions: []
     readonly property bool open: Shots.card !== null
     readonly property bool low: Config.captureCorner.startsWith("bottom")
+    // What the rows ask of the one they are in.
     readonly property int letters: Math.round(Config.controlsText * Config.textScale)
+    readonly property int rowTall: Math.round(Config.controlsHeight * Config.textScale)
+    property var chosen: null
+    function choose(row) {
+        chosen = row;
+    }
     readonly property bool west: Config.captureCorner.endsWith("left")
     readonly property bool keyed: open && (Shots.keys || Config.captureHover && hover.hovered)
     screen: shot?.screen ?? Quickshell.screens[0]
@@ -34,10 +39,15 @@ PanelWindow {
         left: Config.launcherGap
         right: Config.launcherGap
     }
-    implicitWidth: Math.round(360 * Config.textScale)
-    implicitHeight: glass.height
-    readonly property int inset: 8
-    readonly property int margin: 16
+    readonly property int margin: 8
+    readonly property int headTall: Math.round(38 * Config.textScale)
+    readonly property int high: margin + headTall + Math.ceil(actions.length / 2) * rowTall + 22
+    // As wide as the picture has it, within reason.
+    readonly property real shape: photo.shape > 0 ? photo.shape : 1.6
+    readonly property int photoWide: Math.round(Math.max(0.8 * high, Math.min(1.9 * high, high * shape)))
+    readonly property int wordsWide: Math.round(372 * Config.textScale)
+    implicitWidth: photoWide + Config.pieceGap + wordsWide
+    implicitHeight: high
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
@@ -111,112 +121,143 @@ PanelWindow {
             event.accepted = true;
         }
         Piece {
-            id: glass
-            width: parent.width
-            height: words.y + words.height + 14 + rest.height + 12
+            width: win.photoWide
+            height: parent.height
+            after: Theme.tanChosen
+            radiusAfter: Theme.radiusCut
             color: Colors.glass
+            visible: !photo.fills
         }
-        // All of the picture, in its own shape, so nothing of what was taken is cut off.
-        Item {
+        CutPicture {
             id: photo
-            readonly property real shape: image.implicitWidth > 0 ? image.implicitHeight / image.implicitWidth : 0.6
-            readonly property real most: Math.round(240 * Config.textScale)
-            x: win.inset
-            y: win.inset
-            width: parent.width - 2 * win.inset
-            height: Math.round(Math.max(48, Math.min(most, width * shape)))
-            ClippingRectangle {
-                anchors.centerIn: parent
-                width: Math.min(parent.width, parent.height / photo.shape)
-                height: Math.min(parent.height, parent.width * photo.shape)
-                radius: Theme.inner(Theme.radiusPiece, win.inset)
-                color: "transparent"
-                Image {
-                    id: image
-                    anchors.fill: parent
-                    source: win.shot ? "file://" + (win.shot.kind === "recorded" ? (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/shell-recording-thumb.png" : win.shot.file) + "?" + win.shot.stamp : ""
-                    sourceSize.width: 2 * win.implicitWidth
-                    asynchronous: true
-                    cache: false
-                }
-            }
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: Shots.run("open")
-            }
+            // A picture that is small, or much longer than the slice, lies on glass, so all of it shows.
+            readonly property bool fills: there && Math.abs(Math.log(shape * height / width)) < 0.25 && tall > 0.8 * height
+            width: win.photoWide
+            height: parent.height
+            after: Theme.tanChosen
+            radiusAfter: Theme.radiusCut
+            source: win.shot ? "file://" + (win.shot.kind === "recorded" ? (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/shell-recording-thumb.png" : win.shot.file) + "?" + win.shot.stamp : ""
+            opacity: fills ? 1 : 0
         }
-        Column {
+        Image {
+            visible: !photo.fills
+            anchors.centerIn: photo
+            width: Math.min(photo.wide, photo.width - 44)
+            height: Math.min(photo.tall, photo.height - 28)
+            source: visible ? photo.source : ""
+            sourceSize.width: 640
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+            cache: false
+        }
+        Piece {
+            anchors.fill: photo
+            after: Theme.tanChosen
+            radiusAfter: Theme.radiusCut
+            color: Colors.accent
+            opacity: 0.14
+            visible: look.containsMouse
+        }
+        MouseArea {
+            id: look
+            anchors.fill: photo
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: Shots.run("open")
+        }
+        Item {
             id: words
-            x: win.margin
-            y: photo.y + photo.height + 12
-            width: parent.width - 2 * win.margin
-            spacing: 8
-            Item {
-                width: parent.width
+            x: win.photoWide + Config.pieceGap
+            width: win.wordsWide
+            height: parent.height
+            // How far the cut stands to the right at `y`.
+            function aside(y) {
+                return Theme.tanChosen * (height / 2 - y);
+            }
+            Piece {
+                anchors.fill: parent
+                before: Theme.tanChosen
+                after: 0
+                radiusBefore: Theme.radiusCut
+                color: Colors.glass
+            }
+            Label {
+                id: heading
+                x: win.margin + 14 + words.aside(y + height / 2)
+                y: win.margin
+                height: win.headTall
+                text: ({
+                        saved: Tr.t("shot.saved"),
+                        copied: Tr.t("shot.copied"),
+                        recorded: Tr.t("shot.recorded"),
+                        text: Tr.t("shot.textCopied"),
+                        blank: Tr.t("shot.noText")
+                    })[win.shot?.kind] ?? ""
+                weight: Font.Bold
+                font.pixelSize: win.letters
+                color: Colors.glassInk
+            }
+            Label {
+                x: heading.x + heading.width + 12
+                y: heading.y
                 height: heading.height
-                Label {
-                    id: heading
-                    text: ({
-                            saved: Tr.t("shot.saved"),
-                            copied: Tr.t("shot.copied"),
-                            recorded: Tr.t("shot.recorded"),
-                            text: Tr.t("shot.textCopied"),
-                            blank: Tr.t("shot.noText")
-                        })[win.shot?.kind] ?? ""
-                    weight: Font.Bold
-                    font.pixelSize: win.letters
-                    color: Colors.glassInk
-                }
-                Label {
-                    anchors.baseline: heading.baseline
-                    x: heading.width + 10
-                    width: Math.min(implicitWidth, parent.width - x)
-                    elide: Text.ElideMiddle
-                    text: win.shot?.kind === "saved" || win.shot?.kind === "recorded" ? win.shot.file.split("/").slice(-2).join("/") : ""
-                    font.pixelSize: win.letters
-                    color: Colors.glassDim
+                width: Math.min(implicitWidth, parent.width - x - win.margin - 14)
+                elide: Text.ElideMiddle
+                text: win.shot?.kind === "saved" || win.shot?.kind === "recorded" ? win.shot.file.split("/").pop() : ""
+                font.pixelSize: win.letters
+                color: Colors.glassFaint
+            }
+            Repeater {
+                model: win.actions
+                RibbonRow {
+                    required property var modelData
+                    required property int index
+                    readonly property real side: words.aside(y + height / 2)
+                    readonly property real half: (words.width - 2 * win.margin - side) / 2
+                    panel: win
+                    x: win.margin + side + (index % 2) * half
+                    y: win.margin + win.headTall + Math.floor(index / 2) * win.rowTall
+                    width: half
+                    icon: win.signs[modelData[2]] ?? ""
+                    key: modelData[0]
+                    words: modelData[1]
+                    about: win.keyed && Config.keyLabels !== "alt" ? modelData[0] : ""
+                    onUsed: Shots.run(modelData[2])
                 }
             }
-            Flow {
-                width: parent.width
-                spacing: 6
-                Repeater {
-                    model: win.actions
-                    WordKey {
-                        required property var modelData
-                        key: win.keyed ? modelData[0] : ""
-                        words: modelData[1].toLowerCase()
-                        font.pixelSize: win.letters
-                        live: win.keyed
-                        run: () => Shots.run(modelData[2])
-                        rightPadding: 10
-                    }
-                }
-            }
-        }
-        Rectangle {
-            id: rest
-            property real part: 1
-            x: win.margin
-            y: words.y + words.height + 14
-            width: parent.width - 2 * win.margin
-            height: 3
-            radius: 1.5
-            color: Colors.alpha(Colors.glassInk, 0.16)
             Rectangle {
-                width: parent.width * rest.part
-                height: parent.height
+                id: rest
+                property real part: 1
+                x: win.margin + 14 + words.aside(y)
+                y: parent.height - 12
+                width: parent.width - x - win.margin - 14
+                height: 3
                 radius: 1.5
-                color: Colors.glassBright
-            }
-            // Not a movement but a clock: it runs with the timer of the card.
-            NumberAnimation on part {
-                running: away.running
-                from: 1
-                to: 0
-                duration: away.interval
+                color: Colors.alpha(Colors.glassInk, 0.16)
+                Rectangle {
+                    width: parent.width * rest.part
+                    height: parent.height
+                    radius: 1.5
+                    color: Colors.glassBright
+                }
+                // Not a movement but a clock: it runs with the timer of the card.
+                NumberAnimation on part {
+                    running: away.running
+                    from: 1
+                    to: 0
+                    duration: away.interval
+                }
             }
         }
     }
+    readonly property var signs: ({
+            edit: "pencil",
+            pin: "pin",
+            "text": "type",
+            save: "save",
+            folder: "folder",
+            "delete": "trash",
+            open: "play",
+            close: "x"
+        })
 }
