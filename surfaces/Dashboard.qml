@@ -24,7 +24,7 @@ Item {
     readonly property real past: Theme.tanChosen * high / 2 + 1.5 * Theme.radiusPiece
 
     readonly property var names: Config.dashboardTabs
-    readonly property var here: names.filter(n => n === "music" ? Media.active !== null : n === "weather" ? Weather.enabled : n === "work" ? Extras.hasHc || Config.workRepos.length > 0 : true)
+    readonly property var here: names.filter(n => n === "music" ? Media.active !== null : n === "weather" ? Weather.enabled : n === "work" ? Work.there || Config.notesFile !== "" : true)
     readonly property string open: here.includes(ShellState.dash) ? ShellState.dash : here.includes("today") ? "today" : here[0] ?? ""
     onOpenChanged: chosen = null
 

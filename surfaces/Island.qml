@@ -494,7 +494,7 @@ Item {
                         const words = t.body.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
                         message.told = {
                             icon: Notifs.icon(t),
-                            sign: t.sign ?? "",
+                            sign: t.sign ?? "bell",
                             name: t.summary || t.appName,
                             words: words || (t.summary ? t.appName : "")
                         };

@@ -135,6 +135,9 @@ Item {
     readonly property var now: rows.find(r => r.id === at) ?? null
     // The row to tell about: that one, or the last one under the pointer.
     property var told: null
+    // Of what was found the first is in use, so Enter takes it.
+    onRowsChanged: if (kind === "find" && rows.length && !rows.some(r => r.id === at))
+        choose(rows[0].id)
     function choose(id) {
         at = id ?? "";
         told = null;
@@ -373,7 +376,7 @@ Item {
             said: {
                 const row = root.rows.find(r => r.id === line.row?.id);
                 if (row)
-                    return (row.changed?.() ? Tr.t("settings.default", {
+                    return (row.usual && row.changed?.() ? Tr.t("settings.default", {
                             value: row.usual?.()
                         }) + " " : "") + row.help;
                 const n = root.rows.length;

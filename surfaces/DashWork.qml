@@ -17,14 +17,33 @@ Item {
 
     readonly property Component folded: DashFold {
         id: fold
-        name: Work.agents.length > 0 ? Tr.t("work.working") : Tr.t("work.ready")
-        large: Work.agents.length > 0 ? Work.working : Work.ready.length
+        name: !Work.there ? Tr.t("work.notes") : Work.agents.length > 0 ? Tr.t("work.working") : Tr.t("work.ready")
+        large: !Work.there ? lines.length : Work.agents.length > 0 ? Work.working : Work.ready.length
         readonly property real line: 32 * root.k
         readonly property int rows: Math.floor((room - 20 * root.k) / line)
         readonly property int agents: Math.min(Work.agents.length, Math.max(rows - Math.min(4, Work.ready.length), 4))
         Item {
             width: 1
             height: 8 * root.k
+        }
+        readonly property var lines: Work.there ? [] : pad.text().split("\n").filter(l => l.trim())
+        FileView {
+            id: pad
+            path: Work.there ? "" : Config.notesFile.replace(/^~/, Quickshell.env("HOME"))
+            printErrors: false
+        }
+        Repeater {
+            model: fold.lines.slice(0, fold.rows)
+            Upright {
+                required property string modelData
+                height: fold.line
+                DashText {
+                    width: parent.width
+                    height: parent.height
+                    text: parent.modelData
+                    textFormat: Text.PlainText
+                }
+            }
         }
         Repeater {
             model: fold.agents

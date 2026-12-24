@@ -125,7 +125,10 @@ Column {
                 x: who.x + who.width + 12
                 y: 10
                 height: 21
-                text: root.ago(one.modelData.time)
+                // Who says it, where that is not its title already.
+                text: [one.modelData.summary && !one.modelData.sign ? one.modelData.appName : "", root.ago(one.modelData.time)].filter(w => w).join(", ")
+                maximumLineCount: 1
+                textFormat: Text.PlainText
                 font.pixelSize: root.panel.letters
                 color: one.open ? Colors.glassDim : Colors.glassFaint
             }

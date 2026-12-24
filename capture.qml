@@ -447,6 +447,8 @@ Scope {
             onStreamFinished: {
                 try {
                     root.windows = JSON.parse(text).filter(w => w.visible).map(w => w.rectangle);
+                    if (Quickshell.env("HQF_MODE") === "window")
+                        root.nextWindow(1);
                 } catch (e) {
                     root.windows = [];
                 }

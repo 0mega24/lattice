@@ -39,6 +39,7 @@ Column {
             height: Math.round(1.2 * root.panel.rowTall)
             key: index < 9 ? String(index + 1) : ""
             picture: Spaces.themed(modelData.icon)
+            icon: "app-window"
             words: modelData.tooltipTitle || modelData.title || modelData.id
             about: modelData.tooltipDescription.replace(/<[^>]*>/g, "") || (modelData.onlyMenu ? Tr.t("tray.menu") : "")
             onUsed: {
@@ -49,6 +50,8 @@ Column {
                     ShellState.close();
                 }
             }
+            // `x` too.
+            readonly property bool opens: modelData.hasMenu
             function dismiss() {
                 if (modelData.hasMenu)
                     ShellState.trayItem = modelData;
