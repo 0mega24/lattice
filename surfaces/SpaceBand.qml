@@ -25,10 +25,10 @@ Item {
     readonly property real gap: Config.pieceGap
     readonly property real lean: Theme.tanChosen * (high / 2 + gap + low)
     readonly property real past: lean + 2 * Theme.radiusPiece
-    // The open one shows its picture whole, and half of the slant.
+    // The open one shows its picture whole, but for what the slant cuts off at both sides.
     readonly property real wide: {
         const box = items[at]?.box;
-        return box ? box.width * Math.min(1, high / box.height) + Theme.tanChosen * high / 2 : width;
+        return box ? box.width * high / box.height - Theme.tanChosen * high : width;
     }
     readonly property var goals: items.length && at >= 0 ? Band.lay(items.map(i => i.windows.length > 0), Math.min(at, items.length - 1), width, wide, Math.round(64 * Config.textScale), gap, past) : []
     // How much of the open one is on the screen.
@@ -51,7 +51,7 @@ Item {
         const p = pieces.itemAt(at);
         if (!p || y > upper + high)
             return null;
-        const px = (x - p.x - p.pictureX) / p.k, py = (y - upper) / p.k;
+        const k = p.k * p.zoom, px = (x - p.x - p.pictureX) / k, py = (y - upper) / k;
         return [...items[at].windows].reverse().find(w => px >= w.x && px <= w.x + w.w && py >= w.y && py <= w.y + w.h) ?? null;
     }
     Repeater {

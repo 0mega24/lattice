@@ -51,6 +51,8 @@ Singleton {
     readonly property real tan: Math.tan(Config.pickerSlant * Math.PI / 180)
     readonly property int radiusPiece: Config.pieceRadius
     // A slice as low as the bar has corners as much smaller, as the island at rest.
+    // Where two slices of the bar meet: the corners are small, so the gap between them has one width from top to bottom.
+    readonly property real radiusCut: Math.min(radiusBar, Config.barCut)
     readonly property real radiusBar: radiusPiece * Math.min(1, barGroup / Math.max(1, Config.islandHeight * Config.textScale))
     // The same for what is chosen: only a little.
     readonly property real tanChosen: Math.tan(Config.chosenSlant * Math.PI / 180)

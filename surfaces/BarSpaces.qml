@@ -5,11 +5,11 @@ import qs.config
 import qs.theme
 import qs.components
 
-// The workspaces of one display, a slice of the bar each: the current one is wide and says what is in it, the others have only their
-// name. It knows nothing of the compositor: Bar.qml gives it what there is. The overview (SpaceBand.qml) grows out of these.
+// The workspaces of one display, a slice of the bar each, with nothing but its name: faint while it is empty, bright with a window in
+// it, on the chosen ground while it shows. It knows nothing of the compositor: Bar.qml gives it what there is. The overview (SpaceBand.qml) grows out of these.
 Item {
     id: root
-    // [{name, active, use, icons, title}], `use` is "urgent", "used" or "free".
+    // [{name, active, use}], `use` is "urgent", "used" or "free".
     property var spaces: []
     property bool band: false
     // As a BarPiece, for the first and the last one.
@@ -17,15 +17,13 @@ Item {
     property bool atLeft: false
     property bool closes: false
     property bool shown: spaces.length > 0
-    // The room there is, and the most of it that a title takes.
     property real room: 2000
-    property real most: 400
     signal picked(int index)
     signal stepped(int by)
     readonly property int active: spaces.findIndex(s => s.active)
     readonly property real gap: Theme.barInset
-    // Folded ones get narrower where there are many.
-    readonly property real fold: Math.max(20, Math.min(Theme.barGroup + 2, (room - 120) / Math.max(1, spaces.length - 1) - gap))
+    // They get narrower where there are many.
+    readonly property real fold: Math.max(20, Math.min(Theme.barGroup + 2, (room + gap) / Math.max(1, spaces.length) - gap))
     // Where each stands: {x, w} by name.
     readonly property var places: {
         const found = {};
@@ -39,18 +37,7 @@ Item {
         }
         return found;
     }
-    readonly property var goals: {
-        const widths = [];
-        let folded = 0;
-        for (let i = 0; i < spaces.length; i++) {
-            const w = Math.max(fold, slices.itemAt(i)?.least ?? 0);
-            widths.push(w);
-            folded += i === active ? 0 : w + gap;
-        }
-        if (active >= 0)
-            widths[active] = Math.max(widths[active], Math.min(slices.itemAt(active)?.wanted ?? 0, room - folded));
-        return widths;
-    }
+    readonly property var goals: spaces.map((_, i) => Math.max(fold, slices.itemAt(i)?.least ?? 0))
     implicitHeight: Theme.barGroup
     implicitWidth: goals.reduce((a, w) => a + w + gap, -gap)
     Repeater {
@@ -66,8 +53,7 @@ Item {
             readonly property bool current: index === root.active
             readonly property bool urgent: space.use === "urgent" && !current
             // A name gets the room it needs.
-            readonly property real least: words.head + (root.fold < 30 ? 7 : words.pad)
-            readonly property real wanted: words.head + words.strip + (words.title ? Math.min(root.most, words.wanted - words.head - words.strip) : words.pad)
+            readonly property real least: number.implicitWidth + 14
             x: root.goals.slice(0, index).reduce((a, w) => a + w + root.gap, 0)
             width: root.goals[index] ?? 0
             Behavior on x {
@@ -85,15 +71,13 @@ Item {
             chosen: current
             over: hand.containsMouse
             fill: urgent ? Colors.blend(ground, Colors.red, 0.28) : ground
-            SpaceWords {
-                id: words
-                anchors.fill: parent
-                name: slice.modelData
-                pad: root.fold < 30 ? 7 : 12
-                ink: slice.current ? Colors.glassInk : slice.urgent ? Colors.red : slice.space.use === "used" ? Colors.glassInk : Colors.faint
-                // Those of a folded one have no room; while it folds they go one by one.
-                icons: slice.space.icons ?? []
-                title: slice.space.title ?? ""
+            Label {
+                id: number
+                anchors.centerIn: parent
+                text: slice.modelData
+                weight: Font.Bold
+                font.pixelSize: Theme.textBar
+                color: slice.urgent ? Colors.red : slice.current || slice.space.use === "used" ? Colors.glassInk : Colors.faint
             }
             MouseArea {
                 id: hand

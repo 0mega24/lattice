@@ -8,6 +8,8 @@ Item {
     property real before: 0
     property real after: before
     property real radius: Theme.radiusPiece
+    property real radiusBefore: radius
+    property real radiusAfter: radius
     readonly property bool there: picture.status === Image.Ready
     Image {
         id: picture
@@ -23,13 +25,14 @@ Item {
         property vector2d body: Qt.vector2d(root.width, root.height)
         property real before: root.before
         property real after: root.after
-        property real radius: root.radius
+        property real radius: root.radiusBefore
+        property real radiusAfter: root.radiusAfter
         property real aspect: picture.implicitWidth / Math.max(1, picture.implicitHeight)
         property var source: picture
         x: -lean
         width: root.width + 2 * lean
         height: root.height
         visible: root.there && root.width > 1 && root.height > 1
-        fragmentShader: Qt.resolvedUrl("shaders/cover.frag.qsb")
+        fragmentShader: Qt.resolvedUrl("shaders/sleeve.frag.qsb")
     }
 }

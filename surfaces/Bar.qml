@@ -249,18 +249,13 @@ Item {
         BarSpaces {
             id: spaces
             readonly property var all: Spaces.on(root.screen.name)
-            // The title is in the slice of the current one where the bar has the module `window`.
-            readonly property bool titled: root.titled && root.width > 1000
             band: root.band
             opacity: root.opened ? 0 : 1
             spaces: all.map(s => ({
                         name: s.name,
                         active: s.active,
-                        use: s.use,
-                        icons: s.windows.slice(0, 5).map(w => w.icon),
-                        title: titled ? Theme.clip(Spaces.titleOf(s.front)) : ""
+                        use: s.use
                     }))
-            most: root.width * Config.barTitle
             // As far as the island, less what else is on the left.
             room: {
                 let others = 0;
@@ -281,19 +276,15 @@ Item {
             }
         }
     }
-    // Both are in the bar: the title is in the slice of the workspace then.
-    readonly property bool titled: has("window") && has("workspaces")
-    function has(name) {
-        return ["left", "center", "right"].some(g => (set[g] ?? []).includes(name));
-    }
     Component {
         id: titleC
         BarTitle {
-            readonly property var toplevel: ToplevelManager.activeToplevel
+            // The window in front on this display.
+            readonly property var front: Spaces.on(root.screen.name).find(s => s.active)?.front ?? null
             band: root.band
-            title: toplevel?.title ?? ""
-            shown: !root.titled && title !== "" && root.width > 1000
-            icon: Spaces.iconOf(toplevel?.appId ?? "")
+            title: Spaces.titleOf(front)
+            shown: title !== "" && root.width > 1000
+            icon: front?.icon ?? ""
             most: root.width * Config.barTitle
         }
     }
