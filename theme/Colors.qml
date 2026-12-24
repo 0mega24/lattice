@@ -81,6 +81,8 @@ Singleton {
     readonly property color raised: light ? shade(glassSat * 1.4, 0.945 - lift) : shade(glassSat, 0.12 + lift)
     // Light glass over dark windows turns grey: it is denser.
     readonly property color glass: alpha(raised, light ? (1 + Config.launcherGlass) / 2 : Config.launcherGlass)
+    // What lies over the screen when it steps back behind a part: dark in both looks.
+    readonly property color veil: shade(glassSat, 0.05)
     // Over one full window it is denser: the page below may be white.
     readonly property color glassFull: alpha(raised, Math.max(glass.a, Config.glassSolid))
     // The filled part of a level that is not the chosen one.

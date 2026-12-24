@@ -28,7 +28,8 @@ Singleton {
     property int trackPeekSerial: 0
     property int islandSerial: 0 // `latticectl island`
     property bool edgeOpen: false
-    property int dashTab: 0
+    // The piece of the dashboard that is open, by its name in Config.dashboardTabs.
+    property string dash: "today"
     // Search text the authenticator starts with (IPC `authix search`).
     property string authixQuery: ""
     // The tray item whose menu the tray panel shows.

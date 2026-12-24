@@ -1,0 +1,179 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import qs.config
+import qs.theme
+import qs.services
+import qs.components
+
+// The day: the time, large, what there is to say about it, and as many months as there is room for. They can go to others.
+Item {
+    id: root
+    readonly property real k: Config.textScale
+    readonly property string time: Qt.formatTime(Clock.date, Config.use24Hour ? "HH:mm" : "h:mm")
+    // The week as ISO counts it: the one its thursday is in.
+    readonly property int week: {
+        const d = Clock.date, thursday = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 3 - (d.getDay() + 6) % 7);
+        const first = new Date(thursday.getFullYear(), 0, 4);
+        return 1 + Math.round(((thursday - first) / 86400000 - 3 + (first.getDay() + 6) % 7) / 7);
+    }
+    readonly property string sun: {
+        const now = Clock.hours * 60 + Clock.minutes, today = Weather.days.find(d => d.day.toDateString() === Clock.date.toDateString());
+        if (!today)
+            return "";
+        const say = (what, t) => what + (now < t[0] * 60 + t[1] ? " is at " : " was at ") + Qt.formatTime(new Date(2000, 0, 1, t[0], t[1]), Config.use24Hour ? "HH:mm" : "h:mm ap");
+        return now < today.rise[0] * 60 + today.rise[1] ? say("sunrise", today.rise) : say("sunset", today.set);
+    }
+
+    readonly property Component folded: DashFold {
+        id: fold
+        name: Qt.formatDate(Clock.date, "dddd")
+        large: root.time
+        Item {
+            width: 1
+            height: 14 * root.k
+        }
+        Upright {
+            height: Math.round(30 * root.k)
+            DashText {
+                height: parent.height
+                text: Qt.formatDate(Clock.date, "d MMMM")
+            }
+        }
+        DashMonth {
+            width: parent.width
+            spare: false
+            row: (fold.room - 50 * root.k) / (weeks + 1)
+        }
+    }
+
+    readonly property Component opened: Item {
+        id: sheet
+        property int offset: 0
+        readonly property real between: 44 * root.k
+        readonly property int fit: Math.max(1, Math.min(4, Math.floor((width + between) / (250 * root.k + between))))
+        // The rows of all the months are as high as the longest one leaves room for.
+        readonly property int weeks: {
+            const d = Clock.date;
+            let most = 4;
+            for (let i = 0; i < fit; i++) {
+                const first = new Date(d.getFullYear(), d.getMonth() + offset + i, 1), days = new Date(d.getFullYear(), d.getMonth() + offset + i + 1, 0).getDate();
+                most = Math.max(most, Math.ceil(((first.getDay() + 6) % 7 + days) / 7));
+            }
+            return most;
+        }
+        readonly property real clockTall: Math.round(128 * root.k)
+        function handleKey(event) {
+            const key = event.key;
+            if (key === Qt.Key_Down || key === Qt.Key_J || key === Qt.Key_PageDown)
+                offset++;
+            else if (key === Qt.Key_Up || key === Qt.Key_K || key === Qt.Key_PageUp)
+                offset--;
+            else if (key === Qt.Key_Home || key === Qt.Key_T)
+                offset = 0;
+            else
+                return false;
+            return true;
+        }
+        Upright {
+            height: sheet.clockTall
+            Label {
+                id: clock
+                height: parent.height
+                use: "clock"
+                textFormat: Text.StyledText
+                text: Config.clockAccent ? root.time.replace(":", `<font color="${Colors.accent}">:</font>`) : root.time
+                readonly property int tall: Math.round(Math.min(112 * root.k, parent.width * 0.17))
+                font.pixelSize: tall
+                font.letterSpacing: -0.05 * tall
+                color: Colors.glassInk
+            }
+            Column {
+                x: clock.width + 40 * root.k
+                width: parent.width - x
+                anchors.verticalCenter: parent.verticalCenter
+                DashText {
+                    text: Clock.hours < 5 ? "good night" : Clock.hours < 12 ? "good morning" : Clock.hours < 18 ? "good afternoon" : "good evening"
+                    color: Colors.glassDim
+                }
+                DashText {
+                    width: parent.width
+                    text: Qt.formatDate(Clock.date, "dddd d")
+                    weight: Font.Bold
+                    font.pixelSize: Math.round(28 * root.k)
+                }
+                DashText {
+                    width: parent.width
+                    text: [Qt.formatDate(Clock.date, "MMMM"), "week " + root.week, root.sun].filter(w => w).join(", ")
+                    color: Colors.glassDim
+                }
+            }
+        }
+        Row {
+            y: sheet.clockTall + 6 * root.k
+            spacing: sheet.between
+            Repeater {
+                model: sheet.fit
+                Column {
+                    id: one
+                    required property int index
+                    width: (sheet.width - (sheet.fit - 1) * sheet.between) / sheet.fit
+                    Upright {
+                        height: Math.round(34 * root.k)
+                        DashText {
+                            x: (days.cell - 26 * root.k) / 2
+                            height: parent.height
+                            text: Qt.formatDate(days.month, days.month.getFullYear() === days.today.getFullYear() ? "MMMM" : "MMMM yyyy")
+                            weight: Font.Bold
+                            MouseArea {
+                                anchors.fill: parent
+                                enabled: sheet.offset !== 0
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: sheet.offset = 0
+                            }
+                        }
+                        Row {
+                            x: parent.width - width
+                            height: parent.height
+                            visible: one.index === sheet.fit - 1
+                            Repeater {
+                                model: [["chevron-left", -1], ["chevron-right", 1]]
+                                Rectangle {
+                                    id: turn
+                                    required property var modelData
+                                    width: height
+                                    height: parent?.height ?? 0
+                                    radius: Theme.radiusBar
+                                    color: Colors.alpha(Colors.accent, touch.containsMouse ? 0.16 : 0)
+                                    Icon {
+                                        anchors.centerIn: parent
+                                        name: turn.modelData[0]
+                                        size: 18
+                                        color: Colors.glassBright
+                                    }
+                                    MouseArea {
+                                        id: touch
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: sheet.offset += turn.modelData[1]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    DashMonth {
+                        id: days
+                        width: parent.width
+                        offset: sheet.offset + one.index
+                        // The next month says it itself when there is one beside this.
+                        spare: sheet.fit === 1
+                        row: (sheet.height - sheet.clockTall - 40 * root.k) / (1 + sheet.weeks)
+                    }
+                }
+            }
+        }
+        WheelHandler {
+            onWheel: w => sheet.offset += w.angleDelta.y > 0 ? -1 : 1
+        }
+    }
+}

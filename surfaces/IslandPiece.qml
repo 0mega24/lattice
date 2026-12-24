@@ -21,6 +21,14 @@ Item {
     default property alias content: body.data
     // How far its left side is moved in, where the cut goes on below it.
     property real inset: 0
+    // How far the dashboard has taken the island (0 to 1), whether it goes on with this piece there, whether the
+    // island is lent to it, and whether nothing else shows in its place now (1).
+    property real away: 0
+    property real calm: 1
+    property bool taken: false
+    property bool lent: false
+    // The piece of the dashboard stands in its place from the first moment, so it goes at once.
+    readonly property real ground: taken && lent ? 1 - calm : Math.max(0, 1 - 3 * away)
     signal clicked
     readonly property alias hovered: hand.hovered
 
@@ -47,6 +55,7 @@ Item {
         color: root.chosen ? Colors.glassChosen : root.tone
         radius: Theme.radiusPiece * root.scaled
         visible: !cover.there
+        opacity: root.ground
         Behavior on after {
             Glide {}
         }
@@ -58,6 +67,7 @@ Item {
         after: ground.after
         radius: ground.radius
         source: root.picture
+        opacity: root.ground
     }
     MouseArea {
         id: touch
@@ -74,7 +84,7 @@ Item {
         color: Colors.accent
         radius: ground.radius
         opacity: 0.14
-        visible: touch.containsMouse && !root.chosen && !cover.there
+        visible: touch.containsMouse && !root.chosen && !cover.there && root.away === 0
     }
     HoverHandler {
         id: hand
@@ -86,6 +96,6 @@ Item {
         height: parent.height
         clip: true
         // The words come after the piece has its room.
-        opacity: Math.max(0, root.shown * 2 - 1)
+        opacity: Math.max(0, root.shown * 2 - 1) * Math.max(0, 1 - 3 * root.away)
     }
 }

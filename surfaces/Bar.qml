@@ -225,7 +225,10 @@ Item {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.openFrom("dashboard", parent)
+                onClicked: {
+                    ShellState.dash = "today";
+                    root.openFrom("dashboard", parent);
+                }
             }
         }
     }
@@ -682,7 +685,7 @@ Item {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
-                    ShellState.dashTab = Math.max(0, Config.dashboardTabs.indexOf("system"));
+                    ShellState.dash = "system";
                     root.openFrom("dashboard", stats);
                 }
             }
