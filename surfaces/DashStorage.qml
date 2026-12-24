@@ -22,10 +22,10 @@ Item {
 
     readonly property Component folded: DashFold {
         id: fold
-        readonly property var volumes: SystemStats.top(SystemStats.volumes, 5, v => root.part(v))
+        readonly property var volumes: SystemStats.ordered(SystemStats.volumes).slice(0, 5)
         name: SystemStats.fullest ? root.nameOf(SystemStats.fullest) : Tr.t("dash.storage")
         large: SystemStats.fullest ? Math.round(100 * root.part(SystemStats.fullest)) + " %" : "–"
-        readonly property real each: Math.min(92 * root.k, (room - 8 * root.k) / Math.max(1, volumes.length))
+        readonly property real each: Math.min(62 * root.k, (room - 8 * root.k) / Math.max(1, volumes.length))
         Item {
             width: 1
             height: 8 * root.k
@@ -49,7 +49,6 @@ Item {
                 }
                 DashBar {
                     y: words.height + 2
-                    height: Math.min(38 * root.k, fold.each - y - 10 * root.k)
                     value: root.part(volume.info)
                     tone: root.tone(volume.info)
                 }
@@ -74,15 +73,14 @@ Item {
                 list.step(down ? 1 : -1);
             return down || up;
         }
-        readonly property var drives: SystemStats.hw.drives
+        // The drive of the system first.
+        readonly property var drives: SystemStats.hw.drives.map(d => Object.assign({}, d, {
+                volumes: SystemStats.ordered(d.volumes)
+            })).sort((a, b) => (b.volumes[0]?.mount === "/") - (a.volumes[0]?.mount === "/"))
         // Many drives stand in two columns where there is room, so none is out of sight.
         readonly property real between: 44 * root.k
         readonly property int columns: drives.length > 2 && width > 760 * root.k ? 2 : 1
         readonly property int each: Math.ceil(drives.length / columns)
-        // The volumes and the drives of the longest column.
-        readonly property int count: Math.max(1, ...Array.from({
-            length: columns
-        }, (_, c) => drives.slice(c * each, (c + 1) * each).reduce((a, d) => a + d.volumes.length, 0)))
         DashHead {
             id: head
             name: Tr.t("dash.Storage")
@@ -93,8 +91,6 @@ Item {
         }
         readonly property bool shares: SystemStats.hw.shares.length > 0
         readonly property real room: height - head.height - (shares ? 34 * root.k : 0)
-        // The bars take what is left, up to a height.
-        readonly property real thick: Math.max(14 * root.k, Math.min(44 * root.k, (room - each * 34 * root.k) / count - 40 * root.k))
         DashScroll {
             id: list
             y: head.height
@@ -156,7 +152,7 @@ Item {
                                             total: 1
                                         }
                                         width: half.width
-                                        bottomPadding: 10 * root.k
+                                        bottomPadding: 14 * root.k
                                         Upright {
                                             height: Math.round(30 * root.k)
                                             DashText {
@@ -187,8 +183,6 @@ Item {
                                             }
                                         }
                                         DashBar {
-                                            // A boot partition and the like stay low.
-                                            height: volume.info.total > 3 ? sheet.thick : 14 * root.k
                                             value: root.part(volume.info)
                                             tone: root.tone(volume.info)
                                         }

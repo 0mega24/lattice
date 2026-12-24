@@ -58,7 +58,7 @@ Item {
         const under = names[n - 1] === open ? Math.round(rise * wide / 2) : hang;
         const mine = open === "levels" ? least : (pieces_.itemAt(names.indexOf(open))?.natural ?? 300) + (names[n - 1] === open ? under : 0);
         let room = height - (n - 1) * gap - (n - 1) * foldTall - (names[n - 1] === open ? 0 : under);
-        const levels = names.includes("levels") && open !== "levels" && room - Math.min(mine, 320 * Config.textScale) >= least - foldTall;
+        const levels = names.includes("levels") && !shut.includes("levels") && open !== "levels" && room - Math.min(mine, 320 * Config.textScale) >= least - foldTall;
         tall[open] = open === "levels" ? room : Math.min(mine, levels ? room - least + foldTall : room);
         const free = room - tall[open];
         if (levels)
@@ -66,7 +66,12 @@ Item {
         else
             tall[open] = room;
         const has = tall.levels - switchesTall + foldTall, also = levels ? ["levels"] : [];
-        if (open !== "switches" && names.includes("switches") && names.includes("levels") && has >= Config.controlsLevel * Config.textScale) {
+        const more = open !== "switches" && names.includes("switches") && !shut.includes("switches");
+        if (more && !levels && open !== "levels" && free >= switchesTall - foldTall) {
+            tall.switches = switchesTall;
+            tall[open] = room - switchesTall + foldTall;
+            also.push("switches");
+        } else if (more && names.includes("levels") && has >= Config.controlsLevel * Config.textScale) {
             tall.levels = has;
             tall.switches = switchesTall;
             also.push("switches");
@@ -111,8 +116,21 @@ Item {
         return null;
     }
 
+    // What was folded by hand stays so until it is opened again.
+    property var shut: []
+    function toggle(name) {
+        if (open !== name && !also.includes(name)) {
+            show(name);
+            return;
+        }
+        // One of them is always open: the ribbon reaches from the top of the screen to its bottom.
+        const next = open !== name ? open : also.find(n => n !== name) ?? (names.includes("levels") ? "levels" : names.find(n => n !== name));
+        show(next);
+        shut = shut.concat([name]);
+    }
     function show(name) {
         chosen = null;
+        shut = shut.filter(n => n !== name);
         ShellState.section = name;
     }
     function step(d) {
@@ -157,16 +175,23 @@ Item {
         const press = k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space;
         if (k === Qt.Key_Tab || k === Qt.Key_Backtab) {
             step(k === Qt.Key_Tab ? 1 : -1);
-        } else if (now?.tall && (up || down || !control && ["h", "l", "-", "+", "="].includes(event.text))) {
+        } else if (now?.adjusted && (back || next || !control && ["h", "l", "-", "+", "="].includes(event.text))) {
             chosen = now;
-            now.adjusted(down || event.text === "h" || event.text === "-" ? -1 : 1);
-        } else if (columns && (back || next)) {
-            chosen = all[(all.indexOf(now) + (next ? 1 : -1) + all.length) % all.length];
+            now.adjusted(back || event.text === "h" || event.text === "-" ? -1 : 1);
         } else if (up || down) {
-            // Past the rows to the next piece.
+            // The whole ribbon is one list: past the last row comes the first one of the next piece.
             const to = now ? all.indexOf(now) + (up ? -1 : 1) : up ? -1 : 0;
-            to < 0 || to >= all.length ? step(up ? -1 : 1) : chosen = all[to];
-            piece?.reveal(chosen);
+            if (to < 0 || to >= all.length) {
+                step(up ? -1 : 1);
+                Qt.callLater(() => {
+                    const rows = targets(piece?.body);
+                    chosen = rows[up ? rows.length - 1 : 0] ?? null;
+                    piece?.reveal(chosen);
+                });
+            } else {
+                chosen = all[to];
+                piece?.reveal(chosen);
+            }
         } else if (press) {
             if (now?.startHold)
                 event.isAutoRepeat || now.startHold();

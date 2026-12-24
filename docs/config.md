@@ -82,7 +82,7 @@ when the configuration is built:
 | `doNotDisturb` | bool | `false` | Hides notification pop-ups. Notifications still collect in the list. |
 | `weatherUnits` | `"celsius"`, `"fahrenheit"` | `"celsius"` | Units for the weather in the bar, dashboard and desktop widgets. |
 | `weatherLocation` | text | `""` | A city name, such as "Berlin", looked up on Open-Meteo. Leave empty to turn weather off. |
-| `notesFile` | path | `"~/notes/lattice.md"` | The file shown in Notes on the dashboard's Work tab. |
+| `notesFile` | path | `"~/notes/lattice.md"` | The text file behind the notes on the dashboard's Work tab. |
 | `terminal` | path | `"~/.config/shale/terminal.sh"` | The command that opens a terminal. |
 | `controls` | `"quiet"`, `"night"`, `"awake"`, `"mode"`, `"profile"`, `"keyboard"`, `"dock"`, `"lyrics"`, `"record"`, `"lock"`, `"keys"`, `"settings"` | `["quiet","night","awake","mode","profile","keyboard","dock","lyrics","record","settings"]` | Which quick settings the control center shows, in order. Hidden ones still work by their key. Space turns one on or off; h and l move it. |
 | `barStatus` | `"switches"`, `"network"`, `"bluetooth"`, `"levels"`, `"battery"` | `["switches","network","bluetooth","levels","battery"]` | Status icons in the bar, in order. Each opens its section of the control center, which also has the hidden ones. |
@@ -90,10 +90,12 @@ when the configuration is built:
 | `launcherModes` | `"windows"`, `"run"`, `"calc"`, `"symbols"`, `"keys"`, `"clipboard"`, `"shell"` | `["windows","run","calc","symbols","keys","clipboard","shell"]` | Prefix modes in the launcher, in order. Apps (no prefix) are always on. |
 | `dashboardTabs` | `"system"`, `"music"`, `"today"`, `"weather"`, `"storage"`, `"work"` | `["system","music","today","weather","storage","work"]` | Dashboard tabs, left to right; keys 1–9 open them in this order. Keep at least one. Music shows while a player runs, Weather once a location is set. |
 | `dashboardHeight` | 320 to 800 | `372` | Height of the dashboard. The shell's text size also scales it. |
-| `dashboardDim` | 0 to 0.9 | `0.5` | How much the screen darkens behind the dashboard. 0 turns it off. |
+| `dashboardDim` | 0 to 0.9 | `0.15` | How much the screen darkens behind the dashboard. 0 turns it off. |
+| `dashboardLoads` | `"processor"`, `"memory"`, `"graphics"`, `"battery"` | `["processor","memory","graphics"]` | What the dashboard's System overview shows, top to bottom. |
 | `captureCard` | 0 to 60 | `8` | How long the preview stays in the corner after a capture. It stays while the pointer is over it. 0 shows a notification instead. |
 | `captureCorner` | `"bottom-right"`, `"bottom-left"`, `"top-right"`, `"top-left"` | `"bottom-right"` | Where the preview appears after a capture. |
-| `captureKeys` | 0 to 30 | `5` | How long the preview keeps keyboard focus so its shortcuts work right away. Any other key returns focus. 0 means only while the pointer is over it. |
+| `captureKeys` | 0 to 30 | `0` | How long the preview takes the keyboard after a capture, so its shortcuts work right away. 0 never takes it: use the mouse, or bind `latticectl shot-keys`. |
+| `captureHover` | bool | `false` | The preview also takes the keyboard while the pointer is over it. |
 | `captureEditor` | `"satty"`, `"gradia"` | `"satty"` | The app that opens screenshots when you choose Edit. |
 | `captureDim` | 0 to 0.95 | `0.8` | How much the screenshot tool darkens the area outside the selection. |
 | `captureEnter` | `"save"`, `"copy"` | `"save"` | What Enter and double-click do with the selection: save and copy, or copy only. The other action has its own key. |
@@ -115,10 +117,6 @@ when the configuration is built:
 | `overviewSize` | 0.3 to 0.8 | `0.62` | Height of workspace previews in the overview, as a fraction of the screen height. |
 | `overviewDim` | 0 to 1 | `0.6` | How much the screen darkens behind the overview. 0 leaves only the blur. |
 | `launcherHeight` | 30 to 96 | `40` | Height of the launcher at the bottom of the screen. |
-| `launcherGlass` | 0.2 to 1 | `0.4` | Background opacity of the launcher and the wallpaper picker captions. The blur shows through the rest. In light mode, the effect is halved. |
-| `bandGlass` | 0.2 to 1 | `0.56` | Background opacity of what the bar opens (control center, dashboard, overview) and of Settings. |
-| `glassSolid` | 0.2 to 1 | `0.76` | Background opacity when one window fills the screen (monocle), where the window behind may be white. |
-| `launcherBlur` | bool | `true` | Blurs what is behind the launcher. When off, windows stay sharp, so raise launcher opacity. |
 | `launcherText` | 10 to 24 | `15` | Text size in the launcher. The shell's text size also scales it. |
 | `launcherGap` | 0 to 400 | `48` | Space between the launcher and the bottom of the screen. |
 | `sessionHold` | 0 to 3000 | `900` | How long to hold Log out, Restart and Power off in the power menu. 0 means no hold. |
@@ -184,6 +182,9 @@ when the configuration is built:
 | `clockShadow` | 0 to 1 | `0.35` | The soft shadow under the big clock. 0 turns it off. |
 | `widgetOpacity` | 0 to 1 | `0` | Opacity of the background behind desktop widgets. 0 puts text right on the wallpaper. |
 | `clockDate` | `"clock"`, `"place"` | `"clock"` | Where the date appears when the big clock is on: below its digits, or in its own widget spot. |
+| `songPlace` | `"clock"`, `"place"` | `"clock"` | Where the current song appears when the big clock is on: below its date, or in its own widget spot. |
+| `songCover` | bool | `false` | Shows the album cover in the music widget. |
+| `songBars` | bool | `true` | Shows bars that move with the music in the music widget. |
 | `widgetGrid` | 1 to 48 | `12` | Grid step for moving widgets. |
 | `loadLayer` | `"off"`, `"behind"`, `"front"` | `"off"` | Shows system load from the last 80 seconds as a line across the wallpaper on the main display. Behind the subject puts the filled area behind the subject and the line in front. |
 | `loadSource` | `"busiest"`, `"processor"` | `"busiest"` | What the graph tracks: the busiest of the CPU and GPUs at each moment, or only the CPU. |
@@ -209,6 +210,10 @@ when the configuration is built:
 | `pickerGap` | 0 to 400 | `48` | Space between the picker and the right edge of the screen. |
 | `wallpaperGlide` | 0 to 4000 | `900` | How long the wallpaper takes to pan and zoom to the crop saved in the picker. 0 is instant. |
 | `pickerLean` | bool | `true` | Captions below the selected wallpaper slant with its tile. When off, they stay level. |
+| `launcherGlass` | 0.2 to 1 | `0.4` | Background opacity of the launcher and the wallpaper picker captions. The blur shows through the rest. In light mode, the effect is halved. |
+| `bandGlass` | 0.2 to 1 | `0.56` | Background opacity of what the bar opens (control center, dashboard, overview) and of Settings. |
+| `glassSolid` | 0.2 to 1 | `0.76` | Background opacity when one window fills the screen (monocle), where the window behind may be white. |
+| `launcherBlur` | bool | `true` | Blurs what is behind the launcher. When off, windows stay sharp, so raise launcher opacity. |
 | `glassShows` | `"windows"`, `"wallpaper"` | `"windows"` | What the bar, panels, launcher and dock blur: the windows behind them, or only the wallpaper. |
 | `glassBlur` | 0 to 10 | `3` | How strongly the bar, panels, launcher and dock blur what's behind them, up to Shale's blur.strength (10 matches it). Needs a Shale with the blur_strength rule; older versions use their own strength. |
 
@@ -235,7 +240,7 @@ when the configuration is built:
 | `islandNews` | `"network"`, `"bluetooth"`, `"power"`, `"output"`, `"recording"`, `"switches"` | `["network","bluetooth","power","output","recording","switches"]` | Changes the island shows briefly. |
 | `newsTime` | 0.5 to 10 | `2.5` | How long a status update shows in the island. |
 | `islandGlass` | bool | `true` | When off, the island's text sits directly on the wallpaper while idle. |
-| `islandSide` | `"messages"`, `"weather"`, `"battery"` | `["messages","weather","battery"]` | Shows the first of these that has something to show. If none is chosen, the space stays empty. |
+| `islandSide` | `"music"`, `"messages"`, `"weather"`, `"battery"` | `["music","weather"]` | Shows the first of these that has something to show and is not already in the bar. If none is chosen, the space stays empty. |
 | `levelTime` | 0.5 to 10 | `1.6` | How long the island shows a volume or brightness change. |
 | `trackTime` | 0 to 30 | `4` | How long a new track shows in the island. 0 turns it off. |
 | `toastTime` | 1 to 30 | `4.5` | How long a notification shows in the island. It stays in the list afterward. |
@@ -266,6 +271,7 @@ when the configuration is built:
 
 | Key | Values | Default | What it does |
 |---|---|---|---|
+| `settingsAll` | bool | `false` | Whether the settings show every setting, or the ones most people change and those you changed. The key `.` in the settings switches it. The search always finds all. |
 | `wallpaper` | path | `""` | The current wallpaper. Set by the wallpaper picker. |
 | `wallpaperTransition` | object | `{"shader":"outline","duration":2000,"fallback":"colonies","fallbackDuration":1800}` | The transition to a new wallpaper: shader and duration in ms. Outline needs a subject map (scripts/wallmap); fallback is used without one. |
 | `wallpaperTransitions` | object | `{}` | A transition per wallpaper file name, for example { "city.jpg": { "shader": "liquid" } }. |

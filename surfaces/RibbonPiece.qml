@@ -6,7 +6,7 @@ import qs.services
 import qs.components
 
 // One piece of the ribbon: a slice of the bar that has turned the corner. Folded it has its icon, its name and what it says now;
-// open it has its content below that. A level (volume, battery) is a cut in it, at its value.
+// open it has its content below that. One with a level (volume, battery) is filled as far as that.
 Lean {
     id: root
     required property string modelData
@@ -63,23 +63,21 @@ Lean {
         Unfold {}
     }
 
-    // The ground: one piece of glass, or two with the cut of the level between them.
+    // The ground: one piece of glass, filled as far as the level.
     readonly property bool cuts: what.level !== undefined
     readonly property real cut: cuts ? (1 - wideOpen) * t : 0
     readonly property real level: Math.max(0, Math.min(1, what.level ?? 0))
-    readonly property real edge: (60 + (width - 124) * level) * cut
-    readonly property bool full: level > 0.97
+    readonly property real edge: width * level
     readonly property color ground: Colors.blend(panel.band ? Colors.alpha(Colors.bar, 0) : Colors.bar, panel.glass, t)
     Piece {
-        x: root.cut > 0.01 ? root.edge + root.panel.gap / 2 : 0
-        width: root.width - x
+        width: root.width
         height: root.height
         before: Theme.tanChosen * (1 - root.t)
         // The last slice of the bar runs off the screen.
         after: before
         radius: root.mix(Theme.radiusCut, Theme.radiusPiece)
         visible: opacity > 0
-        opacity: (root.bare ? 1 - root.wideOpen : 1) * (root.full ? 1 - root.cut : 1)
+        opacity: root.bare ? 1 - root.wideOpen : 1
         color: hand.containsMouse && !root.open ? Colors.blend(root.ground, Colors.accent, 0.18) : root.ground
         Behavior on color {
             enabled: root.t === 1
@@ -88,23 +86,30 @@ Lean {
             }
         }
     }
-    Piece {
-        width: root.full ? root.width : root.edge - root.panel.gap / 2
+    Item {
+        width: root.edge
         height: root.height
-        radius: Theme.radiusPiece
-        visible: root.cut > 0.01 && width > 8
+        clip: true
+        visible: root.cut > 0.01
         opacity: root.cut
-        color: hand.containsMouse ? Colors.blend(Colors.glassLit, Colors.accent, 0.18) : Colors.glassLit
+        Piece {
+            width: root.width
+            height: root.height
+            radius: Theme.radiusPiece
+            color: Colors.glassLit
+        }
     }
 
     MouseArea {
         id: hand
         anchors.fill: parent
-        hoverEnabled: !root.open
+        hoverEnabled: true
         enabled: root.t > 0.5
-        cursorShape: root.open ? Qt.ArrowCursor : Qt.PointingHandCursor
-        onClicked: if (!root.open)
-            root.panel.show(root.name)
+        // The head opens the piece and folds it again.
+        readonly property bool heads: !root.open || !root.bare && mouseY < view.y
+        cursorShape: heads ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: if (heads)
+            root.panel.toggle(root.name)
         onWheel: w => {
             if (root.name === "levels" && !root.open)
                 Audio.setVolume(Audio.volume + (w.angleDelta.y > 0 ? 5 : -5));
@@ -146,8 +151,7 @@ Lean {
         }
     }
     Item {
-        // The words stand on the side of the cut that has room for them.
-        x: root.cuts && root.edge > 62 && root.edge < 200 && !root.open ? root.edge + 22 : 62
+        x: 62
         y: root.headY
         width: figure.x - x - 12
         height: root.headTall

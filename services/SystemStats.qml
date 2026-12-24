@@ -82,6 +82,10 @@ Singleton {
             volumes: d.volumes.filter(v => v.total > 3 || fullLevel(v) > 0)
         })).filter(d => d.volumes.length > 0)
     readonly property var volumes: drives.reduce((a, d) => a.concat(d.volumes), [])
+    // The system first, then by size: a boot partition and the like come last.
+    function ordered(volumes) {
+        return [...volumes].sort((a, b) => (b.mount === "/") - (a.mount === "/") || b.total - a.total);
+    }
     readonly property var fullest: volumes.reduce((a, v) => !a || v.used / v.total > a.used / a.total ? v : a, null)
     readonly property real free: volumes.reduce((a, v) => a + v.total - v.used, 0)
 

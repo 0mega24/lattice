@@ -1,17 +1,26 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell.Io
 import Quickshell.Services.UPower
 import qs.config
 import qs.theme
 import qs.services
 import qs.components
 
-// How full the battery was in the last hours, what is drawn from it, and the power profiles where there are any.
+// How full the battery was in the last hours, what is drawn from it, how worn it is, and the power profiles where there are any.
 Column {
     id: root
     property var panel
     spacing: 2
     readonly property var battery: Switches.battery
+    // The display device is a sum: only the battery itself says how worn it is.
+    readonly property var cell: UPower.devices.values.find(d => d.isLaptopBattery && d.healthSupported) ?? battery
+    readonly property int cycles: Number(count.text()) || 0
+    FileView {
+        id: count
+        path: root.cell.nativePath ? `/sys/class/power_supply/${root.cell.nativePath}/cycle_count` : ""
+        printErrors: false
+    }
     readonly property var log: Store.batteryLog
     readonly property real span: Math.max(3600000, Date.now() - (log[0]?.[0] ?? Date.now()))
     Item {
@@ -68,10 +77,18 @@ Column {
     RibbonRow {
         panel: root.panel
         told: true
-        visible: root.battery.healthSupported
+        visible: root.cell.healthSupported
         icon: "battery"
-        words: Math.round(root.battery.healthPercentage) + " %"
+        words: Math.round(root.cell.healthPercentage) + " %"
         about: Tr.t("battery.health")
+    }
+    RibbonRow {
+        panel: root.panel
+        told: true
+        visible: root.cycles > 0
+        icon: "rotate"
+        words: root.cycles
+        about: Tr.t("battery.cycles")
     }
     Repeater {
         model: !Extras.hasPowerProfiles ? [] : [[PowerProfile.PowerSaver, Tr.t("profile.Saver")], [PowerProfile.Balanced, Tr.t("profile.Balanced")]].concat(PowerProfiles.hasPerformanceProfile ? [[PowerProfile.Performance, Tr.t("profile.Performance")]] : [])

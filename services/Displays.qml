@@ -9,7 +9,6 @@ Singleton {
     id: root
     property var outputs: []
     property var pending: null
-    property bool hasSaved: false
     property string error: ""
     property string topology: ""
     property string operation: ""
@@ -80,7 +79,6 @@ Singleton {
                     root.topology = response.signature;
                     root.outputs = response.outputs;
                     root.pending = response.pending;
-                    root.hasSaved = response.hasSaved;
                     if (root.operation !== "query")
                         root.applied();
                     if (changed && !response.pending)

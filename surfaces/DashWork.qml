@@ -8,7 +8,8 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Work: the agents and machines of herdr, what bd says is ready in Config.workRepos, and the notes, saved to Config.notesFile.
+// Work: the agents and machines of herdr, what bd says is ready in Config.workRepos, and the notes, saved to Config.notesFile. Each
+// heading says where its list comes from.
 Item {
     id: root
     property var panel
@@ -54,18 +55,25 @@ Item {
             count: by => Work.readers += by
         }
         readonly property real between: 40 * root.k
-        // Three columns, or on a narrow screen the agents above what is ready.
+        // Three columns, or on a narrow screen two and the notes on a page of their own.
         readonly property bool three: width > 760 * root.k
-        readonly property real column: three ? (width - 2 * between) * 0.3 : (width - between) * 0.55
+        readonly property real column: three ? (width - 2 * between) * 0.25 : (width - between) * 0.36
+        // The titles of what is ready are long: it has the most room.
+        readonly property real middle: three ? (width - 2 * between) * 0.48 : width - between - column
+        readonly property real line: Math.round(32 * root.k)
         readonly property real below: head.height + 8 * root.k
         readonly property real tall: height - below
+        property string page: "tasks"
         function handleKey(event) {
             const down = event.key === Qt.Key_Down || event.key === Qt.Key_J, up = event.key === Qt.Key_Up || event.key === Qt.Key_K;
             if (down || up) {
                 agents.step(down ? 1 : -1);
                 ready.step(down ? 1 : -1);
-            } else if (event.key === Qt.Key_E || event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+            } else if (event.key === Qt.Key_E || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                page = "notes";
                 notes.forceActiveFocus();
+            } else if (event.key === Qt.Key_A)
+                page = "tasks";
             else
                 return false;
             return true;
@@ -73,6 +81,9 @@ Item {
         DashHead {
             id: head
             name: Tr.t("dash.Work")
+            pages: sheet.three ? [] : [["a", "tasks"], ["e", "notes"]]
+            page: sheet.page
+            onChosen: name => sheet.page = name
             about: Tr.t("work.about", {
                 working: Work.working,
                 ready: Work.ready.length
@@ -82,16 +93,19 @@ Item {
             id: first
             y: sheet.below
             width: sheet.column
-            height: sheet.three ? sheet.tall : Math.min(sheet.tall * 0.55, (Work.agents.length * 32 + 28) * root.k + around.height + 12)
+            height: sheet.tall
+            visible: sheet.three || sheet.page === "tasks"
             Title {
                 id: agentsTitle
                 text: Work.agents.length > 0 ? Tr.t("work.agents") : Tr.t("work.noAgents")
+                from: "herdr"
             }
             DashScroll {
                 id: agents
                 y: agentsTitle.height
                 width: parent.width
-                height: parent.height - y - around.height - 8
+                row: sheet.line
+                height: row * Math.floor((parent.height - y - around.height) / row)
                 Repeater {
                     model: Work.agents
                     DashAgent {
@@ -100,41 +114,42 @@ Item {
                     }
                 }
             }
-            // The machines; one that is not there is red.
+            // How many machines are there, and by name those that are not.
             Upright {
                 id: around
+                readonly property var lost: Work.machines.filter(m => m.state !== "connected").map(m => m.name)
                 y: parent.height - height
-                height: machines.height
-                Flow {
-                    id: machines
+                height: Work.machines.length > 0 ? Math.round(28 * root.k) : 0
+                visible: height > 0
+                DashText {
                     width: parent.width
-                    spacing: 12 * root.k
-                    Repeater {
-                        model: Work.machines
-                        DashText {
-                            required property var modelData
-                            width: Math.min(implicitWidth, machines.width)
-                            text: modelData.name
-                            color: modelData.state === "connected" ? Colors.glassDim : Colors.red
-                        }
-                    }
+                    height: parent.height
+                    text: around.lost.length > 0 ? Tr.t("work.lost", {
+                        names: around.lost.join(", ")
+                    }) : Tr.t("work.machines", {
+                        n: Work.machines.length
+                    })
+                    color: around.lost.length > 0 ? Colors.red : Colors.glassFaint
                 }
             }
         }
         Item {
-            x: sheet.three ? sheet.column + sheet.between : 0
-            y: sheet.three ? sheet.below : first.y + first.height + 6 * root.k
-            width: sheet.column
+            x: sheet.column + sheet.between
+            y: sheet.below
+            visible: first.visible
+            width: sheet.middle
             height: sheet.height - y
             Title {
                 id: readyTitle
                 text: Config.workRepos.length > 0 ? Tr.t("work.Ready") : Tr.t("work.noRepos")
+                from: Config.workRepos.length > 0 ? "bd" : ""
             }
             DashScroll {
                 id: ready
                 y: readyTitle.height
                 width: parent.width
-                height: parent.height - y
+                row: sheet.line
+                height: row * Math.floor((parent.height - y) / row)
                 Repeater {
                     model: Work.ready.slice(0, 30)
                     DashTask {
@@ -145,13 +160,15 @@ Item {
             }
         }
         Item {
-            x: sheet.three ? 2 * (sheet.column + sheet.between) : sheet.column + sheet.between
+            x: sheet.three ? sheet.column + sheet.middle + 2 * sheet.between : 0
             y: sheet.below
             width: sheet.width - x
             height: sheet.tall
+            visible: sheet.three || sheet.page === "notes"
             Title {
                 id: notesTitle
                 text: Tr.t("work.notes") + (ShellState.altHeld ? "  e" : "")
+                from: Config.notesFile
             }
             Upright {
                 y: notesTitle.height
@@ -205,11 +222,21 @@ Item {
     }
     component Title: Upright {
         property alias text: words.text
+        // Where it comes from.
+        property alias from: source.text
         height: Math.round(28 * root.k)
         DashText {
             id: words
-            width: parent.width
+            width: Math.min(implicitWidth, parent.width)
             height: parent.height
+            weight: Font.Bold
+        }
+        DashText {
+            id: source
+            x: words.width + 10
+            width: Math.max(0, parent.width - x)
+            height: parent.height
+            elide: Text.ElideMiddle
             color: Colors.glassFaint
         }
     }

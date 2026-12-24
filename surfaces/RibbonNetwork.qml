@@ -39,6 +39,13 @@ Column {
             font.pixelSize: root.panel.letters
         }
     }
+    RibbonRow {
+        panel: root.panel
+        visible: !Network.status.wifi && trouble.text === ""
+        told: true
+        icon: "wifi-off"
+        words: Tr.t("network.wifiOff")
+    }
     // Saved VPN and WireGuard profiles. Only the first has a key; the arrows reach the rest.
     Repeater {
         model: Network.status.vpns ?? []

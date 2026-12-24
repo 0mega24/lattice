@@ -26,7 +26,7 @@ PanelWindow {
     readonly property bool shown: open && (Widgets.editing || (body.item?.ready ?? false))
     readonly property rect place: Widgets.rect(modelData)
     // Room around the content: the padding of the ground, or as much air as an edge without one needs.
-    readonly property int pad: item === "clock" ? 12 : plain ? 28 : 14
+    readonly property int pad: item === "clock" || Widgets.follows(entry) ? 12 : plain ? 28 : 14
 
     screen: home ?? Quickshell.screens[0]
     // Not by its size: a layout in a hidden window is never measured, so it would stay hidden.
@@ -109,7 +109,9 @@ PanelWindow {
     }
     Component {
         id: mediaC
-        MediaWidget {}
+        MediaWidget {
+            live: win.shown
+        }
     }
     Component {
         id: weatherC

@@ -144,6 +144,13 @@ Item {
             readonly property alias held: slide.pressed
             readonly property real part: Math.max(0, Math.min(1, root.row?.part?.() ?? 0))
             visible: root.kind === "number"
+            // It comes under the hand: at rest a number looks as every other value.
+            opacity: root.under || root.chosen ? 1 : 0
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Motion.fast2
+                }
+            }
             width: Math.round(88 * Config.textScale)
             height: parent.height
             Rectangle {
@@ -183,12 +190,11 @@ Item {
             width: root.kind === "number" ? Math.max(Math.round(50 * Config.textScale), implicitWidth) : Math.min(implicitWidth, root.width * 0.62)
             horizontalAlignment: Text.AlignRight
             use: root.kind === "key" ? "key" : "words"
-            weight: root.kind === "number" ? Font.Bold : Font.Normal
             text: root.kind === "text" ? "" : root.row?.shows?.() ?? ""
             textFormat: Text.PlainText
             maximumLineCount: 1
             font.pixelSize: root.letters
-            color: root.row?.twice ? Colors.yellow : root.kind === "number" ? Colors.glassInk : Colors.glassBright
+            color: root.row?.twice ? Colors.yellow : Colors.glassBright
         }
         Item {
             visible: root.kind === "text"

@@ -162,7 +162,7 @@ Item {
                             letters: root.letters
                             key: modelData[2]
                             words: modelData[1]
-                            on: Widgets.on(root.screen).some(w => w.item === modelData[0])
+                            on: Widgets.has(modelData[0], root.screen)
                             onUsed: Widgets.toggle(modelData[0], root.screen)
                         }
                     }

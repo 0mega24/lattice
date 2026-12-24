@@ -3,7 +3,7 @@ import qs.config
 import qs.theme
 import qs.components
 
-// A level: a piece cut in two at its value. The cut follows the sides of the dashboard.
+// A level: one bar, filled up to a line at its value.
 Item {
     id: root
     property real value: 0
@@ -15,19 +15,29 @@ Item {
     Behavior on at {
         Glide {}
     }
+    readonly property real round: Math.min(Theme.radiusChip, height / 2)
     Rectangle {
-        id: used
-        width: Math.max(height / 3, (root.width - 4) * root.at)
+        anchors.fill: parent
+        radius: root.round
+        color: Colors.alpha(Colors.glassInk, 0.14)
+    }
+    // The same bar, seen as far as the value.
+    Item {
+        width: root.width * root.at
         height: parent.height
-        radius: Theme.radiusChip
-        color: root.tone
+        clip: true
+        Rectangle {
+            width: root.width
+            height: parent.height
+            radius: root.round
+            color: root.tone
+        }
     }
     Rectangle {
-        x: used.width + 4
-        width: Math.max(0, root.width - x)
+        x: Math.max(0, Math.min(root.width - width, root.width * root.at - width / 2))
+        width: 3
         height: parent.height
-        visible: width > 2
-        radius: Theme.radiusChip
-        color: Colors.alpha(Colors.glassInk, 0.14)
+        radius: 1.5
+        color: Colors.glassBright
     }
 }

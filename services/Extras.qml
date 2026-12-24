@@ -15,6 +15,7 @@ Singleton {
     property bool hasWlsunset: false
     property bool hasWlopm: false
     property bool hasWtype: false
+    property bool hasHc: false
     // power-profiles-daemon owns this bus name while it runs.
     property bool hasPowerProfiles: false
     property bool keyboard: false
@@ -22,12 +23,13 @@ Singleton {
 
     Process {
         running: true
-        command: ["sh", "-c", "for t in wlsunset wlopm wtype; do command -v $t >/dev/null && echo $t; done; busctl --system status org.freedesktop.UPower.PowerProfiles >/dev/null 2>&1 && echo power-profiles"]
+        command: ["sh", "-c", "for t in wlsunset wlopm wtype hc; do command -v $t >/dev/null && echo $t; done; busctl --system status org.freedesktop.UPower.PowerProfiles >/dev/null 2>&1 && echo power-profiles"]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.hasWlsunset = text.includes("wlsunset");
                 root.hasWlopm = text.includes("wlopm");
                 root.hasWtype = text.includes("wtype");
+                root.hasHc = /^hc$/m.test(text);
                 root.hasPowerProfiles = text.includes("power-profiles");
             }
         }

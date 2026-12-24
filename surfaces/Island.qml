@@ -66,6 +66,9 @@ Item {
         };
     }
     readonly property string mode: !show ? "clock" : levelOn ? "level" : toast ? "message" : news ? "news" : song && !lent && (asked || trackOn) ? "song" : song && !lent && Lyrics.line && Media.playing ? "lyrics" : "clock"
+    // What the bar around it shows already, so it is not here once more.
+    property var around: []
+    readonly property var told: [["messages", "notifications"], ["weather", "weather"], ["battery", "status"]].filter(k => around.includes(k[1])).map(k => k[0])
     readonly property bool full: mode === "song" && asked
     // It grows only under the hand of the user: what comes by itself just widens it.
     // The cover beside the clock at rest (Config.islandArt).
@@ -347,33 +350,6 @@ Item {
                         text: Config.islandDate ? Tr.date(Clock.date, Config.islandDate).toLowerCase() : ""
                         color: root.quiet
                     }
-                    // Bars that move with the music while something plays, from a still baseline.
-                    Row {
-                        id: meter
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: root.song && Media.playing && Audio.audible
-                        spacing: 2
-                        height: 14
-                        Component.onCompleted: Audio.meterUsers++
-                        Component.onDestruction: Audio.meterUsers--
-                        Repeater {
-                            model: 5
-                            Rectangle {
-                                required property int index
-                                width: 3
-                                // Still while hidden: an unseen change of size also draws a frame.
-                                height: 3 + 11 * (meter.visible ? Audio.levels[index] ?? 0 : 0)
-                                anchors.bottom: parent.bottom
-                                radius: 1
-                                color: Colors.glassBright
-                                Behavior on height {
-                                    NumberAnimation {
-                                        duration: Motion.fast2
-                                    }
-                                }
-                            }
-                        }
-                    }
                 }
             }
             IslandFace {
@@ -578,11 +554,12 @@ Item {
             taken: Config.dashboardTabs.includes("weather") && root.placeOf("weather") !== null
             readonly property var battery: UPower.displayDevice
             readonly property var facts: ({
+                    music: root.song && Media.playing ? ["", "", "dashboard", "", "music"] : null,
                     messages: Notifs.count ? ["bell", String(Notifs.count), "notifications"] : null,
                     weather: Weather.ready ? [Weather.icon, Math.round(Weather.temperature) + "°", "dashboard", "", "weather"] : null,
                     battery: battery.isPresent && battery.isLaptopBattery ? ["battery", String(Math.round(battery.percentage * 100)), "dashboard", [UPowerDeviceState.Charging, UPowerDeviceState.FullyCharged].includes(battery.state) ? Colors.green : battery.percentage * 100 < Config.batteryLow ? Colors.red : "", "system"] : null
                 })
-            readonly property var fact: facts[Config.islandSide.find(k => facts[k])] ?? null
+            readonly property var fact: facts[Config.islandSide.find(k => facts[k] && !root.told.includes(k))] ?? null
             readonly property bool has: root.show && fact !== null
             // It keeps its words while it goes.
             property var told: ["bell", "", ""]
@@ -604,13 +581,23 @@ Item {
                 spacing: 5
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
+                    visible: side.told[0] !== ""
                     name: side.told[0]
                     size: 15
                     color: side.told[3] || Colors.glassBright
                 }
                 IslandText {
+                    visible: side.told[1] !== ""
                     text: side.told[1]
                     color: root.ink
+                }
+                // Bars that move with the music, from a still baseline.
+                MusicBars {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: side.told[4] === "music"
+                    live: visible && side.on
+                    height: 14
+                    color: Colors.glassBright
                 }
             }
         }

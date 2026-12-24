@@ -65,6 +65,11 @@ Singleton {
     property var controls
     property var launcherModes
     property var dashboardTabs
+    property var dashboardLoads
+    property bool settingsAll
+    property string songPlace
+    property bool songCover
+    property bool songBars
     property int dashboardHeight
     property real dashboardDim
     property string lockBackdrop
@@ -76,6 +81,7 @@ Singleton {
     property real lockBlur
     property int captureCard
     property int captureKeys
+    property bool captureHover
     property string captureCorner
     property string captureEditor
     property real captureDim

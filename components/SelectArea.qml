@@ -2,8 +2,8 @@ import QtQuick
 import qs.theme
 import qs.services
 
-// The empty desktop under the pointer: a drag draws a box and selects the widgets it touches. While
-// the widgets are being edited, a drag that starts on one moves the selected ones.
+// The empty desktop under the pointer: a drag draws a box. While the widgets are being edited it
+// selects those it touches, and a drag that starts on one moves the selected ones.
 MouseArea {
     id: root
     required property var screen
@@ -32,7 +32,7 @@ MouseArea {
         }
         // A few pixels are a click.
         boxed = boxed || Math.abs(m.x - from.x) + Math.abs(m.y - from.y) > 6;
-        if (boxed)
+        if (boxed && Widgets.editing)
             Widgets.selected = Widgets.within(screen, box);
     }
     onReleased: end()
