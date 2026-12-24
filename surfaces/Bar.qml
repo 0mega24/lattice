@@ -23,18 +23,20 @@ Item {
     // Same in both styles, so switching between monocle and tiled moves nothing.
     readonly property real groupY: Theme.barInset
 
+    readonly property bool ribbonHere: ShellState.panel === "controls" && ShellState.sameScreen(ShellState.screen, root.screen)
     // Opens the piece of the ribbon that a slice is: alone, or with all the others (Config.controlsAlone).
     function openPiece(name, item) {
-        const there = ShellState.panel === "controls" && ShellState.sameScreen(ShellState.screen, root.screen);
-        if (there && ShellState.alone && ShellState.section === name) {
+        if (ribbonHere && ShellState.alone && ShellState.section === name)
             ShellState.close();
-            return;
-        }
+        else
+            openRibbon(name, item, ribbonHere ? ShellState.alone : Config.controlsAlone);
+    }
+    // `alone`: only the piece `name`; or all of them, with that one open.
+    function openRibbon(name, item, alone) {
         ShellState.section = name;
-        if (!there) {
+        if (!ribbonHere)
             openFrom("controls", item);
-            ShellState.alone = Config.controlsAlone;
-        }
+        ShellState.alone = alone;
     }
     // Opens a panel growing out of `item`.
     function openFrom(name, item) {
@@ -479,6 +481,7 @@ Item {
                     opens: index === 0 && status.opens
                     atRight: index === status.names.length - 1 && status.atRight
                     onPressed: root.openPiece(name, this)
+                    onPressedTwice: root.openRibbon(name, this, false)
                 }
             }
         }

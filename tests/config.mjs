@@ -2,7 +2,7 @@
 // defaults.toml, then config.toml, then fixed.toml), Config.qml against the schema, and docs/config.md.
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { render } from "../scripts/gen-config-docs.mjs";
+import { render, withTools } from "../scripts/gen-config-docs.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = f => readFileSync(new URL(f, root), "utf8");
@@ -114,4 +114,5 @@ const bar = [{ key: "bar", type: "object", default: { left: ["a"], right: ["b"] 
 assert.deepEqual(layer(bar, "/home/u", { bar: { left: ["c"] } }).bar, { left: ["c"], right: ["b"] });
 
 assert.equal(read("docs/config.md"), render(schema), "docs/config.md is stale: run make docs");
+assert.equal(read("README.md"), withTools(read("README.md"), JSON.parse(read("data/tools.json"))), "the tools in README.md are stale: run make docs");
 console.log(`config: ${schema.length} settings ok`);

@@ -1,5 +1,5 @@
-// Writes docs/config.md from data/settings.json. `make docs` runs it; tests/config.mjs fails when
-// the file is stale.
+// Writes docs/config.md from data/settings.json, and the table of tools in README.md from data/tools.json.
+// `make docs` runs it; tests/config.mjs fails when one of them is stale.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -102,8 +102,18 @@ export function render(schema) {
     return parts.join("\n") + "\n";
 }
 
+// `readme` with the table between its two marks made again.
+export function withTools(readme, tools) {
+    const lines = ["| Command | Package in nixpkgs | For |", "|---|---|---|"];
+    for (const t of tools.filter(t => !t.required))
+        lines.push(`| \`${t.command}\` | ${t.nix ?? "none"} | ${t.feature.replaceAll("|", "\\|")} |`);
+    return readme.replace(/(<!-- tools[^>]*-->\n)[^]*?(<!-- \/tools -->)/, (_, from, to) => `${from}\n${lines.join("\n")}\n\n${to}`);
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const root = new URL("../", import.meta.url);
     const schema = JSON.parse(readFileSync(new URL("data/settings.json", root), "utf8"));
     writeFileSync(new URL("docs/config.md", root), render(schema));
+    const readme = new URL("README.md", root);
+    writeFileSync(readme, withTools(readFileSync(readme, "utf8"), JSON.parse(readFileSync(new URL("data/tools.json", root), "utf8"))));
 }

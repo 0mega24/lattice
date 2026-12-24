@@ -11,6 +11,7 @@ BarPiece {
     required property string name
     readonly property var what: Switches.all[name]
     signal pressed
+    signal pressedTwice
     over: hand.containsMouse
     // Its piece is open alone, below it.
     chosen: ShellState.panel === "controls" && ShellState.alone && ShellState.section === name && ShellState.sameScreen(ShellState.screen, QsWindow.window?.screen)
@@ -55,6 +56,7 @@ BarPiece {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: root.pressed()
+        onDoubleClicked: root.pressedTwice()
         onWheel: w => {
             if (root.name === "levels")
                 Audio.setVolume(Audio.volume + (w.angleDelta.y > 0 ? 5 : -5));

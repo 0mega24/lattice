@@ -16,20 +16,116 @@ opens in its place, with its neighbors still folded beside it.
 | ![Dashboard](docs/images/dashboard.webp) **Dashboard**: system, music, calendar, weather, storage, work | ![Controls](docs/images/controls.webp) **Controls**: power, messages, levels, Bluetooth, Wi-Fi, switches |
 | ![Launcher](docs/images/launcher.webp) **Launcher**: apps, windows, commands, calculator, symbols, clipboard | ![Wallpapers](docs/images/wallpapers.webp) **Wallpapers**: browse, frame, pick the accent |
 | ![Overview](docs/images/overview.webp) **Overview**: every workspace with its windows | ![Screenshots](docs/images/capture.webp) **Screenshots**: save, copy, edit, pin, copy text, record |
+| ![Dock](docs/images/dock.webp) **Dock** and shortcuts on the desktop, with menus | ![After a screenshot](docs/images/shot.webp) **After a screenshot**: edit, pin, copy its text |
 | ![Settings](docs/images/settings.webp) **Settings**: everything, searchable | ![Lock screen](docs/images/lock.webp) **Lock screen**, also the login screen |
 
 Every part works with the keyboard and the mouse, and nearly every look is a [setting](docs/config.md).
-What is done and what is not: [docs/features.md](docs/features.md).
+
+- [Features](#features)
+- [What it needs](#what-it-needs): dependencies, required and optional
+- [Install](#install)
+- [Keys](#keys)
+- [Configure](#configure)
+- [Works with](#works-with): integrations
+- [The code](#the-code)
+
+## Features
+
+**Bar and island**
+- Workspaces, the title of the window, status icons, tray with its menus, a sign while the microphone or camera is in use.
+- Each display can have its own set of parts. The bar is solid over a single full window and can hide.
+- The island in the middle shows the clock, the song, volume and brightness, messages, reminders and lyrics, each in its turn.
+- Click a status icon for its section alone; double click for all of them.
+
+**Panels**
+- Dashboard: system load with a graph for each processor and graphics card, music, calendar, weather, drives, work.
+- Controls: power menu, notifications, battery with its graph, sound for each program, outputs and inputs, Bluetooth, Wi-Fi, VPN,
+  one-time codes, quick settings.
+- Launcher: apps and their actions, windows, commands, calculator, 2,900 symbols and emoji, clipboard history with kept entries and
+  picture previews, reminders in plain words, shell actions.
+- Overview of all workspaces. Search in the keyboard shortcuts of the compositor.
+- Settings with search, and a map of your displays to drag, test and undo.
+
+**Desktop**
+- Widgets: clock, date, calendar, weather, music, system, storage, and shortcuts to apps, files, links and commands. Drag them,
+  or arrange them with the keys, on any display.
+- A clock that stands behind the subject of the wallpaper.
+- Dock with pinned, often used and running apps.
+- On-screen keyboard, night light, keep awake, do not disturb.
+
+**Wallpapers and colors**
+- A picker with search, color families, framing and an accent for each picture. More than one display can share a wallpaper.
+- Transitions made as shaders, one of them along the outline of the subject.
+- The whole shell takes its colors from the wallpaper, light or dark, and hands them to other programs ([Works with](#works-with)).
+
+**Screenshots**
+- Area, window or screen; save, copy, edit, pin on the screen, copy the text, send to a phone; record video or GIF with sound.
+- A color picker with a loupe.
+
+**Lock and login**
+- Lock screen with music, battery and a power menu; it locks before sleep. The same design as login screen and for password questions.
+
+**Make it yours**
+- About 180 settings, in one TOML file, in Nix or in the settings panel. A change shows at once.
+- [Plugins](plugins/README.md) for the bar, the launcher and the dashboard.
+- All words are in one file, so a [translation](lang/README.md) is one more file.
+
+The state of each part, with its settings: [docs/features.md](docs/features.md).
 
 ## What it needs
 
-- **Shale.** Windows, workspaces, displays and key binds come from Shale's own command, `shalec`. On another compositor the
-  shell may start, but those parts stay empty.
-- **Quickshell 0.3.2** or later, with Qt 6.
-- **Nix**, to build `latticectl`, the one compiled part (or Rust, see below).
-- Everything else is optional: `latticectl doctor` lists each tool that is missing and what it would turn on.
-
 It is made for my own machines first. Expect to change a few things.
+
+| Required | |
+|---|---|
+| **[Shale](https://github.com/0mega24/shale)** | the compositor. Windows, workspaces, displays and key binds come from its own command, `shalec`. On another compositor the shell may start, but those parts stay empty. |
+| **[Quickshell](https://quickshell.org) 0.3.2** or later | with Qt 6 and its image formats (`qtimageformats`, for WebP) |
+| **Nix**, or **Rust** | to build `latticectl`, the one compiled part |
+
+The fonts come with it. Everything else is optional: without a tool only its own feature is missing. The Nix package brings all that
+nixpkgs has; `latticectl doctor` lists what is missing on your machine.
+
+<details>
+<summary>Optional tools, and what each one turns on</summary>
+
+<!-- tools: made by `make docs` from data/tools.json -->
+
+| Command | Package in nixpkgs | For |
+|---|---|---|
+| `grim` | grim | screenshots, window previews, the lock background |
+| `tesseract` | tesseract | copy the text of a capture |
+| `satty` | satty | edit a capture |
+| `magick` | imagemagick | the color picker, a capture over more than one screen |
+| `wl-copy` | wl-clipboard | copy from capture, the launcher and the color picker |
+| `cliphist` | cliphist | clipboard history in the launcher (# mode); needs `wl-paste --watch cliphist store` running |
+| `fc-list` | fontconfig | leaves out the symbols that no font can draw (: mode of the launcher) |
+| `wf-recorder` | wf-recorder | screen recording |
+| `ffmpeg` | ffmpeg | recording and screenshot conversion |
+| `wlsunset` | wlsunset | night light |
+| `wlopm` | wlopm | turn screens off |
+| `wtype` | wtype | on-screen keyboard, launcher typing |
+| `notify-send` | libnotify | notifications from capture and authix |
+| `rfkill` | util-linux | Bluetooth radio switch |
+| `brightnessctl` | brightnessctl | brightness keys |
+| `playerctl` | playerctl | media keys of the example Shale binds |
+| `nmcli` | none | notices a change of the network (comes with NetworkManager) |
+| `pactl` | pulseaudio | volume keys, sound in recordings |
+| `qalc` | libqalculate | calculator in the launcher (= mode) |
+| `curl` | curl | weather, lyrics and calendars |
+| `xdg-open` | xdg-utils | open saved screenshots and recordings |
+| `gowall` | none | wallpaper colors for the theme (the 0mega24/gowall fork; nixpkgs gowall is another program) |
+| `shalec` | none | Shale control: windows, displays, keybinds (comes with Shale) |
+| `authix` | none | authenticator panel |
+| `kdeconnect-cli` | none | send a capture to a phone |
+| `bd` | none | work piece of the dashboard (ready tasks) |
+| `hc` | none | work piece of the dashboard (agent terminals) |
+| `rembg` | none | outline wallpaper transition maps (install: scripts/wallmap install) |
+
+<!-- /tools -->
+
+</details>
+
+Services that it uses when they run: PipeWire, NetworkManager, BlueZ, UPower, power-profiles-daemon, logind (or elogind), polkit.
 
 ## Install
 
@@ -74,7 +170,10 @@ cp helper/target/release/latticectl .runtime/helper/bin/
 ### Setup
 
 `latticectl setup` makes `~/.config/lattice/config.toml` from [examples/config.toml](examples/config.toml) when you have none,
-offers to add Lattice to Shale's autostart, and lists the missing tools. It changes nothing that is already there.
+offers to add Lattice and the clipboard history to Shale's autostart, and lists the missing tools. It changes nothing that is
+already there. Do not run another bar, notification daemon or polkit agent beside it: Lattice is all three.
+
+The lock screen checks your password with the PAM service `lattice`, or `login` when there is none.
 
 Two more files to copy from, for Shale's own configuration:
 
@@ -101,7 +200,8 @@ models (a large download): `scripts/wallmap install`. The Nix package brings the
 | `super ,` | log out, restart, power off |
 | `super /` | all shortcuts, with search |
 
-Inside a part, the lit letter of a row is its key, `esc` goes back. The keys are Shale binds that call `latticectl`; any
+Inside a part, the lit letter of a row is its key, `esc` goes back, and holding `alt` shows the other keys. In the launcher
+`ctrl o` (or a right click) shows what else can be done with a hit, and `ctrl d` puts an app on the desktop or keeps a copied entry. The keys are Shale binds that call `latticectl`; any
 function of the shell can be bound the same way (`latticectl help`).
 
 ## Configure
@@ -135,6 +235,30 @@ y = 60
 - All settings with their values and defaults: [docs/config.md](docs/config.md).
 - Another language, or other words: [lang/README.md](lang/README.md).
 - Your own parts of the bar, the launcher and the dashboard: [plugins/README.md](plugins/README.md).
+
+## Works with
+
+| With | What |
+|---|---|
+| Shale | windows, workspaces, displays, key binds, blur behind the glass |
+| PipeWire | volume of each program, outputs and inputs, who uses the microphone or camera |
+| NetworkManager, BlueZ | Wi-Fi, VPN, Bluetooth devices |
+| UPower, power-profiles-daemon | battery, power mode |
+| Media players (MPRIS) | song, cover and controls in the island, dashboard, desktop and lock screen; lyrics from [LRCLIB](https://lrclib.net), off by default |
+| Notifications, tray icons, polkit | it is the notification server, the tray and the password agent of the session |
+| PAM, greetd, logind | lock screen, login screen, lock before sleep |
+| Calendars | any calendar with an iCal address, such as the secret address of a Google calendar |
+| [Open-Meteo](https://open-meteo.com) | weather, no account needed |
+| KDE Connect | sends a screenshot to a phone |
+| Satty, Gradia | editors for screenshots |
+| GTK, libadwaita, Qt and browsers | light or dark, through the desktop portal |
+| Spotify (Spicetify), Vesktop | the colors of the wallpaper |
+| Ghostty, Neovim | the colors of the wallpaper, through [gowall](https://github.com/0mega24/gowall) (a fork) |
+| authix | one-time codes |
+| beads (`bd`), herdr (`hc`) | tasks that are ready and running agents, in the work piece of the dashboard |
+| Nix, home-manager | a package, and a module with every setting as an option |
+
+Weather, lyrics and calendars come from the internet, each only when you turn it on.
 
 ## The code
 
