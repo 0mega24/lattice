@@ -16,7 +16,7 @@ latticectl FUNCTION [ARGS]     any other function of the running shell
 latticectl run HELPER [ARGS]   a helper of the shell";
 
 fn instances() -> String {
-    sys::output(sys::qs().args(["list", "--all"]), Duration::from_secs(5)).unwrap_or_default()
+    sys::output(sys::qs_client().args(["list", "--all"]), Duration::from_secs(5)).unwrap_or_default()
 }
 
 /// The Lattice shells on this display, from any folder: after an update the running shell is in
@@ -65,7 +65,7 @@ fn shell() -> Res<Command> {
 }
 
 fn ask(pid: Pid, call: &[&str]) -> Res<String> {
-    let mut qs = sys::qs();
+    let mut qs = sys::qs_client();
     qs.args(["ipc", "--pid", &pid.as_raw_nonzero().to_string(), "call"]).args(call);
     sys::output(&mut qs, Duration::from_secs(10))
 }
@@ -100,28 +100,28 @@ fn focused() -> Res<String> {
     Ok(screen["connector"].as_str().unwrap_or_default().to_owned())
 }
 
-/// region, window, screen and record are the capture tool in capture/, which ends after one capture.
+/// region, window, screen and record are the capture tool (capture.qml), which ends after one capture.
 /// full and pick are in the shell.
 fn screenshot(mode: &str) -> Res<ExitCode> {
     let (mode, kind) = if mode == "record" { ("region", "record") } else { (mode, "shot") };
     if !["region", "window", "screen"].contains(&mode) {
         return ipc(&["lattice", "screenshot", mode]);
     }
-    let folder = sys::root()?.join("capture");
-    let mine = format!("Config path: {}", folder.join("shell.qml").display());
+    let tool = sys::root()?.join("capture.qml");
+    let mine = format!("Config path: {}", tool.display());
     if instances().lines().any(|line| line.trim() == mine) {
         return Ok(ExitCode::SUCCESS);
     }
     let mut qs = sys::qs();
-    qs.args(["-n", "-p"]).arg(folder);
+    qs.args(["-n", "-p"]).arg(tool);
     qs.env("HQF_MODE", mode).env("HQF_KIND", kind).env("HQF_SCREEN", focused().unwrap_or_default());
     sys::detach(&qs)?;
     Ok(ExitCode::SUCCESS)
 }
 
 fn suspend() -> Res<ExitCode> {
-    let mut ask = sys::qs();
-    ask.args(["ipc", "-p"]).arg(sys::root()?.join("lock")).args(["call", "lock", "suspend"]);
+    let mut ask = sys::qs_client();
+    ask.args(["ipc", "-p"]).arg(sys::root()?.join("lock.qml")).args(["call", "lock", "suspend"]);
     if ask.stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success()) {
         return Ok(ExitCode::SUCCESS);
     }

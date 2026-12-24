@@ -1,6 +1,6 @@
 // Checks the Lattice shape and icon rules in the QML source: no pill shapes,
 // no corner above the panel radius, and only Lucide icons that exist.
-import { readFileSync, readdirSync, lstatSync, readlinkSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const root = new URL("../", import.meta.url);
@@ -48,12 +48,6 @@ for (const file of qml) {
                     errors.push(`${file}:${i + 1}: ${part} icon "${m[1]}" is not in components/icons.js`);
     });
 }
-
-// The lock draws the shell's icons, not a copy of an old set. Quickshell keeps
-// imports inside the config root, so lock/icons.js is a link to the shell's file.
-const lockIcons = new URL("lock/icons.js", root);
-if (!lstatSync(lockIcons).isSymbolicLink() || readlinkSync(lockIcons) !== "../components/icons.js")
-    errors.push("lock/icons.js: must be a link to ../components/icons.js");
 
 assert.deepEqual(errors, [], `\n${errors.join("\n")}`);
 console.log(`style: ${qml.length} files ok`);

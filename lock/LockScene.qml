@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 import Quickshell
-import "frame.js" as Frame
+import "../components/frame.js" as Frame
 
 // What lies behind the prompt: the live session, going out of focus, or the wallpaper with the big
 // clock behind its subject. The clock takes the settings of the desktop's one.
@@ -101,7 +101,7 @@ Item {
         property color ink: "#f7f7f7"
         property color accent: LockTheme.accent
         property vector2d texel: Qt.vector2d(2 / Math.max(1, face.width), 2 / Math.max(1, face.height))
-        fragmentShader: Qt.resolvedUrl("undigit.frag.qsb")
+        fragmentShader: Qt.resolvedUrl("../components/shaders/undigit.frag.qsb")
     }
     Unclock {
         id: bare
@@ -147,7 +147,7 @@ Item {
         property color shade: root.ground
         property real dim: root.dim * (root.live ? 1 : root.veil)
         property real grain: 2
-        fragmentShader: Qt.resolvedUrl("haze.frag.qsb")
+        fragmentShader: Qt.resolvedUrl("../components/shaders/haze.frag.qsb")
     }
     // The picture stays clear: the words have a shadow.
     Rectangle {
@@ -248,7 +248,7 @@ Item {
             property vector4d crop: Qt.vector4d(wallpaper.part[0], wallpaper.part[1], wallpaper.part[2], wallpaper.part[3])
             property real scale: root.width / Math.max(1, map.implicitWidth * wallpaper.part[2])
             property real grow: root.known?.outline ?? 0
-            fragmentShader: Qt.resolvedUrl("behind.frag.qsb")
+            fragmentShader: Qt.resolvedUrl("../components/shaders/behind.frag.qsb")
         }
     }
 }

@@ -15,11 +15,12 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
-import "components"
-import "components/select.js" as Select
-import "layers.js" as Layers
-import "toml.js" as Toml
-import "fonts.js" as Fonts
+import "capture/components"
+import "config" as Shell
+import "capture/components/select.js" as Select
+import "config/layers.js" as Layers
+import "config/toml.js" as Toml
+import "config/fonts.js" as Fonts
 
 Scope {
     id: root
@@ -28,7 +29,7 @@ Scope {
     // Lattice: record turns the capture into a screen recording, run by the shell.
     property bool recording: Quickshell.env("HQF_KIND") === "record"
     // Not Qt.resolvedUrl: Quickshell blanks URLs outside the config folder.
-    readonly property string shellRoot: Quickshell.shellDir.toString().replace(/^file:\/\//, "") + "/.."
+    readonly property string shellRoot: Quickshell.shellDir.toString().replace(/^file:\/\//, "")
     readonly property string latticectl: shellRoot + "/bin/latticectl"
     property int connectivityStatus: 0 // 1 a phone is there, 2 none is, 3 no kdeconnect-cli
     property bool reads: false // tesseract is there
@@ -312,7 +313,7 @@ Scope {
         model: Fonts.files
         FontLoader {
             required property string modelData
-            source: "file://" + Quickshell.shellDir + "/../fonts/" + modelData
+            source: "file://" + Quickshell.shellDir + "/fonts/" + modelData
         }
     }
 
@@ -332,7 +333,7 @@ Scope {
     readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/lattice/"
     readonly property var settings: Array.isArray(schemaFile.values) ? Layers.layer(schemaFile.values, Quickshell.env("HOME"), ...[defaultsFile, userFile, fixedFile].map(f => Toml.settings(schemaFile.values, f.values))) : ({})
     onSettingsChanged: applyTheme()
-    Speech {
+    Shell.Speech {
         id: tr
         language: root.settings.language ?? "auto"
         shipped: root.shellRoot
@@ -366,7 +367,7 @@ Scope {
         }, paletteTheme, tomlUser);
     }
     FileView {
-        path: Quickshell.shellDir.toString().replace(/^file:\/\//, "") + "/theme.toml"
+        path: Quickshell.shellDir.toString().replace(/^file:\/\//, "") + "/capture/theme.toml"
         printErrors: false
         onLoaded: {
             root.tomlDefault = root.parseTOML(text());

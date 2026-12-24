@@ -119,6 +119,13 @@ pub fn qs() -> Command {
     Command::new(env("LATTICE_QS").unwrap_or_else(|| if runs(system) { "/usr/bin/qs" } else { "qs" }.into()))
 }
 
+/// Quickshell as a client of a running one. Without a UTF-8 locale it prints a warning before the answer.
+pub fn qs_client() -> Command {
+    let mut qs = qs();
+    qs.env("LC_ALL", "C.UTF-8");
+    qs
+}
+
 /// Shale's own command, from PATH or from its build folder.
 pub fn shalec() -> Res<Command> {
     let built = home().join("projects/shale/build/shalec/shalec");

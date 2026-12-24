@@ -30,7 +30,7 @@ for (const f of files) {
     const text = read(f);
     for (const [, key, more] of text.matchAll(/\b[Tt]r\.(?:t|has)\("([^"]+)"( \+)?/g))
         more ? heads.add(key) : used.add(key);
-    if (/\bTr\./.test(text) && f.endsWith(".qml") && !/^\.\/(config|lock)\//.test(f))
+    if (/\bTr\./.test(text) && f.endsWith(".qml") && !/^\.\/((config|lock)\/|(lock|greeter|preview)\.qml$)/.test(f))
         assert.ok(text.includes("import qs.config"), `${f}: uses Tr without qs.config`);
     // One of two keys, and a key with a part in it.
     for (const [, a, b] of text.matchAll(/\bTr\.t\([^"]*(?:"[^"]*"[^"]*)?\? "([^"]+\.[^"]+)" : "([^"]+\.[^"]+)"/g))
