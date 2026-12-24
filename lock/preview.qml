@@ -10,12 +10,12 @@ ShellRoot {
         property bool busy: false
         property bool responseRequired: true
         property bool responseVisible: false
-        property string status: "Preview only · no authentication or session lock"
+        property string status: Tr.t("lock.previewOnly")
         function submit(value) {
-            status = "Use latticectl lock to lock your actual session";
+            status = Tr.t("lock.previewUse");
         }
         function cancel() {
-            status = "Preview only · close this window to exit";
+            status = Tr.t("lock.previewClose");
         }
     }
     FloatingWindow {

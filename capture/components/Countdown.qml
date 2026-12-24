@@ -6,6 +6,7 @@ import Quickshell.Wayland
 // taken, so it is never in it.
 PanelWindow {
     id: root
+    property string hint
     property int left: 0
     property var theme: null
     signal cancelled
@@ -26,7 +27,7 @@ PanelWindow {
         Text {
             id: words
             anchors.centerIn: parent
-            text: root.left + "   click to call it off"
+            text: root.left + "   " + root.hint
             color: root.theme?.barText ?? "white"
             font.family: root.theme?.faces.words?.family ?? "sans"
             font.weight: root.theme?.faces.words?.weight ?? Font.Normal

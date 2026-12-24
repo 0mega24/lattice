@@ -1,4 +1,5 @@
 import QtQuick
+import qs.config
 import qs.services
 
 // A layout of the displays that is being made: what settings change until it is tested and kept (DisplaysMap.qml draws it).
@@ -11,7 +12,7 @@ Item {
     property var dragMapping: null
     readonly property var selected: draft.find(o => o.connector === selectedConnector) ?? null
     readonly property bool editable: !Displays.pending && !Displays.busy
-    readonly property var orientations: ["Landscape", "Portrait · 90°", "Landscape · 180°", "Portrait · 270°", "Mirrored", "Mirrored · 90°", "Mirrored · 180°", "Mirrored · 270°"]
+    readonly property var orientations: [Tr.t("turn.landscape"), Tr.t("turn.portrait90"), Tr.t("turn.landscape180"), Tr.t("turn.portrait270"), Tr.t("turn.mirrored"), Tr.t("turn.mirrored90"), Tr.t("turn.mirrored180"), Tr.t("turn.mirrored270")]
     function reset() {
         draft = JSON.parse(JSON.stringify(Displays.outputs));
         if (!draft.some(o => o.connector === selectedConnector))
@@ -74,7 +75,7 @@ Item {
         });
     }
     readonly property var rates: selected ? selected.modes.filter(m => m.width === selected.width && m.height === selected.height).map(m => ({
-                label: m.refresh > 0 ? (m.refresh / 1000).toFixed(2).replace(/\.00$/, "") + " Hz" : "Not reported",
+                label: m.refresh > 0 ? (m.refresh / 1000).toFixed(2).replace(/\.00$/, "") + " Hz" : Tr.t("displays.noRate"),
                 refresh: m.refresh
             })) : []
     readonly property var bounds: {

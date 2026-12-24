@@ -16,7 +16,7 @@ Item {
 
     readonly property Component folded: DashFold {
         id: fold
-        name: Work.agents.length > 0 ? "working" : "ready"
+        name: Work.agents.length > 0 ? Tr.t("work.working") : Tr.t("work.ready")
         large: Work.agents.length > 0 ? Work.working : Work.ready.length
         readonly property real line: 32 * root.k
         readonly property int rows: Math.floor((room - 20 * root.k) / line)
@@ -72,8 +72,11 @@ Item {
         }
         DashHead {
             id: head
-            name: "Work"
-            about: Work.working + " working, " + Work.ready.length + " ready"
+            name: Tr.t("dash.Work")
+            about: Tr.t("work.about", {
+                working: Work.working,
+                ready: Work.ready.length
+            })
         }
         Item {
             id: first
@@ -82,7 +85,7 @@ Item {
             height: sheet.three ? sheet.tall : Math.min(sheet.tall * 0.55, (Work.agents.length * 32 + 28) * root.k + around.height + 12)
             Title {
                 id: agentsTitle
-                text: Work.agents.length > 0 ? "Agents" : "No agents"
+                text: Work.agents.length > 0 ? Tr.t("work.agents") : Tr.t("work.noAgents")
             }
             DashScroll {
                 id: agents
@@ -125,7 +128,7 @@ Item {
             height: sheet.height - y
             Title {
                 id: readyTitle
-                text: Config.workRepos.length > 0 ? "Ready" : "Ready: set workRepos in config.toml"
+                text: Config.workRepos.length > 0 ? Tr.t("work.Ready") : Tr.t("work.noRepos")
             }
             DashScroll {
                 id: ready
@@ -148,7 +151,7 @@ Item {
             height: sheet.tall
             Title {
                 id: notesTitle
-                text: "Notes" + (ShellState.altHeld ? "  e" : "")
+                text: Tr.t("work.notes") + (ShellState.altHeld ? "  e" : "")
             }
             Upright {
                 y: notesTitle.height
@@ -168,7 +171,7 @@ Item {
                         background: null
                         padding: 0
                         topPadding: 4
-                        placeholderText: "- [ ] to do"
+                        placeholderText: Tr.t("work.todo")
                         placeholderTextColor: Colors.glassFaint
                         // Escape leaves the notes first, and then the dashboard.
                         Keys.onEscapePressed: root.panel.keysBack()

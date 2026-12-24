@@ -27,7 +27,7 @@ Column {
         visible: root.weekdays
         height: root.row
         Repeater {
-            model: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+            model: [1, 2, 3, 4, 5, 6, 7].map(day => Tr.date(new Date(2024, 0, day), "ddd").toLowerCase())
             DashText {
                 required property string modelData
                 required property int index

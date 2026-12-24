@@ -23,6 +23,7 @@ Singleton {
     property var wallpaperTransitions
     property var wallpaperFrames
     property string terminal
+    property string language
     property bool use24Hour
     property bool doNotDisturb
     property bool idleLock
@@ -269,7 +270,7 @@ Singleton {
     onMistakeChanged: mistake ? tell.restart() : tell.stop()
     property Timer tell: Timer {
         interval: 1000
-        onTriggered: Quickshell.execDetached(["notify-send", "-a", "Lattice", "Settings not taken", root.mistake])
+        onTriggered: Quickshell.execDetached(["notify-send", "-a", "Lattice", Tr.t("told.settings"), root.mistake])
     }
     // The schema defaults first, so nothing reads an empty setting before the files load.
     Component.onCompleted: {

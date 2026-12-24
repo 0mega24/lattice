@@ -35,25 +35,22 @@ Scope {
     // What to do with the selection: [key, words, off]. The first one is what enter does.
     readonly property var acts: {
         if (recording)
-            return [["s", "Start"], ["v", "Picture"]];
-        const save = ["s", "Save"], copy = ["c", "Copy"];
-        const all = (settings.captureEnter === "copy" ? [copy, save] : [save, copy]).concat([["e", "Edit"], ["p", "Pin"]]);
+            return [["s", tr.t("capture.start")], ["v", tr.t("capture.photo")]];
+        const save = ["s", tr.t("shot.save")], copy = ["c", tr.t("capture.copy")];
+        const all = (settings.captureEnter === "copy" ? [copy, save] : [save, copy]).concat([["e", tr.t("shot.edit")], ["p", tr.t("shot.pin")]]);
         if (reads)
-            all.push(["t", "Text"]);
-        all.push(["v", "Video"]);
+            all.push(["t", tr.t("shot.text")]);
+        all.push(["v", tr.t("capture.video")]);
         if (connectivityStatus !== 3)
-            all.push(["h", connectivityStatus === 2 ? "No phone" : "Phone", connectivityStatus === 2]);
+            all.push(["h", connectivityStatus === 2 ? tr.t("capture.noPhone") : tr.t("capture.phone"), connectivityStatus === 2]);
         return all;
     }
     // The options, which are remembered: [key, words, not as usual].
     readonly property var facts: {
-        const wait = ["w", saved.wait ? `Wait ${saved.wait} s` : "No wait", saved.wait > 0];
-        return recording ? [["a", "Audio " + ({
-                        none: "off",
-                        system: "system",
-                        mic: "microphone",
-                        both: "both"
-                    })[saved.sound], saved.sound !== "none"], ["f", saved.gif ? "File GIF" : "File MP4", saved.gif], wait] : [["m", saved.cursor ? "Mouse shown" : "Mouse hidden", saved.cursor], wait];
+        const wait = ["w", saved.wait ? tr.t("capture.delay", {
+                n: saved.wait
+            }) : tr.t("capture.noDelay"), saved.wait > 0];
+        return recording ? [["a", tr.t("capture.sound." + saved.sound), saved.sound !== "none"], ["f", saved.gif ? "GIF" : "MP4", saved.gif], wait] : [["m", saved.cursor ? tr.t("capture.pointer") : tr.t("capture.noPointer"), saved.cursor], wait];
     }
     function press(key) {
         const next = (list, now) => list[(list.indexOf(now) + 1) % list.length];
@@ -215,6 +212,7 @@ Scope {
         id: countdown
         screen: Quickshell.screens.find(s => s.name === root.activeScreenName) ?? Quickshell.screens[0]
         theme: root.theme
+        hint: tr.t("capture.cancel")
         onCancelled: Qt.quit()
     }
     Timer {
@@ -330,6 +328,12 @@ Scope {
     readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/lattice/"
     readonly property var settings: Array.isArray(schemaFile.values) ? Layers.layer(schemaFile.values, Quickshell.env("HOME"), ...[defaultsFile, userFile, fixedFile].map(f => Toml.settings(schemaFile.values, f.values))) : ({})
     onSettingsChanged: applyTheme()
+    Speech {
+        id: tr
+        language: root.settings.language ?? "auto"
+        shipped: root.shellRoot
+        own: root.configDir.replace(/\/$/, "")
+    }
     Data {
         id: schemaFile
         path: root.shellRoot + "/data/settings.json"

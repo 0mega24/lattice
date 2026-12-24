@@ -240,7 +240,7 @@ Item {
                 anchors.fill: parent
                 horizontalAlignment: Text.AlignRight
                 visible: !input.activeFocus
-                text: input.kept.replace(Config.home, "~") || root.row?.holder || "not set"
+                text: input.kept.replace(Config.home, "~") || root.row?.holder || Tr.t("state.notSet")
                 textFormat: Text.PlainText
                 maximumLineCount: 1
                 elide: Text.ElideMiddle

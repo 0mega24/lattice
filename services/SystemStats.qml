@@ -29,7 +29,7 @@ Singleton {
     // The parts: {cpu, gpus: [{key, name, role}], drives: [{key, name, bus, volumes: [{mount, fs, used, total}]}],
     // shares: [{name, mount, on}]}, sizes in GB. Changes only when a mount changes, else once a minute.
     property var hw: ({
-            cpu: "Processor",
+            cpu: Tr.t("part.processor"),
             gpus: [],
             drives: [],
             shares: []
@@ -67,7 +67,7 @@ Singleton {
     readonly property var memories: [
         {
             key: "ram",
-            name: "Memory",
+            name: Tr.t("part.memory"),
             used: memUsed,
             total: memTotal
         }
@@ -94,7 +94,9 @@ Singleton {
                 level: 0
             })).concat(volumes.filter(v => fullLevel(v) > 0).sort((a, b) => b.used / b.total - a.used / a.total).map(v => ({
                 name: v.mount,
-                value: Math.round(100 * v.used / v.total) + " % full",
+                value: Tr.t("storage.full", {
+                    n: Math.round(100 * v.used / v.total)
+                }),
                 level: fullLevel(v)
             }))).sort((a, b) => b.level - a.level)
 

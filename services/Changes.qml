@@ -33,9 +33,9 @@ Singleton {
         interval: 1500
         onTriggered: {
             if (root.link !== root.toldLink)
-                root.tell("network", root.link ? Network.wired ? "plug" : "wifi" : "wifi-off", root.link || "Offline", root.link ? "connected" : "");
+                root.tell("network", root.link ? Network.wired ? "plug" : "wifi" : "wifi-off", root.link || Tr.t("told.offline"), root.link ? Tr.t("state.connected") : "");
             else if (root.tunnel !== root.toldTunnel)
-                root.tell("network", "shield", root.tunnel || root.toldTunnel, root.tunnel ? "VPN on" : "VPN off");
+                root.tell("network", "shield", root.tunnel || root.toldTunnel, root.tunnel ? Tr.t("told.vpnOn") : Tr.t("told.vpnOff"));
             root.toldLink = root.link;
             root.toldTunnel = root.tunnel;
         }
@@ -46,7 +46,7 @@ Singleton {
         delegate: QtObject {
             required property var modelData
             readonly property bool here: modelData.connected
-            onHereChanged: root.tell("bluetooth", "bluetooth", modelData.name, here ? "connected" : "disconnected")
+            onHereChanged: root.tell("bluetooth", "bluetooth", modelData.name, here ? Tr.t("state.connected") : Tr.t("state.disconnected"))
         }
     }
 
@@ -56,23 +56,23 @@ Singleton {
     readonly property bool unplugged: UPower.onBattery
     readonly property bool low: portable && unplugged && charge <= Config.batteryLow
     onUnpluggedChanged: if (portable)
-        tell("power", "battery", unplugged ? "On battery" : "Charging", charge + " %", unplugged ? "" : Colors.green)
+        tell("power", "battery", unplugged ? Tr.t("told.onBattery") : Tr.t("told.charging"), charge + " %", unplugged ? "" : Colors.green)
     onLowChanged: if (low)
-        tell("power", "battery", "Battery low", charge + " %", Colors.red)
+        tell("power", "battery", Tr.t("told.batteryLow"), charge + " %", Colors.red)
     readonly property int profile: PowerProfiles.profile
-    onProfileChanged: tell("power", "activity", profile === PowerProfile.PowerSaver ? "Power saver" : profile === PowerProfile.Performance ? "Performance" : "Balanced", "")
+    onProfileChanged: tell("power", "activity", profile === PowerProfile.PowerSaver ? Tr.t("profile.Saver") : profile === PowerProfile.Performance ? Tr.t("profile.Performance") : Tr.t("profile.Balanced"), "")
 
     readonly property string output: Audio.sink?.description || Audio.sink?.name || ""
     onOutputChanged: if (output)
-        tell("output", "volume", output, "sound")
+        tell("output", "volume", output, Tr.t("told.output"))
 
     readonly property bool recording: Recorder.recording
-    onRecordingChanged: tell("recording", "record", recording ? "Recording" : "Recording stopped", "")
+    onRecordingChanged: tell("recording", "record", recording ? Tr.t("told.recording") : Tr.t("told.recorded"), "")
 
     readonly property bool quiet: Config.doNotDisturb
     readonly property bool night: Config.nightLight
     readonly property bool awake: ShellState.caffeine
-    onQuietChanged: tell("switches", quiet ? "bell-off" : "bell", "Do not disturb", quiet ? "on" : "off")
-    onNightChanged: tell("switches", "moon", "Night light", night ? "on" : "off")
-    onAwakeChanged: tell("switches", "coffee", "Keep awake", awake ? "on" : "off")
+    onQuietChanged: tell("switches", quiet ? "bell-off" : "bell", Tr.t("switch.quiet"), quiet ? Tr.t("state.on") : Tr.t("state.off"))
+    onNightChanged: tell("switches", "moon", Tr.t("switch.night"), night ? Tr.t("state.on") : Tr.t("state.off"))
+    onAwakeChanged: tell("switches", "coffee", Tr.t("switch.awake"), awake ? Tr.t("state.on") : Tr.t("state.off"))
 }

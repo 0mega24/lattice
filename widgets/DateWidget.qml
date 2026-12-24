@@ -9,7 +9,7 @@ ColumnLayout {
     readonly property bool ready: true
     spacing: 2
     Words {
-        text: Qt.formatDate(Clock.date, "dddd, d MMMM")
+        text: Tr.date(Clock.date, Tr.t("date.long"))
         bold: true
         font.pixelSize: 24 * Config.textScale
     }

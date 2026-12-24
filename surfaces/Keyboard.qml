@@ -88,7 +88,7 @@ PanelWindow {
             }
             KeyboardKey {
                 units: 5
-                label: "space"
+                label: Tr.t("keyboard.space")
                 onPressed: Extras.type(" ")
             }
             KeyboardKey {

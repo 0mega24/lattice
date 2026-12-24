@@ -228,7 +228,7 @@ PanelWindow {
                         }
                     }
                     Label {
-                        text: deskCard.modelData.name + (deskCard.isCurrent ? " · current" : "")
+                        text: deskCard.modelData.name + (deskCard.isCurrent ? " · " + Tr.t("overview.current") : "")
                         color: deskCard.isCurrent ? Colors.accent : Colors.dim
                         font.pixelSize: Theme.textSmall
                     }
@@ -241,7 +241,7 @@ PanelWindow {
             id: search
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: 440
-            placeholder: "type to filter windows"
+            placeholder: Tr.t("overview.filter")
             Component.onCompleted: focusInput()
             onAccepted: root.activate(root.matches[root.selected])
             Keys.onEscapePressed: root.close()
@@ -343,7 +343,7 @@ PanelWindow {
             Layout.fillHeight: true
             verticalAlignment: Text.AlignTop
             visible: root.matches.length === 0
-            text: root.windows.length === 0 ? "No windows" : "No matching windows"
+            text: root.windows.length === 0 ? Tr.t("overview.none") : Tr.t("overview.noMatch")
             color: Colors.dim
         }
     }

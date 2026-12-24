@@ -730,7 +730,7 @@ Item {
                 Label {
                     id: heading
                     width: parent.width - swatches.width - 16
-                    text: root.selected ? root.title(root.selected) : root.paths.length ? "No picture matches" : "No pictures here"
+                    text: root.selected ? root.title(root.selected) : root.paths.length ? Tr.t("wallpaper.noMatch") : Tr.t("wallpaper.none")
                     font.pixelSize: Math.round(28 * Config.textScale)
                     weight: Font.Bold
                     font.letterSpacing: -0.5
@@ -782,7 +782,10 @@ Item {
                     id: factRow
                     visible: !root.editing
                     Repeater {
-                        model: [!root.selected ? "" : `${root.places[root.selected] + 1} of ${root.order.length}` + (root.family < 0 ? "" : " " + Picture.families[root.family][0]), root.info ? `${root.info.w} × ${root.info.h}` : "", !root.selected ? "" : root.ownShader || "usual change", root.inUse ? "in use" : ""]
+                        model: [!root.selected ? "" : Tr.t("count.of", {
+                                n: root.places[root.selected] + 1,
+                                all: root.order.length
+                            }) + (root.family < 0 ? "" : " " + Tr.t("wallpaper.family." + Picture.families[root.family][0])), root.info ? `${root.info.w} × ${root.info.h}` : "", !root.selected ? "" : root.ownShader ? Tr.t("wallpaper.how." + root.ownShader) : Tr.t("wallpaper.usual"), root.inUse ? Tr.t("state.inUse") : ""]
                         Label {
                             required property int index
                             required property string modelData
@@ -797,7 +800,11 @@ Item {
                 Label {
                     width: parent.width
                     visible: root.editing || !root.selected
-                    text: root.editing ? `Across ${Math.round(root.frame.x * 100)} %, down ${Math.round(root.frame.y * 100)} %, zoom ${root.frame.zoom.toFixed(2)}` : Config.wallpaperDirectory
+                    text: root.editing ? Tr.t("wallpaper.frame", {
+                        x: Math.round(root.frame.x * 100),
+                        y: Math.round(root.frame.y * 100),
+                        zoom: root.frame.zoom.toFixed(2)
+                    }) : Config.wallpaperDirectory
                     color: Colors.glassDim
                 }
             }
@@ -808,7 +815,7 @@ Item {
                 spacing: 8
                 topPadding: 6
                 Repeater {
-                    model: root.editing ? [["h j k l", "move, or drag"], ["shift", "further"], ["+ −", "zoom, or scroll"], ["0", "centre", () => root.setFrame(0.5, 0.5, 1)], ["enter", "keep", () => root.keepFrame()], ["esc", "back", () => root.frame = null]] : [["enter", "set", () => root.set(false)], ["space", "set and stay", () => root.set(true)], ["e", "move it", () => root.edit()], ["a", "colour", () => root.setLead((root.info?.leads.indexOf(root.lead) ?? 0) + 1)], ["t", "change", () => root.cycleShader(1)], ["/", "find", () => root.find()], ["1-7", "family", () => root.nextFamily()], ["?", root.more ? "less" : "more", () => root.more = !root.more]].concat(root.more ? [["j k", "browse"], ["alt 1-9", "go to"], ["g G", "first, last"], ["r", "random", () => root.random()], ["m", "light, dark", () => root.toggleMode()], ["f", "folder", () => root.openFolder()], ["esc", "close", () => ShellState.close()]] : [])
+                    model: root.editing ? [["h j k l", Tr.t("wallpaper.move")], ["shift", Tr.t("key.further")], ["+ −", Tr.t("wallpaper.zoom")], ["0", Tr.t("wallpaper.center"), () => root.setFrame(0.5, 0.5, 1)], ["enter", Tr.t("key.keep"), () => root.keepFrame()], ["esc", Tr.t("key.back"), () => root.frame = null]] : [["enter", Tr.t("wallpaper.set"), () => root.set(false)], ["space", Tr.t("wallpaper.setStay"), () => root.set(true)], ["e", Tr.t("wallpaper.adjust"), () => root.edit()], ["a", Tr.t("wallpaper.color"), () => root.setLead((root.info?.leads.indexOf(root.lead) ?? 0) + 1)], ["t", Tr.t("wallpaper.transition"), () => root.cycleShader(1)], ["/", Tr.t("key.find"), () => root.find()], ["1-7", Tr.t("wallpaper.byColor"), () => root.nextFamily()], ["?", root.more ? Tr.t("key.less") : Tr.t("key.more"), () => root.more = !root.more]].concat(root.more ? [["j k", Tr.t("key.browse")], ["alt 1-9", Tr.t("key.goTo")], ["g G", Tr.t("key.ends")], ["r", Tr.t("key.random"), () => root.random()], ["m", Tr.t("wallpaper.mode"), () => root.toggleMode()], ["f", Tr.t("wallpaper.folder"), () => root.openFolder()], ["esc", Tr.t("key.close"), () => ShellState.close()]] : [])
                     WordKey {
                         required property var modelData
                         key: modelData[0]

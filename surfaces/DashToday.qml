@@ -20,13 +20,15 @@ Item {
         const now = Clock.hours * 60 + Clock.minutes, today = Weather.days.find(d => d.day.toDateString() === Clock.date.toDateString());
         if (!today)
             return "";
-        const say = (what, t) => what + (now < t[0] * 60 + t[1] ? " is at " : " was at ") + Qt.formatTime(new Date(2000, 0, 1, t[0], t[1]), Config.use24Hour ? "HH:mm" : "h:mm ap");
+        const say = (what, t) => Tr.t(`sun.${what}.${now < t[0] * 60 + t[1] ? "is" : "was"}`, {
+                time: Qt.formatTime(new Date(2000, 0, 1, t[0], t[1]), Config.use24Hour ? "HH:mm" : "h:mm ap")
+            });
         return now < today.rise[0] * 60 + today.rise[1] ? say("sunrise", today.rise) : say("sunset", today.set);
     }
 
     readonly property Component folded: DashFold {
         id: fold
-        name: Qt.formatDate(Clock.date, "dddd")
+        name: Tr.date(Clock.date, Tr.t("date.weekday"))
         large: root.time
         Item {
             width: 1
@@ -36,7 +38,7 @@ Item {
             height: Math.round(30 * root.k)
             DashText {
                 height: parent.height
-                text: Qt.formatDate(Clock.date, "d MMMM")
+                text: Tr.date(Clock.date, Tr.t("date.day"))
             }
         }
         DashMonth {
@@ -92,18 +94,20 @@ Item {
                 width: parent.width - x
                 anchors.verticalCenter: parent.verticalCenter
                 DashText {
-                    text: Clock.hours < 5 ? "good night" : Clock.hours < 12 ? "good morning" : Clock.hours < 18 ? "good afternoon" : "good evening"
+                    text: Clock.hours < 5 ? Tr.t("today.night") : Clock.hours < 12 ? Tr.t("today.morning") : Clock.hours < 18 ? Tr.t("today.afternoon") : Tr.t("today.evening")
                     color: Colors.glassDim
                 }
                 DashText {
                     width: parent.width
-                    text: Qt.formatDate(Clock.date, "dddd d")
+                    text: Tr.date(Clock.date, Tr.t("date.weekdayDay"))
                     weight: Font.Bold
                     font.pixelSize: Math.round(28 * root.k)
                 }
                 DashText {
                     width: parent.width
-                    text: [Qt.formatDate(Clock.date, "MMMM"), "week " + root.week, root.sun].filter(w => w).join(", ")
+                    text: [Tr.date(Clock.date, Tr.t("date.month")), Tr.t("today.week", {
+                            n: root.week
+                        }), root.sun].filter(w => w).join(", ")
                     color: Colors.glassDim
                 }
             }
@@ -122,7 +126,7 @@ Item {
                         DashText {
                             x: (days.cell - 26 * root.k) / 2
                             height: parent.height
-                            text: Qt.formatDate(days.month, days.month.getFullYear() === days.today.getFullYear() ? "MMMM" : "MMMM yyyy")
+                            text: Tr.date(days.month, days.month.getFullYear() === days.today.getFullYear() ? Tr.t("date.month") : Tr.t("date.monthYear"))
                             weight: Font.Bold
                             MouseArea {
                                 anchors.fill: parent

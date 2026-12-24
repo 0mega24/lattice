@@ -23,7 +23,10 @@ Singleton {
             Store.batteryLog = Store.batteryLog.filter(p => now - p[0] < 86400000).slice(-400).concat([[now, percent]]);
     }
     readonly property real seconds: charging ? battery?.timeToFull ?? 0 : battery?.timeToEmpty ?? 0
-    readonly property string lasts: percent > 99 && charging ? "full" : seconds > 0 ? Math.floor(seconds / 3600) + " h " + Math.floor(seconds / 60) % 60 + " min " + (charging ? "to full" : "left") : charging ? "charging" : "on battery"
+    readonly property string lasts: percent > 99 && charging ? Tr.t("battery.full") : seconds > 0 ? Tr.t(charging ? "battery.toFull" : "battery.left", {
+        h: Math.floor(seconds / 3600),
+        m: Math.floor(seconds / 60) % 60
+    }) : charging ? Tr.t("battery.charging") : Tr.t("battery.discharging")
     readonly property var latest: Notifs.history[0] ?? null
     readonly property string joined: (Bt.adapter?.devices.values ?? []).filter(d => d.connected).map(d => d.name || d.address).join(", ")
     readonly property string lit: Config.controls.filter(n => all_[n]?.on && !all_[n].sheet).map(n => all_[n].title.toLowerCase()).join(", ")
@@ -32,8 +35,8 @@ Singleton {
         switches: {
             key: "S",
             icon: "sliders",
-            title: "Switches",
-            about: lit || "all off",
+            title: Tr.t("ribbon.switches"),
+            about: lit || Tr.t("ribbon.switches.none"),
             sheet: true
         }
     })
@@ -45,23 +48,23 @@ Singleton {
             power: {
                 key: "p",
                 icon: "power",
-                title: "Leave",
-                about: "lock, sleep, restart",
+                title: Tr.t("ribbon.power"),
+                about: Tr.t("ribbon.power.about"),
                 sheet: true
             },
             notifications: {
                 key: "N",
                 icon: Config.doNotDisturb ? "bell-off" : "bell",
                 tone: Notifs.count > 0 && !Config.doNotDisturb ? Colors.glassBright : undefined,
-                title: "Messages",
-                about: latest ? (latest.summary || latest.appName) + (latest.body ? ": " + latest.body.replace(/\s+/g, " ") : "") : Config.doNotDisturb ? "quiet" : "nothing new",
+                title: Tr.t("ribbon.notifications"),
+                about: latest ? (latest.summary || latest.appName) + (latest.body ? ": " + latest.body.replace(/\s+/g, " ") : "") : Config.doNotDisturb ? Tr.t("ribbon.notifications.silent") : Tr.t("ribbon.notifications.none"),
                 figure: Notifs.count > 0 ? Notifs.count : "",
                 sheet: true
             },
             battery: {
                 key: "y",
                 icon: "battery",
-                title: "Battery",
+                title: Tr.t("ribbon.battery"),
                 about: lasts,
                 tone: charging || charge * 100 < Config.batteryLow ? chargeTone : undefined,
                 figure: percent,
@@ -72,8 +75,8 @@ Singleton {
             levels: {
                 key: "a",
                 icon: Audio.muted ? "volume-x" : "volume",
-                title: "Sound",
-                about: Audio.muted ? "muted" : Audio.sink?.description || Audio.sink?.name || "no output",
+                title: Tr.t("ribbon.sound"),
+                about: Audio.muted ? Tr.t("ribbon.sound.muted") : Audio.sink?.description || Audio.sink?.name || Tr.t("ribbon.sound.none"),
                 tone: Audio.muted ? Colors.glassFaint : undefined,
                 figure: Audio.volume,
                 level: Audio.volume / 100,
@@ -83,8 +86,8 @@ Singleton {
             bluetooth: {
                 key: "b",
                 icon: "bluetooth",
-                title: "Bluetooth",
-                about: Bt.adapter ? Bt.enabled ? joined || "on" : "off" : "no adapter",
+                title: Tr.t("ribbon.bluetooth"),
+                about: Bt.adapter ? Bt.enabled ? joined || Tr.t("state.on") : Tr.t("state.off") : Tr.t("ribbon.bluetooth.none"),
                 tone: Bt.enabled ? undefined : Colors.glassFaint,
                 flip: {
                     on: Bt.enabled,
@@ -96,8 +99,8 @@ Singleton {
             network: {
                 key: "w",
                 icon: Network.wired ? "plug" : Network.status.wifi && Network.primary ? "wifi" : "wifi-off",
-                title: Network.wired ? "Network" : "Wi-Fi",
-                about: Network.primary?.name ?? (Network.status.wifi ? "not connected" : "off"),
+                title: Network.wired ? Tr.t("ribbon.network") : Tr.t("ribbon.wifi"),
+                about: Network.primary?.name ?? (Network.status.wifi ? Tr.t("state.notConnected") : Tr.t("state.off")),
                 tone: Network.primary ? undefined : Colors.glassFaint,
                 more: Network.vpn ? ["shield-check", Colors.glassBright] : null,
                 flip: Network.status.hasWifi === true ? {
@@ -114,15 +117,17 @@ Singleton {
                 key: "A",
                 icon: "shield",
                 tone: Authix.initialized && !Authix.locked ? Colors.glassBright : undefined,
-                title: "Codes",
-                about: !Authix.initialized ? "no vault yet" : Authix.locked ? "locked" : Authix.accountCount + " accounts",
+                title: Tr.t("ribbon.codes"),
+                about: !Authix.initialized ? Tr.t("ribbon.codes.none") : Authix.locked ? Tr.t("state.locked") : Tr.t("count.accounts", {
+                    n: Authix.accountCount
+                }),
                 there: Authix.available,
                 sheet: true
             },
             tray: {
                 key: "z",
                 icon: "layers",
-                title: "Background",
+                title: Tr.t("ribbon.tray"),
                 about: SystemTray.items.values.map(i => i.title || i.id).join(", "),
                 there: SystemTray.items.values.length > 0,
                 sheet: true
@@ -130,8 +135,8 @@ Singleton {
             record: {
                 key: "x",
                 icon: "record",
-                title: "Record",
-                about: Recorder.recording ? "stop it" : "the screen or an area",
+                title: Tr.t("switch.record"),
+                about: Recorder.recording ? Tr.t("switch.record.stop") : Tr.t("switch.record.about"),
                 on: Recorder.recording,
                 act: () => {
                     if (Recorder.recording)
@@ -143,15 +148,15 @@ Singleton {
             quiet: {
                 key: "d",
                 icon: "bell-off",
-                title: "Quiet",
-                about: "messages wait in the list",
+                title: Tr.t("switch.quiet"),
+                about: Tr.t("switch.quiet.about"),
                 on: Config.doNotDisturb,
                 act: () => Config.doNotDisturb = !Config.doNotDisturb
             },
             night: {
                 key: "n",
                 icon: "moon",
-                title: "Warm light",
+                title: Tr.t("switch.night"),
                 about: Config.nightLightTemp + " K",
                 on: Config.nightLight,
                 there: NightLight.available,
@@ -160,16 +165,16 @@ Singleton {
             awake: {
                 key: "c",
                 icon: "coffee",
-                title: "Stay awake",
-                about: "no lock, no sleep",
+                title: Tr.t("switch.awake"),
+                about: Tr.t("switch.awake.about"),
                 on: ShellState.caffeine,
                 act: () => ShellState.caffeine = !ShellState.caffeine
             },
             mode: {
                 key: "t",
                 icon: "contrast",
-                title: "Light look",
-                about: "bright glass, dark words",
+                title: Tr.t("switch.light"),
+                about: Tr.t("switch.light.about"),
                 on: Config.mode === "light",
                 act: () => Config.mode = Config.mode === "light" ? "dark" : "light"
             },
@@ -177,8 +182,8 @@ Singleton {
             profile: {
                 key: "o",
                 icon: "activity",
-                title: "Power profile",
-                about: PowerProfiles.profile === PowerProfile.PowerSaver ? "saver" : PowerProfiles.profile === PowerProfile.Performance ? "performance" : "balanced",
+                title: Tr.t("switch.profile"),
+                about: PowerProfiles.profile === PowerProfile.PowerSaver ? Tr.t("profile.saver") : PowerProfiles.profile === PowerProfile.Performance ? Tr.t("profile.performance") : Tr.t("profile.balanced"),
                 on: PowerProfiles.profile !== PowerProfile.Balanced,
                 there: Extras.hasPowerProfiles,
                 act: () => {
@@ -189,8 +194,8 @@ Singleton {
             keyboard: {
                 key: "i",
                 icon: "keyboard",
-                title: "Screen keys",
-                about: "at the bottom",
+                title: Tr.t("switch.keyboard"),
+                about: Tr.t("switch.keyboard.about"),
                 on: Extras.keyboard,
                 there: Extras.hasWtype,
                 act: () => Extras.keyboard = !Extras.keyboard
@@ -198,35 +203,35 @@ Singleton {
             dock: {
                 key: "D",
                 icon: "app-window",
-                title: "Dock",
-                about: "comes at the edge",
+                title: Tr.t("switch.dock"),
+                about: Tr.t("switch.dock.about"),
                 on: Config.dock,
                 act: () => Config.dock = !Config.dock
             },
             lyrics: {
                 key: "Y",
                 icon: "music",
-                title: "Lyrics",
-                about: "in the island",
+                title: Tr.t("switch.lyrics"),
+                about: Tr.t("switch.lyrics.about"),
                 on: Config.lyrics,
                 act: () => Config.lyrics = !Config.lyrics
             },
             lock: {
                 key: "L",
                 icon: "lock",
-                title: "Lock",
+                title: Tr.t("switch.lock"),
                 act: () => Session.lock()
             },
             keys: {
                 key: "?",
                 icon: "command",
-                title: "All keys",
+                title: Tr.t("switch.keys"),
                 act: () => ShellState.go("keys")
             },
             settings: {
                 key: ",",
                 icon: "settings",
-                title: "Settings",
+                title: Tr.t("switch.settings"),
                 act: () => {
                     ShellState.settingsTab = 0;
                     ShellState.go("settings");

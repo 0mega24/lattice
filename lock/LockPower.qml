@@ -13,7 +13,7 @@ Row {
     property int at: 0
     readonly property bool able: LockTheme.parts.includes("power") && context.action !== undefined
     readonly property string chosen: context.action ?? ""
-    readonly property var acts: [["suspend", "moon", "sleep", "s"], ["restart", "rotate", "restart", "r"], ["logout", "log-out", "log out", "o"], ["poweroff", "power", "power off", "p"]]
+    readonly property var acts: [["suspend", "moon", Tr.t("lock.suspend"), "s"], ["restart", "rotate", Tr.t("lock.restart"), "r"], ["logout", "log-out", Tr.t("lock.logout"), "o"], ["poweroff", "power", Tr.t("lock.poweroff"), "p"]]
     readonly property var act: acts.find(a => a[0] === chosen) ?? null
     readonly property var battery: UPower.displayDevice
     // A desktop computer has no battery, or only that of a mouse.
@@ -89,7 +89,10 @@ Row {
         visible: root.charge && !root.open
         readonly property real rest: root.charging ? root.battery.timeToFull : root.battery.timeToEmpty
         icon: root.charging ? "battery-charging" : "battery"
-        text: Math.round(root.battery.percentage * 100) + " %" + (rest > 60 ? ", " + Math.floor(rest / 3600) + " h " + Math.floor(rest % 3600 / 60) + " min" : "")
+        text: Math.round(root.battery.percentage * 100) + " %" + (rest > 60 ? ", " + Tr.t("time.hm", {
+                h: Math.floor(rest / 3600),
+                m: Math.floor(rest % 3600 / 60)
+            }) : "")
         ink: root.low ? LockTheme.red : root.ink
     }
     Repeater {

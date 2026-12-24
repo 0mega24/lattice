@@ -75,7 +75,7 @@ RibbonRow {
         anchors.right: parent.right
         anchors.rightMargin: 44
         height: parent.height
-        text: row.copied ? "copied" : row.code ? Authix.group(row.code.code) : row.hotp ? "generate" : ""
+        text: row.copied ? Tr.t("state.copied") : row.code ? Authix.group(row.code.code) : row.hotp ? Tr.t("codes.generate") : ""
         use: "code"
         weight: Font.DemiBold
         font.pixelSize: row.panel?.letters ?? 15

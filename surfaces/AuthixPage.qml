@@ -112,7 +112,7 @@ Column {
         width: root.width - 28
         visible: text !== ""
         bottomPadding: 10
-        text: Authix.error || (["Locked", "Unlocked"].includes(Authix.message) ? "" : Authix.message) || (!Authix.available ? "Install authix (nix profile install ~/projects/authix#authix, or make install PREFIX=~/.local) and open this again." : !Authix.initialized ? "Make a vault. Its passphrase cannot be recovered." : root.listed && root.shownAccounts.length === 0 ? Authix.accounts.length === 0 ? "No accounts yet: add one or scan a QR code." : "No account has that name." : root.open && root.view === "edit" ? [root.editing?.issuer, root.editing?.account].filter(x => x).join("  ") : "")
+        text: Authix.error || Authix.message || (!Authix.available ? Tr.t("codes.install") : !Authix.initialized ? Tr.t("codes.first") : root.listed && root.shownAccounts.length === 0 ? Authix.accounts.length === 0 ? Tr.t("codes.empty") : Tr.t("codes.noMatch") : root.open && root.view === "edit" ? [root.editing?.issuer, root.editing?.account].filter(x => x).join("  ") : "")
         textFormat: Text.PlainText
         color: Authix.error ? Colors.red : Colors.glassDim
         wrapMode: Text.Wrap
@@ -128,7 +128,7 @@ Column {
             id: initPass
             panel: root.panel
             password: true
-            placeholder: "new passphrase"
+            placeholder: Tr.t("codes.new")
             altKeys: event => root.handleKey(event)
             onAccepted: initConfirm.focusInput()
         }
@@ -136,7 +136,7 @@ Column {
             id: initConfirm
             panel: root.panel
             password: true
-            placeholder: "the same again"
+            placeholder: Tr.t("codes.repeat")
             altKeys: event => root.handleKey(event)
             onAccepted: if (create.enabled)
                 create.activate()
@@ -146,11 +146,11 @@ Column {
             panel: root.panel
             key: "c"
             icon: "check"
-            words: "Make the vault"
+            words: Tr.t("codes.create")
             enabled: initPass.text.length > 0 && Authix.busy === 0
             onUsed: {
                 if (initPass.text !== initConfirm.text)
-                    Authix.error = "Passphrases do not match";
+                    Authix.error = Tr.t("codes.differ");
                 else
                     Authix.init(initPass.text);
                 initPass.text = "";
@@ -166,7 +166,7 @@ Column {
         panel: root.panel
         visible: Authix.available && Authix.initialized && Authix.locked
         password: true
-        placeholder: "vault passphrase"
+        placeholder: Tr.t("codes.passphrase")
         enabled: Authix.busy === 0
         altKeys: event => root.handleKey(event)
         onAccepted: {
@@ -185,8 +185,14 @@ Column {
         visible: unlockPass.visible
         key: "t"
         icon: "clock"
-        words: "Lock after"
-        options: ["default", "15 min", "1 hour", "8 hours"]
+        words: Tr.t("codes.lockAfter")
+        options: [Tr.t("state.default"), Tr.t("time.minutes", {
+                n: 15
+            }), Tr.t("time.hours", {
+                n: 1
+            }), Tr.t("time.hours", {
+                n: 8
+            })]
     }
 
     // The accounts.
@@ -194,7 +200,9 @@ Column {
         id: search
         panel: root.panel
         visible: root.listed
-        placeholder: "find one of " + Authix.accounts.length
+        placeholder: Tr.t("codes.find", {
+            n: Authix.accounts.length
+        })
         altKeys: event => root.handleKey(event)
         onAccepted: if (root.shownAccounts.length > 0)
             Authix.copy(root.shownAccounts[0].name)
@@ -220,7 +228,7 @@ Column {
         visible: root.listed
         key: "a"
         icon: "plus"
-        words: "Add an account"
+        words: Tr.t("codes.add")
         onUsed: root.show("add")
     }
     RibbonRow {
@@ -228,7 +236,7 @@ Column {
         visible: root.open && root.view !== "edit"
         key: "s"
         icon: "crop"
-        words: "Scan a QR code on the screen"
+        words: Tr.t("codes.scan")
         onUsed: Authix.scan()
     }
     RibbonRow {
@@ -236,12 +244,14 @@ Column {
         visible: root.listed
         key: "l"
         icon: "lock"
-        words: "Lock the vault"
+        words: Tr.t("codes.lock")
         about: {
             const s = Authix.expiresIn;
             if (s < 0)
                 return "";
-            return "in " + (s >= 3600 ? Math.round(s / 3600) + " h" : s >= 60 ? Math.round(s / 60) + " min" : s + " s");
+            return Tr.t("codes.lockIn", {
+                time: s >= 3600 ? Math.round(s / 3600) + " h" : s >= 60 ? Math.round(s / 60) + " min" : s + " s"
+            });
         }
         onUsed: Authix.lock()
     }
@@ -256,14 +266,14 @@ Column {
             panel: root.panel
             key: "c"
             icon: "copy"
-            words: "Take it from the clipboard"
+            words: Tr.t("codes.paste")
             onUsed: Authix.add("clipboard")
         }
         RibbonField {
             id: uriField
             panel: root.panel
             password: true
-            placeholder: "setup uri (otpauth://…)"
+            placeholder: Tr.t("codes.uri")
             altKeys: event => root.handleKey(event)
             onAccepted: {
                 if (text.length === 0)
@@ -276,21 +286,21 @@ Column {
         Label {
             x: 14
             height: root.panel.rowTall
-            text: "Or by its setup key"
+            text: Tr.t("codes.byKey")
             font.pixelSize: root.panel.letters
             color: Colors.glassDim
         }
         RibbonField {
             id: issuerField
             panel: root.panel
-            placeholder: "issuer (GitHub)"
+            placeholder: Tr.t("codes.issuer")
             altKeys: event => root.handleKey(event)
             onAccepted: accountField.focusInput()
         }
         RibbonField {
             id: accountField
             panel: root.panel
-            placeholder: "account"
+            placeholder: Tr.t("codes.account")
             altKeys: event => root.handleKey(event)
             onAccepted: secretField.focusInput()
         }
@@ -298,7 +308,7 @@ Column {
             id: secretField
             panel: root.panel
             password: true
-            placeholder: "setup key (base32)"
+            placeholder: Tr.t("codes.key")
             altKeys: event => root.handleKey(event)
             onAccepted: if (add.enabled)
                 add.activate()
@@ -308,7 +318,7 @@ Column {
             panel: root.panel
             key: "g"
             icon: "settings"
-            words: "Algorithm"
+            words: Tr.t("codes.algorithm")
             options: ["SHA1", "SHA256", "SHA512"]
         }
         RibbonChoice {
@@ -316,7 +326,7 @@ Column {
             panel: root.panel
             key: "d"
             icon: "settings"
-            words: "Digits"
+            words: Tr.t("codes.digits")
             options: ["6", "7", "8"]
         }
         RibbonChoice {
@@ -325,7 +335,7 @@ Column {
             panel: root.panel
             key: "p"
             icon: "settings"
-            words: "Period"
+            words: Tr.t("codes.period")
             options: ["30 s", "60 s", "15 s"]
         }
         RibbonRow {
@@ -333,7 +343,7 @@ Column {
             panel: root.panel
             key: "a"
             icon: "check"
-            words: "Add it"
+            words: Tr.t("codes.add")
             enabled: accountField.text.length > 0 && secretField.text.length > 0 && Authix.busy === 0
             onUsed: {
                 Authix.addManual(issuerField.text.trim(), accountField.text.trim(), secretField.text, 6 + digitsField.index, periodField.periods[periodField.index], algoField.options[algoField.index]);
@@ -354,7 +364,7 @@ Column {
         RibbonField {
             id: nameField
             panel: root.panel
-            placeholder: "name"
+            placeholder: Tr.t("codes.name")
             altKeys: event => root.handleKey(event)
             onAccepted: if (save.enabled)
                 save.activate()
@@ -362,7 +372,7 @@ Column {
         RibbonField {
             id: tagsField
             panel: root.panel
-            placeholder: "tags, with commas between"
+            placeholder: Tr.t("codes.tags")
             altKeys: event => root.handleKey(event)
             onAccepted: if (save.enabled)
                 save.activate()
@@ -372,7 +382,7 @@ Column {
             panel: root.panel
             key: "s"
             icon: "check"
-            words: "Save"
+            words: Tr.t("shot.save")
             enabled: nameField.text.trim().length > 0 && Authix.busy === 0
             onUsed: {
                 Authix.edit(root.editing.name, nameField.text.trim(), tagsField.text.split(",").map(t => t.trim()).filter(t => t.length > 0));
@@ -384,7 +394,7 @@ Column {
             key: "r"
             icon: "trash"
             tone: Colors.red
-            words: root.sure ? "Again to remove it for good" : "Remove"
+            words: root.sure ? Tr.t("codes.sure") : Tr.t("codes.remove")
             onUsed: {
                 if (root.sure) {
                     Authix.remove(root.editing.name);

@@ -27,11 +27,13 @@ Item {
         DashText {
             height: parent.height
             width: root.share + root.pid + 20
-            text: (SystemStats.processes.count ?? 0) + " running"
+            text: Tr.t("count.processes", {
+                n: SystemStats.processes.count ?? 0
+            })
             color: Colors.glassFaint
         }
         Repeater {
-            model: [["processor", false], ["memory", true]]
+            model: [[Tr.t("dash.processor"), false], [Tr.t("dash.memory"), true]]
             DashText {
                 required property var modelData
                 required property int index

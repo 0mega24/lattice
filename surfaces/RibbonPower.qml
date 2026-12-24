@@ -11,8 +11,10 @@ Column {
     property var panel
     spacing: 2
     readonly property int windows: ToplevelManager.toplevels.values.length
-    readonly property string warning: windows === 0 ? "nothing is open" : windows === 1 ? "closes one window" : "closes " + windows + " windows"
-    readonly property var acts: [["l", "lock", "Lock", "everything goes on", Session.lock], ["s", "moon", "Sleep", "locks first", Session.suspend], ["o", "log-out", "Log out", "", Session.logout], ["r", "rotate", "Restart", "", Session.reboot], ["p", "power", "Power off", "", Session.poweroff]]
+    readonly property string warning: windows === 0 ? Tr.t("power.noWindows") : Tr.t("power.closes", {
+        n: windows
+    })
+    readonly property var acts: [["l", "lock", Tr.t("power.lock"), Tr.t("power.lock.about"), Session.lock], ["s", "moon", Tr.t("power.sleep"), Tr.t("power.sleep.about"), Session.suspend], ["o", "log-out", Tr.t("power.logout"), "", Session.logout], ["r", "rotate", Tr.t("power.restart"), "", Session.reboot], ["p", "power", Tr.t("power.off"), "", Session.poweroff]]
     property int at: -1
     property real held: 0
     function start(i) {
@@ -64,7 +66,7 @@ Column {
             icon: act[1]
             words: act[2]
             live: focused || index === root.at && root.held > 0
-            about: holds ? live ? "hold it" : root.warning : act[3]
+            about: holds ? live ? Tr.t("power.hold") : root.warning : act[3]
             held: index === root.at ? root.held : 0
             onPressed: if (holds)
                 startHold()

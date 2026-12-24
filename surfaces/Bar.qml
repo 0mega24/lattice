@@ -475,7 +475,9 @@ Item {
                     }
                 }
                 Label {
-                    text: Recorder.format(Recorder.elapsed) + " stop"
+                    text: Tr.t("record.stop", {
+                        time: Recorder.format(Recorder.elapsed)
+                    })
                     font.pixelSize: Theme.textBar
                     color: Colors.red
                 }

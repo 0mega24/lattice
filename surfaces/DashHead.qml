@@ -47,7 +47,7 @@ Upright {
                 DashText {
                     id: words
                     anchors.centerIn: parent
-                    text: one.modelData[1]
+                    text: Tr.has("dash.page." + one.modelData[1]) ? Tr.t("dash.page." + one.modelData[1]) : one.modelData[1]
                     weight: one.on ? Font.Bold : Font.Normal
                     opacity: ShellState.altHeld ? 0 : 1
                     color: one.on ? Colors.glassInk : Colors.glassDim

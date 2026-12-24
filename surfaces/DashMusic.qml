@@ -49,7 +49,7 @@ Item {
                 DashText {
                     width: parent.width
                     height: parent.height
-                    text: Media.title || "no title"
+                    text: Media.title || Tr.t("music.untitled")
                     weight: Font.Bold
                     font.pixelSize: Math.round(28 * root.k)
                 }
@@ -178,7 +178,7 @@ Item {
                 height: Math.round(32 * root.k)
                 DashText {
                     height: parent.height
-                    text: Media.players.length > 1 ? "Players" : "Comes from"
+                    text: Media.players.length > 1 ? Tr.t("music.players") : Tr.t("music.player")
                     color: Colors.glassFaint
                 }
             }
@@ -197,7 +197,7 @@ Item {
                         picture: Quickshell.iconPath(one.modelData.desktopEntry || one.modelData.identity.toLowerCase(), true)
                         icon: "music"
                         words: one.modelData.identity
-                        about: one.modelData === Media.active ? one.modelData.isPlaying ? "plays" : "paused" : one.modelData.trackTitle
+                        about: one.modelData === Media.active ? one.modelData.isPlaying ? Tr.t("music.playing") : Tr.t("music.paused") : one.modelData.trackTitle
                         onUsed: Media.manual = one.modelData
                     }
                 }

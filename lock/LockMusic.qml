@@ -112,7 +112,7 @@ Item {
         LockWords {
             y: title.height + 1
             width: parent.width
-            text: root.hints ? "space, ← and →" + (root.players.length > 1 ? ", ↓ next player" : "") : [root.player?.trackArtist, root.players.length > 1 && root.player?.identity !== root.player?.trackArtist ? root.player?.identity : ""].filter(s => s).join(", ")
+            text: root.hints ? Tr.t("lock.musicKeys") + (root.players.length > 1 ? ", " + Tr.t("lock.nextPlayer") : "") : [root.player?.trackArtist, root.players.length > 1 && root.player?.identity !== root.player?.trackArtist ? root.player?.identity : ""].filter(s => s).join(", ")
             color: root.hints ? LockTheme.bright : root.ink
             MouseArea {
                 anchors.fill: parent

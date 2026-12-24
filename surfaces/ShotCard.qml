@@ -159,11 +159,11 @@ PanelWindow {
                     Label {
                         id: heading
                         text: ({
-                                saved: "Saved",
-                                copied: "Copied",
-                                recorded: "Recorded",
-                                text: "Text copied",
-                                blank: "No text found"
+                                saved: Tr.t("shot.saved"),
+                                copied: Tr.t("shot.copied"),
+                                recorded: Tr.t("shot.recorded"),
+                                text: Tr.t("shot.textCopied"),
+                                blank: Tr.t("shot.noText")
                             })[win.shot?.kind] ?? ""
                         weight: Font.Bold
                         font.pixelSize: win.letters

@@ -10,13 +10,13 @@ Item {
     id: root
     property string query: ""
     readonly property var known: ({
-            windows: ["@", "windows"],
-            run: [">", "run"],
-            calc: ["=", "sums"],
-            symbols: [":", "symbols"],
-            keys: ["?", "keys"],
-            clipboard: ["#", "clipboard"],
-            shell: ["!", "shell"]
+            windows: ["@", Tr.t("mode.windows")],
+            run: [">", Tr.t("mode.run")],
+            calc: ["=", Tr.t("mode.calc")],
+            symbols: [":", Tr.t("mode.symbols")],
+            keys: ["?", Tr.t("mode.keys")],
+            clipboard: ["#", Tr.t("mode.clipboard")],
+            shell: ["!", Tr.t("mode.shell")]
         })
     // A mode that is off is not in the line, and its sign is plain text.
     readonly property var modes: Config.launcherModes.map(name => known[name])
@@ -66,7 +66,9 @@ Item {
                 name: t.title || t.appId,
                 note: entry?.name ?? t.appId,
                 // What enter does; a long title in full, as the sheet cuts it.
-                more: t.title.length > 60 ? t.title : `go to this ${entry?.name ?? t.appId} window`,
+                more: t.title.length > 60 ? t.title : Tr.t("launcher.goTo", {
+                    name: entry?.name ?? t.appId
+                }),
                 icon: entry?.icon ?? "",
                 run: () => t.activate()
             };
@@ -95,8 +97,8 @@ Item {
             };
         // Once the launcher is gone, so it is not in the frozen picture.
         const shot = mode => () => sh('sleep 0.3; exec "$1" screenshot "$2"', Config.ctl, mode);
-        const now = on => on ? "on" : "off";
-        const all = [["General settings", "settings", "settings", settings(0)], ["Appearance", "settings", "image", settings(1)], ["Displays", "settings", "monitor", settings(2)], ["Bar modules", "settings", "maximize", settings(3)], ["Keybindings", "settings", "keyboard", settings(4)], ["Lock settings", "settings", "lock", settings(5)], ["Wallpapers", "desktop", "image", open("wallpapers")], ["Desktop widgets", "desktop", "grid", open("widgets")], ["Screenshot a region", "capture", "camera", shot("region")], ["Screenshot a window", "capture", "camera", shot("window")], ["Screenshot the screen", "capture", "camera", shot("full")], ["Pick a colour", "capture", "camera", shot("pick")], ["Record the screen", "capture", "record", shot("record")], ["Night light", now(Config.nightLight), "moon", () => Config.nightLight = !Config.nightLight], ["Keep awake", now(ShellState.caffeine), "coffee", () => ShellState.caffeine = !ShellState.caffeine], ["Do not disturb", now(Config.doNotDisturb), "bell-off", () => Config.doNotDisturb = !Config.doNotDisturb], ["Dashboard", "panel", "grid", open("dashboard")], ["Notifications", "panel", "bell", open("notifications")], ["Network", "controls", "wifi", open("wifi")], ["Sound", "controls", "volume", open("audio")], ["Bluetooth", "controls", "bluetooth", open("bluetooth")], ["All keys", "panel", "keyboard", open("keys")], ["Dark or light", Config.mode, "sun", () => Config.mode = Config.mode === "light" ? "dark" : "light"], ["On-screen keyboard", now(Extras.keyboard), "keyboard", () => Extras.keyboard = !Extras.keyboard], ["Lock the screen", "session", "lock", () => Session.lock()], ["Session", "power", "power", open("session")]];
+        const now = on => on ? Tr.t("state.on") : Tr.t("state.off");
+        const all = [[Tr.t("action.general"), Tr.t("group.settings"), "settings", settings(0)], [Tr.t("action.appearance"), Tr.t("group.settings"), "image", settings(1)], [Tr.t("action.displays"), Tr.t("group.settings"), "monitor", settings(2)], [Tr.t("action.bar"), Tr.t("group.settings"), "maximize", settings(3)], [Tr.t("action.keys"), Tr.t("group.settings"), "keyboard", settings(4)], [Tr.t("action.lockSettings"), Tr.t("group.settings"), "lock", settings(5)], [Tr.t("action.wallpaper"), Tr.t("group.desktop"), "image", open("wallpapers")], [Tr.t("action.widgets"), Tr.t("group.desktop"), "grid", open("widgets")], [Tr.t("action.shotRegion"), Tr.t("group.capture"), "camera", shot("region")], [Tr.t("action.shotWindow"), Tr.t("group.capture"), "camera", shot("window")], [Tr.t("action.shotScreen"), Tr.t("group.capture"), "camera", shot("full")], [Tr.t("action.pick"), Tr.t("group.capture"), "camera", shot("pick")], [Tr.t("action.record"), Tr.t("group.capture"), "record", shot("record")], [Tr.t("switch.night"), now(Config.nightLight), "moon", () => Config.nightLight = !Config.nightLight], [Tr.t("switch.awake"), now(ShellState.caffeine), "coffee", () => ShellState.caffeine = !ShellState.caffeine], [Tr.t("switch.quiet"), now(Config.doNotDisturb), "bell-off", () => Config.doNotDisturb = !Config.doNotDisturb], [Tr.t("action.dashboard"), Tr.t("group.panel"), "grid", open("dashboard")], [Tr.t("action.notifications"), Tr.t("group.panel"), "bell", open("notifications")], [Tr.t("action.network"), Tr.t("group.controls"), "wifi", open("wifi")], [Tr.t("action.sound"), Tr.t("group.controls"), "volume", open("audio")], [Tr.t("action.bluetooth"), Tr.t("group.controls"), "bluetooth", open("bluetooth")], [Tr.t("action.allKeys"), Tr.t("group.panel"), "keyboard", open("keys")], [Tr.t("action.mode"), Config.mode === "light" ? Tr.t("mode.light") : Tr.t("mode.dark"), "sun", () => Config.mode = Config.mode === "light" ? "dark" : "light"], [Tr.t("switch.keyboard"), now(Extras.keyboard), "keyboard", () => Extras.keyboard = !Extras.keyboard], [Tr.t("action.lock"), Tr.t("group.session"), "lock", () => Session.lock()], [Tr.t("action.session"), Tr.t("group.power"), "power", open("session")]];
         return all.filter(a => !words || matches(a[0] + " " + a[1])).map(a => ({
                     name: a[0],
                     note: a[1],
@@ -114,7 +116,7 @@ Item {
                 {
                     // The command itself stands where it was typed.
                     name: "",
-                    more: "run",
+                    more: Tr.t("launcher.run"),
                     mark: "terminal",
                     run: () => sh(words)
                 }
@@ -123,7 +125,7 @@ Item {
             return sum && words ? [
                 {
                     name: sum,
-                    more: "copy",
+                    more: Tr.t("launcher.copy"),
                     mark: "calculator",
                     run: () => Quickshell.execDetached(["wl-copy", "--", sum])
                 }
@@ -143,9 +145,12 @@ Item {
             return clips.filter(l => !words || matches(l)).map(l => {
                 const id = l.split("\t")[0], picture = l.match(/\[\[ binary data .* (\d+)x(\d+) \]\]/);
                 return {
-                    name: picture ? `picture, ${picture[1]} × ${picture[2]}` : l.replace(/^\d+\t/, ""),
+                    name: picture ? Tr.t("launcher.image", {
+                        w: picture[1],
+                        h: picture[2]
+                    }) : l.replace(/^\d+\t/, ""),
                     mark: picture ? "image" : "clipboard",
-                    more: picture ? "a picture you copied" : l.replace(/^\d+\t/, ""),
+                    more: picture ? Tr.t("launcher.imageMore") : l.replace(/^\d+\t/, ""),
                     clip: picture ? id : "",
                     run: () => sh('printf "%s" "$1" | cliphist decode | wl-copy', l)
                 };

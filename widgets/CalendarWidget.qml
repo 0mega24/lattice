@@ -17,7 +17,7 @@ ColumnLayout {
     readonly property int length: new Date(year, month + 1, 0).getDate()
     spacing: 6
     Words {
-        text: Qt.formatDate(new Date(root.year, root.month, 1), "MMMM yyyy")
+        text: Tr.date(new Date(root.year, root.month, 1), Tr.t("date.monthYear"))
         bold: true
     }
     Grid {

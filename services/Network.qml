@@ -28,7 +28,7 @@ Singleton {
     readonly property bool wired: primary?.type === "802-3-ethernet"
     readonly property var activeNetwork: status.networks?.find(n => n.active) ?? null
     readonly property int strength: joined ? Math.round(joined.signalStrength * 100) : activeNetwork?.strength ?? 0
-    readonly property string label: primary ? primary.name : status.wifi ? "Disconnected" : "Wi-Fi off"
+    readonly property string label: primary ? primary.name : status.wifi ? Tr.t("network.disconnected") : Tr.t("network.wifiOff")
     readonly property string icon: {
         if (wired)
             return "󰈀";
@@ -117,7 +117,7 @@ Singleton {
                     root.status = JSON.parse(text);
                     root.lastStatus = text;
                 } catch (e) {
-                    root.error = "NetworkManager status unavailable";
+                    root.error = Tr.t("network.unread");
                 }
             }
         }
@@ -133,9 +133,9 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    root.error = JSON.parse(text).error || "";
+                    root.error = Tr.said(JSON.parse(text).error || "");
                 } catch (e) {
-                    root.error = "Network operation failed";
+                    root.error = Tr.t("network.failed");
                 }
                 root.refresh();
             }

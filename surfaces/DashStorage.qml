@@ -17,13 +17,13 @@ Item {
         return level ? Colors.mix(Colors.raised, level > 1 ? Colors.red : Colors.yellow, 0.62) : Colors.glassChosen;
     }
     function nameOf(v) {
-        return v.mount === "/" ? "System" : v.mount.replace(/^\/(run\/media\/[^/]+|mnt|media)\//, "").replace(/^\//, "");
+        return v.mount === "/" ? Tr.t("storage.system") : v.mount.replace(/^\/(run\/media\/[^/]+|mnt|media)\//, "").replace(/^\//, "");
     }
 
     readonly property Component folded: DashFold {
         id: fold
         readonly property var volumes: SystemStats.top(SystemStats.volumes, 5, v => root.part(v))
-        name: SystemStats.fullest ? root.nameOf(SystemStats.fullest) : "storage"
+        name: SystemStats.fullest ? root.nameOf(SystemStats.fullest) : Tr.t("dash.storage")
         large: SystemStats.fullest ? Math.round(100 * root.part(SystemStats.fullest)) + " %" : "–"
         readonly property real each: Math.min(92 * root.k, (room - 8 * root.k) / Math.max(1, volumes.length))
         Item {
@@ -57,7 +57,7 @@ Item {
         }
         DashPair {
             visible: fold.volumes.length < 4
-            name: "free"
+            name: Tr.t("storage.free")
             value: SystemStats.size(SystemStats.free)
         }
     }
@@ -85,8 +85,11 @@ Item {
         }, (_, c) => drives.slice(c * each, (c + 1) * each).reduce((a, d) => a + d.volumes.length, 0)))
         DashHead {
             id: head
-            name: "Storage"
-            about: SystemStats.size(SystemStats.free) + " free" + (sheet.drives.length > 1 ? " on " + sheet.drives.length + " drives" : "")
+            name: Tr.t("dash.Storage")
+            about: Tr.t("storage.freeOn", {
+                size: SystemStats.size(SystemStats.free),
+                n: sheet.drives.length
+            })
         }
         readonly property bool shares: SystemStats.hw.shares.length > 0
         readonly property real room: height - head.height - (shares ? 34 * root.k : 0)
@@ -130,7 +133,7 @@ Item {
                                         id: now
                                         x: heat.x - width - (heat.text ? 14 : 0)
                                         height: parent.height
-                                        text: (drive.traffic?.rate ?? 0) < 100000 ? "idle" : (drive.traffic.rate / 1e6).toFixed(1) + " MB/s"
+                                        text: (drive.traffic?.rate ?? 0) < 100000 ? Tr.t("state.idle") : (drive.traffic.rate / 1e6).toFixed(1) + " MB/s"
                                         color: Colors.glassDim
                                     }
                                     DashText {
@@ -167,7 +170,11 @@ Item {
                                                 x: name.width + 12
                                                 width: percent.x - x - 12
                                                 height: parent.height
-                                                text: SystemStats.size(volume.info.used) + " of " + SystemStats.size(volume.info.total) + ", " + volume.info.fs
+                                                text: Tr.t("storage.volume", {
+                                                    used: SystemStats.size(volume.info.used),
+                                                    total: SystemStats.size(volume.info.total),
+                                                    fs: volume.info.fs
+                                                })
                                                 color: Colors.glassDim
                                             }
                                             DashText {
@@ -204,7 +211,7 @@ Item {
                 spacing: 22 * root.k
                 DashText {
                     height: parent.height
-                    text: "Shares"
+                    text: Tr.t("storage.shares")
                     color: Colors.glassFaint
                 }
                 Repeater {
@@ -228,7 +235,7 @@ Item {
                         DashText {
                             height: parent.height
                             visible: sheet.width > (90 + 170 * SystemStats.hw.shares.length) * root.k
-                            text: share.modelData.on ? "connected" : "asleep"
+                            text: share.modelData.on ? Tr.t("state.connected") : Tr.t("state.asleep")
                             color: Colors.glassFaint
                         }
                     }

@@ -42,12 +42,13 @@ Singleton {
                         continue;
                     const combo = line.slice(0, at).trim();
                     const command = line.slice(at + 4).trim();
+                    const label = Names.plain(command, Tr.t);
                     out.push({
                         combo,
-                        keys: Names.keys(combo),
+                        keys: Names.keys(combo, Tr.t),
                         command,
                         group: root.group(command),
-                        label: Names.plain(command)
+                        label: label[0].toUpperCase() + label.slice(1)
                     });
                 }
                 root.binds = out;

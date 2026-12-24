@@ -1,7 +1,7 @@
 import QtQuick
 
 // Words of the capture tool, plain on the dimmed screen. With a `key` they are something to do, and the letter of the
-// key is lit in them.
+// key is lit in them, or stands after them when a language has a word without it.
 Text {
     id: root
     property var theme: null
@@ -20,8 +20,9 @@ Text {
     function esc(s) {
         return s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
     }
-    textFormat: at < 0 ? Text.PlainText : Text.StyledText
-    text: at < 0 ? words : esc(words.slice(0, at)) + `<font color="${accent}">${words[at]}</font>` + esc(words.slice(at + 1))
+    readonly property string after: at < 0 && key.length === 1 && words ? key : ""
+    textFormat: at < 0 && !after ? Text.PlainText : Text.StyledText
+    text: after ? esc(words) + `&nbsp;&nbsp;<font color="${accent}">${after}</font>` : at < 0 ? words : esc(words.slice(0, at)) + `<font color="${accent}">${words[at]}</font>` + esc(words.slice(at + 1))
     color: theme?.ink ?? "white"
     font.family: face?.family ?? "sans"
     font.weight: face?.weight ?? Font.Normal

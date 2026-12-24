@@ -348,13 +348,22 @@ Item {
             said: {
                 const row = root.rows.find(r => r.id === line.row?.id);
                 if (row)
-                    return (row.changed?.() ? "Usual: " + row.usual?.() + ". " : "") + row.help;
+                    return (row.changed?.() ? Tr.t("settings.default", {
+                            value: row.usual?.()
+                        }) + " " : "") + row.help;
                 const n = root.rows.length;
                 if (root.kind === "find")
-                    return n ? n + " found, in every section" : "";
-                return tight ? "" : root.kind === "displays" ? draft.draft.length + (draft.draft.length === 1 ? " display" : " displays") : `${n} ${root.kind === "keys" ? "keys" : "settings"} in ${root.groups.length} groups`;
+                    return n ? Tr.t("settings.found", {
+                        n
+                    }) : "";
+                return tight ? "" : root.kind === "displays" ? Tr.t("count.displays", {
+                    n: draft.draft.length
+                }) : Tr.t(root.kind === "keys" ? "count.shortcuts" : "count.settings", {
+                    n,
+                    groups: root.groups.length
+                });
             }
-            keys: sheet.editing ? [["enter", "save"], ["esc", "leave it"]] : field.activeFocus ? [["↑ ↓", "choose"], ["enter", "use it"], ["tab", "its section"], ["esc", field.text ? "clear" : "back"]] : root.now ? [["← →", "change"], ["enter", "use it"]].concat(root.now.shift ? [["shift h j k l", "move"]] : []).concat(root.now.changed?.() ? [["del", "usual value"]] : []).concat([["pgdn", "beside"]]) : [["← →", "section"], ["↑ ↓", "choose"]].concat(root.kind === "displays" ? Displays.pending ? [["y", "keep"], ["n", "go back"]] : draft.dirty ? [["t", "test"], ["u", "undo"]] : [["[ ]", "display"], ["shift h j k l", "move"]] : []).concat([["/", "find"], ["esc", "close"]])
+            keys: sheet.editing ? [["enter", Tr.t("key.save")], ["esc", Tr.t("key.cancel")]] : field.activeFocus ? [["↑ ↓", Tr.t("key.choose")], ["enter", Tr.t("key.use")], ["tab", Tr.t("key.toSection")], ["esc", field.text ? Tr.t("key.clear") : Tr.t("key.back")]] : root.now ? [["← →", Tr.t("key.change")], ["enter", Tr.t("key.use")]].concat(root.now.shift ? [["shift h j k l", Tr.t("key.move")]] : []).concat(root.now.changed?.() ? [["del", Tr.t("key.reset")]] : []).concat([["pgdn", Tr.t("key.nextColumn")]]) : [["← →", Tr.t("key.section")], ["↑ ↓", Tr.t("key.choose")]].concat(root.kind === "displays" ? Displays.pending ? [["y", Tr.t("key.keep")], ["n", Tr.t("key.revert")]] : draft.dirty ? [["t", Tr.t("key.test")], ["u", Tr.t("key.undo")]] : [["[ ]", Tr.t("key.screen")], ["shift h j k l", Tr.t("key.move")]] : []).concat([["/", Tr.t("key.find")], ["esc", Tr.t("key.close")]])
         }
         Connections {
             target: line.field.Keys

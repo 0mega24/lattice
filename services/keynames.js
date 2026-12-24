@@ -1,70 +1,66 @@
 .pragma library
-// What a key binding does, in words: `plain(command)`; and its keys: `keys(combo)`. A command that is not
+// What a key binding does, in words: `plain(command, t)`; and its keys: `keys(combo, t)`. A command that is not
 // known here is shown as it is.
-const side = { west: "left", east: "right", north: "up", south: "down", left: "left", right: "right", top: "top", bottom: "bottom" };
-const shell = {
-    "launcher": "launcher", "launcher @": "find a window", "launcher '>'": "run a command", "lock": "lock the screen", "authix": "sign-in codes",
-    "wallpapers": "wallpapers", "overview": "overview", "record": "record the screen", "screenshot region": "screenshot, a region",
-    "screenshot window": "screenshot, a window", "screenshot full": "screenshot, the screen", "screenshot pick": "pick a colour",
-    "open wifi": "Wi-Fi", "open audio": "sound", "open bluetooth": "Bluetooth", "open session": "power menu", "open notifications": "notifications",
-    "open keys": "all keys", "open dashboard": "dashboard", "open controls": "controls", "open widgets": "desktop widgets",
-    "settings 0": "settings", "settings 1": "settings, appearance", "settings 2": "settings, displays", "settings 3": "settings, bar",
-    "settings 4": "settings, keys", "settings 5": "settings, lock"
-};
+// The words are in lang/en.json, under "keys."; `t(key, args)` finds them (Tr.t).
 const rules = [
-    [/^group -a (\S+)$/, m => `desktop ${m[1]}`],
-    [/^easymotion node \{\} -d (\S+)$/, m => `pick a window for desktop ${m[1]}`],
-    [/^easymotion node \{\} -t (\S+)$/, m => `pick a window to make ${m[1] === "floating" ? "float" : "full screen"}`],
-    [/^easymotion node \{\} -c$/, () => "pick a window to close"],
-    [/^easymotion node \{\} -g marked/, () => "pick a window to mark"],
-    [/^easymotion$/, () => "pick a window"],
-    [/^node -d (\S+)$/, m => `window to desktop ${m[1]}`],
-    [/^node -o 0?\.(\d)$/, m => `next split at ${m[1]}0 %`],
-    [/^node -p (\w+)$/, m => `next window ${m[1] === "east" ? "to the right" : m[1] === "west" ? "to the left" : m[1] === "south" ? "below" : "above"}`],
-    [/^node -s (\w+)\.tiled$/, m => `swap with the window ${side[m[1]]}`],
-    [/^node -f (west|east|north|south)$/, m => `focus ${side[m[1]]}`],
-    [/^node -f next/, () => "next window"],
-    [/^node (?:focused )?-c$/, () => "close the window"],
-    [/^node --chord (\w+)$/, m => `move the window ${side[m[1]]}, then a side`],
-    [/^node -v (-?\d+) (-?\d+)$/, m => `nudge a floating window ${+m[1] < 0 ? "left" : +m[1] > 0 ? "right" : +m[2] < 0 ? "up" : "down"}`],
-    [/^node -z (\w+) (-?\d+) (-?\d+)$/, m => {
+    [/^group -a (\S+)$/, m => ["workspace", { name: m[1] }]],
+    [/^easymotion node \{\} -d (\S+)$/, m => ["pickSend", { name: m[1] }]],
+    [/^easymotion node \{\} -t (\S+)$/, m => [m[1] === "floating" ? "pickFloat" : "pickFull"]],
+    [/^easymotion node \{\} -c$/, () => ["pickClose"]],
+    [/^easymotion node \{\} -g marked/, () => ["pickMark"]],
+    [/^easymotion$/, () => ["pick"]],
+    [/^node -d (\S+)$/, m => ["send", { name: m[1] }]],
+    [/^node -o 0?\.(\d)$/, m => ["split", { n: m[1] + "0" }]],
+    [/^node -p (west|east|north|south)$/, m => ["next." + m[1]]],
+    [/^node -s (west|east|north|south)\.tiled$/, m => ["swap." + m[1]]],
+    [/^node -f (west|east|north|south)$/, m => ["focus." + m[1]]],
+    [/^node -f next/, () => ["nextWindow"]],
+    [/^node (?:focused )?-c$/, () => ["close"]],
+    [/^node --chord (west|east|north|south)$/, m => ["chord." + m[1]]],
+    [/^node -v (-?\d+) (-?\d+)$/, m => ["nudge." + (+m[1] < 0 ? "west" : +m[1] > 0 ? "east" : +m[2] < 0 ? "north" : "south")]],
+    [/^node -z (left|right|top|bottom) (-?\d+) (-?\d+)$/, m => {
         const by = +m[2] || +m[3], out = /left|top/.test(m[1]) ? by < 0 : by > 0;
-        return `${out ? "grow" : "shrink"} at the ${side[m[1]]}`;
+        return [(out ? "grow." : "shrink.") + m[1]];
     }],
-    [/^node -t (\w+)$/, m => ({ tiled: "tile the window", pseudo_tiled: "tile at its own size", floating: "float the window", fullscreen: "full screen" })[m[1]]],
-    [/^node -g (\w+)$/, m => ({ sticky: "keep on every desktop", private: "make the window private", marked: "mark the window", locked: "lock the window" })[m[1]]],
-    [/^desktop -l next$/, () => "next layout"],
-    [/^desktop \^\d.* -s /, () => "swap the desktops of two screens"],
-    [/^overview toggle$/, () => "window overview"],
-    [/^scratchpad toggle (term|spotify|notes|firefox)$/, m => ({ term: "drop-down terminal", spotify: "drop-down Spotify", notes: "drop-down notes", firefox: "drop-down Firefox" })[m[1]]],
-    [/^scratchpad toggle last$/, () => "last drop-down window"],
-    [/^scratchpad (toggle|move|hide|cycle)$/, m => ({ toggle: "drop-down window", move: "make it a drop-down window", hide: "hide the drop-down window", cycle: "next drop-down window" })[m[1]]],
-    [/^wm -q$/, () => "leave Shale"],
-    [/^pkill -USR1 -x shale$/, () => "reload Shale"],
-    [/^pactl set-sink-volume \S+ ([+-])(\d+%)$/, m => `${m[1] === "+" ? "louder" : "quieter"}, ${m[2]}`],
-    [/^pactl set-sink-mute/, () => "mute"],
-    [/^pactl set-source-mute/, () => "mute the microphone"],
-    [/^brightnessctl set \+(\S+)$/, m => `brighter, ${m[1]}`],
-    [/^brightnessctl set (\S+)-$/, m => `darker, ${m[1]}`],
-    [/^playerctl (\w+)$/, m => m[1] === "play" ? "play" : m[1]],
-    [/^rofi -show calc$/, () => "rofi calculator"],
-    [/terminal\.sh"?$/, () => "terminal"]
+    [/^node -t (tiled|pseudo_tiled|floating|fullscreen)$/, m => ["state." + m[1]]],
+    [/^node -g (sticky|private|marked|locked)$/, m => ["flag." + m[1]]],
+    [/^desktop -l next$/, () => ["nextLayout"]],
+    [/^desktop \^\d.* -s /, () => ["swapDisplays"]],
+    [/^overview toggle$/, () => ["overview"]],
+    [/^scratchpad toggle (term|spotify|notes|firefox)$/, m => ["drop." + m[1]]],
+    [/^scratchpad toggle last$/, () => ["drop.last"]],
+    [/^scratchpad (toggle|move|hide|cycle)$/, m => ["drop." + m[1]]],
+    [/^wm -q$/, () => ["quit"]],
+    [/^pkill -USR1 -x shale$/, () => ["reload"]],
+    [/^pactl set-sink-volume \S+ ([+-])(\d+%)$/, m => [m[1] === "+" ? "louder" : "quieter", { by: m[2] }]],
+    [/^pactl set-sink-mute/, () => ["mute"]],
+    [/^pactl set-source-mute/, () => ["muteMic"]],
+    [/^brightnessctl set \+(\S+)$/, m => ["brighter", { by: m[1] }]],
+    [/^brightnessctl set (\S+)-$/, m => ["darker", { by: m[1] }]],
+    [/^playerctl (play-pause|play|pause|next|previous|stop)$/, m => ["player." + m[1]]],
+    [/^rofi -show calc$/, () => ["calculator"]],
+    [/terminal\.sh"?$/, () => ["terminal"]]
 ];
-const names = { Return: "enter", BackSpace: "back", comma: ",", period: ".", slash: "/", grave: "`", space: "space", XF86AudioRaiseVolume: "volume up", XF86AudioLowerVolume: "volume down", XF86AudioMute: "mute", XF86AudioMicMute: "mic mute", XF86MonBrightnessUp: "brightness up", XF86MonBrightnessDown: "brightness down", XF86AudioPlay: "play", XF86AudioPause: "pause", Escape: "esc", Tab: "tab", Print: "print", Left: "←", Right: "→", Up: "↑", Down: "↓" };
+const names = { Return: "enter", BackSpace: "back", comma: ",", period: ".", slash: "/", grave: "`", space: "space", Escape: "esc", Tab: "tab", Print: "print", Left: "←", Right: "→", Up: "↑", Down: "↓" };
 
-function plain(command) {
+function plain(command, t) {
     const c = command.replace(/^\/bin\/sh -c\s*/, "").trim();
     const own = c.match(/^.*(?:shellctl|latticectl)"?\)?"?\s+(.*)$/);
-    if (own)
-        return shell[own[1]] ?? own[1];
+    if (own) {
+        const key = "keys.shell." + own[1], said = t(key);
+        return said === key ? own[1] : said;
+    }
     const text = c.replace(/^\S*shalec"?\s+/, "");
     for (const [is, say] of rules) {
         const m = text.match(is);
-        if (m)
-            return say(m) ?? text;
+        if (m) {
+            const [key, args] = say(m);
+            return t("keys." + key, args);
+        }
     }
     return text;
 }
-function keys(combo) {
-    return combo.trim().replace(/^@/, "").split(/[;:]/).map(part => part.split("+").map(k => names[k] ?? k).join(" ")).join(", ");
+function keys(combo, t) {
+    const name = k => names[k] ?? (/^XF86/.test(k) && t("keys.name." + k) !== "keys.name." + k ? t("keys.name." + k) : k);
+    return combo.trim().replace(/^@/, "").split(/[;:]/).map(part => part.split("+").map(name).join(" ")).join(", ");
 }
