@@ -94,6 +94,10 @@ PanelWindow {
         HoverHandler {
             id: hover
         }
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            onTapped: Shots.run("close")
+        }
         Keys.onPressed: event => {
             const action = Shots.actions.find(a => a[0] === event.text.toLowerCase());
             if (event.key === Qt.Key_Escape || event.key === Qt.Key_X)

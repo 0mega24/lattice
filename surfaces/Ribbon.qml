@@ -233,8 +233,10 @@ Item {
                 now.activate();
             else
                 chosen = all[0] ?? null;
-        } else if (now?.dismiss && event.text.toLowerCase() === "x" && now.drops) {
-            now.dismiss();
+        } else if (now?.dismiss && event.text.toLowerCase() === "x") {
+            // Never the letter of something else: a row is chosen.
+            if (now.drops || now.opens)
+                now.dismiss();
         } else if (event.text.length === 1 && !control && !alt) {
             // The open piece first: its letters may stand elsewhere too. Caps Lock turns the letters around.
             const other = event.text === event.text.toLowerCase() ? event.text.toUpperCase() : event.text.toLowerCase();

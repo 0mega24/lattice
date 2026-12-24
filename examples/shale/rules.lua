@@ -8,6 +8,6 @@ end
 rule("lattice-wallpapers", {blur = false})
 
 -- Glass: blur what is really below the visible pixels, and let the shell do its own motion.
-rule("quickshell-shell", {blur_xray = "auto"})
+rule("quickshell-main", {blur_xray = "auto"})
 rule("*quickshell*", {blur = true, blur_ignore_transparent = true})
 config("animation.layer.quickshell*", "none")

@@ -58,7 +58,9 @@ ShellRoot {
         readonly property string spaces: Quickshell.screens.map(s => s.name + ":" + (Shale.desktopsFor(s.name).find(d => d.letter === d.letter.toLowerCase())?.name ?? "")).join()
         readonly property var window: ToplevelManager.activeToplevel
         property var before: null
-        onSpacesChanged: ShellState.leave()
+        // A layout on trial may turn a display on or off: the question whether to keep it stays.
+        onSpacesChanged: if (!Displays.pending && !Displays.busy)
+            ShellState.leave()
         onWindowChanged: {
             if (window && before && window !== before)
                 ShellState.leave();

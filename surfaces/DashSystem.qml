@@ -14,8 +14,14 @@ Item {
     readonly property real warmest: Math.max(0, ...SystemStats.loads.map(l => l.temp))
     // Only what the open piece shows is read.
     property string wants: ""
-    onWantsChanged: SystemStats.detail = wants
-    Component.onDestruction: SystemStats.detail = ""
+    property string asked: ""
+    onWantsChanged: {
+        // Another piece may ask for its own by now.
+        if (wants || SystemStats.detail === asked)
+            SystemStats.detail = wants;
+        asked = wants;
+    }
+    Component.onDestruction: wants = ""
 
     readonly property Component folded: DashFold {
         id: fold

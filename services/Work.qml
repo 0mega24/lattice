@@ -5,13 +5,16 @@ import Quickshell.Io
 import qs.config
 
 // Agents and machines from herdr (`hc ls`), and ready work from bd for Config.workRepos. It reads once a minute while something shows
-// it (`users`); bd, which opens each repo, only for the open piece (`readers`). What it read stays for the next time.
+// it (`users`); bd, which opens each repo, once, and then only for the open piece (`readers`). What it read stays for the next time.
 Singleton {
     id: root
+    // Without herdr and repos there are only the notes.
+    readonly property bool there: Extras.hasHc || Config.workRepos.length > 0
     property int users: 0
     property int readers: 0
     property var terminals: []
     property var machines: []
+    property bool looked: false
     property var ready: [] // [{repo, id, title, priority}]
     // The ones that work first, then those that wait for something.
     readonly property var agents: {
@@ -32,7 +35,7 @@ Singleton {
     }
     Timer {
         interval: 60000
-        running: root.readers > 0 && Config.workRepos.length > 0
+        running: (root.readers > 0 || root.users > 0 && !root.looked) && Config.workRepos.length > 0
         repeat: true
         triggeredOnStart: true
         onTriggered: beads.running = true
@@ -73,6 +76,7 @@ Singleton {
                 }
                 out.sort((a, b) => a.priority - b.priority);
                 root.ready = out;
+                root.looked = true;
             }
         }
     }
