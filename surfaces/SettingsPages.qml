@@ -16,6 +16,13 @@ Item {
     readonly property var sections: [["general", Tr.t("section.general"), Tr.t("section.general.about"), "grid"], ["appearance", Tr.t("section.appearance"), Tr.t("section.appearance.about"), "image"], ["displays", Tr.t("section.displays"), Tr.t("section.displays.about"), "monitor"], ["bar", Tr.t("section.bar"), Tr.t("section.bar.about"), "maximize"], ["keys", Tr.t("action.keys"), Tr.t("section.keys.about"), "keyboard"], ["lock", Tr.t("section.lock"), Tr.t("section.lock.about"), "lock"]]
 
     // `whole`: all there is, or the ones most people change and those that are changed.
+    // `when` of a setting: another that is on, or one that has a value ("key=value"); with | one of them is enough.
+    function applies(when) {
+        return when.split("|").some(w => {
+            const [key, value] = w.split("=");
+            return value === undefined ? Config[key] : Config[key] === value;
+        });
+    }
     function groups(section, whole) {
         const all = [];
         if (section === "bar")
@@ -30,7 +37,7 @@ Item {
                     head: Tr.t("settings.group." + s.group),
                     rows: [...(first[s.group] ?? [])]
                 });
-            if (s.type !== "list" && (!s.when || Config[s.when] && !missing(s)))
+            if (s.type !== "list" && (!s.when || applies(s.when) && !missing(s)))
                 group.rows.push(setting(s));
         }
         for (const g of all)

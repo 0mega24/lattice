@@ -31,8 +31,12 @@ QtObject {
     readonly property color glass: alpha(surface, light ? (1 + (settings.launcherGlass ?? 0.4)) / 2 : settings.launcherGlass ?? 0.4)
     readonly property color red: palette.red || (light ? "#a52c50" : "#ffa0b6")
     readonly property var faces: Fonts.faces(settings)
-    property FontLoader bundled: FontLoader {
-        source: "file://" + Quickshell.shellDir + "/../fonts/Recursive.ttf"
+    property Instantiator bundled: Instantiator {
+        model: Fonts.files
+        FontLoader {
+            required property string modelData
+            source: "file://" + Quickshell.shellDir + "/../fonts/" + modelData
+        }
     }
     readonly property bool use24Hour: settings.use24Hour !== false
     readonly property string wallpaper: settings.wallpaper || ""

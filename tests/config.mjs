@@ -23,7 +23,8 @@ for (const s of schema) {
     assert.ok(s.help, `${s.key}: help`);
     assert.ok(valid(s, s.default), `${s.key}: default ${JSON.stringify(s.default)} is not a valid ${s.type}`);
     if (s.when)
-        assert.equal(byKey[s.when]?.type, "bool", `${s.key}: when ${s.when} is not a bool setting`);
+        for (const [key, value] of s.when.split("|").map(w => w.split("=")))
+            assert.equal(byKey[key]?.type, value === undefined ? "bool" : "text", `${s.key}: when ${key} is not a setting that can be asked`);
     if (s.needs)
         assert.ok(tools.includes(s.needs), `${s.key}: needs ${s.needs} is not in data/tools.json`);
     if (!s.section)

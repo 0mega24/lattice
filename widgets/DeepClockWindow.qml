@@ -54,11 +54,14 @@ PanelWindow {
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             textFormat: Text.StyledText
+            // Smooth at any size: the others cut large round digits into straight lines.
+            renderType: Text.CurveRendering
             text: Config.clockAccent ? DeepClock.text.replace(":", `<font color="${Colors.accent}">:</font>`) : DeepClock.text
             color: Colors.shade(Colors.baseSat * 0.6, 0.97)
             font.family: DeepClock.face.family
             font.weight: DeepClock.face.weight
             font.variableAxes: DeepClock.face.variableAxes
+            font.features: DeepClock.face.features
             font.pixelSize: Math.max(10, win.pixels)
             font.letterSpacing: win.pixels * Config.clockSpacing
         }

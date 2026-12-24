@@ -37,6 +37,7 @@ Singleton {
             family: Theme.faces.clock.family,
             weight: Theme.faces.clock.weight,
             variableAxes: Theme.faces.clock.axes,
+            features: Theme.faces.clock.features,
             letterSpacing: 100 * Config.clockSpacing,
             pixelSize: 100
         })
