@@ -178,7 +178,7 @@ Scope {
                     event.accepted = true;
                     return;
                 }
-                if (scope.wide ? full.item.handleKey(event) : host.handleKey(event)) {
+                if (scope.wide ? full.item?.handleKey(event) : host.handleKey(event)) {
                     event.accepted = true;
                     return;
                 }
@@ -206,12 +206,19 @@ Scope {
             Loader {
                 id: full
                 anchors.fill: parent
-                active: scope.wide
+                active: false
+                // It stays until its lines are back in the bar.
+                readonly property bool wanted: scope.wide
+                onWantedChanged: if (wanted)
+                    active = true
                 sourceComponent: widgetEditor
             }
             Component {
                 id: widgetEditor
                 WidgetEditor {
+                    shown: scope.wide
+                    onOutChanged: if (out === 0 && !shown)
+                        full.active = false
                     screen: scope.screen
                 }
             }
