@@ -9,6 +9,8 @@ Item {
     id: root
     property string source: ""
     property real size: 20
+    // Of the line icon.
+    property color line: Colors.glassBright
     // One tone stays near the surface and one far from it. Dark parts of the
     // icon take the darker tone in both modes, so the icon is never a negative.
     readonly property color near: Colors.mix(Colors.layer1, Colors.accent, 0.4)
@@ -20,7 +22,7 @@ Item {
         visible: root.source === ""
         name: "app-window"
         size: root.size * 0.82
-        color: Colors.glassBright
+        color: root.line
     }
     Image {
         id: plain

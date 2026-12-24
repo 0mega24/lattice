@@ -308,6 +308,7 @@ ShellRoot {
 
     Capture {}
     ShotCard {}
+    OverviewTitles {}
     Variants {
         model: Shots.pins
         ShotPin {}

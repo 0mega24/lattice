@@ -148,6 +148,7 @@ Singleton {
     property int controlsColumn
     property real overviewSize
     property real overviewDim
+    property bool overviewTitles
     property var controlsLevels
     property real launcherGlass
     property real bandGlass
