@@ -552,9 +552,14 @@ Item {
             calm: root.calm
             lent: root.lent
             taken: Config.dashboardTabs.includes("weather") && root.placeOf("weather") !== null
+            // Listens for the music while there may be some.
+            readonly property Uses ears: Uses {
+                on: root.show && root.song && Media.playing && Config.islandSide.includes("music")
+                count: by => Audio.meterUsers += by
+            }
             readonly property var battery: UPower.displayDevice
             readonly property var facts: ({
-                    music: root.song && Media.playing ? ["", "", "dashboard", "", "music"] : null,
+                    music: root.song && Media.playing && Audio.here ? ["", "", "dashboard", "", "music"] : null,
                     messages: Notifs.count ? ["bell", String(Notifs.count), "notifications"] : null,
                     weather: Weather.ready ? [Weather.icon, Math.round(Weather.temperature) + "°", "dashboard", "", "weather"] : null,
                     battery: battery.isPresent && battery.isLaptopBattery ? ["battery", String(Math.round(battery.percentage * 100)), "dashboard", [UPowerDeviceState.Charging, UPowerDeviceState.FullyCharged].includes(battery.state) ? Colors.green : battery.percentage * 100 < Config.batteryLow ? Colors.red : "", "system"] : null

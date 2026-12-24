@@ -68,6 +68,7 @@ Singleton {
     property var dashboardLoads
     property bool settingsAll
     property string songPlace
+    property string widgetStyle
     property bool songCover
     property bool songBars
     property int dashboardHeight

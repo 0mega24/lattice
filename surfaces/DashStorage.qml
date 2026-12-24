@@ -23,8 +23,8 @@ Item {
     readonly property Component folded: DashFold {
         id: fold
         readonly property var volumes: SystemStats.ordered(SystemStats.volumes).slice(0, 5)
-        name: SystemStats.fullest ? root.nameOf(SystemStats.fullest) : Tr.t("dash.storage")
-        large: SystemStats.fullest ? Math.round(100 * root.part(SystemStats.fullest)) + " %" : "–"
+        name: Tr.t("storage.free")
+        large: SystemStats.fullest ? SystemStats.size(SystemStats.free) : "–"
         readonly property real each: Math.min(62 * root.k, (room - 8 * root.k) / Math.max(1, volumes.length))
         Item {
             width: 1
@@ -53,11 +53,6 @@ Item {
                     tone: root.tone(volume.info)
                 }
             }
-        }
-        DashPair {
-            visible: fold.volumes.length < 4
-            name: Tr.t("storage.free")
-            value: SystemStats.size(SystemStats.free)
         }
     }
 

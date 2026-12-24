@@ -2,6 +2,7 @@ import QtQuick
 import qs.config
 import qs.theme
 import qs.services
+import qs.components
 
 // Upright levels that come in from the right edge: the columns of the ribbon. They stay while the pointer is over
 // them and leave a moment after it goes.
@@ -42,9 +43,13 @@ Item {
     onOpenChanged: if (open)
         leave.restart()
 
+    Lean {
+        rise: Theme.tanChosen
+        width: row.width
+        height: parent.height
     Row {
         id: row
-        readonly property real wide: Math.round(Math.max(48, Config.controlsColumn) * Config.textScale)
+        readonly property real wide: Math.round(Math.max(44, Config.controlsColumn) * Config.textScale)
         height: parent.height
         spacing: root.gap
         RibbonLevel {
@@ -77,5 +82,6 @@ Item {
             onMoved: v => Audio.setMicVolume(v)
             onUsed: Audio.toggleMic()
         }
+    }
     }
 }

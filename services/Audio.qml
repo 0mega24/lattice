@@ -45,6 +45,15 @@ Singleton {
         interval: 600
         onTriggered: root.audible = false
     }
+    // What plays comes out of this computer, and not out of another one that the same player controls. A quiet moment does not end it.
+    property bool here: false
+    onAudibleChanged: if (audible)
+        here = true
+    Timer {
+        interval: 5000
+        running: root.here && !root.audible
+        onTriggered: root.here = false
+    }
     PwNodePeakMonitor {
         node: root.sink
         enabled: root.meterUsers > 0 && Media.playing

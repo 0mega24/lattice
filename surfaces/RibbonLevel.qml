@@ -3,7 +3,7 @@ import qs.config
 import qs.theme
 import qs.components
 
-// A level that stands: one piece, filled up to a bar where the level is. A press or a drag anywhere sets it, in percent;
+// A level that stands: filled up to a bar where the level is. A press or a drag anywhere sets it, in percent;
 // the sign at its foot mutes it.
 Item {
     id: root
@@ -25,45 +25,29 @@ Item {
         used();
     }
     // The foot is always there: it has the sign, and the number where the column is wide enough.
-    readonly property bool wide: width >= 48
+    readonly property bool wide: width >= 44 * Config.textScale
     readonly property real foot: Math.min(wide ? 74 : 42, height / 2)
     readonly property alias under: hand.containsMouse
     readonly property real round: Math.min(Theme.radiusPiece, width / 4)
     readonly property real low: foot + (height - foot) * Math.max(0, Math.min(1, value))
     readonly property bool lit: focused || main && !panel?.chosen || hand.containsMouse || hand.pressed
 
-    Piece {
+    Gauge {
         anchors.fill: parent
+        tall: true
         radius: root.round
-        color: root.panel.glass
-    }
-    // The filled part is the same piece, seen as far as the level.
-    Item {
-        y: root.height - height
-        width: root.width
-        height: root.low
-        clip: true
-        Piece {
-            y: root.low - height
-            width: root.width
-            height: root.height
-            radius: root.round
-            color: root.off ? Colors.alpha(Colors.glassInk, 0.1) : root.lit ? Colors.glassChosen : Colors.glassLit
-            Behavior on color {
-                ColorAnimation {
-                    duration: Motion.moderate1
-                }
+        gap: 4
+        part: 0.62
+        value: root.low / Math.max(1, root.height)
+        rest: root.panel.glass
+        color: root.off ? Colors.blend(root.panel.glass, Colors.glassInk, 0.1) : root.lit ? Colors.glassChosen : Colors.glassLit
+        // It lies on the wallpaper: light with light pieces.
+        mark: Colors.light ? Colors.alpha(root.panel.glass, 1) : root.off ? Colors.glassFaint : root.lit ? Colors.glassInk : Colors.glassBright
+        Behavior on color {
+            ColorAnimation {
+                duration: Motion.moderate1
             }
         }
-    }
-    // The bar to take hold of.
-    Rectangle {
-        x: (root.width - width) / 2
-        y: Math.max(4, root.height - root.low - height / 2)
-        width: Math.round(root.width * 0.62)
-        height: 3
-        radius: 1.5
-        color: root.off ? Colors.glassFaint : root.lit ? Colors.glassInk : Colors.glassBright
     }
     Label {
         visible: root.wide

@@ -63,11 +63,10 @@ Lean {
         Unfold {}
     }
 
-    // The ground: one piece of glass, filled as far as the level.
+    // The ground, and how much of it is a level now.
     readonly property bool cuts: what.level !== undefined
     readonly property real cut: cuts ? (1 - wideOpen) * t : 0
     readonly property real level: Math.max(0, Math.min(1, what.level ?? 0))
-    readonly property real edge: width * level
     readonly property color ground: Colors.blend(panel.band ? Colors.alpha(Colors.bar, 0) : Colors.bar, panel.glass, t)
     Piece {
         width: root.width
@@ -77,7 +76,7 @@ Lean {
         after: before
         radius: root.mix(Theme.radiusCut, Theme.radiusPiece)
         visible: opacity > 0
-        opacity: root.bare ? 1 - root.wideOpen : 1
+        opacity: root.bare ? 1 - root.wideOpen : 1 - root.cut
         color: hand.containsMouse && !root.open ? Colors.blend(root.ground, Colors.accent, 0.18) : root.ground
         Behavior on color {
             enabled: root.t === 1
@@ -86,18 +85,18 @@ Lean {
             }
         }
     }
-    Item {
-        width: root.edge
-        height: root.height
-        clip: true
+    // A piece with a level: its ground gives way to the two parts and the bar between them.
+    Gauge {
+        anchors.fill: parent
         visible: root.cut > 0.01
         opacity: root.cut
-        Piece {
-            width: root.width
-            height: root.height
-            radius: Theme.radiusPiece
-            color: Colors.glassLit
-        }
+        radius: Theme.radiusPiece
+        gap: 4
+        part: 0.55
+        value: root.level
+        mark: Colors.light ? Colors.alpha(Colors.glass, 1) : Colors.glassBright
+        color: hand.containsMouse ? Colors.blend(Colors.glassLit, Colors.accent, 0.18) : Colors.glassLit
+        rest: hand.containsMouse ? Colors.blend(root.ground, Colors.accent, 0.18) : root.ground
     }
 
     MouseArea {
