@@ -723,6 +723,8 @@
   "told.settings": "Settings not applied",
   "told.vpnOff": "VPN off",
   "told.vpnOn": "VPN on",
+  "told.xwayland": "X11 programs were ended",
+  "told.xwayland.why": "Xwayland did not answer",
   "tray.Menu": "Menu",
   "tray.menu": "menu",
   "turn.landscape": "Landscape",

@@ -98,6 +98,10 @@ try {
     assert.deepEqual(await changes({ type: "patch", revision: 3, subspaces: { 2: subspace } }), {});
     assert.deepEqual(await changes({ type: "patch", revision: 4, windows: { 7: null } }), { windows: {}, used: {}, covered: {} });
 
+    // Xwayland hangs: a count that appears is no news, one that goes up is, also by two, and only once.
+    const hangs = n => (session.xwayland_hangs = n, changes({ type: "patch", session: { ...session, idle } }));
+    assert.deepEqual([await hangs(1), await hangs(2), await hangs(2), await hangs(4)], [{}, { ended: 2 }, {}, { ended: 4 }]);
+
     // Commands: an answer, and one that the end of the connection takes away.
     const run = title => changes({ type: "patch", windows: { 7: { ...win, title } } });
     await run("run node 7 -f");
@@ -120,10 +124,13 @@ try {
 
     // The next Shale has other ids: nothing of the old state is left.
     greet = true;
+    session.xwayland_hangs = 5;
     assert.deepEqual(await asked.next(), { type: "watch" });
     got = await changes({ ...full, monitors: { 3: { ...monitor, id: 3 } }, subspaces: { 4: { ...subspace, id: 4, monitor: 3 } }, windows: {}, focus: { window: null, monitor: 3, subspace: 4 } });
     assert.deepEqual(Object.keys(got.monitors), ["3"]);
     assert.deepEqual([got.windows, got.used, got.covered], [{}, {}, {}]);
+    assert.ok(!("ended" in got), "the first state of a connection is no news");
+    assert.deepEqual(await hangs(6), { ended: 6 });
 
     // The glass rule: a change while Shale lists its rules goes with the answer, and only our own rules leave.
     const blur = strength => changes({ type: "patch", windows: { 7: { ...win, title: `blur ${strength}` } } });
@@ -142,10 +149,12 @@ try {
     assert.equal(await answered("1: *quickshell* blur=true\n2: quickshell-dock corner=4\n5: quickshell-main blur_xray=auto\n6: quickshell-dock blur_xray=true blur_strength=3\n"), "rule -l");
     assert.deepEqual([await answered(), await answered()], ["rule -r 5", "rule -r 6"]);
     await added(5);
-    // A Shale that started again has none.
+    // A Shale that started again has none, and counts from 0.
     client.destroy();
+    session.xwayland_hangs = 0;
     assert.deepEqual(await asked.next(), { type: "watch" });
-    await changes({ ...full, windows: {} });
+    assert.ok(!("ended" in await changes({ ...full, windows: {} })));
+    assert.deepEqual(await hangs(1), { ended: 1 });
     assert.equal(await answered(), "rule -l");
     await added(5);
     assert.deepEqual(asked.lines, []);

@@ -43,5 +43,8 @@ ShellRoot {
         function onAwayChanged() {
             root.say("away", Shale.away);
         }
+        function onXwaylandEnded() {
+            root.say("ended", Shale.session.xwayland_hangs);
+        }
     }
 }

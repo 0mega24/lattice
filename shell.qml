@@ -29,6 +29,15 @@ ShellRoot {
         function onFocusedScreenChanged() {
             ShellState.focusedScreen = Quickshell.screens.find(s => s.name === Shale.focusedScreen) || null;
         }
+        function onXwaylandEnded() {
+            Notifs.tell({
+                key: "xwayland",
+                appName: "Lattice",
+                sign: "app-window",
+                summary: Tr.t("told.xwayland"),
+                body: Tr.t("told.xwayland.why")
+            });
+        }
     }
     // Quickshell reloads at the first changed file, so a `git pull` could load a shell with files
     // missing: no launcher results, no wallpaper. In a clone, reload once, after git has written its

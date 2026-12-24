@@ -44,6 +44,8 @@ Singleton {
     readonly property alias live: stream.ready
     // From the first idle stage (the dimmed screen) until the next input.
     readonly property bool away: session.idle !== null
+    // Shale ended an Xwayland that hung, and with it every X11 program, while this shell was connected.
+    signal xwaylandEnded
 
     function screenFor(connector) {
         return Object.values(monitors).find(s => s.connected && s.connector === connector) ?? null;
@@ -106,11 +108,14 @@ Singleton {
     }
 
     function take(message) {
-        const parts = Messages.changes(root, message);
+        const parts = Messages.changes(root, message), hangs = session.xwayland_hangs;
         for (const part in parts)
             root[part] = parts[part];
         // Not a binding: between two parts of one message it would find no monitor.
         focusedScreen = monitors[focus.monitor]?.connector ?? "";
+        // Not live yet: the first state of a connection has the count of before. An older Shale has none.
+        if (live && session.xwayland_hangs > hangs)
+            xwaylandEnded();
         if (!parts.windows)
             return;
         const now = Messages.summary(windows);
