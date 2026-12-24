@@ -59,7 +59,7 @@ Column {
                 root.start(index);
             }
             panel: root.panel
-            height: Math.round(1.3 * root.panel.rowTall)
+            height: Math.round(1.1 * root.panel.rowTall)
             key: act[0]
             icon: act[1]
             words: act[2]

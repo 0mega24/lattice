@@ -374,7 +374,7 @@ Item {
                         }
                         Mark {
                             hit: slice.hit
-                            size: root.px(24 + 6 * slice.n)
+                            size: Math.min(root.px(24 + 6 * slice.n), root.tall - 14)
                             // Gone at once: the hits of a sheet never show on the line.
                             opacity: root.up ? 0 : 1 - root.rise
                             x: (row.part - size) / 2
@@ -389,12 +389,14 @@ Item {
                             opacity: Math.max(0, slice.n * 3 - 2)
                             visible: slice.n > 0.67
                             readonly property bool two: !root.up && name.text !== "" && more.text !== ""
+                            // One line of words, or two where the line is set that tall.
+                            readonly property bool flat: root.tall < 3.4 * root.letters
                             Label {
                                 id: name
                                 use: "title"
-                                width: parent.width
+                                width: parent.two && parent.flat ? Math.min(implicitWidth, parent.width) : parent.width
                                 height: Math.round(root.letters * 1.4)
-                                y: (parent.height - height) / 2 - (parent.two ? root.letters * 0.68 : 0)
+                                y: (parent.height - height) / 2 - (parent.two && !parent.flat ? root.letters * 0.68 : 0)
                                 visible: text !== "" && !root.up
                                 text: slice.hit?.name ?? ""
                                 textFormat: Text.PlainText
@@ -405,9 +407,10 @@ Item {
                             // Risen: what the sheet does not say about the chosen one.
                             Label {
                                 id: more
-                                width: parent.width
+                                x: parent.two && parent.flat ? name.width + 12 : 0
+                                width: Math.max(0, parent.width - x)
                                 height: Math.round(root.letters * 1.4)
-                                y: (parent.height - height) / 2 + (parent.two ? root.letters * 0.68 : 0)
+                                y: (parent.height - height) / 2 + (parent.two && !parent.flat ? root.letters * 0.68 : 0)
                                 visible: text !== ""
                                 text: slice.hit?.more ?? ""
                                 textFormat: Text.PlainText

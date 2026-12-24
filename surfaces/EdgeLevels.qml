@@ -19,7 +19,7 @@ Item {
     }
     // As far as the edge, where the pointer that called them rests.
     implicitWidth: row.implicitWidth + 2 * root.gap
-    implicitHeight: Math.min(Math.round(0.6 * Config.controlsLevel * Config.textScale), (parent?.height ?? 900) * 0.6)
+    implicitHeight: Math.min(Math.round(0.8 * Config.controlsLevel * Config.textScale), (parent?.height ?? 900) * 0.6)
     visible: x < parent.width
     anchors.rightMargin: shown ? 0 : -width - 2
     Behavior on anchors.rightMargin {
@@ -44,7 +44,7 @@ Item {
 
     Row {
         id: row
-        readonly property real wide: Math.round(76 * Config.textScale)
+        readonly property real wide: Math.round(Math.max(48, Config.controlsColumn) * Config.textScale)
         height: parent.height
         spacing: root.gap
         RibbonLevel {

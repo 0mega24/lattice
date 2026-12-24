@@ -125,7 +125,7 @@ PanelWindow {
     readonly property real strip: Theme.barHeight + Theme.windowGap
     readonly property real upper: strip + Config.pieceGap
     readonly property real high: Math.round(height * Config.overviewSize)
-    readonly property real low: Math.round(56 * Config.textScale)
+    readonly property real low: Math.round(Config.launcherHeight * Config.textScale)
 
     // It comes first, so that it is below.
     visible: back.visible

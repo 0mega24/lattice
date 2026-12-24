@@ -130,6 +130,7 @@ Singleton {
     property int controlsText
     property int controlsFold
     property int controlsLevel
+    property int controlsColumn
     property real overviewSize
     property real overviewDim
     property var controlsLevels

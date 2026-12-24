@@ -60,9 +60,9 @@ Item {
     }
     Rectangle {
         id: sign
-        x: root.lamp ? 8 : 14
+        x: root.lamp ? 24 - width / 2 : 14
         anchors.verticalCenter: parent.verticalCenter
-        width: root.lamp ? 36 : 20
+        width: root.lamp ? Math.min(36, root.height - 6) : 20
         height: width
         radius: Theme.radiusBar
         color: !root.lamp ? "transparent" : root.live ? Colors.accent : Colors.alpha(Colors.glassInk, 0.12)
@@ -76,7 +76,7 @@ Item {
             anchors.centerIn: parent
             visible: !sign.keyed && root.picture === ""
             name: root.icon
-            size: 20
+            size: root.lamp ? Math.min(20, sign.width - 10) : 20
             color: root.lamp ? root.live ? Colors.onAccent : Colors.glassInk : root.tone
         }
         AppIcon {
@@ -96,7 +96,7 @@ Item {
     }
     Label {
         id: name
-        x: sign.x + sign.width + 14
+        x: 24 + (root.lamp ? 32 : 24)
         height: parent.height
         width: Math.min(implicitWidth, parent.width - x - root.spare)
         text: root.words

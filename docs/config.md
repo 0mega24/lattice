@@ -88,7 +88,7 @@ when the configuration is built:
 | `controlsLevels` | `"volume"`, `"microphone"`, `"brightness"`, `"programs"` | `["volume","microphone","brightness","programs"]` | The sliders of the levels in the controls, in order. |
 | `launcherModes` | `"windows"`, `"run"`, `"calc"`, `"symbols"`, `"keys"`, `"clipboard"`, `"shell"` | `["windows","run","calc","symbols","keys","clipboard","shell"]` | The prefix modes of the launcher, in the order of its line. Apps (no prefix) are always on. |
 | `dashboardTabs` | `"system"`, `"music"`, `"today"`, `"weather"`, `"storage"`, `"work"` | `["system","music","today","weather","storage","work"]` | The pieces of the dashboard, from left to right; keys 1-9 follow it. At least one. Music shows with a player, weather with a place. |
-| `dashboardHeight` | 360 to 800 | `424` | How tall the band of the dashboard is. The text size of the shell scales it too. |
+| `dashboardHeight` | 320 to 800 | `372` | How tall the band of the dashboard is. The text size of the shell scales it too. |
 | `dashboardDim` | 0 to 0.9 | `0.5` | How far the rest of the screen steps back while the dashboard is open. 0 leaves it as it is. |
 | `captureCard` | 0 to 60 | `8` | How long the card of a finished capture stays in the corner. It waits while the pointer is on it. 0: a notification instead. |
 | `captureCorner` | `"bottom-right"`, `"bottom-left"`, `"top-right"`, `"top-left"` | `"bottom-right"` | Where the card of a finished capture shows. |
@@ -106,13 +106,14 @@ when the configuration is built:
 | `weatherEvery` | 10 to 240 | `30` | How often the weather is read. |
 | `launcherRows` | 1 to 8 | `3` | How many rows rise above the launcher line. The rest scrolls sideways. |
 | `controlsWidth` | 320 to 700 | `440` | How wide the ribbon at the right is: controls, messages, power. |
-| `controlsHeight` | 32 to 96 | `42` | How tall a row in the ribbon at the right is. |
+| `controlsHeight` | 26 to 96 | `34` | How tall a row in the ribbon at the right is. |
 | `controlsText` | 10 to 24 | `15` | The one size of all words in the ribbon at the right. The text size of the shell scales it too. |
-| `controlsFold` | 36 to 120 | `46` | The least height of a folded piece of the ribbon, on a low screen. An open list scrolls then. |
-| `controlsLevel` | 160 to 1200 | `516` | How tall the columns of volume, microphone and brightness in the ribbon are, where the screen has room. |
+| `controlsFold` | 28 to 120 | `40` | How tall a folded piece of the ribbon is. The levels get the height that is left. |
+| `controlsLevel` | 160 to 1200 | `240` | How tall the levels in the ribbon want to be. On a screen with more room the switches open below them too. |
+| `controlsColumn` | 20 to 90 | `30` | How wide the column of a level in the ribbon is. |
 | `overviewSize` | 0.3 to 0.8 | `0.62` | How tall the pictures of the workspaces in the overview are, as a part of the screen's height. |
 | `overviewDim` | 0 to 1 | `0.6` | How far the screen behind the overview steps back; 0 leaves only the blur. |
-| `launcherHeight` | 40 to 96 | `56` | How tall the launcher line at the bottom of the screen is. |
+| `launcherHeight` | 30 to 96 | `40` | How tall the launcher line at the bottom of the screen is. |
 | `launcherGlass` | 0.2 to 1 | `0.4` | How dense the ground of the launcher and of the words in the wallpaper picker is. What is blurred below it shows through the rest. In light mode it is half as thin. |
 | `bandGlass` | 0.2 to 1 | `0.56` | How dense the glass is of what the bar opens into (the ribbon, the dashboard, the overview) and of the settings. |
 | `glassSolid` | 0.2 to 1 | `0.76` | How dense the glass is where one window fills the screen (monocle): the page below may be white. |
@@ -189,7 +190,7 @@ when the configuration is built:
 | `loadBase` | 0 to 0.9 | `0.3` | Where 0 % of the load graph is, from the bottom of the screen. |
 | `loadOpacity` | 0 to 1 | `0.5` | How solid the area of the load graph is. 0 leaves the line. |
 | `loadStroke` | 0 to 8 | `2` | The thickness of the load graph's line. 0 leaves the area. |
-| `rowHeight` | 28 to 52 | `36` | The height of a row in every panel: lower is denser. |
+| `rowHeight` | 24 to 52 | `30` | The height of a row in every panel: lower is denser. |
 | `panelScale` | 0.8 to 1.5 | `1` | How wide the panels are against their usual width. |
 | `focusWidth` | 1 to 4 | `2` | The thickness of the ring around what has the focus. |
 | `pickerSlant` | 0 to 15 | `10` | How steep the cuts between the folded pictures of the wallpaper ribbon are. 0 is straight. |
@@ -216,18 +217,18 @@ when the configuration is built:
 |---|---|---|---|
 | `showStats` | bool | `false` | The stats module: CPU and memory readout. |
 | `showBusy` | bool | `true` | The stats module also shows a processor or graphics card over 80% busy, and a drive over 85% full, only while that lasts. |
-| `barSize` | 26 to 48 | `32` | The height of the groups in the bar. |
+| `barSize` | 20 to 48 | `26` | The height of the groups in the bar. |
 | `barGap` | 0 to 24 | `4` | The space between the bar, the edge of the screen and its groups. |
 | `barCut` | 0 to 14 | `2` | How round the corners are where two slices of the bar meet. Small ones keep the gap even; the ends of a row have the roundness of the pieces. |
 | `barText` | 10 to 24 | `15` | The one size of all words in the bar. The island has its own (islandText). |
 | `barPad` | 4 to 24 | `8` | The space at both sides of a status icon with its figure in the bar. |
 | `windowGap` | 0 to 24 | `4` | The outer window gap of Shale (window_gap in its config), so the bar without gaps covers it. |
 | `barTitle` | 0.05 to 0.5 | `0.25` | The most of the screen's width the window title takes in the bar. |
-| `islandClock` | 10 to 28 | `18` | The time in the island, and the number of a level. |
+| `islandClock` | 10 to 28 | `16` | The time in the island, and the number of a level. |
 | `islandText` | 10 to 24 | `15` | The date and all other words in the island. |
 | `islandDate` | text | `"ddd d MMM"` | How the date is written, as Qt.formatDate takes it: ddd Wed, d 23, MMM Dec, MM 12, yyyy 2026. Empty: no date. |
 | `islandCover` | 0 to 160 | `50` | The slice of the cover beside the clock while there is a song. 0: none; then only latticectl island opens the song. |
-| `islandHeight` | 32 to 96 | `56` | How tall a message gets under the pointer. |
+| `islandHeight` | 32 to 96 | `48` | How tall a message gets under the pointer. |
 | `islandSong` | 80 to 240 | `128` | How tall the open song is, with its cover and controls. |
 | `islandArt` | `"always"`, `"playing"`, `"change"` | `"playing"` | When the cover stands beside the clock. The pointer on the island always brings it. |
 | `islandNews` | `"network"`, `"bluetooth"`, `"power"`, `"output"`, `"recording"`, `"switches"` | `["network","bluetooth","power","output","recording","switches"]` | What the island tells for a moment when it changes. |

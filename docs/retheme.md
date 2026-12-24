@@ -40,6 +40,9 @@ A new part has to pass all of them.
 7. **Quiet ground, colour in small things.** Ground: the wallpaper's base tone. Words: near white and one muted tone. Accent:
    keys, signs, icons. Chosen: `Colors.glassChosen`, never a loud fill.
    A level is a cut in the piece (battery, sound, disks); a thin line is only for seeking and in the settings. Yellow only warns.
+   **Low, not thick.** A bar, a line and a folded piece hold one line of words with about 10 px above and below (bar 26, lines 40, rows 34).
+   Nothing is stretched to fill the screen: height that is left opens another piece (in the ribbon the levels, then the switches), and a list
+   that has no room scrolls with a slim bar. A level is a thin column (`controlsColumn`) with its name and number beside it.
 8. **One text size in a part, and one large thing:** the name, the clock or the measurement.
 9. **Placed by rules, not by numbers.** What belongs to the wallpaper stays there, the rest finds room around it. Check
    every wallpaper, 1366x768, 1920x1200 and 3840x2160, light and dark.

@@ -26,6 +26,9 @@ Item {
     // How far the first and the last piece go on past the screen: their slant and their corners do not show there.
     readonly property real past: rise * wide / 2 + 2 * Theme.radiusPiece
 
+    // The left side of the last one hangs lower: this much more of it stands above the edge.
+    readonly property real hang: Math.round(rise * wide / 4)
+
     // From the top down. What the bar does not have comes last and grows out of the edge.
     readonly property var pieces: Switches.all
     readonly property var names: {
@@ -43,26 +46,55 @@ Item {
         };
     }
 
-    // Where each piece of the ribbon is: {y, h}. The open one is as tall as its content, the others share the rest and get
-    // lower the further they are from it.
+    // A folded piece is one low line. The open one is as tall as its content, or scrolls. The height that is left goes to the levels,
+    // which stay open beside it, and where they have enough the switches open too.
+    readonly property int least: Math.round(220 * Config.textScale)
+    readonly property int switchesTall: Config.controls.filter(n => pieces[n] && !pieces[n].sheet && (pieces[n].there ?? true)).length * (rowTall + 2) + 52 + (low ? 0 : 28)
+    readonly property bool low: foldTall < 58
+    readonly property var plan: {
+        const n = names.length, tall = {};
+        names.forEach(name => tall[name] = foldTall);
+        // The left side of the last one hangs lower.
+        const under = names[n - 1] === open ? Math.round(rise * wide / 2) : hang;
+        const mine = open === "levels" ? least : (pieces_.itemAt(names.indexOf(open))?.natural ?? 300) + (names[n - 1] === open ? under : 0);
+        let room = height - (n - 1) * gap - (n - 1) * foldTall - (names[n - 1] === open ? 0 : under);
+        const levels = names.includes("levels") && open !== "levels" && room - Math.min(mine, 320 * Config.textScale) >= least - foldTall;
+        tall[open] = open === "levels" ? room : Math.min(mine, levels ? room - least + foldTall : room);
+        const free = room - tall[open];
+        if (levels)
+            tall.levels = foldTall + free;
+        else
+            tall[open] = room;
+        const has = tall.levels - switchesTall + foldTall, also = levels ? ["levels"] : [];
+        if (open !== "switches" && names.includes("switches") && names.includes("levels") && has >= Config.controlsLevel * Config.textScale) {
+            tall.levels = has;
+            tall.switches = switchesTall;
+            also.push("switches");
+        }
+        return {
+            tall,
+            also,
+            under: names[n - 1] === open ? 0 : under
+        };
+    }
+    property var also: []
+    // Delayed: a piece that opens loads its content, and that has a say in the plan.
+    Binding {
+        root.also: root.plan.also
+        delayed: true
+    }
+    // Where each piece of the ribbon is: {y, h}.
     readonly property var goals: {
-        const n = names.length, at = names.indexOf(open), first = past - 16, last = past - 16;
-        const room = height + 2 * past - (n - 1) * gap - (at > 0 ? first : 0) - (at < n - 1 ? last : 0);
-        const most = room - (n - 1) * foldTall;
-        const tall = Math.min(most, (pieces_.itemAt(at)?.natural ?? 300) + (at === 0 ? first : 0) + (at === n - 1 ? past + rise * wide / 2 : 0)); // its left side hangs lower
-        // No piece gets lower than foldTall: the rest is what is shared.
-        const share = names.map((_, i) => i === at ? 0 : Math.pow(0.92, Math.abs(i - at) - 1)), sum = share.reduce((a, b) => a + b, 0);
-        const rest = Math.max(0, room - tall - (n - 1) * foldTall);
         const found = [];
         let y = -past;
-        for (let i = 0; i < n; i++) {
-            const h = i === at ? tall : foldTall + rest * share[i] / Math.max(1, sum) + (i === 0 ? first : 0) + (i === n - 1 ? last : 0);
+        names.forEach((name, i) => {
+            const h = plan.tall[name] + (i === 0 ? past : 0) + (i === names.length - 1 ? past + plan.under : 0);
             found.push({
                 y,
                 h
             });
             y += h + gap;
-        }
+        });
         return found;
     }
     Repeater {
