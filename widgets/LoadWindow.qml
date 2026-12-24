@@ -6,7 +6,6 @@ import qs.config
 import qs.theme
 import qs.services
 import qs.components
-import "../components/frame.js" as Frame
 
 // How busy the machine was in the last 80 s, as a landscape on the wallpaper: its
 // area is behind the wallpaper's subject, its line in front. A band and not a whole screen, for the
@@ -14,7 +13,7 @@ import "../components/frame.js" as Frame
 PanelWindow {
     id: win
     readonly property bool open: DeepClock.screen !== null && Config.loadLayer !== "off" && (Widgets.editing || Config.desktopWidgets === "always" || (Config.desktopWidgets === "desktop" && !Spaces.covered(DeepClock.screen.name)))
-    readonly property bool cut: Config.loadLayer === "behind" && DeepClock.hasMap && mapImage.status === Image.Ready
+    readonly property bool cut: behind.ready
 
     screen: DeepClock.screen ?? Quickshell.screens[0]
     visible: DeepClock.screen !== null && face.opacity > 0
@@ -99,24 +98,14 @@ PanelWindow {
             hideSource: win.cut
             visible: false
         }
-        Image {
-            id: mapImage
-            source: Config.loadLayer === "behind" ? DeepClock.map : ""
-            asynchronous: true
-            visible: false
-        }
-        ShaderEffect {
+        Behind {
+            id: behind
             anchors.fill: parent
-            visible: win.cut
-            readonly property var part: Frame.crop(mapImage.implicitWidth, mapImage.implicitHeight, win.screen?.width ?? 1, win.screen?.height ?? 1, Wallpapers.viewFor(DeepClock.picture))
+            on: Config.loadLayer === "behind"
+            source: flat
+            screen: win.screen
             readonly property real share: win.height / Math.max(1, win.screen?.height ?? 1)
-            property var source: flat
-            property var map: mapImage
-            property vector4d place: Qt.vector4d(0, 1 - share, 1, share)
-            property vector4d crop: Qt.vector4d(part[0], part[1], part[2], part[3])
-            property real scale: (win.screen?.width ?? 1) / Math.max(1, mapImage.implicitWidth * part[2])
-            property real soft: 1
-            fragmentShader: Qt.resolvedUrl("../components/shaders/depth.frag.qsb")
+            place: Qt.vector4d(0, 1 - share, 1, share)
         }
         Shape {
             anchors.fill: parent

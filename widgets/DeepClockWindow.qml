@@ -5,7 +5,7 @@ import Quickshell.Wayland
 import qs.config
 import qs.theme
 import qs.services
-import "../components/frame.js" as Frame
+import qs.components
 
 // The big time behind the wallpaper's subject: drawn over the wallpaper and cut along the subject,
 // so the picture shows there. In the wallpaper's layer, so the cards lie on top of it.
@@ -82,23 +82,12 @@ PanelWindow {
             hideSource: DeepClock.masked
             visible: false
         }
-        Image {
-            id: mapImage
-            source: DeepClock.masked ? DeepClock.map : ""
-            asynchronous: true
-            visible: false
-        }
-        ShaderEffect {
+        Behind {
             anchors.fill: parent
-            visible: DeepClock.masked && mapImage.status === Image.Ready
-            readonly property var part: Frame.crop(mapImage.implicitWidth, mapImage.implicitHeight, win.screen?.width ?? 1, win.screen?.height ?? 1, Wallpapers.viewFor(DeepClock.picture))
-            property var source: flat
-            property var map: mapImage
-            property vector4d place: Qt.vector4d(win.margins.left / win.screen.width, win.margins.top / win.screen.height, win.width / win.screen.width, win.height / win.screen.height)
-            property vector4d crop: Qt.vector4d(part[0], part[1], part[2], part[3])
-            property real scale: win.screen.width / Math.max(1, mapImage.implicitWidth * part[2])
-            property real soft: 1
-            fragmentShader: Qt.resolvedUrl("../components/shaders/depth.frag.qsb")
+            on: DeepClock.masked
+            source: flat
+            screen: win.screen
+            place: Qt.vector4d(win.margins.left / win.screen.width, win.margins.top / win.screen.height, win.width / win.screen.width, win.height / win.screen.height)
         }
         Rectangle {
             anchors.fill: parent

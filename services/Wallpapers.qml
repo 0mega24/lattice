@@ -366,7 +366,7 @@ Singleton {
     // md5 of the image path. A missing map is built in the background, so the
     // next change to that wallpaper can use it.
     readonly property string wallmap: Qt.resolvedUrl("../scripts/wallmap").toString().replace("file://", "")
-    readonly property string mapDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/wallmap/"
+    readonly property string mapDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/wallmap/2/"
     property var mapQueue: []
     // A map was built, or the picture has no clear subject.
     signal mapReady

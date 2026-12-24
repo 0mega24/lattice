@@ -33,7 +33,7 @@ Item {
     property real forward: 1
     // The width of the digits for a height of 1.
     readonly property real aspect: line.advanceWidth / 100 / face.tall + 5 * (LockTheme.settings.clockSpacing ?? 0) / face.tall
-    readonly property bool cut: picture && (known?.map ?? "") !== "" && map.status === Image.Ready
+    readonly property bool cut: picture && (known?.map ?? "") !== "" && map.status === Image.Ready && covers.status === Image.Ready
 
     SystemClock {
         id: clock
@@ -177,6 +177,11 @@ Item {
         source: root.picture && root.known?.map || ""
         visible: false
     }
+    Image {
+        id: covers
+        source: root.picture && root.known?.map ? root.known.map.replace(/png$/, "cut.png") : ""
+        visible: false
+    }
     Item {
         id: face
         readonly property real tall: Math.max(0.1, digits.tightBoundingRect.height / 100)
@@ -235,11 +240,12 @@ Item {
             visible: root.cut
             property var source: flat
             property var map: map
+            property var cut: covers
             property vector4d place: Qt.vector4d((face.x + face.width * (1 - face.grow) / 2) / root.width, (face.y + face.height * (1 - face.grow) / 2) / root.height, face.width * face.grow / root.width, face.height * face.grow / root.height)
             property vector4d crop: Qt.vector4d(wallpaper.part[0], wallpaper.part[1], wallpaper.part[2], wallpaper.part[3])
             property real scale: root.width / Math.max(1, map.implicitWidth * wallpaper.part[2])
-            property real soft: 1
-            fragmentShader: Qt.resolvedUrl("depth.frag.qsb")
+            property real grow: root.known?.outline ?? 0
+            fragmentShader: Qt.resolvedUrl("behind.frag.qsb")
         }
     }
 }

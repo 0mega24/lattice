@@ -175,6 +175,7 @@ when the configuration is built:
 | `clockSize` | 0.08 to 0.5 | `0.24` | Height of the clock digits relative to the screen. Shrinks when the image leaves less room. |
 | `clockCover` | 0.05 to 0.6 | `0.35` | How much of the digits can go behind the subject when the shell places the clock. |
 | `clockWeight` | 100 to 900 | `700` | How bold the big clock is, as far as its font has weights. |
+| `clockOutline` | -12 to 20 | `0` | Moves the outline of the wallpaper's subject out (above 0) or in. In Edit widgets, [ and ] set it for one wallpaper. For an outline of your own, put a black and white picture in masks/ next to the wallpaper, with the wallpaper's name and .png. |
 | `clockSpacing` | -0.2 to 0.2 | `-0.05` | Space between the clock digits, relative to font size. Below 0 moves them closer. |
 | `fontClock` | text | `""` | Font for the big clock. Leave empty to use the text font. |
 | `clockAccent` | bool | `true` | Shows the clock's colon in the accent color. |
@@ -278,7 +279,7 @@ when the configuration is built:
 | `wallpaperTransitions` | object | `{}` | A transition per wallpaper file name, for example { "city.jpg": { "shader": "liquid" } }. |
 | `wallpaperFrames` | object | `{}` | Where each wallpaper sits on screen, by file name: { x, y, zoom }. Set in the wallpaper picker. |
 | `widgets` | list | `[{"item":"clock","screen":"primary","x":60,"y":-48},{"item":"media","screen":"primary","x":60,"y":-228},{"item":"system","screen":"primary","x":-24,"y":-24},{"item":"storage","screen":"primary","x":-408,"y":-24},{"item":"weather","screen":"primary","x":-24,"y":60}]` | The desktop widgets: { item, screen, x, y }. item: clock, system, storage, media, weather, date or calendar. screen: primary or an output name such as DP-2. x and y are pixels from the left and top edge, or from the right and bottom edge when negative. Arrange them with the desktop menu or `latticectl open widgets`. |
-| `clockPlaces` | object | `{}` | The big clock for each wallpaper, by file name: { x, y, size, layer }. x and y are its middle and size the height of its digits, from 0 to 1 of the screen. layer: auto (behind the subject), front or off. Set with the desktop menu, Edit widgets. |
+| `clockPlaces` | object | `{}` | The big clock for each wallpaper, by file name: { x, y, size, layer, outline }. x and y are its middle and size the height of its digits, from 0 to 1 of the screen. layer: auto (behind the subject), front or off. outline: how far the subject's outline moves out, in pixels. Set with the desktop menu, Edit widgets. |
 | `workRepos` | list | `[]` | Repos whose bd ready list the dashboard's Work tab shows. |
 | `bar` | object | `{"left":["mark","workspaces","window"],"center":["island"],"right":["privacy","stats","recording","tray","authix","status","notifications","power"]}` | Bar modules per group, in order. Unknown names are skipped; plugin:<name> loads plugins/<name>/Bar.qml. The bar of the main display. Edit in settings › bar. |
 | `barScreens` | object | `{"side":{"left":["mark","workspaces"],"center":["clock"],"right":[]}}` | The bar of the other displays: left, center and right as in bar, for one display by the name of its output (DP-2, HDMI-A-1), or as side for all that have no bar of their own. A module that a display does not have still opens there, from the right edge. |

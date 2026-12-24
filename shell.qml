@@ -58,6 +58,7 @@ ShellRoot {
         restoreMode: Binding.RestoreNone
         value: ({
                 picture: DeepClock.picture,
+                outline: DeepClock.outline,
                 map: DeepClock.masked && (DeepClock.found !== null || DeepClock.own.x !== undefined) ? DeepClock.map : "",
                 place: DeepClock.found !== null || DeepClock.own.x !== undefined ? DeepClock.place : null,
                 weather: Weather.ready ? Math.round(Weather.temperature) + "° " + Weather.summary : "",

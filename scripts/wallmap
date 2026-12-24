@@ -1,14 +1,19 @@
 #!/bin/sh
-# Builds the flip map for the "outline" wallpaper transition. Runs the Python
-# part below with $WALLMAP_PYTHON (the Nix package sets it) or the wallmap venv
+# Finds the subject of a wallpaper: for the "outline" transition and for what
+# goes behind it (big clock, load graph, lock screen). Runs the Python part
+# below with $WALLMAP_PYTHON (the Nix package sets it) or the wallmap venv
 # (see `wallmap install`).
 #
-#   wallmap IMAGE [--force]   build the map for one image
+#   wallmap IMAGE [--force]   build the maps for one image
 #   wallmap [warm] DIR        build maps for every image in DIR
-#   wallmap install           create the venv and fetch the model
+#   wallmap install           create the venv and fetch the models
 #
-# The map goes to ~/.cache/wallmap/<md5 of the image path>.png, or
-# <md5>.none when the image has no clear subject. The shell reads that path.
+# They go to ~/.cache/wallmap/2/: <md5 of the image path>.png is the flip map
+# and <md5>.cut.png how much of each point the subject covers. An image without
+# a clear subject has <md5>.none. The shell reads these paths.
+#
+# Your own subject: a black and white picture masks/<image name>.png in the
+# folder of the image, white where the subject is.
 VENV="${XDG_DATA_HOME:-$HOME/.local/share}/wallmap/venv"
 if [ "$1" = install ]; then
     python3 -m venv "$VENV" &&
@@ -24,18 +29,19 @@ import hashlib, os, sys
 
 MAX_SIDE = 1280         # longest map side, in pixels
 SD_RANGE = 16.0         # signed distance range stored in B, in map pixels
-MODEL = "birefnet-general-lite"
-CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "wallmap")
+CUT_SIDE = 2560         # longest side of the soft cut
+# The first one is for photos and paintings, the second for drawn characters.
+MODELS = ("birefnet-general-lite", "isnet-anime")
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "wallmap", "2")
 DATA = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "wallmap")
 os.environ.setdefault("U2NET_HOME", os.path.join(DATA, "models"))
 EXTS = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 
-_session = None
+_sessions = {}
 
 
-def session():
-    global _session
-    if _session is None:
+def session(model):
+    if model not in _sessions:
         import onnxruntime as ort
         from rembg import new_session
         # Two threads: the model must not starve the compositor and the
@@ -43,8 +49,8 @@ def session():
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = 2
         opts.inter_op_num_threads = 1
-        _session = new_session(MODEL, providers=["CPUExecutionProvider"], sess_opts=opts)
-    return _session
+        _sessions[model] = new_session(model, providers=["CPUExecutionProvider"], sess_opts=opts)
+    return _sessions[model]
 
 
 def key(path):
@@ -71,22 +77,104 @@ def noise(h, w, rng):
     return n
 
 
-def subject_mask(img):
-    """Binary subject mask, or None when the image has no clear subject."""
+def ask(img, model):
+    """What a model takes for the subject, 0..1, and how good that looks."""
     import cv2, numpy as np
     from rembg import remove
-    soft = np.asarray(remove(img, session=session(), only_mask=True), np.float32) / 255.0
-    unsure = float(((soft > 0.1) & (soft < 0.9)).mean())
-    mask = (soft > 0.5).astype(np.uint8)
-    # Drop specks under 0.2% of the image.
-    count, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
-    keep = np.zeros(count, np.uint8)
-    keep[1:] = stats[1:, cv2.CC_STAT_AREA] >= 0.002 * mask.size
-    mask = keep[labels]
-    cover = float(mask.mean())
-    if not (0.004 <= cover <= 0.7) or unsure > 0.1:
+    soft = np.asarray(remove(img, session=session(model), only_mask=True), np.float32) / 255.0
+    peak = float(np.percentile(soft, 99.5))
+    # The drawing model is sure of nothing: its best is 1. Where it sees nothing, that is not so.
+    if model == MODELS[1] and peak > 0.5:
+        soft = np.clip(soft / peak, 0, 1)
+    on = soft > 0.5
+    contours, _ = cv2.findContours(on.astype(np.uint8), cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
+    cover = float(on.mean())
+    unsure = float(((soft > 0.1) & (soft < 0.9)).sum()) / max(1, int((soft > 0.1).sum()))
+    # The length of the outline against the size: a circle has 3.5, line art over 20.
+    ragged = sum(len(c) for c in contours) / max(1.0, float(on.sum()) ** 0.5)
+    return soft, cover, unsure, ragged
+
+
+def contrast(img, mask):
+    """How clear the picture's own edge is along the outline. A tower in the haze that is no subject has little."""
+    import cv2, numpy as np
+    lab = cv2.GaussianBlur(cv2.cvtColor(np.asarray(img), cv2.COLOR_RGB2LAB).astype(np.float32), (0, 0), 1)
+    steep = np.hypot(np.linalg.norm(cv2.Sobel(lab, -1, 1, 0), axis=2), np.linalg.norm(cv2.Sobel(lab, -1, 0, 1), axis=2))
+    line = cv2.morphologyEx(mask, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)) > 0
+    return float(np.median(cv2.dilate(steep, np.ones((5, 5)))[line])) if line.any() else 0.0
+
+
+def whole(mask):
+    """Line art as the shape it draws: its gaps closed and its inside filled."""
+    import cv2, numpy as np
+    size = max(3, round(max(mask.shape) * 0.07)) | 1
+    pad = size
+    big = cv2.copyMakeBorder(mask, pad, pad, pad, pad, cv2.BORDER_CONSTANT)
+    big = cv2.morphologyEx(big, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size)))
+    contours, _ = cv2.findContours(big, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    out = np.zeros_like(big)
+    cv2.drawContours(out, contours, -1, 1, cv2.FILLED)
+    # The brush leaves bites: round them off, and keep every line.
+    soft = cv2.GaussianBlur(out.astype(np.float32), (0, 0), size / 5)
+    out = np.maximum((soft > 0.5).astype(np.uint8), cv2.dilate(cv2.copyMakeBorder(mask, pad, pad, pad, pad, cv2.BORDER_CONSTANT), np.ones((5, 5), np.uint8)))
+    return out[pad:-pad, pad:-pad]
+
+
+def refine(guide, soft):
+    """A guided filter: the edge of `soft` moves to the edges of the picture."""
+    import cv2
+    size = (2 * max(2, round(max(guide.shape) / 960)) + 1,) * 2
+    mean = lambda a: cv2.blur(a, size)
+    mg, ms = mean(guide), mean(soft)
+    a = (mean(guide * soft) - mg * ms) / (mean(guide * guide) - mg * mg + 1e-3)
+    return mean(a) * guide + mean(ms - a * mg)
+
+
+def subject(img, own=None):
+    """How much the subject covers, 0..1, as large as `img`; None without a clear one."""
+    import cv2, numpy as np
+    from PIL import Image
+    if own is not None:
+        soft = np.asarray(own.convert("L").resize(img.size, Image.LANCZOS), np.float32) / 255.0
+        return soft if (soft > 0.5).any() else None
+    small = img.copy()
+    small.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
+    soft, cover, unsure, ragged = ask(small, MODELS[0])
+    if cover > 0.4 or cover < 0.004 or unsure > 0.3 or ragged > 14:
+        drawn = ask(small, MODELS[1])
+        # A character that is there for sure, and not as line art.
+        if 0.05 <= drawn[1] <= 0.6 and drawn[2] < 0.5 and drawn[3] < 20:
+            soft, cover, unsure, ragged = drawn
+    # Line art is a hundred small parts, none of them sure.
+    lines = ragged > 30
+    if not 0.004 <= cover <= 0.7 or unsure > (0.6 if lines else 0.45):
         return None
-    return mask
+    mask = (soft > 0.5).astype(np.uint8)
+    if contrast(small, mask) < 80:
+        return None
+    if lines:
+        mask = whole(mask)
+        soft = cv2.GaussianBlur(mask.astype(np.float32), (0, 0), 1.2)
+    # Only what is of some size against the largest part, with the soft edge around it.
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    areas = stats[:, cv2.CC_STAT_AREA].copy()
+    areas[0] = 0
+    keep = (areas >= max(0.15 * areas.max(), 0.001 * mask.size)).astype(np.uint8)
+    if not keep.any():
+        return None
+    mask = keep[labels]
+    around = cv2.dilate(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 25)))
+    soft = soft * cv2.GaussianBlur(around.astype(np.float32), (0, 0), 3)
+    # Pinholes are mistakes of the model.
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(1 - mask, connectivity=4)
+    small_hole = (stats[:, cv2.CC_STAT_AREA] < 0.004 * mask.sum()).astype(np.uint8)
+    small_hole[0] = 0
+    holes = cv2.dilate(small_hole[labels], np.ones((5, 5), np.uint8))
+    soft = np.maximum(soft, holes.astype(np.float32) * cv2.dilate(mask, np.ones((3, 3), np.uint8)))
+    soft = cv2.resize(soft, img.size, interpolation=cv2.INTER_CUBIC)
+    guide = np.asarray(img.convert("L"), np.float32) / 255.0
+    # The faint rest around it would be a glow.
+    return np.clip((refine(guide, soft) - 0.25) / 0.6, 0, 1)
 
 
 def outline_param(mask, sd):
@@ -122,21 +210,27 @@ def outline_param(mask, sd):
 def build(path, force=False):
     path = os.path.abspath(path)
     base = key(path)
-    if not force and (os.path.exists(base + ".png") or os.path.exists(base + ".none")):
+    hand = os.path.join(os.path.dirname(path), "masks", os.path.splitext(os.path.basename(path))[0] + ".png")
+    done = next((base + e for e in (".png", ".none") if os.path.exists(base + e)), None)
+    if done and not force and not (os.path.exists(hand) and os.path.getmtime(hand) > os.path.getmtime(done)):
         return
     import cv2, numpy as np
     from PIL import Image
     os.makedirs(CACHE, exist_ok=True)
     img = Image.open(path).convert("RGB")
-    img.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
-    mask = subject_mask(img)
-    for old in (base + ".png", base + ".none"):
+    img.thumbnail((CUT_SIDE, CUT_SIDE), Image.LANCZOS)
+    cut = subject(img, Image.open(hand) if os.path.exists(hand) else None)
+    # The maps of the first version lay one folder higher.
+    before = os.path.join(os.path.dirname(CACHE), os.path.basename(base))
+    for old in [b + e for b in (base, before) for e in (".png", ".cut.png", ".none")]:
         if os.path.exists(old):
             os.remove(old)
-    if mask is None:
+    if cut is None:
         open(base + ".none", "w").close()
         print(f"{path}: no clear subject")
         return
+    scale = min(1, MAX_SIDE / max(cut.shape))
+    mask = (cv2.resize(cut, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) > 0.5).astype(np.uint8)
     din = cv2.distanceTransform(mask, cv2.DIST_L2, 5)
     dout = cv2.distanceTransform(1 - mask, cv2.DIST_L2, 5)
     sd = dout - din  # positive outside
@@ -155,9 +249,10 @@ def build(path, force=False):
     sdn = (np.clip(sd, -SD_RANGE, SD_RANGE) + SD_RANGE) / (2 * SD_RANGE)
     # OpenCV writes BGR: the file holds R = outline param, G = order, B = sd.
     out = np.dstack([to8(sdn), to8(order), to8(param)])
-    tmp = base + ".tmp.png"
-    cv2.imwrite(tmp, out)
-    os.replace(tmp, base + ".png")
+    # The map last: the shell looks for that one.
+    for name, picture in ((".cut.png", to8(cut)), (".png", out)):
+        cv2.imwrite(base + ".tmp.png", picture)
+        os.replace(base + ".tmp.png", base + name)
     print(f"{path}: {base}.png")
 
 
@@ -166,7 +261,8 @@ def main(argv):
         print(__doc__ or "usage: wallmap IMAGE [--force] | warm [DIR] | install", file=sys.stderr)
         return 2
     if argv[0] == "fetch":
-        session()
+        for model in MODELS:
+            session(model)
         return 0
     force = "--force" in argv
     argv = [a for a in argv if a != "--force"]

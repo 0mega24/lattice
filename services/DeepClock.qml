@@ -10,7 +10,7 @@ import "../components/place.js" as Place
 
 // The big clock behind the wallpaper's subject, on the primary. The subject comes from the map of
 // scripts/wallmap, so any wallpaper with a clear one gets it, whatever its transition is. The place
-// is worked out for each picture, or it is the one in Config.clockPlaces: { x, y, size, layer } by
+// is worked out for each picture, or it is the one in Config.clockPlaces: { x, y, size, layer, outline } by
 // file name, where x and y are the middle and size the height of the digits, as parts of the screen.
 Singleton {
     id: root
@@ -21,6 +21,8 @@ Singleton {
     // auto: behind the subject. front: over all of it. off: only the small clock.
     readonly property string layer: ["auto", "front", "off"].includes(own.layer) ? own.layer : "auto"
 
+    // How far the subject's outline is moved out, in pixels.
+    readonly property real outline: own.outline ?? Config.clockOutline
     // The map as a small picture, { w, h, on }, for the picture `of`; null without a subject.
     property var small: null
     property string of: ""
@@ -109,6 +111,12 @@ Singleton {
             x: place.x,
             y: place.y,
             size: Math.max(0.06, Math.min(0.6, place.size * by))
+        });
+    }
+    // The map holds the distance to the outline this far.
+    function widen(by) {
+        set({
+            outline: Math.max(-12, Math.min(20, outline + by))
         });
     }
     function cycle() {
