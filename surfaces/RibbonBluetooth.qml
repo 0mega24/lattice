@@ -20,7 +20,6 @@ Column {
             required property int index
             panel: root.panel
             key: index < 9 ? String(index + 1) : ""
-            height: Math.round(1.12 * root.panel.rowTall)
             icon: /head|ear|bud/i.test(modelData.icon) ? "headphones" : /keyboard/.test(modelData.icon) ? "keyboard" : /audio|speaker/.test(modelData.icon) ? "speaker" : /computer|display|video/.test(modelData.icon) ? "monitor" : "bluetooth"
             live: modelData.connected
             words: modelData.name || modelData.address

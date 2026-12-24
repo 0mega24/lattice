@@ -14,14 +14,14 @@ Lean {
     property var panel
     readonly property string name: modelData
     readonly property var what: Switches.all[name]
-    readonly property bool open: panel.open === name
+    readonly property bool open: panel.open === name || panel.also.includes(name)
     readonly property real t: panel.shown
     readonly property bool first: index === 0
     readonly property bool last: index === panel.names.length - 1
     readonly property Item body: content.item
     // As tall as it wants to be: its head, its content, and a little room below.
     readonly property bool bare: name === "levels" // the columns are the pieces
-    readonly property real head: bare ? 0 : 18 + 42 + 12
+    readonly property real head: bare ? 0 : headTop + headTall + 8
     readonly property real natural: head + known + (bare ? 0 : 14)
     // What it was, while the content is not loaded yet.
     property real known: 200
@@ -113,11 +113,13 @@ Lean {
 
     // The head. Its middle is that of the piece as far as it shows, or it stands at the top of the open one.
     readonly property real above: first ? panel.past : 0
-    readonly property real under: last ? panel.past : 0
-    readonly property bool low: goalH - above - under < 58
+    readonly property real under: last ? panel.past + (panel.open === name ? 0 : panel.hang) : 0
+    // One line, or two where the folded pieces are set that tall.
+    readonly property bool low: panel.low
     readonly property real headTall: low ? 22 : 42
+    readonly property real headTop: low ? 10 : 18
     readonly property real folded: above + (goalH - above - under - headTall) / 2
-    readonly property real headY: folded + ((first ? above + 8 : 18) - folded) * wideOpen
+    readonly property real headY: folded + ((first ? above + 8 : headTop) - folded) * wideOpen
     readonly property real words: Math.max(0, Math.min(1, (t - 0.4) / 0.6)) * (bare ? 1 - wideOpen : 1)
     Item {
         id: sign
@@ -207,7 +209,7 @@ Lean {
         id: view
         readonly property real side: root.bare ? 0 : 12
         x: side
-        y: root.bare ? root.above : root.headY + root.headTall + 12
+        y: root.bare ? root.above : root.headY + root.headTall + 8
         width: root.width - 2 * side
         height: Math.max(0, root.height - y - (root.bare ? 0 : 12) - root.under)
         contentHeight: root.bare ? height : root.body?.implicitHeight ?? 0
@@ -237,6 +239,18 @@ Lean {
                     authix: codesC
                 })[root.name] ?? null
         }
+    }
+    // More than fits: a slim bar beside it.
+    Rail {
+        x: root.width - 11
+        y: view.y
+        height: view.height
+        visible: view.clip && view.visible
+        opacity: view.opacity
+        slant: 0
+        share: view.height / Math.max(1, view.contentHeight)
+        at: view.contentY / Math.max(1, view.contentHeight - view.height)
+        onAsked: at => view.contentY = at * (view.contentHeight - view.height)
     }
     // The keys come back from a field.
     function keysBack() {

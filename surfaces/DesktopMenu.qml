@@ -10,9 +10,9 @@ import qs.components
 Item {
     id: root
     readonly property int letters: Math.round(Config.controlsText * Config.textScale)
-    readonly property int rowTall: Math.round(Config.controlsHeight * Config.textScale) - 4
+    readonly property int rowTall: Math.round(Config.controlsHeight * Config.textScale) - 2
     implicitWidth: Math.round(280 * Config.textScale)
-    implicitHeight: rows.implicitHeight + 24
+    implicitHeight: rows.implicitHeight + 16
 
     // The row the keys are for.
     property var chosen: null
@@ -44,7 +44,7 @@ Item {
     Column {
         id: rows
         x: 10
-        y: 12
+        y: 8
         width: parent.width - 20
         Label {
             x: 14

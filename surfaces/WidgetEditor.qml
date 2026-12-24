@@ -83,7 +83,7 @@ Item {
         }
         Column {
             id: lines
-            readonly property real tall: Math.round(50 * Config.textScale)
+            readonly property real tall: Math.round(Config.launcherHeight * Config.textScale)
             y: (root.out - 1) * parent.height
             spacing: Config.pieceGap
             opacity: Math.min(1, 2 * root.out)

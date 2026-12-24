@@ -14,7 +14,6 @@ Column {
             required property string modelData
             readonly property var what: Switches.all[modelData]
             panel: root.panel
-            height: Math.round(1.12 * root.panel.rowTall)
             lamp: true
             key: what.key
             icon: what.icon

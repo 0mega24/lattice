@@ -24,8 +24,11 @@ Item {
     function activate() {
         used();
     }
-    // The foot is always there: it has the number and the sign.
-    readonly property real foot: Math.min(74, height / 2)
+    // The foot is always there: it has the sign, and the number where the column is wide enough.
+    readonly property bool wide: width >= 48
+    readonly property real foot: Math.min(wide ? 74 : 42, height / 2)
+    readonly property alias under: hand.containsMouse
+    readonly property real round: Math.min(Theme.radiusPiece, width / 4)
     readonly property bool full: value > 0.97
     readonly property real low: full ? height : foot + (height - foot) * Math.max(0, Math.min(1, value))
     readonly property bool lit: focused || main && !panel?.chosen || hand.containsMouse || hand.pressed
@@ -34,13 +37,14 @@ Item {
         width: root.width
         height: root.height - root.low - root.panel.gap
         visible: !root.full && height > 4
-        radius: Math.min(Theme.radiusPiece, height / 2)
+        radius: Math.min(root.round, height / 2)
         color: root.panel.glass
     }
     Piece {
         y: root.height - height
         width: root.width
         height: root.low
+        radius: root.round
         color: root.off ? Colors.blend(root.panel.glass, Colors.glassInk, 0.1) : root.lit ? Colors.glassChosen : Colors.glassLit
         Behavior on color {
             ColorAnimation {
@@ -49,6 +53,7 @@ Item {
         }
     }
     Label {
+        visible: root.wide
         y: root.height - 66
         width: root.width
         height: 20
@@ -62,19 +67,19 @@ Item {
         width: 24
         height: 24
         x: (root.width - width) / 2
-        y: root.height - 40
+        y: root.height - (root.wide ? 40 : 33)
         opacity: root.off ? 0.6 : 1
         Icon {
             anchors.centerIn: parent
             visible: root.icon !== ""
             name: root.icon
-            size: 21
+            size: root.wide ? 21 : 18
             color: Colors.glassInk
         }
         AppIcon {
             visible: root.picture !== ""
             source: root.picture
-            size: 24
+            size: root.wide ? 24 : 20
         }
         Label {
             visible: root.icon === "" && root.picture === ""
@@ -95,7 +100,7 @@ Item {
             root.moved(100 * Math.max(0, Math.min(1, (root.height - root.foot - y) / (root.height - root.foot))));
         }
         onPressed: m => {
-            sign = m.y > root.height - 44;
+            sign = m.y > root.height - Math.min(44, root.foot);
             if (!sign)
                 set(m.y);
         }
