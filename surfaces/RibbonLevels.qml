@@ -89,7 +89,8 @@ Item {
         x: root.from
         y: root.height - height
         width: root.width - x
-        height: Math.min(natural, (root.height - root.gap) / 2)
+        // Half of the height, or more where the names leave some.
+        height: Math.min(natural, whole(Math.max((root.height - root.gap) / 2, root.height - root.gap - names.natural)))
         visible: nodes.length > 0
         readonly property var nodes: Audio.sinks.concat(Audio.sources.length > 1 ? Audio.sources : [])
         Repeater {
@@ -102,7 +103,7 @@ Item {
                 key: nth > 8 ? "" : modelData.isSink ? String(nth + 1) : "!@#$%^&*(".charAt(nth)
                 live: modelData === (modelData.isSink ? Audio.sink : Audio.source)
                 icon: !modelData.isSink ? "mic" : /head|ear|bud|bluez/i.test(modelData.name + modelData.description) ? "headphones" : "speaker"
-                words: modelData.description || modelData.name
+                words: Audio.nameOf(modelData)
                 onUsed: {
                     if (modelData.isSink)
                         Pipewire.preferredDefaultAudioSink = modelData;

@@ -220,7 +220,7 @@ when the configuration is built:
 | `showBusy` | bool | `true` | Also shows a CPU or GPU over 80 % busy, or a drive over 85 % full, while that lasts. |
 | `barSize` | 20 to 48 | `26` | Height of the bar groups. |
 | `barGap` | 0 to 24 | `4` | Space around the bar and between its groups. |
-| `barCut` | 0 to 14 | `2` | How round the corners are where two bar segments meet. Small values keep the gap even. The outer ends use the tile corner radius. |
+| `barCut` | 0 to 14 | `5` | How round the corners are where two bar segments meet. Small values keep the gap even. The outer ends use the tile corner radius. |
 | `barText` | 10 to 24 | `15` | Text size for the whole bar. The island has its own text size. |
 | `barPad` | 4 to 24 | `8` | Space on each side of a status icon and its value in the bar. |
 | `windowGap` | 0 to 24 | `4` | Shale's outer window gap (window_gap in its config), so the full-width bar covers it. |
