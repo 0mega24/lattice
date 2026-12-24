@@ -43,6 +43,11 @@ Singleton {
             };
         });
     }
+    // Whether a tiled or full-screen window is on the workspace that shows; a floating one leaves the desktop visible around it. Not
+    // from Shale's `visible`: that is still true for the old workspace while the switch moves, and nothing asks again after it.
+    function covered(screenName) {
+        return on(screenName).find(s => s.active)?.windows.some(w => !w.floats) ?? false;
+    }
     // The title of a window; that of the one with the keys follows it at once.
     function titleOf(window) {
         if (!window)
