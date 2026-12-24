@@ -21,9 +21,11 @@ Singleton {
     property var desktop: ({})
     // How full the battery was: [time, percent], a point for each change, of the last day (services/Switches.qml).
     property var batteryLog: []
+    // What the user wants to be told, and notes (services/Agenda.qml).
+    property var reminders: []
     property bool ready: false
 
-    readonly property var keys: ["seedColor", "baseColor", "launchCounts", "wallpaperLeads", "palette", "desktop", "batteryLog"]
+    readonly property var keys: ["seedColor", "baseColor", "launchCounts", "wallpaperLeads", "palette", "desktop", "batteryLog", "reminders"]
     readonly property string dir: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/lattice"
 
     function recordLaunch(id) {

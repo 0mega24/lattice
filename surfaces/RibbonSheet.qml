@@ -16,6 +16,7 @@ Item {
     }
     Piece {
         anchors.fill: parent
+        before: root.panel.side
         color: root.panel.glass
     }
     Flickable {
@@ -37,12 +38,17 @@ Item {
             spacing: 2
         }
     }
+    Steps {
+        column: list
+        slant: root.panel.side
+        middle: view.contentY + view.height / 2
+    }
     Rail {
         x: root.width - 11
         y: 8
         height: root.height - 16
         visible: view.interactive
-        slant: 0
+        slant: root.panel.side
         share: view.height / Math.max(1, view.contentHeight)
         at: view.contentY / Math.max(1, view.contentHeight - view.height)
         onAsked: at => view.contentY = at * (view.contentHeight - view.height)

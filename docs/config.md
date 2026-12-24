@@ -82,13 +82,16 @@ when the configuration is built:
 | `doNotDisturb` | bool | `false` | Hides notification pop-ups. Notifications still collect in the list. |
 | `weatherUnits` | `"celsius"`, `"fahrenheit"` | `"celsius"` | Units for the weather in the bar, dashboard and desktop widgets. |
 | `weatherLocation` | text | `""` | A city name, such as "Berlin", looked up on Open-Meteo. Leave empty to turn weather off. |
+| `calendarFeeds` | text | `""` | Addresses of calendars to show (iCal), with spaces between them. In Google Calendar: the settings of a calendar, Secret address in iCal format. An .ics file, or a file with one address per line, works too: use one with Nix, whose store everybody on the machine can read. |
+| `calendarNotice` | 0 to 120 | `10` | How long before an event the island tells it. 0 is never. |
+| `calendarEvery` | 5 to 240 | `15` | How often the calendars are read. |
 | `notesFile` | path | `"~/notes/lattice.md"` | The text file behind the notes on the dashboard's Work tab. |
 | `terminal` | path | `"~/.config/shale/terminal.sh"` | The command that opens a terminal. |
 | `controls` | `"quiet"`, `"night"`, `"awake"`, `"mode"`, `"profile"`, `"keyboard"`, `"dock"`, `"lyrics"`, `"record"`, `"lock"`, `"keys"`, `"settings"` | `["quiet","night","awake","mode","profile","keyboard","dock","lyrics","record","settings"]` | Which quick settings the control center shows, in order. Hidden ones still work by their key. Space turns one on or off; h and l move it. |
 | `barStatus` | `"switches"`, `"network"`, `"bluetooth"`, `"levels"`, `"battery"` | `["switches","network","bluetooth","levels","battery"]` | Status icons in the bar, in order. Each opens its section of the control center, which also has the hidden ones. |
 | `controlsAlone` | bool | `true` | An icon in the bar opens only its own section, below it. A click on the section's heading, or the . key, shows all of them. Off: all of them open every time. |
 | `controlsLevels` | `"volume"`, `"microphone"`, `"brightness"`, `"programs"` | `["volume","microphone","brightness","programs"]` | Sliders in the control center, in order. |
-| `launcherModes` | `"windows"`, `"run"`, `"calc"`, `"symbols"`, `"keys"`, `"clipboard"`, `"shell"` | `["windows","run","calc","symbols","keys","clipboard","shell"]` | Prefix modes in the launcher, in order. Apps (no prefix) are always on. |
+| `launcherModes` | `"windows"`, `"run"`, `"calc"`, `"symbols"`, `"keys"`, `"clipboard"`, `"shell"`, `"remind"` | `["windows","run","calc","symbols","keys","clipboard","shell","remind"]` | Prefix modes in the launcher, in order. Apps (no prefix) are always on. |
 | `dashboardTabs` | `"system"`, `"music"`, `"today"`, `"weather"`, `"storage"`, `"work"` | `["system","music","today","weather","storage","work"]` | Dashboard tabs, left to right; keys 1–9 open them in this order. Keep at least one. Music shows while a player runs, Weather once a location is set. |
 | `dashboardHeight` | 320 to 800 | `372` | Height of the dashboard. The shell's text size also scales it. |
 | `dashboardDim` | 0 to 0.9 | `0` | How much the rest of the screen darkens and blurs behind the dashboard. 0 leaves it as it is. |

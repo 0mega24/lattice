@@ -227,8 +227,13 @@ fn configure(outputs: &[Layout], before: &[Layout], all: bool) -> Vec<String> {
     // Turn screens on and move them before one goes off.
     let mut order: Vec<&Layout> = outputs.iter().collect();
     order.sort_by_key(|o| !o.enabled);
+    // Shale moves a screen without a set place when another one changes: each gets its place.
+    let changed = outputs.iter().any(|o| !before.contains(o));
     for output in order {
-        let args = changes(output, before.iter().find(|b| b.connector == output.connector));
+        let mut args = changes(output, before.iter().find(|b| b.connector == output.connector));
+        if changed && output.enabled && !args.iter().any(|a| a == "--pos") {
+            args.extend(["--pos".to_owned(), format!("{},{}", output.x, output.y)]);
+        }
         if args.is_empty() {
             continue;
         }
@@ -421,8 +426,7 @@ impl Displays {
             }
         }
         let before = layouts(&outputs);
-        let mut wanted = validate(&serde_json::to_value(profile)?, &outputs)?;
-        wanted.retain(|o| !before.contains(o));
+        let wanted = validate(&serde_json::to_value(profile)?, &outputs)?;
         if let Some(error) = configure(&wanted, &before, false).into_iter().next() {
             configure(&before, &layouts(&discover()?), true);
             return Err(error.into());

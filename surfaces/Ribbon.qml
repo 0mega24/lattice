@@ -20,8 +20,13 @@ Item {
     readonly property real wide: Math.min(Config.controlsWidth * Config.textScale, width - 2 * Config.pickerGap)
     // One piece alone hangs straight below its slice; all of them make the ribbon.
     readonly property bool alone: ShellState.alone
-    readonly property real below: Theme.barHeight + Theme.barInset
-    readonly property real start: alone ? Math.max(Theme.barInset, Math.min(width - wide - Theme.barInset, slot(open).x + slot(open).w / 2 - wide / 2)) : width - Config.pickerGap - wide
+    readonly property real below: (bar?.y ?? 0) + (bar?.groupY ?? 0) + Theme.barGroup + gap
+    // An edge leans only where a piece is beside it: the ribbon has its neighbours above and below, a single piece at its side. So that
+    // one is level below the bar, and its sides lean, as those of the dashboard.
+    readonly property real side: alone ? Theme.tanChosen : 0
+    readonly property real slim: Math.round(40 * Config.textScale)
+    readonly property real over: side * goals[0].h / 2 + Theme.barInset
+    readonly property real start: alone ? Math.max(slim + gap + over, Math.min(width - wide - over, slot(open).x + slot(open).w / 2 - wide / 2)) : width - Config.pickerGap - wide
     readonly property real high: alone ? below : (bar?.y ?? 0) + (bar?.groupY ?? 0)
     readonly property bool band: bar?.band ?? false
     readonly property color glass: band ? Colors.glassFull : Colors.glassBand
@@ -54,8 +59,10 @@ Item {
     // the height that is left the others open, the levels first, as long as all of one fits.
     readonly property int least: Math.round(220 * Config.textScale)
     readonly property bool low: foldTall < 58
+    // itemAt() does not tell when a piece is made: this does.
+    property int made: 0
     function need(name) {
-        return pieces_.itemAt(names.indexOf(name))?.natural ?? 300;
+        return made >= 0 && pieces_.itemAt(names.indexOf(name))?.natural || 300;
     }
     readonly property var plan: {
         const n = names.length, last = names[n - 1], tall = {}, also = [];
@@ -102,7 +109,7 @@ Item {
             return [
                 {
                     y: below,
-                    h: Math.min(pieces_.count > 0 ? pieces_.itemAt(0)?.natural ?? 300 : 300, height - below - Theme.barInset)
+                    h: Math.min(need(open), height - below - Theme.barInset)
                 }
             ];
         const found = [];
@@ -120,9 +127,15 @@ Item {
     Repeater {
         id: pieces_
         model: root.names
+        onItemAdded: root.made++
         RibbonPiece {
             panel: root
         }
+    }
+    // The way from the one to all: a folded slice beside it.
+    RibbonRest {
+        panel: root
+        visible: root.alone
     }
     readonly property Item piece: {
         for (let i = 0; i < pieces_.count; i++)

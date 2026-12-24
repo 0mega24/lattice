@@ -469,14 +469,13 @@ Item {
                     name: () => text,
                     can: () => false
                 });
-        // Where one display is alone there is nothing to arrange, and it cannot go off.
-        return (several ? [
-                {
-                    id: "map",
-                    map: true,
-                    rows: []
-                }
-            ] : []).concat([
+        // Where one display is alone there is nothing to arrange, and it cannot go off: the map only shows it.
+        return [
+            {
+                id: "map",
+                map: true,
+                rows: []
+            },
             {
                 id: "screen",
                 head: d.selected ? d.selected.description || d.selected.connector : Tr.t("displays.noneChosen"),
@@ -503,6 +502,6 @@ Item {
                         can: () => !Displays.busy
                     })] : [line("how1", Tr.t("displays.how1")), line("how2", Tr.t("displays.how2")), line("how3", Tr.t("displays.how3"))])
             }
-        ]);
+        ];
     }
 }

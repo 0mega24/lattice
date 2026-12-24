@@ -16,7 +16,8 @@ Item {
             symbols: [":", Tr.t("mode.symbols")],
             keys: ["?", Tr.t("mode.keys")],
             clipboard: ["#", Tr.t("mode.clipboard")],
-            shell: ["!", Tr.t("mode.shell")]
+            shell: ["!", Tr.t("mode.shell")],
+            remind: ["+", Tr.t("mode.remind")]
         })
     // A mode that is off is not in the line, and its sign is plain text.
     readonly property var modes: Config.launcherModes.map(name => known[name])
@@ -108,6 +109,29 @@ Item {
                     run: a[3]
                 }));
     }
+    // The typed one, and what there is: enter does it.
+    function reminders() {
+        const r = words ? Agenda.read(words, 0) : null, told = r?.at ? `${Tr.date(new Date(r.at), Tr.t("date.long"))}, ${Qt.formatTime(new Date(r.at), Config.use24Hour ? "HH:mm" : "h:mm ap")}` : Tr.t("agenda.note");
+        const fresh = r?.text ? [
+            {
+                name: r.text,
+                note: told,
+                more: r.every ? `${told}, ${Tr.t("agenda.every." + r.every)}` : told,
+                mark: "plus",
+                run: () => Agenda.add(words, 0)
+            }
+        ] : [];
+        return fresh.concat(Agenda.next.filter(n => !words || matches(n.text)).map(n => ({
+                    name: n.text,
+                    note: Agenda.when(n),
+                    more: n.kind === "event" ? Tr.t("agenda.calendar") : Tr.t("agenda.doIt"),
+                    mark: n.kind === "event" ? "calendar" : n.every ? "rotate" : "bell",
+                    run: () => {
+                        if (n.kind !== "event")
+                            Agenda.done(n.id);
+                    }
+                })));
+    }
     readonly property var results: {
         switch (mode) {
         case "@":
@@ -159,6 +183,8 @@ Item {
             });
         case "!":
             return actions();
+        case "+":
+            return reminders();
         }
         return apps();
     }

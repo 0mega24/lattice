@@ -8,6 +8,7 @@ import qs.components
 // The day: the time, large, what there is to say about it, and as many months as there is room for. They can go to others.
 Item {
     id: root
+    property var panel
     readonly property real k: Config.textScale
     readonly property string time: Qt.formatTime(Clock.date, Config.use24Hour ? "HH:mm" : "h:mm ap").split(" ")[0]
     // The week as ISO counts it: the one its thursday is in.
@@ -52,7 +53,13 @@ Item {
         id: sheet
         property int offset: 0
         readonly property real between: 44 * root.k
-        readonly property int fit: Math.max(1, Math.min(4, Math.floor((width + between) / (250 * root.k + between))))
+        // What is to come stands at the right of the months, where there is room for one beside it.
+        readonly property real aside: width >= 440 * root.k ? Math.round(Math.max(190 * root.k, Math.min(340 * root.k, width * 0.38))) : 0
+        // With little room it stands beside the months only, and the clock has the whole width.
+        readonly property bool tight: width < 540 * root.k
+        readonly property real room: width - (aside ? aside + between : 0)
+        readonly property int fit: Math.max(1, Math.min(4, Math.floor((room + between) / (230 * root.k + between))))
+        property real day: 0
         // The rows of all the months are as high as the longest one leaves room for.
         readonly property int weeks: {
             const d = Clock.date;
@@ -72,12 +79,15 @@ Item {
                 offset--;
             else if (key === Qt.Key_Home || key === Qt.Key_T)
                 offset = 0;
+            else if (key === Qt.Key_N && aside)
+                agenda.write();
             else
                 return false;
             return true;
         }
         Upright {
             height: sheet.clockTall
+            width: sheet.tight ? sheet.width : sheet.room
             Label {
                 id: clock
                 height: parent.height
@@ -105,9 +115,15 @@ Item {
                 }
                 DashText {
                     width: parent.width
-                    text: [Tr.t("today.week", {
-                            n: root.week
-                        }), root.sun].filter(w => w).join(", ")
+                    text: Tr.t("today.week", {
+                        n: root.week
+                    })
+                    color: Colors.glassDim
+                }
+                DashText {
+                    width: parent.width
+                    visible: text !== ""
+                    text: root.sun
                     color: Colors.glassDim
                 }
             }
@@ -120,7 +136,7 @@ Item {
                 Column {
                     id: one
                     required property int index
-                    width: (sheet.width - (sheet.fit - 1) * sheet.between) / sheet.fit
+                    width: (sheet.room - (sheet.fit - 1) * sheet.between) / sheet.fit
                     Upright {
                         height: Math.round(34 * root.k)
                         DashText {
@@ -167,6 +183,9 @@ Item {
                     }
                     DashMonth {
                         id: days
+                        open: sheet.aside > 0
+                        picked: sheet.day
+                        onUsed: day => sheet.day = sheet.day === day ? 0 : day
                         width: parent.width
                         offset: sheet.offset + one.index
                         // The next month says it itself when there is one beside this.
@@ -176,7 +195,22 @@ Item {
                 }
             }
         }
+        DashAgenda {
+            id: agenda
+            visible: sheet.aside > 0
+            panel: root.panel
+            x: sheet.room + sheet.between
+            width: sheet.aside
+            y: sheet.tight ? sheet.clockTall : 0
+            height: sheet.height - y
+            day: sheet.day
+            onCleared: sheet.day = 0
+            HoverHandler {
+                id: agendaHover
+            }
+        }
         WheelHandler {
+            enabled: !agenda.visible || !agendaHover.hovered
             onWheel: w => sheet.offset += w.angleDelta.y > 0 ? -1 : 1
         }
     }

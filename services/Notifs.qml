@@ -14,24 +14,49 @@ Singleton {
     readonly property alias tracked: server.trackedNotifications
     readonly property int count: history.length
 
+    // What the shell itself has to say (services/Agenda.qml), in the shape of a notification: {key, appName, sign, summary, body, stays,
+    // actions}. One that `stays` is in the island until it is dealt with.
+    property var own: []
+    property int serial: 0
+    function tell(notice) {
+        untell(notice.key);
+        const id = --serial, one = Object.assign({
+            id,
+            appIcon: "",
+            image: "",
+            urgency: 1,
+            time: Date.now()
+        }, notice);
+        own = own.concat([one]);
+        history = [Object.assign({}, one, {
+                actions: []
+            })].concat(history).slice(0, 60);
+        toasts = [one].concat(toasts).slice(0, 4);
+    }
+    function untell(key) {
+        const one = own.find(n => n.key === key);
+        if (one)
+            remove(one.id);
+    }
+
     function remove(id) {
         history = history.filter(n => n.id !== id);
         dropToast(id);
-        const live = lookup(id);
-        if (live)
-            live.dismiss();
+        own = own.filter(n => n.id !== id);
+        server.trackedNotifications.values.find(n => n.id === id)?.dismiss();
     }
     function dropToast(id) {
         toasts = toasts.filter(n => n.id !== id);
     }
     function lookup(id) {
-        return server.trackedNotifications.values.find(n => n.id === id) || null;
+        return server.trackedNotifications.values.find(n => n.id === id) ?? own.find(n => n.id === id) ?? null;
     }
     function clear() {
         for (const n of server.trackedNotifications.values.slice())
             n.dismiss();
         history = [];
         toasts = [];
+        own = [];
     }
     function icon(n) {
         const image = n?.image || n?.appIcon || "";

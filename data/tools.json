@@ -18,7 +18,7 @@
   { "command": "playerctl", "nix": "playerctl", "required": false, "feature": "media keys" },
   { "command": "pactl", "nix": "pulseaudio", "required": false, "feature": "volume keys, sound in recordings" },
   { "command": "qalc", "nix": "libqalculate", "required": false, "feature": "calculator in the launcher (= mode)" },
-  { "command": "curl", "nix": "curl", "required": false, "feature": "weather and lyrics" },
+  { "command": "curl", "nix": "curl", "required": false, "feature": "weather, lyrics and calendars" },
   { "command": "xdg-open", "nix": "xdg-utils", "required": false, "feature": "open saved screenshots and recordings" },
   { "command": "gowall", "nix": null, "required": false, "feature": "wallpaper colours for the theme (the 0mega24/gowall fork; nixpkgs gowall is another program)" },
   { "command": "shalec", "nix": null, "required": false, "feature": "Shale control: windows, displays, keybinds (comes with Shale)" },

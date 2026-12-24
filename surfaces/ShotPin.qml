@@ -17,7 +17,7 @@ PanelWindow {
     // One made in the capture tool starts where it was taken, as large as it was.
     readonly property real fit: modelData.width ? modelData.width : Math.min(screen.width * Config.pinSize, screen.height * Config.pinSize / ratio, picture.implicitWidth || 400)
     property real zoom: 1
-    property real left: modelData.x ?? (screen.width - fit) / 2
+    property real across: modelData.x ?? (screen.width - fit) / 2
     property real above: modelData.y ?? (screen.height - fit * ratio) / 2
     screen: modelData.screen
     anchors {
@@ -25,7 +25,7 @@ PanelWindow {
         top: true
     }
     margins {
-        left: Math.round(win.left)
+        left: Math.round(win.across)
         top: Math.round(win.above)
     }
     implicitWidth: Math.max(40, Math.round(fit * zoom))
@@ -73,13 +73,13 @@ PanelWindow {
         onPositionChanged: event => {
             if (!pressed)
                 return;
-            win.left = Math.max(40 - win.width, Math.min(win.screen.width - 40, win.left + event.x - from.x));
+            win.across = Math.max(40 - win.width, Math.min(win.screen.width - 40, win.across + event.x - from.x));
             win.above = Math.max(0, Math.min(win.screen.height - 40, win.above + event.y - from.y));
         }
         onWheel: event => {
             const next = Math.max(0.2, Math.min(4, win.zoom * (event.angleDelta.y > 0 ? 1.1 : 1 / 1.1)));
             // Around the middle.
-            win.left -= win.fit * (next - win.zoom) / 2;
+            win.across -= win.fit * (next - win.zoom) / 2;
             win.above -= win.fit * win.ratio * (next - win.zoom) / 2;
             win.zoom = next;
         }

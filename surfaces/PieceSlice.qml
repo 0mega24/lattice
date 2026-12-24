@@ -6,5 +6,7 @@ StatusSlice {
     band: bar.band
     shown: what.there ?? true
     inside: bar.joined(name)
+    leads: bar.ends(name, 0)
+    trails: bar.ends(name, -1)
     onPressed: bar.openPiece(name, this)
 }

@@ -12,6 +12,10 @@ Column {
     property bool spare: true
     property real row: 30
     property bool weekdays: true
+    // A day can be pressed; `picked` is the one that is.
+    property bool open: false
+    property real picked: 0
+    signal used(real day)
     readonly property real cell: width / 7
     // A string only signals when the day changes, so the days are not made again each minute.
     readonly property string todayKey: Clock.date.getFullYear() + "-" + Clock.date.getMonth() + "-" + Clock.date.getDate()
@@ -60,7 +64,7 @@ Column {
                     y: (root.row - height) / 2
                     height: Math.min(root.row - 2, Math.round(33 * Config.textScale))
                     radius: Math.min(Theme.radiusBar, width / 4)
-                    color: now ? Colors.accent : "transparent"
+                    color: now ? Colors.accent : root.picked === date.getTime() ? Colors.glassChosen : Colors.alpha(Colors.accent, hand.containsMouse ? 0.16 : 0)
                     visible: inside || root.spare
                     DashText {
                         anchors.centerIn: parent
@@ -68,6 +72,24 @@ Column {
                         weight: Font.Bold
                         opacity: day.inside ? 1 : 0.35
                         color: day.now ? Colors.onAccent : day.index > 4 ? Colors.glassFaint : Colors.glassInk
+                    }
+                    // Something is on that day.
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: parent.height - 5
+                        width: 4
+                        height: 4
+                        radius: 2
+                        visible: day.inside && Agenda.busy[day.date.getTime()] === true
+                        color: day.now ? Colors.onAccent : Colors.accent
+                    }
+                    MouseArea {
+                        id: hand
+                        anchors.fill: parent
+                        enabled: root.open && day.inside
+                        hoverEnabled: enabled
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.used(day.date.getTime())
                     }
                 }
             }

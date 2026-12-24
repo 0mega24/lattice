@@ -1,0 +1,36 @@
+// services/remind.mjs: what a typed reminder means. Now is Thursday, 24 December 2026, 14:00.
+import assert from "node:assert";
+import { next, parse } from "../services/remind.mjs";
+const now = new Date(2026, 11, 24, 14, 0).getTime();
+const at = (y, m, d, h, i = 0) => new Date(y, m - 1, d, h, i).getTime();
+const say = (typed, text, when, every = "") => assert.deepEqual(parse(typed, now), { text, at: when, every }, typed);
+say("in 20 min tea", "tea", now + 1200000);
+say("tea in an hour", "tea", now + 3600000);
+say("in 1.5 h leave", "leave", now + 5400000);
+say("tomorrow 15:00 call Ana", "call Ana", at(2026, 12, 25, 15));
+say("call Ana tomorrow 3pm", "call Ana", at(2026, 12, 25, 15));
+say("tomorrow 9 standup", "standup", at(2026, 12, 25, 9));
+say("tomorrow", "", at(2026, 12, 25, 9));
+say("12am sleep", "sleep", at(2026, 12, 25, 0));
+say("13:00 lunch", "lunch", at(2026, 12, 25, 13));
+say("16:30 train", "train", at(2026, 12, 24, 16, 30));
+say("thu 13:00 swim", "swim", at(2026, 12, 31, 13));
+say("fri swim", "swim", at(2026, 12, 25, 9));
+say("3 jan 10:15 dentist", "dentist", at(2027, 1, 3, 10, 15));
+say("jan 3rd dentist", "dentist", at(2027, 1, 3, 9));
+say("2027-02-01 rent", "rent", at(2027, 2, 1, 9));
+say("in 2 weeks visa", "visa", at(2027, 1, 7, 9));
+say("every mon 9 plan", "plan", at(2026, 12, 28, 9), "week");
+say("every day 8:00 pills", "pills", at(2026, 12, 25, 8), "day");
+say("every weekday 13:30 walk", "walk", at(2026, 12, 25, 13, 30), "weekday");
+say("monthly rent", "rent", at(2027, 1, 24, 9), "month");
+// Words with numbers in them stay words.
+say("buy 2 lamps", "buy 2 lamps", 0);
+say("buy milk for 2.50", "buy milk for 2.50", 0);
+say("read chapter 10", "read chapter 10", 0);
+say("marathon photos", "marathon photos", 0);
+say("remind me to pay at 17", "pay", at(2026, 12, 24, 17));
+assert.equal(next(at(2026, 1, 31, 9), "month", at(2026, 2, 1, 0)), at(2026, 2, 28, 9), "the last day of a short month");
+assert.equal(next(at(2026, 12, 18, 9), "weekday", at(2026, 12, 18, 10)), at(2026, 12, 21, 9), "friday, then monday");
+assert.equal(next(at(2026, 1, 1, 9), "day", now), at(2026, 12, 25, 9), "days that were missed do not come back one by one");
+console.log("remind: ok");

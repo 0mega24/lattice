@@ -42,6 +42,7 @@ Item {
                 panel: root.panel
                 visible: index < root.fits
                 main: modelData === "volume"
+                slant: root.panel.side
                 width: root.thin
                 height: root.height
                 value: program ? program.audio?.volume ?? 0 : modelData === "volume" ? Audio.volume / 100 : modelData === "microphone" ? Audio.micVolume / 100 : Brightness.percent / 100
@@ -66,12 +67,16 @@ Item {
             }
         }
     }
+    // How far a box beside the columns stands to the right.
+    function aside(box) {
+        return panel.side * (height / 2 - box.y - box.height / 2);
+    }
     readonly property real from: fits * (thin + gap)
     RibbonSheet {
         id: names
         panel: root.panel
-        x: root.from
-        width: root.width - x
+        x: root.from + root.aside(names)
+        width: root.width - root.from
         height: root.height - [outs, ins].reduce((a, s) => a + (s.visible ? s.height + root.gap : 0), 0)
         Repeater {
             model: all.count
@@ -92,9 +97,9 @@ Item {
         title: Tr.t("sound.output")
         nodes: Audio.sinks
         used: Audio.sink
-        x: root.from
+        x: root.from + root.aside(outs)
         y: root.height - height - (ins.visible ? ins.height + root.gap : 0)
-        width: root.width - x
+        width: root.width - root.from
         height: root.tight ? Math.min(natural, whole(root.spare - ins.height)) : natural
         onPicked: node => Pipewire.preferredDefaultAudioSink = node
     }
@@ -105,9 +110,9 @@ Item {
         nodes: Audio.sources
         used: Audio.source
         input: true
-        x: root.from
+        x: root.from + root.aside(ins)
         y: root.height - height
-        width: root.width - x
+        width: root.width - root.from
         height: root.tight ? Math.min(natural, whole(Math.max(root.spare / 3, root.spare - outs.natural))) : natural
         onPicked: node => Pipewire.preferredDefaultAudioSource = node
     }
