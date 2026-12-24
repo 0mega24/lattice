@@ -65,3 +65,30 @@ the fallback:** when the QML does not load there is no prompt.
 
 Everything about windows, workspaces and displays goes through `services/Shale.qml` and the `windows` and `displays` helpers. A surface
 draws the properties it is given and does not call `shalec`: Shale's interface will change, and this keeps the change in one place.
+
+## Power and speed
+
+The shell runs all day, so what counts is what it does while nothing happens. Measured on a laptop (i7-1355U, 1920x1200) on
+2026-12-24:
+
+| Situation | Frames a second | Processor, of one core |
+|---|---|---|
+| nothing happens | about 1 | 0.7 %, with all helpers |
+| music plays, a window over the desktop | 20 (8 on battery) | about 6 % |
+| music plays, empty desktop with the song widget | 60 in all windows | about 12 % |
+
+About 95 MB of memory in daily use, and 0.4 to 0.6 s from start to loaded. Opening and closing the five large panels ten times leaves
+the memory where it was after the second time.
+
+Rules that keep it so:
+
+- **A frame costs more than the code behind it.** The compositor blurs the glass again for each one. Nothing animates without an end while the
+  user does nothing; what follows the music takes steps (`barsRate`, `barsRateBattery`).
+- **No polling for what sends events.** Windows, network, sound, battery and mounts send events. Readings of the load have no
+  event: one helper reads them every 2 s while something shows them, every 10 s to watch for a busy part, else never.
+- **What nobody sees rests.** A part counts itself in with `Uses` while it shows. Desktop widgets rest under tiled windows, and the
+  readings stop while the session is away.
+- **Heavy work runs once and is kept:** previews, side pictures and subject maps are in `~/.cache`.
+
+To count frames, start the shell with `QSG_RENDER_TIMING=1` and
+`QT_LOGGING_RULES="qt.scenegraph.time.renderloop.debug=true"`, and count `frame rendered` in its log.

@@ -60,6 +60,8 @@ Singleton {
     property bool dock
     property int dockApps
     property bool reduceMotion
+    property int barsRate
+    property int barsRateBattery
     property bool nightLight
     property int nightLightTemp
     property var bar

@@ -150,6 +150,8 @@ when the configuration is built:
 | `barSolid` | 0 to 1 | `1` | Opacity of the full-width bar, in monocle and where it auto-hides. 1 is fully opaque. |
 | `barHide` | `"monocle"`, `"side"` | `[]` | Where the bar stays hidden until the pointer reaches the top edge. It hides again after the hide delay. |
 | `reduceMotion` | bool | `false` | Shorten or skip animations. |
+| `barsRate` | 0 to 60 | `20` | How often the bars that move with the music change. More is smoother and costs more power. 0 keeps them still. |
+| `barsRateBattery` | 0 to 60 | `8` | The same while a laptop runs on its battery. 0 keeps them still. |
 | `sideWallpaper` | `"place"`, `"horizon"`, `"facets"`, `"mist"`, `"same"` | `"place"` | What other displays show. Horizon extends the wallpaper's edge in low poly; Facets mirrors it into low-poly shards; Mist fades the edge into soft, dark light; Same shows the whole wallpaper. By position uses Horizon beside the main display and Same above or below it. |
 | `wallpaperCrossing` | `"match"`, `"stretch"`, `"shards"`, `"wave"`, `"fade"`, `"together"`, `"separate"` | `"match"` | How a new wallpaper reaches the other displays. Stretch pulls the edge outward; Shards flips triangles; Wave continues the main display's transition; Fade cross-fades; All at once plays the same transition everywhere; Each on its own plays it on each display when its image is ready; Match style fits the Other displays setting. |
 | `desktopWidgets` | `"always"`, `"desktop"`, `"off"` | `"always"` | When desktop widgets appear. |
