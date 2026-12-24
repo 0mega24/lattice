@@ -74,6 +74,10 @@ assert.ok(valid(tabs, ["b", "a"]));
 assert.ok(!valid(tabs, ["a", "typo"]), "an unknown name");
 assert.ok(!valid(tabs, []), "fewer than min");
 assert.ok(valid({ type: "list" }, ["anything"]));
+// A name from an older version becomes what it is now, once each.
+const older = { ...tabs, was: { old: ["a", "b"] } };
+assert.deepEqual(layer([older], "/home/u", { tabs: ["b", "old"] }).tabs, ["b", "a"]);
+assert.ok(!valid(older, ["old", "typo"]));
 
 // Config.qml declares each setting with the QML type of the schema and no default of its own.
 const qml = read("config/Config.qml");

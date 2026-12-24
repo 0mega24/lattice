@@ -202,7 +202,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             textFormat: Text.StyledText
-            readonly property string now: Qt.formatTime(clock.date, LockTheme.use24Hour ? "HH:mm" : "h:mm")
+            readonly property string now: Qt.formatTime(clock.date, LockTheme.use24Hour ? "HH:mm" : "h:mm ap").split(" ")[0]
             text: LockTheme.settings.clockAccent === false ? now : now.replace(":", `<font color="${LockTheme.accent}">:</font>`)
             color: root.ink
             font.family: digits.font.family

@@ -147,9 +147,9 @@ ShellRoot {
         function media(action: string): void {
             Media.command(action);
         }
-        // Open the dashboard on a tab, by its index in Config.dashboardTabs (0 is the first).
+        // Open the dashboard on a piece, by its index in Config.dashboardTabs (0 is the first).
         function dashboard(tab: int): void {
-            ShellState.dashTab = tab;
+            ShellState.dash = Config.dashboardTabs[tab] ?? ShellState.dash;
             if (ShellState.panel !== "dashboard")
                 ShellState.open("dashboard");
         }

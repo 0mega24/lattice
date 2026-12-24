@@ -32,16 +32,20 @@ Item {
     // Where the open panel sits: under its control, or centred when floating.
     readonly property bool isFloating: floating.includes(shown)
     // The centre the panel hangs from: its control, or without one (opened by
-    // a key) the island for the dashboard and the right group for the rest.
-    readonly property real anchorX: ShellState.origin.width > 0 ? ShellState.origin.x + ShellState.origin.width / 2 : shown === "dashboard" ? width / 2 : width - Theme.barInset - contentW / 2
+    // a key) the right group.
+    readonly property real anchorX: ShellState.origin.width > 0 ? ShellState.origin.x + ShellState.origin.width / 2 : width - Theme.barInset - contentW / 2
     // The wallpaper ribbon has no frame: it slides in from the right edge and has its gap (pickerGap) in itself, as tall as the screen.
     readonly property bool atEdge: shown === "wallpapers"
     // The ribbon is of pieces of glass with no frame around them: it takes the whole window and grows out of the bar.
-    readonly property bool loose: shown === "controls"
+    readonly property var solo: ["controls", "dashboard"]
+    readonly property bool loose: solo.includes(shown)
     // What the bar and the island must know: how far the ribbon is out, and where it begins.
-    readonly property real out: loose ? t : 0
-    readonly property real reach: loose ? loader.item?.start ?? width : width
+    readonly property real out: shown === "controls" ? t : 0
+    readonly property real reach: shown === "controls" ? loader.item?.start ?? width : width
+    // How far the island has opened into the dashboard.
+    readonly property real band: shown === "dashboard" ? t : 0
     property Item bar
+    property Item island
     readonly property bool bare: atEdge || loose
     // The desktop menu opens at the pointer, kept on screen.
     readonly property bool atPointer: shown === "desktop"
@@ -92,6 +96,12 @@ Item {
             closeAnim.restart();
             return;
         }
+        // Those that grow out of the bar go back into it before the next one comes.
+        if (shown !== "" && t > 0 && shown !== panel && (loose || solo.includes(panel))) {
+            openAnim.stop();
+            closeAnim.restart();
+            return;
+        }
         if (shown !== "" && t > 0) {
             shown = panel;
             // The old panel was still closing: turn back, or the new one shrinks away with it.
@@ -125,12 +135,16 @@ Item {
             easing.bezierCurve: root.loose ? Motion.expressive : Motion.exit
         }
         ScriptAction {
-            script: root.shown = ""
+            script: {
+                root.shown = root.panel;
+                if (root.shown !== "")
+                    openAnim.restart();
+            }
         }
     }
 
     function handleKey(event) {
-        return root.t > 0 && loader.item?.handleKey ? loader.item.handleKey(event) : false;
+        return root.t > 0 && shown === panel && loader.item?.handleKey ? loader.item.handleKey(event) : false;
     }
 
     function handleRelease(event) {
@@ -205,40 +219,13 @@ Item {
     }
     Component {
         id: dashboardC
-        Panel {
-            title: "dashboard"
-            shortcut: "super a"
-            implicitWidth: Theme.panelWide
-            keys: [["1-" + dash.tabs.length, "tab"], ["tab", "next"]].concat(dash.tabName === "overview" ? [["space", "play"], ["[ ]", "track"]] : []).concat(dash.folds ? [["o", dash.unfolded ? "fold" : "all parts"]] : []).concat(dash.scrolls ? [["j k", "scroll"]] : []).concat([["esc", "close"]])
-            // Tab / Shift+Tab, Left / Right and 1-6 switch tabs; on the overview, space and [ ] drive the player.
-            function handleKey(event) {
-                const last = dash.tabs.length - 1;
-                const k = event.key;
-                if (k === Qt.Key_Tab || k === Qt.Key_Right || k === Qt.Key_L)
-                    ShellState.dashTab = Math.min(last, ShellState.dashTab + 1);
-                else if (k === Qt.Key_Backtab || k === Qt.Key_Left || k === Qt.Key_H)
-                    ShellState.dashTab = Math.max(0, ShellState.dashTab - 1);
-                else if (k >= Qt.Key_1 && k <= Qt.Key_1 + last)
-                    ShellState.dashTab = k - Qt.Key_1;
-                else if (dash.scrolls && (k === Qt.Key_J || k === Qt.Key_Down))
-                    dash.scroll(1);
-                else if (dash.scrolls && (k === Qt.Key_K || k === Qt.Key_Up))
-                    dash.scroll(-1);
-                else if (dash.folds && k === Qt.Key_O)
-                    dash.unfolded = !dash.unfolded;
-                else if (dash.tabName === "overview" && Media.active && k === Qt.Key_Space)
-                    Media.active.togglePlaying();
-                else if (dash.tabName === "overview" && Media.active && k === Qt.Key_BracketLeft)
-                    Media.active.previous();
-                else if (dash.tabName === "overview" && Media.active && k === Qt.Key_BracketRight)
-                    Media.active.next();
-                else
-                    return false;
-                return true;
-            }
-            Dashboard {
-                id: dash
-            }
+        Dashboard {
+            implicitWidth: root.width
+            implicitHeight: root.height
+            height: root.height
+            shown: root.t
+            solid: root.bar?.band ?? false
+            island: root.island
         }
     }
 }

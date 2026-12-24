@@ -64,6 +64,8 @@ Singleton {
     property var controls
     property var launcherModes
     property var dashboardTabs
+    property int dashboardHeight
+    property real dashboardDim
     property string lockBackdrop
     property string lockPrompt
     property real lockRingSize

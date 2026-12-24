@@ -56,7 +56,7 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
 - A new setting goes in `data/settings.json` and as a typed property with no default in `Config.qml`
   (`tests/config.mjs` checks both), then `make docs`. The home-manager option comes from the schema too (`nix/hm-module.nix`). A setting with a section gets its settings row from the
   schema; hand-made rows are only for actions (keep awake, screens off) and editors (bar, displays).
-- A list of parts (controls chips, launcher modes, dashboard tabs) is a `list` setting with
+- A list of parts (controls chips, launcher modes, dashboard pieces) is a `list` setting with
   `choices`; the surface keeps a name-to-part map, as `Bar.modules` does. A new part: add it to both.
 - Every new row has a key and works with the mouse too. Panels list their keys in the footer.
 - Motion uses the Motion tokens only. No literal durations.

@@ -81,13 +81,15 @@ when the configuration is built:
 | `doNotDisturb` | bool | `false` | Keep notifications in the list without showing them. |
 | `weatherUnits` | `"celsius"`, `"fahrenheit"` | `"celsius"` | Units for the weather in the bar, dashboard and desktop widgets. |
 | `weatherLocation` | text | `""` | A place name for open-meteo, for example "Berlin". Empty turns weather off. |
-| `notesFile` | path | `"~/notes/lattice.md"` | The notes file of the dashboard work tab. |
+| `notesFile` | path | `"~/notes/lattice.md"` | The notes file of the work piece of the dashboard. |
 | `terminal` | path | `"~/.config/shale/terminal.sh"` | The command that opens a terminal. |
 | `controls` | `"quiet"`, `"night"`, `"awake"`, `"mode"`, `"profile"`, `"keyboard"`, `"dock"`, `"lyrics"`, `"record"`, `"lock"`, `"keys"`, `"settings"` | `["quiet","night","awake","mode","profile","keyboard","dock","lyrics","record","settings"]` | The rows of the switches in the ribbon at the right, in order. The letter of one that is not in the list works too. space turns one on or off, h / l move it. |
 | `barStatus` | `"switches"`, `"network"`, `"bluetooth"`, `"levels"`, `"battery"` | `["switches","network","bluetooth","levels","battery"]` | The status icons in the bar, in order. Each opens into its piece of the ribbon at the right; the ribbon has the ones that are not here too. |
 | `controlsLevels` | `"volume"`, `"microphone"`, `"brightness"`, `"programs"` | `["volume","microphone","brightness","programs"]` | The sliders of the levels in the controls, in order. |
 | `launcherModes` | `"windows"`, `"run"`, `"calc"`, `"symbols"`, `"keys"`, `"clipboard"`, `"shell"` | `["windows","run","calc","symbols","keys","clipboard","shell"]` | The prefix modes of the launcher, in the order of its line. Apps (no prefix) are always on. |
-| `dashboardTabs` | `"overview"`, `"system"`, `"storage"`, `"graphics"`, `"processes"`, `"work"` | `["overview","system","storage","graphics","processes","work"]` | The dashboard tabs, in order; keys 1-9 follow it. At least one. |
+| `dashboardTabs` | `"system"`, `"music"`, `"today"`, `"weather"`, `"storage"`, `"work"` | `["system","music","today","weather","storage","work"]` | The pieces of the dashboard, from left to right; keys 1-9 follow it. At least one. Music shows with a player, weather with a place. |
+| `dashboardHeight` | 360 to 800 | `424` | How tall the band of the dashboard is. The text size of the shell scales it too. |
+| `dashboardDim` | 0 to 0.9 | `0.5` | How far the rest of the screen steps back while the dashboard is open. 0 leaves it as it is. |
 | `captureCard` | 0 to 60 | `8` | How long the card of a finished capture stays in the corner. It waits while the pointer is on it. 0: a notification instead. |
 | `captureCorner` | `"bottom-right"`, `"bottom-left"`, `"top-right"`, `"top-left"` | `"bottom-right"` | Where the card of a finished capture shows. |
 | `captureKeys` | 0 to 30 | `5` | How long the card of a finished capture has the keyboard, so its lit letters work at once. Any other key gives it back. 0: only while the pointer is on the card. |
@@ -265,6 +267,6 @@ when the configuration is built:
 | `wallpaperFrames` | object | `{}` | Where each wallpaper sits on screen, by file name: { x, y, zoom }. Set in the wallpaper picker. |
 | `widgets` | list | `[{"item":"clock","screen":"primary","x":60,"y":-48},{"item":"media","screen":"primary","x":60,"y":-228},{"item":"system","screen":"primary","x":-24,"y":-24},{"item":"storage","screen":"primary","x":-408,"y":-24},{"item":"weather","screen":"primary","x":-24,"y":60}]` | The desktop widgets: { item, screen, x, y }. item: clock, system, storage, media, weather, date or calendar. screen: primary or an output name such as DP-2. x and y are pixels from the left and top edge, or from the right and bottom edge when negative. Arrange them with the desktop menu or `latticectl open widgets`. |
 | `clockPlaces` | object | `{}` | The big clock for each wallpaper, by file name: { x, y, size, layer }. x and y are its middle and size the height of its digits, from 0 to 1 of the screen. layer: auto (behind the subject), front or off. Set with the desktop menu, Edit widgets. |
-| `workRepos` | list | `[]` | Repos whose bd ready list the dashboard work tab shows. |
+| `workRepos` | list | `[]` | Repos whose bd ready list the work piece of the dashboard shows. |
 | `bar` | object | `{"left":["mark","workspaces","window"],"center":["island"],"right":["privacy","stats","recording","tray","authix","status","notifications","power"]}` | Bar modules per group, in order. Unknown names are skipped; plugin:<name> loads plugins/<name>/Bar.qml. The bar of the main display. Edit in settings › bar. |
 | `barScreens` | object | `{"side":{"left":["mark","workspaces"],"center":["clock"],"right":[]}}` | The bar of the other displays: left, center and right as in bar, for one display by the name of its output (DP-2, HDMI-A-1), or as side for all that have none of their own. A piece that a display does not have still opens there, out of the right edge. |

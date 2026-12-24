@@ -35,7 +35,37 @@ Item {
     readonly property bool titled: Media.active !== null && Media.title !== ""
     property bool song: titled
     onTitledChanged: titled ? song = true : untitled.restart()
-    readonly property string mode: !show ? "clock" : levelOn ? "level" : toast ? "message" : news ? "news" : song && (asked || trackOn) ? "song" : song && Lyrics.line && Media.playing ? "lyrics" : "clock"
+    // How far its pieces have become those of the dashboard. A level or a message still shows in its place then.
+    property real given: 0
+    readonly property bool lent: given > 0
+    property real calm: mode === "clock" ? 1 : 0
+    Behavior on calm {
+        enabled: root.given === 1
+        Glide {}
+    }
+    readonly property real away: given * calm
+    // Where a piece of the dashboard comes from, in the window, or null: {x, y, w, h, before, after, radius, tone}.
+    function placeOf(name) {
+        const item = {
+            music: cover,
+            today: core,
+            weather: side
+        }[name];
+        if (!show || !item || item.shown < 0.5 || item === side && side.fact?.[4] !== "weather")
+            return null;
+        const gap = item.gap * item.shown;
+        return {
+            x: x + row.x + item.x + gap,
+            y: y + row.y,
+            w: item.width - gap,
+            h: row.height,
+            before: item.first ? 0 : Theme.tanChosen,
+            after: item.last ? 0 : Theme.tanChosen,
+            radius: Theme.radiusPiece * scaled,
+            tone
+        };
+    }
+    readonly property string mode: !show ? "clock" : levelOn ? "level" : toast ? "message" : news ? "news" : song && !lent && (asked || trackOn) ? "song" : song && !lent && Lyrics.line && Media.playing ? "lyrics" : "clock"
     readonly property bool full: mode === "song" && asked
     // It grows only under the hand of the user: what comes by itself just widens it.
     // The cover beside the clock at rest (Config.islandArt).
@@ -165,7 +195,9 @@ Item {
         asked = !full;
         pinned = false;
     }
-    function press(panel) {
+    function press(panel, piece) {
+        if (piece)
+            ShellState.dash = piece;
         const p = row.mapToItem(null, 0, 0);
         ShellState.open(panel, screen, Qt.rect(p.x, p.y, row.width, row.height));
     }
@@ -190,6 +222,10 @@ Item {
 
         IslandPiece {
             id: cover
+            away: root.away
+            calm: root.calm
+            lent: root.lent
+            taken: Config.dashboardTabs.includes("music") && root.placeOf("music") !== null
             tone: root.tone
             scaled: root.scaled
             first: true
@@ -209,6 +245,9 @@ Item {
         // What a level or a message is about.
         IslandPiece {
             id: sign
+            away: root.away
+            calm: root.calm
+            lent: root.lent
             tone: root.tone
             scaled: root.scaled
             first: true
@@ -244,6 +283,10 @@ Item {
         // The open piece.
         IslandPiece {
             id: core
+            away: root.away
+            calm: root.calm
+            lent: root.lent
+            taken: Config.dashboardTabs.includes("today") && root.placeOf("today") !== null
             tone: root.tone
             scaled: root.scaled
             readonly property real most: Math.max(160, 2 * root.room - 160)
@@ -279,7 +322,7 @@ Item {
                 case "song":
                     return root.turn();
                 }
-                root.press("dashboard");
+                root.press("dashboard", "today");
             }
 
             IslandFace {
@@ -510,6 +553,9 @@ Item {
         // To the next output or input, while the pointer is on the level.
         IslandPiece {
             id: swap
+            away: root.away
+            calm: root.calm
+            lent: root.lent
             last: true
             on: root.mode === "level" && root.grown && level.nodes.length > 1
             wide: root.tall
@@ -526,11 +572,15 @@ Item {
         // The other side of the clock: the first of Config.islandSide that has something to say.
         IslandPiece {
             id: side
+            away: root.away
+            calm: root.calm
+            lent: root.lent
+            taken: Config.dashboardTabs.includes("weather") && root.placeOf("weather") !== null
             readonly property var battery: UPower.displayDevice
             readonly property var facts: ({
                     messages: Notifs.count ? ["bell", String(Notifs.count), "notifications"] : null,
-                    weather: Weather.ready ? [Weather.icon, Math.round(Weather.temperature) + "°", "dashboard"] : null,
-                    battery: battery.isPresent && battery.isLaptopBattery ? ["battery", String(Math.round(battery.percentage * 100)), "dashboard", [UPowerDeviceState.Charging, UPowerDeviceState.FullyCharged].includes(battery.state) ? Colors.green : battery.percentage * 100 < Config.batteryLow ? Colors.red : ""] : null
+                    weather: Weather.ready ? [Weather.icon, Math.round(Weather.temperature) + "°", "dashboard", "", "weather"] : null,
+                    battery: battery.isPresent && battery.isLaptopBattery ? ["battery", String(Math.round(battery.percentage * 100)), "dashboard", [UPowerDeviceState.Charging, UPowerDeviceState.FullyCharged].includes(battery.state) ? Colors.green : battery.percentage * 100 < Config.batteryLow ? Colors.red : "", "system"] : null
                 })
             readonly property var fact: facts[Config.islandSide.find(k => facts[k])] ?? null
             readonly property bool has: root.show && fact !== null
@@ -546,7 +596,7 @@ Item {
             wide: Math.max(root.slice, saying.implicitWidth + 20)
             tone: root.tone
             scaled: root.scaled
-            onClicked: root.press(told[2])
+            onClicked: root.press(told[2], told[4])
             Row {
                 id: saying
                 anchors.centerIn: parent

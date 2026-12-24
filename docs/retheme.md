@@ -70,6 +70,9 @@ A new part has to pass all of them.
 - **Ribbon.** The status slices turn the corner: the rightmost is on top. One piece is open, the others are a line or two with their figure.
   Levels are upright cuts side by side, networks and devices are lists, switches one list with a sign that lights. Order and choice: `controls`,
   `barStatus`; sizes `controlsWidth`, `controlsHeight`, `controlsFold`, `controlsLevel`.
+- **Dashboard.** The island opens into one band from edge to edge under the bar: system, music, today, weather, storage, work. One piece is
+  open, the others stay folded with a few words; the cover becomes music, the clock today. The rest of the screen is dimmed and blurred by a
+  veil that comes down as a sheet: Shale blurs below every pixel that is not clear, so a veil that fades in would pop.
 
 ## Tried and dropped
 

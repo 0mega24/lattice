@@ -203,6 +203,15 @@ Scope {
                 enabled: scope.interactive && !scope.polkitHere
                 onClicked: ShellState.close()
             }
+            // The rest of the screen steps back behind the dashboard. Shale blurs below each pixel that is there, however thin (GlassRule), so
+            // a fade would blur the screen at once: it comes down with the band.
+            Rectangle {
+                width: parent.width
+                height: parent.height * host.band
+                visible: height > 0 && opacity > 0
+                opacity: Config.dashboardDim
+                color: Colors.veil
+            }
             Loader {
                 id: full
                 anchors.fill: parent
@@ -238,6 +247,7 @@ Scope {
                 solid: scope.band || scope.hides
                 lift: strip.lift
                 room: Math.min(bar.rightStart, host.reach) - bar.width / 2 - Theme.barInset
+                given: host.band
                 show: (bar.set.center ?? []).includes("island")
                 visible: show
                 screen: scope.screen
@@ -247,8 +257,9 @@ Scope {
                 anchors.fill: parent
                 panel: scope.wide ? "" : scope.panel
                 bar: bar
+                island: island
                 // The ribbons cover the bar too.
-                z: atEdge || loose ? 1 : 0
+                z: atEdge || shown === "controls" ? 1 : 0
             }
             EdgeLevels {
                 id: edge
