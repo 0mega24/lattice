@@ -69,10 +69,10 @@ BarPiece {
         height: parent.height
         Repeater {
             id: all
-            model: root.spaces
+            model: root.spaces.length
             Item {
                 id: cellItem
-                required property var modelData
+                readonly property var space: root.spaces[index] ?? ({})
                 required property int index
                 readonly property bool isActive: index === root.active
                 // A name gets the room it needs.
@@ -81,10 +81,10 @@ BarPiece {
                 Label {
                     id: name
                     anchors.centerIn: parent
-                    text: cellItem.modelData.name
+                    text: cellItem.space.name ?? ""
                     font.pixelSize: Theme.textBar
                     weight: cellItem.isActive ? 600 : Font.Normal
-                    color: cellItem.isActive ? Colors.glassInk : cellItem.modelData.use === "urgent" ? Colors.red : cellItem.modelData.use === "used" ? Colors.glassDim : Colors.faint
+                    color: cellItem.isActive ? Colors.glassInk : cellItem.space.use === "urgent" ? Colors.red : cellItem.space.use === "used" ? Colors.glassDim : Colors.faint
                 }
                 MouseArea {
                     anchors.fill: parent
