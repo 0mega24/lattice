@@ -233,6 +233,24 @@ Item {
     property var symbols: []
     FileView {
         path: root.mode === ":" ? Qt.resolvedUrl("../data/symbols.json").toString().replace("file://", "") : ""
-        onLoaded: root.symbols = JSON.parse(text())
+        onLoaded: {
+            root.symbols = JSON.parse(text());
+            faces.running = true;
+        }
+    }
+    // Those that no font here has would show as an empty box. Without fc-list all of them stay.
+    Process {
+        id: faces
+        command: ["sh", "-c", "fc-list : charset | sed 's/.*charset=//' | tr ' ' '\\n' | sort -u"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const spans = text.split("\n").filter(l => l).map(l => l.split("-").map(n => parseInt(n, 16)));
+                if (spans.length)
+                    root.symbols = root.symbols.filter(([sign]) => {
+                        const c = sign.codePointAt(0);
+                        return spans.some(([from, to]) => c >= from && c <= (to ?? from));
+                    });
+            }
+        }
     }
 }
