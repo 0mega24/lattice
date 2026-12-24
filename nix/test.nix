@@ -32,7 +32,7 @@ let
   schema = builtins.fromJSON (builtins.readFile ../data/settings.json);
   settings = {
     mode = "light";
-    panelOpacity = 0.7;
+    barOpacity = 0.7;
     lockTimeout = 600;
     launcherModes = [
       "run"

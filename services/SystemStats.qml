@@ -63,20 +63,6 @@ Singleton {
                 asleep: gpus[g.key]?.asleep ?? false,
                 live: graphFor[g.key] > 0
             })))
-    // Memory: the machine's, then each card that has its own. {key, name, used, total}
-    readonly property var memories: [
-        {
-            key: "ram",
-            name: Tr.t("part.memory"),
-            used: memUsed,
-            total: memTotal
-        }
-    ].concat(hw.gpus.filter(g => gpus[g.key]?.memTotal > 0).map(g => ({
-                key: g.key,
-                name: g.name,
-                used: gpus[g.key].memUsed,
-                total: gpus[g.key].memTotal
-            })))
     // Drives for the overviews: without boot partitions and the like, until one of those is nearly full.
     readonly property var drives: hw.drives.map(d => Object.assign({}, d, {
             volumes: d.volumes.filter(v => v.total > 3 || fullLevel(v) > 0)

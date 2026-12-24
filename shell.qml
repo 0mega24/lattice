@@ -50,6 +50,21 @@ ShellRoot {
         id: polkitAgent
         path: "/org/quickshell/PolicyKit1/AuthenticationAgent"
     }
+    // Another workspace or another window: what was open closes, as with a click beside it. Opening a panel takes the keyboard from
+    // the window, which is no change of window.
+    Scope {
+        id: elsewhere
+        readonly property string spaces: Quickshell.screens.map(s => s.name + ":" + (Shale.desktopsFor(s.name).find(d => d.letter === d.letter.toLowerCase())?.name ?? "")).join()
+        readonly property var window: ToplevelManager.activeToplevel
+        property var before: null
+        onSpacesChanged: ShellState.leave()
+        onWindowChanged: {
+            if (window && before && window !== before)
+                ShellState.leave();
+            if (window)
+                before = window;
+        }
+    }
     // What the lock shows of the desktop: it is its own process and reads the state file.
     Binding {
         target: Store

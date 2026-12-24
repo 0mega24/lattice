@@ -43,7 +43,7 @@ Singleton {
 
     // Every thing there is, by name: its key and icon, its name, what there is to say about it, whether it is on, and what a press does. One
     // with a sheet is a piece of the ribbon and opens there. `tone` is its colour, `figure` and `more` what stands beside it in the bar,
-    // `level` where it is cut, `flip` the switch in its head, `there` whether it can be used.
+    // `flip` the switch in its head, `there` whether it can be used.
     readonly property var all_: ({
             power: {
                 key: "p",
@@ -68,7 +68,6 @@ Singleton {
                 about: lasts,
                 tone: charging || charge * 100 < Config.batteryLow ? chargeTone : undefined,
                 figure: percent,
-                level: charge,
                 there: hasBattery,
                 sheet: true
             },
@@ -79,7 +78,6 @@ Singleton {
                 about: Audio.muted ? Tr.t("ribbon.sound.muted") : Audio.nameOf(Audio.sink) || Tr.t("ribbon.sound.none"),
                 tone: Audio.muted ? Colors.glassFaint : undefined,
                 figure: Audio.volume,
-                level: Audio.volume / 100,
                 more: Audio.micMuted ? ["mic-off", Colors.yellow] : null,
                 sheet: true
             },

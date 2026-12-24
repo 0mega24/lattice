@@ -51,10 +51,8 @@ Singleton {
     // Carbon layers: the ground, then flat steps of the same tone.
     readonly property color ground: light ? shade(baseSat * 1.3, 0.955 - lift) : shade(baseSat * 1.1, 0.085 + lift)
     readonly property color layer1: light ? shade(baseSat, 0.99 - lift) : shade(baseSat, 0.12 + lift)
-    // Layers 2 and 3 are tints, not paint: cards, fields and chips let the
-    // panel's blur show through, like the panel lets the wallpaper through.
+    // A tint, not paint: the blur shows through a field.
     readonly property color layer2: light ? alpha(shade(baseSat * 1.1, 0.86 - lift), 0.5) : alpha(shade(baseSat * 0.95, 0.22 + lift), 0.5)
-    readonly property color layer3: light ? alpha(shade(baseSat * 1.1, 0.8 - lift), 0.6) : alpha(shade(baseSat * 0.95, 0.28 + lift), 0.6)
     readonly property color rule: light ? shade(baseSat * 0.8, 0.84) : shade(baseSat * 0.9, 0.2)
     readonly property color ink: light ? shade(baseSat, 0.14) : shade(baseSat * 0.6, 0.92)
     readonly property color dim: light ? shade(baseSat * 0.6, 0.42) : shade(baseSat * 0.8, 0.7)
@@ -70,7 +68,6 @@ Singleton {
     readonly property color yellow: own(Config.colourYellow, light ? "#8a6a1a" : "#ecd39a")
     // For marks on the wallpaper over a dark ground, in both modes.
     readonly property color redOnDark: own(Config.colourRed, "#ffa0b6")
-    readonly property color yellowOnDark: own(Config.colourYellow, "#ecd39a")
 
     // The launcher and the words of the wallpaper picker. The same roles as the user's own programs get from this
     // palette (shell.qml: Vesktop, Spotify; gowall: the terminal, Zed): the dark tone of the terminal, thin enough
@@ -97,7 +94,6 @@ Singleton {
     readonly property color container: mix(light ? raised : layer2, accent, light ? 0.3 : 0.42)
     readonly property color glassChosen: Qt.hsla(Math.max(0, container.hslHue), Math.min(light ? 0.4 : 0.32, container.hslSaturation), light ? Math.max(0.72, Math.min(0.8, container.hslLightness)) : Math.min(0.37, container.hslLightness), 1)
 
-    readonly property color panel: alpha(layer1, Config.panelOpacity)
     readonly property color bar: alpha(raised, light ? (1 + Config.barOpacity) / 2 : Config.barOpacity)
     // Words straight on the wallpaper: light in both modes, with a shadow (widgets/Words.qml).
     readonly property color wallInk: shade(baseSat * 0.6, 0.96)

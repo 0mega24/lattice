@@ -34,6 +34,8 @@ Singleton {
     property string authixQuery: ""
     // The tray item whose menu the tray panel shows.
     property var trayItem: null
+    // The app of the dock whose menu shows: {entry, toplevel}.
+    property var dockItem: null
     property int settingsTab: 0
     // Settings open with the cursor in the words to find.
     property bool settingsFind: false
@@ -73,7 +75,8 @@ Singleton {
         return panel === (sections[name] ? "controls" : name) && (!sections[name] || section === sections[name]);
     }
     property string section: "levels"
-    readonly property bool anyOpen: panel !== ""
+    // Only that piece shows, below its slice of the bar; the others are a press on its head away.
+    property bool alone: false
     // Alt is down while a panel has the keyboard: key labels show then (Config.keyLabels "alt").
     property bool altHeld: false
 
@@ -94,12 +97,15 @@ Singleton {
         const part = sections[name];
         if (part) {
             name = "controls";
+            const lone = panel === name ? alone : Config.controlsAlone;
             const other = section !== part;
             section = part;
             // It is open at another piece: that one opens in its place.
             if (panel === name && other && sameScreen(screen, target))
                 return;
-        }
+            alone = lone;
+        } else if (panel !== "controls")
+            alone = false;
         // The launcher has one place, so asking again closes it from every screen.
         if (panel === name && (name === "launcher" || sameScreen(screen, target))) {
             close();
@@ -117,12 +123,18 @@ Singleton {
         name = keysToo(name);
         if (sections[name])
             section = sections[name];
+        alone = !!sections[name] && Config.controlsAlone;
         panel = sections[name] ? "controls" : name;
     }
     function close() {
         const from = wallpapers ? wallpapersFrom : "";
         wallpapersFrom = "";
         panel = from;
+    }
+    // The user went elsewhere: another workspace, another window, another screen.
+    function leave() {
+        wallpapersFrom = "";
+        panel = "";
     }
     // The display the overview is on; it stays there while the focus moves.
     property var overviewScreen: null

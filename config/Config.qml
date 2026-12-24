@@ -29,7 +29,6 @@ Singleton {
     property bool idleLock
     property int lockTimeout
     property string suspendCommand
-    property real panelOpacity
     property real barOpacity
     property string barStyle
     property var barHide
@@ -94,8 +93,6 @@ Singleton {
     property int gifRate
     property int gifWidth
     property int rowHeight
-    property real panelScale
-    property int focusWidth
     property real motionSpeed
     property real colourTint
     property real groundLight
@@ -134,6 +131,11 @@ Singleton {
     property int barText
     property int barPad
     property var barStatus
+    property bool controlsAlone
+    property var barBlocks
+    property bool dockFrequent
+    property var dockPinned
+    property real menuHeight
     property int controlsHeight
     property int controlsText
     property int controlsFold
@@ -185,28 +187,10 @@ Singleton {
     property string fontSans
     property string fontMono
     property int fontWordsWeight
-    property real fontWordsRound
-    property int fontWordsSlant
-    property real fontWordsMono
     property int fontTitleWeight
-    property real fontTitleRound
-    property int fontTitleSlant
-    property real fontTitleMono
     property int fontTypedWeight
-    property real fontTypedRound
-    property int fontTypedSlant
-    property real fontTypedMono
     property int fontKeyWeight
-    property real fontKeyRound
-    property int fontKeySlant
-    property real fontKeyMono
     property int fontCodeWeight
-    property real fontCodeRound
-    property int fontCodeSlant
-    property real fontCodeMono
-    property real fontClockRound
-    property int fontClockSlant
-    property real fontClockMono
 
     property bool ready: false
 

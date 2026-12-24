@@ -679,8 +679,6 @@ Item {
                 visible: asked && !root.editing
                 width: parent.width
                 implicitHeight: 34
-                color: Colors.alpha(Colors.glassInk, 0.1)
-                input.color: Colors.glassInk
                 prompt: "f"
                 text: Config.wallpaperDirectory
                 // Hidden with the focus in it, it would leave the panel without keys.
@@ -706,8 +704,6 @@ Item {
                 visible: (asked || text !== "") && !root.editing && !folder.visible
                 width: parent.width
                 implicitHeight: 34
-                color: Colors.alpha(Colors.glassInk, 0.1)
-                input.color: Colors.glassInk
                 prompt: "/"
                 altKeys: root.handleKey
                 input.onActiveFocusChanged: if (!input.activeFocus)

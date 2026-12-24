@@ -15,7 +15,6 @@ Singleton {
     readonly property int elapsed: recording && startedAt > 0 ? Math.max(0, Math.floor((Clock.date.getTime() - startedAt) / 1000)) : 0
     property rect region: Qt.rect(0, 0, 0, 0)
     property string error: ""
-    readonly property bool stopping: stopper.running
 
     function format(seconds) {
         const m = Math.floor(seconds / 60), s = seconds % 60;

@@ -8,7 +8,7 @@ import qs.components
 Item {
     id: root
     property string label
-    property string glyph: ""
+    property string icon: ""
     property real units: 1
     property bool accent: false
     signal pressed
@@ -27,15 +27,15 @@ Item {
     }
     Label {
         anchors.centerIn: parent
-        visible: root.glyph === ""
+        visible: root.icon === ""
         text: root.label
         font.pixelSize: Theme.textLarge
         color: Colors.glassInk
     }
-    Glyph {
+    Icon {
         anchors.centerIn: parent
-        visible: root.glyph !== ""
-        text: root.glyph
+        visible: root.icon !== ""
+        name: root.icon
         size: 20
         color: Colors.glassInk
     }

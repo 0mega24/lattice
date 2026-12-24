@@ -15,8 +15,8 @@ Branch `stream` is a draft of that. On 2026-12-23 it reads `screens` and `sectio
 3. No new work on the old backing, except a small fix for what is broken today.
 4. A lost feature that needs Shale's state waits for the new backing.
 5. A selection over two screens needs a Shale from 2026-12-22 or later (94d31084): an older one ends the drag at the seam.
-6. `git merge-tree origin/main origin/stream` stays free of conflicts. For that `workspacesC` and `windowC` in `surfaces/Bar.qml` are
-   still there, not in use. At the move: take what `stream` made of their data into `spacesC` and `titleC`, then delete the two.
+6. What `stream` changed in `workspacesC` and `windowC` of `surfaces/Bar.qml`, `Overview.qml` and `Snapshots.qml` goes into
+   `BarSpaces`, `BarTitle` and `services/Spaces.qml`: the three old parts are deleted here.
 
 ## Features that come back
 

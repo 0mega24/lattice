@@ -20,18 +20,22 @@ Item {
     readonly property real nudge: (atRight ? Theme.barInset : 0) / 2 - (atLeft ? Theme.barInset : 0) / 2
     readonly property real past: Theme.barInset + Theme.radiusBar
     property bool over: false
+    // It shares the ground of a block with its neighbours (Config.barBlocks): a shape of its own shows only on what is chosen or under the pointer.
+    property bool inside: false
     property bool chosen: false
-    readonly property color ground: chosen ? Colors.glassChosen : band ? Colors.alpha(Colors.glassInk, over ? 0.12 : 0) : over ? Colors.barHover : Colors.bar
+    readonly property color ground: chosen ? Colors.glassChosen : band || inside ? Colors.alpha(Colors.glassInk, over ? 0.12 : 0) : over ? Colors.barHover : Colors.bar
     property color fill: ground
     visible: shown
     implicitHeight: Theme.barGroup
     Piece {
         z: -1
         anchors.fill: parent
-        anchors.leftMargin: root.atLeft ? -root.past : 0
-        anchors.rightMargin: root.atRight ? -root.past : 0
-        before: root.opens || root.atLeft ? 0 : Theme.tanChosen
-        after: root.closes || root.atRight ? 0 : Theme.tanChosen
+        anchors.leftMargin: root.atLeft && !root.inside ? -root.past : 0
+        anchors.rightMargin: root.atRight && !root.inside ? -root.past : 0
+        anchors.topMargin: root.inside ? 3 : 0
+        anchors.bottomMargin: root.inside ? 3 : 0
+        before: !root.inside && (root.opens || root.atLeft) ? 0 : Theme.tanChosen
+        after: !root.inside && (root.closes || root.atRight) ? 0 : Theme.tanChosen
         Behavior on before {
             Glide {}
         }

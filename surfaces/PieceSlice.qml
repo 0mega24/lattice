@@ -5,5 +5,6 @@ StatusSlice {
     required property var bar
     band: bar.band
     shown: what.there ?? true
+    inside: bar.joined(name)
     onPressed: bar.openPiece(name, this)
 }

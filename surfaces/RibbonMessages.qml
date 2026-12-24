@@ -87,7 +87,7 @@ Column {
                 AppIcon {
                     id: face
                     visible: source !== "" && !mark.visible
-                    source: Notifs.icon(one.modelData) || Quickshell.iconPath(DesktopEntries.heuristicLookup(one.modelData.appName)?.icon ?? "", true)
+                    source: Notifs.icon(one.modelData) || Spaces.iconOf(one.modelData.appName)
                     size: 24
                 }
                 Icon {

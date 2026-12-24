@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 
-// A text field: a layer fill, with the 2 px accent focus ring while typing.
+// A text field: a quiet ground on the glass, as the fields of the ribbon.
 // `prompt` is the character before the text.
 Rectangle {
     id: root
@@ -19,9 +19,7 @@ Rectangle {
     implicitHeight: 36
     implicitWidth: 240
     radius: Theme.radiusRow
-    color: Colors.layer2
-    border.width: input.activeFocus ? Theme.focusWidth : 0
-    border.color: Colors.accent
+    color: Colors.alpha(Colors.glassInk, 0.1)
     function focusInput() {
         input.forceActiveFocus();
     }
@@ -39,7 +37,7 @@ Rectangle {
         TextInput {
             id: input
             Layout.fillWidth: true
-            color: Colors.ink
+            color: Colors.glassInk
             font.family: Theme.faces.typed.family
             font.weight: Theme.faces.typed.weight
             font.variableAxes: Theme.faces.typed.axes

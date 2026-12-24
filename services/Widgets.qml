@@ -10,8 +10,8 @@ import qs.theme
 Singleton {
     id: root
 
-    // Name, label and the key that adds or removes it.
-    readonly property var kinds: [["clock", Tr.t("widget.clock"), "o"], ["system", Tr.t("widget.system"), "s"], ["storage", Tr.t("widget.storage"), "r"], ["media", Tr.t("widget.media"), "m"], ["weather", Tr.t("widget.weather"), "w"], ["date", Tr.t("widget.date"), "d"], ["calendar", Tr.t("widget.calendar"), "c"], ["shortcuts", Tr.t("widget.shortcuts"), "a"]]
+    // Name, label, the key that adds or removes it, and its sign.
+    readonly property var kinds: [["clock", Tr.t("widget.clock"), "o", "clock"], ["system", Tr.t("widget.system"), "s", "cpu"], ["storage", Tr.t("widget.storage"), "r", "hard-drive"], ["media", Tr.t("widget.media"), "m", "music"], ["weather", Tr.t("widget.weather"), "w", "cloud-sun"], ["date", Tr.t("widget.date"), "d", "calendar-1"], ["calendar", Tr.t("widget.calendar"), "c", "calendar"], ["shortcuts", Tr.t("widget.shortcuts"), "a", "grid"]]
     readonly property int step: Config.widgetGrid
     readonly property bool editing: ShellState.panel === "widgets"
 
@@ -35,12 +35,15 @@ Singleton {
     readonly property var screens: [...Quickshell.screens].sort((a, b) => Shale.isPrimary(b.name) - Shale.isPrimary(a.name) || a.x - b.x)
 
     property var selected: []
+    // The one under the pointer.
+    property string under: ""
     // The size each widget has now, by id: its content sets it.
     property var sizes: ({})
     // How far the selected widgets are being dragged.
     property point drag: Qt.point(0, 0)
     onEditingChanged: {
         drag = Qt.point(0, 0);
+        under = "";
         if (!editing)
             selected = [];
     }

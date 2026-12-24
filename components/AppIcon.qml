@@ -3,7 +3,8 @@ import qs.config
 import qs.theme
 
 // An app icon (a themed or file icon). With Config.iconDuotone it is drawn in
-// two tones of the wallpaper colours (shaders/twotone.frag), which keeps Config.iconColour of its own, else as it is.
+// two tones of the wallpaper colours (shaders/twotone.frag), which keeps Config.iconColour of its own, else as it is. An app
+// without an icon in the theme has a line icon.
 Item {
     id: root
     property string source: ""
@@ -14,6 +15,13 @@ Item {
     readonly property color far: Colors.mix(Colors.accent, Colors.ink, 0.5)
     implicitWidth: size
     implicitHeight: size
+    Icon {
+        anchors.centerIn: parent
+        visible: root.source === ""
+        name: "app-window"
+        size: root.size * 0.82
+        color: Colors.glassBright
+    }
     Image {
         id: plain
         anchors.fill: parent

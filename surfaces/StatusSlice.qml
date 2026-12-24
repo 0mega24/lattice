@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.config
 import qs.theme
 import qs.services
@@ -11,6 +12,8 @@ BarPiece {
     readonly property var what: Switches.all[name]
     signal pressed
     over: hand.containsMouse
+    // Its piece is open alone, below it.
+    chosen: ShellState.panel === "controls" && ShellState.alone && ShellState.section === name && ShellState.sameScreen(ShellState.screen, QsWindow.window?.screen)
     readonly property color tone: what.tone ?? Colors.ink
     implicitWidth: Math.max(implicitHeight, line.width + 2 * Config.barPad)
     Row {
@@ -33,6 +36,9 @@ BarPiece {
             visible: text !== ""
             height: parent.height
             text: root.what.figure ?? ""
+            // Two digits at least: the others do not move when it changes.
+            reserve: /^\d$/.test(text) ? "00" : text
+            horizontalAlignment: Text.AlignLeft
             font.pixelSize: Theme.textBar
             color: root.tone
         }

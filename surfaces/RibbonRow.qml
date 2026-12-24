@@ -18,6 +18,11 @@ Item {
     property bool told: false
     // A switch: its sign is a square that lights, not the row.
     property bool lamp: false
+    // In a menu where no row has a sign the words start at the edge.
+    readonly property bool flush: panel?.signs === false
+    property bool strong: live
+    // As wide as its words want it.
+    readonly property real natural: name.x + Math.ceil(name.implicitWidth) + (about ? 14 + 60 : 0) + spare
     // It can be left or forgotten.
     property bool drops: false
     // What the end of the row keeps free of words.
@@ -74,7 +79,7 @@ Item {
         readonly property bool keyed: ShellState.altHeld && root.key !== ""
         Icon {
             anchors.centerIn: parent
-            visible: !sign.keyed && root.picture === ""
+            visible: !sign.keyed && root.picture === "" && root.icon !== ""
             name: root.icon
             size: root.lamp ? Math.min(20, sign.width - 10) : 20
             color: root.lamp ? root.live ? Colors.onAccent : Colors.glassInk : root.tone
@@ -96,13 +101,13 @@ Item {
     }
     Label {
         id: name
-        x: 24 + (root.lamp ? 32 : 24)
+        x: root.flush ? 14 : 24 + (root.lamp ? 32 : 24)
         height: parent.height
         width: Math.min(implicitWidth, parent.width - x - root.spare)
         text: root.words
         textFormat: Text.PlainText
         maximumLineCount: 1
-        weight: root.live ? Font.Bold : Font.Normal
+        weight: root.strong ? Font.Bold : Font.Normal
         font.pixelSize: root.panel?.letters ?? 15
         color: Colors.glassInk
     }

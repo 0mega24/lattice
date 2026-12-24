@@ -1,4 +1,5 @@
 import QtQuick
+import qs.config
 import qs.theme
 import qs.services
 
@@ -13,8 +14,13 @@ MouseArea {
     readonly property rect box: Qt.rect(Math.min(from.x, mouseX), Math.min(from.y, mouseY), Math.abs(mouseX - from.x), Math.abs(mouseY - from.y))
 
     hoverEnabled: Widgets.editing
-    cursorShape: moving ? Qt.ClosedHandCursor : Widgets.editing && Widgets.hit(screen, mouseX, mouseY) ? Qt.OpenHandCursor : Qt.ArrowCursor
+    cursorShape: moving ? Qt.ClosedHandCursor : Widgets.editing && Widgets.under ? Qt.OpenHandCursor : Qt.ArrowCursor
+    readonly property string at: Widgets.editing && containsMouse ? Widgets.hit(screen, mouseX, mouseY) : ""
+    onAtChanged: Widgets.under = at
+    // A click on nothing with nothing chosen ends the editing.
+    property bool idle: false
     onPressed: m => {
+        idle = Widgets.selected.length === 0;
         from = Qt.point(m.x, m.y);
         const id = Widgets.editing ? Widgets.hit(screen, m.x, m.y) : "";
         moving = id !== "";
@@ -35,7 +41,11 @@ MouseArea {
         if (boxed && Widgets.editing)
             Widgets.selected = Widgets.within(screen, box);
     }
-    onReleased: end()
+    onReleased: {
+        if (Widgets.editing && idle && !moving && !boxed)
+            ShellState.close();
+        end();
+    }
     onCanceled: end()
     function end() {
         if (moving)

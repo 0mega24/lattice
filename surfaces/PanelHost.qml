@@ -23,6 +23,7 @@ Item {
             settings: settingsC,
             desktop: desktopC,
             traymenu: trayC,
+            dock: dockC,
             wallpapers: wallpapersC
         })
 
@@ -37,8 +38,8 @@ Item {
     readonly property var solo: ["controls", "dashboard"]
     readonly property bool loose: solo.includes(shown)
     // What the bar and the island must know: how far the ribbon is out, and where it begins.
-    readonly property real out: shown === "controls" ? t : 0
-    readonly property real reach: shown === "controls" ? loader.item?.start ?? width : width
+    readonly property real out: shown === "controls" && !ShellState.alone ? t : 0
+    readonly property real reach: shown === "controls" && !ShellState.alone ? loader.item?.start ?? width : width
     // How far the island has opened into the dashboard.
     readonly property real band: shown === "dashboard" ? t : 0
     property Item bar
@@ -50,8 +51,10 @@ Item {
     readonly property bool bare: atEdge || loose || whole
     // The desktop menu opens at the pointer, kept on screen.
     readonly property bool atPointer: shown === "desktop"
+    // That of the dock stands on it.
+    readonly property bool atDock: shown === "dock"
     readonly property real wantX: atEdge ? width - contentW : loose || whole ? 0 : atPointer ? Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, ShellState.origin.x)) : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
-    readonly property real wantY: bare ? 0 : atPointer ? Math.max(Theme.barHeight + Theme.barInset, Math.min(height - contentH - Theme.barInset, ShellState.origin.y)) : Theme.barHeight + Theme.barInset
+    readonly property real wantY: bare ? 0 : atDock ? ShellState.origin.y - contentH : atPointer ? Math.max(Theme.barHeight + Theme.barInset, Math.min(height - contentH - Theme.barInset, ShellState.origin.y)) : Theme.barHeight + Theme.barInset
     property real targetX: wantX
     property real targetY: wantY
     property real targetW: contentW
@@ -131,7 +134,7 @@ Item {
             target: root
             property: "t"
             to: 0
-            duration: root.loose ? Motion.slow1 : root.whole ? Motion.moderate2 : Motion.fast2 + 40
+            duration: root.bare ? Motion.moderate2 : Motion.fast2
             easing.type: Easing.BezierSpline
             easing.bezierCurve: root.loose ? Motion.expressive : Motion.exit
         }
@@ -140,6 +143,17 @@ Item {
                 root.shown = root.panel;
                 if (root.shown !== "")
                     openAnim.restart();
+            }
+        }
+    }
+
+    // From the one piece to the whole ribbon: it comes out of the bar as when it is opened.
+    Connections {
+        target: ShellState
+        function onAloneChanged() {
+            if (root.panel === "controls" && root.shown === "controls" && !ShellState.alone) {
+                root.t = 0;
+                openAnim.restart();
             }
         }
     }
@@ -163,8 +177,8 @@ Item {
         y: root.lerp(root.originRect.y, root.targetY)
         width: root.lerp(root.originRect.width, root.targetW)
         height: root.lerp(root.originRect.height, root.targetH)
-        radius: root.bare ? 0 : root.lerp(Math.min(Theme.radiusRow, root.originRect.height / 2), root.atPointer ? Theme.radiusPiece : Theme.radiusPanel)
-        color: root.bare ? "transparent" : root.atPointer ? Colors.glass : Colors.panel
+        radius: root.bare ? 0 : root.lerp(Math.min(Theme.radiusRow, root.originRect.height / 2), Theme.radiusPiece)
+        color: root.bare ? "transparent" : Colors.glassBand
         // The ribbon opens its picture to the left, out of its own width.
         clip: !root.bare
         opacity: root.loose || root.whole ? 1 : Math.min(1, root.t * 4)
@@ -215,11 +229,21 @@ Item {
     }
     Component {
         id: trayC
-        TrayMenu {}
+        TrayMenu {
+            room: root.height
+        }
+    }
+    Component {
+        id: dockC
+        DockMenu {
+            room: root.height
+        }
     }
     Component {
         id: desktopC
-        DesktopMenu {}
+        DesktopMenu {
+            room: root.height
+        }
     }
     Component {
         id: wallpapersC

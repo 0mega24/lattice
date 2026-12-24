@@ -1,0 +1,76 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import qs.config
+import qs.theme
+import qs.components
+
+// The second button on an app of the dock: what it can start, whether it stays in the dock, and closing it.
+MenuSheet {
+    id: root
+    readonly property var entry: ShellState.dockItem?.entry ?? null
+    readonly property var windows: ToplevelManager.toplevels.values.filter(t => entry ? DesktopEntries.heuristicLookup(t.appId)?.id === entry.id : t === ShellState.dockItem?.toplevel)
+    readonly property bool pinned: entry !== null && Config.dockPinned.includes(entry.id)
+    Column {
+        width: parent.width
+        spacing: 2
+        RibbonRow {
+            panel: root
+            told: true
+            picture: Quickshell.iconPath(root.entry?.icon ?? "", true)
+            words: root.entry?.name ?? ShellState.dockItem?.toplevel?.title ?? ""
+            strong: true
+        }
+        RibbonRow {
+            panel: root
+            visible: root.entry !== null
+            key: "n"
+            icon: "plus"
+            words: Tr.t("dock.new")
+            onUsed: {
+                ShellState.close();
+                Store.recordLaunch(root.entry.id);
+                root.entry.execute();
+            }
+        }
+        Repeater {
+            model: root.entry?.actions ?? []
+            RibbonRow {
+                required property var modelData
+                panel: root
+                words: modelData.name
+                onUsed: {
+                    ShellState.close();
+                    modelData.execute();
+                }
+            }
+        }
+        RibbonRow {
+            panel: root
+            visible: root.entry !== null
+            key: "p"
+            icon: root.pinned ? "pin-off" : "pin"
+            words: root.pinned ? Tr.t("dock.unpin") : Tr.t("dock.pin")
+            onUsed: {
+                const id = root.entry.id;
+                Config.dockPinned = root.pinned ? Config.dockPinned.filter(e => e !== id) : Config.dockPinned.concat(id);
+                ShellState.close();
+            }
+        }
+        RibbonRow {
+            panel: root
+            visible: root.windows.length > 0
+            key: "x"
+            icon: "x"
+            words: root.windows.length > 1 ? Tr.t("dock.closeAll", {
+                n: root.windows.length
+            }) : Tr.t("dock.close")
+            onUsed: {
+                const all = [...root.windows];
+                ShellState.close();
+                all.forEach(w => w.close());
+            }
+        }
+    }
+}

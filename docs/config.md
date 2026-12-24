@@ -59,7 +59,7 @@ when the configuration is built:
     enable = true;
     settings = {
       mode = "dark";
-      panelOpacity = 0.7;
+      barOpacity = 0.7;
       bar = {
         left = [ "mark" "workspaces" "window" ];
         center = [ "island" ];
@@ -86,11 +86,12 @@ when the configuration is built:
 | `terminal` | path | `"~/.config/shale/terminal.sh"` | The command that opens a terminal. |
 | `controls` | `"quiet"`, `"night"`, `"awake"`, `"mode"`, `"profile"`, `"keyboard"`, `"dock"`, `"lyrics"`, `"record"`, `"lock"`, `"keys"`, `"settings"` | `["quiet","night","awake","mode","profile","keyboard","dock","lyrics","record","settings"]` | Which quick settings the control center shows, in order. Hidden ones still work by their key. Space turns one on or off; h and l move it. |
 | `barStatus` | `"switches"`, `"network"`, `"bluetooth"`, `"levels"`, `"battery"` | `["switches","network","bluetooth","levels","battery"]` | Status icons in the bar, in order. Each opens its section of the control center, which also has the hidden ones. |
+| `controlsAlone` | bool | `true` | An icon in the bar opens only its own section, below it. A click on the section's heading, or the . key, shows all of them. Off: all of them open every time. |
 | `controlsLevels` | `"volume"`, `"microphone"`, `"brightness"`, `"programs"` | `["volume","microphone","brightness","programs"]` | Sliders in the control center, in order. |
 | `launcherModes` | `"windows"`, `"run"`, `"calc"`, `"symbols"`, `"keys"`, `"clipboard"`, `"shell"` | `["windows","run","calc","symbols","keys","clipboard","shell"]` | Prefix modes in the launcher, in order. Apps (no prefix) are always on. |
 | `dashboardTabs` | `"system"`, `"music"`, `"today"`, `"weather"`, `"storage"`, `"work"` | `["system","music","today","weather","storage","work"]` | Dashboard tabs, left to right; keys 1–9 open them in this order. Keep at least one. Music shows while a player runs, Weather once a location is set. |
 | `dashboardHeight` | 320 to 800 | `372` | Height of the dashboard. The shell's text size also scales it. |
-| `dashboardDim` | 0 to 0.9 | `0.15` | How much the screen darkens behind the dashboard. 0 turns it off. |
+| `dashboardDim` | 0 to 0.9 | `0` | How much the rest of the screen darkens and blurs behind the dashboard. 0 leaves it as it is. |
 | `dashboardLoads` | `"processor"`, `"memory"`, `"graphics"`, `"battery"` | `["processor","memory","graphics"]` | What the dashboard's System overview shows, top to bottom. |
 | `captureCard` | 0 to 60 | `8` | How long the preview stays in the corner after a capture. It stays while the pointer is over it. 0 shows a notification instead. |
 | `captureCorner` | `"bottom-right"`, `"bottom-left"`, `"top-right"`, `"top-left"` | `"bottom-right"` | Where the preview appears after a capture. |
@@ -109,10 +110,11 @@ when the configuration is built:
 | `weatherEvery` | 10 to 240 | `30` | How often the weather updates. |
 | `launcherRows` | 1 to 8 | `3` | How many result rows show above the launcher. The rest scroll sideways. |
 | `controlsWidth` | 320 to 700 | `440` | Width of the control center, the panel at the right with sound, network, notifications and power. |
+| `menuHeight` | 0.2 to 0.95 | `0.6` | Tallest a menu gets, such as that of a tray icon, as a share of the screen. A longer one scrolls. |
 | `controlsHeight` | 26 to 96 | `34` | Height of a row in the control center. |
 | `controlsText` | 10 to 24 | `15` | Text size in the control center. The shell's text size also scales it. |
 | `controlsFold` | 28 to 120 | `40` | Height of a collapsed control center section. Sliders get the remaining height. |
-| `controlsLevel` | 160 to 1200 | `240` | Preferred slider height in the control center. On taller screens, the quick settings also open below the sliders. |
+| `controlsLevel` | 160 to 1200 | `240` | Least height of the sliders in the control center. |
 | `controlsColumn` | 20 to 90 | `30` | Width of a slider column in the control center. |
 | `overviewSize` | 0.3 to 0.8 | `0.62` | Height of workspace previews in the overview, as a fraction of the screen height. |
 | `overviewDim` | 0 to 1 | `0.6` | How much the screen darkens behind the overview. 0 leaves only the blur. |
@@ -131,33 +133,14 @@ when the configuration is built:
 | `iconColour` | 0 to 1 | `0.35` | How much of an icon's original color stays in two-tone mode. 0 uses only the wallpaper color. |
 | `keyLabels` | `"quiet"`, `"chips"`, `"alt"` | `"quiet"` | How panels show shortcut keys: a highlighted letter, a key chip before each row, or nothing until Alt is held. Keys work either way. |
 | `textScale` | 0.8 to 1.4 | `1` | Scales every text size of the shell. |
-| `fontSans` | text | `"Geist"` | Font for text, titles and typing. Geist and Recursive come with the shell; any installed font works too. Recursive has more settings: casual, slant and monospace for each use. |
-| `fontMono` | text | `"Geist Mono"` | Font for keys and code. Geist Mono and Recursive come with the shell; any installed font works too. |
+| `fontSans` | text | `"Geist"` | Font for text, titles and typing. Geist comes with the shell; any installed font works too. |
+| `fontMono` | text | `"Geist Mono"` | Font for keys and code. Geist Mono comes with the shell; any installed font works too. |
 | `fontWordsWeight` | 300 to 1000 | `420` | How bold text is, from 300 to 1000. |
-| `fontWordsRound` | 0 to 1 | `0` | How casual and rounded text looks. |
-| `fontWordsSlant` | 0 to 15 | `0` | How far text slants, in degrees. |
-| `fontWordsMono` | 0 to 1 | `0.3` | From proportional (0) to monospaced (1). |
 | `fontTitleWeight` | 300 to 1000 | `720` | How bold titles and selected items are, from 300 to 1000. |
-| `fontTitleRound` | 0 to 1 | `0` | How casual and rounded titles and selected items look. |
-| `fontTitleSlant` | 0 to 15 | `0` | How far titles and selected items slant, in degrees. |
-| `fontTitleMono` | 0 to 1 | `0.2` | From proportional (0) to monospaced (1). |
 | `fontTypedWeight` | 300 to 1000 | `560` | How bold typed text is, from 300 to 1000. |
-| `fontTypedRound` | 0 to 1 | `0` | How casual and rounded typed text looks. |
-| `fontTypedSlant` | 0 to 15 | `0` | How far typed text slants, in degrees. |
-| `fontTypedMono` | 0 to 1 | `0.3` | From proportional (0) to monospaced (1). |
 | `fontKeyWeight` | 300 to 1000 | `640` | How bold keys are, from 300 to 1000. |
-| `fontKeyRound` | 0 to 1 | `0` | How casual and rounded keys look. |
-| `fontKeySlant` | 0 to 15 | `0` | How far keys slant, in degrees. |
-| `fontKeyMono` | 0 to 1 | `0.3` | From proportional (0) to monospaced (1). |
 | `fontCodeWeight` | 300 to 1000 | `400` | How bold code and one-time codes are, from 300 to 1000. |
-| `fontCodeRound` | 0 to 1 | `0` | How casual and rounded code and one-time codes look. |
-| `fontCodeSlant` | 0 to 15 | `0` | How far code and one-time codes slant, in degrees. |
-| `fontCodeMono` | 0 to 1 | `1` | From proportional (0) to monospaced (1). |
-| `fontClockRound` | 0 to 1 | `0` | How casual and rounded the big clock looks. |
-| `fontClockSlant` | 0 to 15 | `0` | How far the big clock slants, in degrees. |
-| `fontClockMono` | 0 to 1 | `1` | From proportional (0) to monospaced (1). |
 | `wallpaperDirectory` | path | `"~/Pictures"` | The folder the wallpaper picker shows. |
-| `panelOpacity` | 0.3 to 1 | `0.82` | Opacity of panel backgrounds. Below 30 %, text gets hard to read over a busy wallpaper. |
 | `barOpacity` | 0 to 1 | `0.82` | Opacity of the floating bar groups and the island. 0 leaves only the blur. |
 | `barStyle` | `"auto"`, `"float"`, `"band"` | `"auto"` | Floating: separate groups. Full width: one edge-to-edge bar. Auto: full width while Shale's monocle layout is on. |
 | `barSolid` | 0 to 1 | `1` | Opacity of the full-width bar, in monocle and where it auto-hides. 1 is fully opaque. |
@@ -168,6 +151,7 @@ when the configuration is built:
 | `desktopWidgets` | `"always"`, `"desktop"`, `"off"` | `"always"` | When desktop widgets appear. |
 | `dock` | bool | `false` | An auto-hiding dock at the bottom edge. Move the pointer to the edge to show it. |
 | `dockApps` | 3 to 16 | `8` | How many of your most used apps the dock shows. |
+| `dockFrequent` | bool | `true` | Fill the dock with the apps you start most, after the pinned ones. Off: only pinned and running apps. |
 | `lyrics` | bool | `false` | Shows the current lyric line in the island. Sends the track name to lrclib.net. |
 | `accentLift` | 0.35 to 0.85 | `0.55` | Lowest lightness for an accent taken from a dark wallpaper. Higher is paler. In light mode, it caps the lightness instead. |
 | `accentStrength` | 0.4 to 2 | `1.1` | How strong the accent is compared with the wallpaper color. 100 % keeps it unchanged. |
@@ -177,7 +161,7 @@ when the configuration is built:
 | `clockWeight` | 100 to 900 | `700` | How bold the big clock is, as far as its font has weights. |
 | `clockOutline` | -12 to 20 | `0` | Moves the outline of the wallpaper's subject out (above 0) or in. In Edit widgets, [ and ] set it for one wallpaper. For an outline of your own, put a black and white picture in masks/ next to the wallpaper, with the wallpaper's name and .png. |
 | `clockSpacing` | -0.2 to 0.2 | `-0.02` | Space between the clock digits, relative to font size. Below 0 moves them closer. |
-| `fontClock` | text | `""` | Font for the big clock. Leave empty to use the text font. |
+| `fontClock` | text | `"0xProto"` | Font for the big clock. 0xProto (bold), Geist and Geist Mono come with the shell; any installed font works too. Leave empty to use the text font. |
 | `clockAccent` | bool | `true` | Shows the clock's colon in the accent color. |
 | `clockOpacity` | 0.1 to 1 | `1` | How solid the big clock is. |
 | `clockShadow` | 0 to 1 | `0.35` | The soft shadow under the big clock. 0 turns it off. |
@@ -197,8 +181,6 @@ when the configuration is built:
 | `loadOpacity` | 0 to 1 | `0.5` | Opacity of the area under the line. 0 shows only the line. |
 | `loadStroke` | 0 to 8 | `2` | Thickness of the graph line. 0 shows only the area. |
 | `rowHeight` | 24 to 52 | `30` | Row height in all panels. Lower is more compact. |
-| `panelScale` | 0.8 to 1.5 | `1` | Panel width relative to the default. |
-| `focusWidth` | 1 to 4 | `2` | Thickness of the focus ring. |
 | `pickerSlant` | 0 to 15 | `10` | How steep the cuts between images in the wallpaper picker are. 0 is straight. |
 | `chosenSlant` | 0 to 15 | `5` | Slant of the selected wallpaper and launcher tiles. 0 is straight. |
 | `pieceGap` | 0 to 40 | `8` | Space between tiles in the wallpaper picker and launcher. The desktop shows through. |
@@ -233,7 +215,7 @@ when the configuration is built:
 | `barText` | 10 to 24 | `15` | Text size for the whole bar. The island has its own text size. |
 | `barPad` | 4 to 24 | `8` | Space on each side of a status icon and its value in the bar. |
 | `windowGap` | 0 to 24 | `4` | Shale's outer window gap (window_gap in its config), so the full-width bar covers it. |
-| `barTitle` | 0.05 to 0.5 | `0.25` | Largest share of the screen width the window title uses. |
+| `barTitle` | 0.05 to 0.5 | `0.14` | Largest share of the screen width the window title uses. |
 | `islandClock` | 10 to 28 | `16` | Size of the time in the island, and of slider values. |
 | `islandText` | 10 to 24 | `15` | Size of the date and other text in the island. |
 | `islandDate` | text | `"ddd d MMM"` | Date format in Qt.formatDate style: ddd Wed, d 23, MMM Dec, MM 12, yyyy 2026. Leave empty to hide the date. |
@@ -276,6 +258,7 @@ when the configuration is built:
 | Key | Values | Default | What it does |
 |---|---|---|---|
 | `settingsAll` | bool | `false` | Whether the settings show every setting, or the ones most people change and those you changed. The key `.` in the settings switches it. The search always finds all. |
+| `dockPinned` | list | `[]` | Apps that stay in the dock, in this order, by the name of their .desktop file without the ending, such as firefox. Right-click an app in the dock to pin or unpin it. |
 | `wallpaper` | path | `""` | The current wallpaper. Set by the wallpaper picker. |
 | `wallpaperTransition` | object | `{"shader":"outline","duration":2000,"fallback":"colonies","fallbackDuration":1800}` | The transition to a new wallpaper: shader and duration in ms. Outline needs a subject map (scripts/wallmap); fallback is used without one. |
 | `wallpaperTransitions` | object | `{}` | A transition per wallpaper file name, for example { "city.jpg": { "shader": "liquid" } }. |
@@ -283,6 +266,7 @@ when the configuration is built:
 | `widgets` | list | `[{"item":"clock","screen":"primary","x":60,"y":-48},{"item":"media","screen":"primary","x":60,"y":-228},{"item":"system","screen":"primary","x":-24,"y":-24},{"item":"storage","screen":"primary","x":-408,"y":-24},{"item":"weather","screen":"primary","x":-24,"y":60}]` | The desktop widgets: { item, screen, x, y }. item: clock, system, storage, media, weather, date, calendar or shortcuts. screen: primary or an output name such as DP-2. x and y are pixels from the left and top edge, or from the right and bottom edge when negative. Arrange them with the desktop menu or `latticectl open widgets`. |
 | `shortcuts` | list | `[]` | Shortcuts on the desktop (widget shortcuts): the id of an app such as firefox, a file or folder such as ~/Documents, a link, or > and a command. An entry can be { open, name, icon } with a name and icon of its own. Drop files and links on the desktop to add them, or press ctrl d on an app in the launcher. |
 | `clockPlaces` | object | `{}` | The big clock for each wallpaper, by file name: { x, y, size, layer, outline }. x and y are its middle and size the height of its digits, from 0 to 1 of the screen. layer: auto (behind the subject), front or off. outline: how far the subject's outline moves out, in pixels. Set with the desktop menu, Edit widgets. |
+| `barBlocks` | list | `[["workspaces"],["switches","network","bluetooth"],["levels","battery"],["notifications","authix","power"]]` | Which parts of the bar share one block when they stand next to each other. Each inner list is a block. Names: workspaces, and those of the right side and the status icons. An empty list gives every icon a piece of its own. |
 | `workRepos` | list | `[]` | Repos whose bd ready list the dashboard's Work tab shows. |
-| `bar` | object | `{"left":["mark","workspaces","window"],"center":["island"],"right":["privacy","stats","recording","tray","authix","status","notifications","power"]}` | Bar modules per group, in order. Unknown names are skipped; plugin:<name> loads plugins/<name>/Bar.qml. The bar of the main display. Edit in settings › bar. |
+| `bar` | object | `{"left":["mark","workspaces","window"],"center":["island"],"right":["privacy","stats","recording","tray","status","notifications","authix","power"]}` | Bar modules per group, in order. Unknown names are skipped; plugin:<name> loads plugins/<name>/Bar.qml. The bar of the main display. Edit in settings › bar. |
 | `barScreens` | object | `{"side":{"left":["mark","workspaces"],"center":["clock"],"right":[]}}` | The bar of the other displays: left, center and right as in bar, for one display by the name of its output (DP-2, HDMI-A-1), or as side for all that have no bar of their own. A module that a display does not have still opens there, from the right edge. |

@@ -56,7 +56,7 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
 - Layer-shell namespaces keep the `quickshell-` prefix. Shale rules (`~/.config/shale/rules.lua`) match it.
 - Colours: only red, green and yellow are fixed. All other roles come from Colors.qml.
 - Shapes: rows r6, chips r4, groups r12, panels r14 by default (`radiusPanel` sets all four), nested corners concentric (`Theme.inner`); the slanted pieces r14 with an 8 px gap (`pieceRadius`, `pieceGap`). No pills;
-  focus is a 2 px accent ring. Icons are Lucide names from `components/icons.js`. `tests/style.mjs` checks this.
+  no outlines: what is chosen has a ground, on the desktop corner brackets (`components/Brackets.qml`). Icons are Lucide names from `components/icons.js`. `tests/style.mjs` checks this.
 - No words in the code: a new text is a key in `lang/en.json`, sorted (`tests/lang.mjs` checks). A setting keeps its English in
   `data/settings.json`. Names are the usual desktop ones: Wi-Fi, Do not disturb, Quick settings, CPU. American spelling, sentence case.
 - A new setting goes in `data/settings.json` and as a typed property with no default in `Config.qml`

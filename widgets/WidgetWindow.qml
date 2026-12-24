@@ -61,14 +61,17 @@ PanelWindow {
         onHeightChanged: Widgets.measure(win.modelData, width, height)
         radius: Theme.radiusPanel
         color: win.plain ? "transparent" : Colors.alpha(Colors.shade(Colors.baseSat, 0.12), Config.widgetOpacity)
-        border.width: win.selected ? Theme.focusWidth : Widgets.editing ? 1 : 0
-        border.color: win.selected ? Colors.accent : Colors.alpha(Colors.wallInk, 0.5)
         // Steps out while a new wallpaper comes in.
         opacity: win.shown && !(Wallpapers.changing && win.primary) ? 1 : 0
         Behavior on opacity {
             NumberAnimation {
                 duration: Motion.slow1
             }
+        }
+        Brackets {
+            anchors.fill: parent
+            visible: Widgets.editing && (win.selected || Widgets.under === win.modelData)
+            color: Colors.alpha(Colors.wallInk, win.selected ? 1 : 0.5)
         }
         Loader {
             id: body

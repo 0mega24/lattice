@@ -56,7 +56,12 @@ Singleton {
         return (own ? toplevel : window).title || nameOf(window.app);
     }
     function iconOf(app) {
-        return Quickshell.iconPath(DesktopEntries.heuristicLookup(app)?.icon ?? "", true) || Quickshell.iconPath("application-x-executable", true);
+        return Quickshell.iconPath(DesktopEntries.heuristicLookup(app)?.icon ?? "", true);
+    }
+    // The icon a program names in the tray, "" when the icon theme does not have it: Qt draws a chequered square for those.
+    function themed(source) {
+        const name = /^image:\/\/icon\/([^?]+)/.exec(source)?.[1];
+        return name && !source.includes("path=") && Quickshell.iconPath(decodeURIComponent(name), true) === "" ? "" : source;
     }
     function nameOf(app) {
         return DesktopEntries.heuristicLookup(app)?.name || app;

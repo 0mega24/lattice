@@ -11,20 +11,17 @@ Singleton {
         return Math.round(ms / Config.motionSpeed);
     }
 
-    readonly property int fast1: reduced ? 0 : at(70)
-    readonly property int fast2: reduced ? 70 : at(110)
-    readonly property int moderate1: reduced ? 70 : at(150)
-    readonly property int moderate2: reduced ? 70 : at(240)
-    readonly property int slow1: reduced ? 70 : at(400)
-    readonly property int slow2: reduced ? 70 : at(700)
+    // Ground and words, 90 to 160; things that move, 220; what opens, 300; what closes is one step faster than it opened.
+    readonly property int fast1: reduced ? 0 : at(90)
+    readonly property int fast2: reduced ? 70 : at(130)
+    readonly property int moderate1: reduced ? 70 : at(160)
+    readonly property int moderate2: reduced ? 70 : at(220)
+    readonly property int slow1: reduced ? 70 : at(300)
+    readonly property int slow2: reduced ? 70 : at(500)
 
     // Bezier control points as QML's bezierCurve wants them (ending in 1, 1).
     readonly property var standard: [0.2, 0, 0.38, 0.9, 1, 1]
     readonly property var enter: [0, 0, 0.38, 0.9, 1, 1]
     readonly property var exit: [0.2, 0, 1, 0.9, 1, 1]
     readonly property var expressive: [0.4, 0.14, 0.3, 1, 1, 1]
-
-    // A list staggers this much per row, for at most staggerRows rows.
-    readonly property int stagger: reduced ? 0 : at(15)
-    readonly property int staggerRows: 8
 }

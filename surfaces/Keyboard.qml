@@ -50,7 +50,7 @@ PanelWindow {
                 KeyboardKey {
                     visible: keyRow.index === 2
                     units: 1.5
-                    glyph: "󰘲"
+                    icon: "arrow-big-up"
                     accent: root.shift
                     onPressed: root.shift = !root.shift
                 }
@@ -68,7 +68,7 @@ PanelWindow {
                 KeyboardKey {
                     visible: keyRow.index === 2
                     units: 1.5
-                    glyph: "󰭜"
+                    icon: "delete"
                     onPressed: Extras.press("BackSpace")
                 }
             }
@@ -83,7 +83,7 @@ PanelWindow {
                 onPressed: root.symbols = !root.symbols
             }
             KeyboardKey {
-                glyph: "󰁍"
+                icon: "arrow-left"
                 onPressed: Extras.press("Left")
             }
             KeyboardKey {
@@ -92,17 +92,17 @@ PanelWindow {
                 onPressed: Extras.type(" ")
             }
             KeyboardKey {
-                glyph: "󰁔"
+                icon: "arrow-right"
                 onPressed: Extras.press("Right")
             }
             KeyboardKey {
                 units: 1.5
-                glyph: "󰌑"
+                icon: "corner-down-left"
                 accent: true
                 onPressed: Extras.press("Return")
             }
             KeyboardKey {
-                glyph: "󰌐"
+                icon: "chevron-down"
                 onPressed: Extras.keyboard = false
             }
         }
