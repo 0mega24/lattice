@@ -28,6 +28,9 @@ Item {
     }
     readonly property real hintsAt: width - modes.width - 48
     property bool alt: false
+    // How far it comes up from its foot, once it is there, and where the large picture is.
+    readonly property real reach: tall + (up ? sheet.implicitHeight + gap : 0)
+    readonly property rect peek: shot.visible && up ? Qt.rect(shot.x, height - reach - gap - shot.height, shot.width, shot.height) : Qt.rect(0, 0, 0, 0)
 
     // Counts on past the ends, so the line can turn as a circle.
     property int at: 0
@@ -241,6 +244,7 @@ Item {
         }
         // The chosen picture, large, above its lane.
         CutPicture {
+            id: shot
             readonly property string clip: root.hit?.clip ?? ""
             readonly property real most: root.px(Config.launcherPreview)
             x: Math.max(18, Math.min(root.width - width - 18, sheet.laneX(Math.floor(root.index / sheet.rows))))

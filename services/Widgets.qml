@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import qs.config
 import qs.theme
+import "../components/apart.js" as Apart
 
 // The desktop widgets: which ones, on which screen and where (Config.widgets), what is selected, and
 // the moves of the edit mode (panel "widgets"). A place counts from the left and top edge, or from
@@ -90,8 +91,69 @@ Singleton {
             return Config.songPlace === "clock" && clockOf(w) !== null;
         return w?.item === "clock" && Config.clockDate === "clock" && DeepClock.on && DeepClock.screen.name === screenFor(w.screen)?.name;
     }
-    // Where the widget is on its screen, a drag included.
+    // The air around the content of a widget: the padding of its ground, or as much as an edge without one needs.
+    function pad(w) {
+        return w.item === "deep" ? 0 : w.item === "clock" || follows(w) ? 12 : Config.widgetOpacity === 0 ? 28 : 14;
+    }
+    // The ones with nothing to show now take no room.
+    property var idle: ({})
+    function rest(id, on) {
+        if (!!idle[id] !== on)
+            idle = Object.assign({}, idle, {
+                [id]: on
+            });
+    }
+    // Where each one is. Its own place is where it was put; on a screen too small for that, or where another one has grown, it goes to the
+    // nearest free one instead, so no two lie over each other. What is being dragged goes where the hand is.
+    readonly property var places: {
+        const out = {};
+        for (const s of screens) {
+            const deep = DeepClock.on && DeepClock.screen.name === s.name, here = list.filter(w => screenFor(w.screen)?.name === s.name);
+            const first = w => w.item === "clock" ? 0 : follows(w) ? 1 : 2, taken = [];
+            const all = (deep ? [
+                    {
+                        id: "deep",
+                        item: "deep"
+                    }
+                ] : []).concat(here.map((w, i) => [w, i]).sort((a, b) => first(a[0]) - first(b[0]) || a[1] - b[1]).map(p => p[0]));
+            for (const w of all) {
+                const r = wanted(w.id, out), p = pad(w), box = {
+                    x: r.x + p,
+                    y: r.y + p,
+                    w: r.width - 2 * p,
+                    h: r.height - 2 * p
+                };
+                out[w.id] = r;
+                if (idle[w.id] && !editing || selected.includes(w.id) || box.w <= 0 || box.h <= 0)
+                    continue;
+                if (w.item !== "deep" && !follows(w)) {
+                    const at = Apart.apart(box, taken, {
+                        x: step,
+                        y: roof,
+                        w: s.width - 2 * step,
+                        h: s.height - roof - step
+                    }, step);
+                    out[w.id] = Qt.rect(at.x - p, at.y - p, r.width, r.height);
+                    box.x = at.x;
+                    box.y = at.y;
+                }
+                taken.push(box);
+            }
+        }
+        return out;
+    }
     function rect(id) {
+        return places[id] ?? wanted(id, places);
+    }
+    // The part of it that has something in it.
+    function content(id) {
+        const r = rect(id), p = pad(find(id) ?? {
+            item: id
+        });
+        return Qt.rect(r.x + p, r.y + p, r.width - 2 * p, r.height - 2 * p);
+    }
+    // Where it was put, a drag included. `done`: those that have their place already.
+    function wanted(id, done) {
         if (id === "deep")
             return selected.includes(id) ? DeepClock.rect(drag.x, drag.y) : DeepClock.rect();
         let w = find(id);
@@ -100,10 +162,10 @@ Singleton {
             return Qt.rect(0, 0, 0, 0);
         if (follows(w)) {
             if (w.item === "media") {
-                const c = rect(clockOf(w).id), below = c.y + c.height - step / 2;
+                const c = done[clockOf(w).id] ?? wanted(clockOf(w).id, done), below = c.y + c.height - step / 2;
                 return Qt.rect(pixel(c.x, sw, s.width, 0), below + sh < s.height ? below : Math.max(roof, c.y - sh), sw, sh);
             }
-            const d = rect("deep"), under = d.y + d.height + step;
+            const d = done["deep"] ?? wanted("deep", done), under = d.y + d.height + step;
             return Qt.rect(pixel(d.x + 0.02 * d.height, sw, s.width, step), under + sh < s.height ? under : Math.max(roof, d.y - sh - step), sw, sh);
         }
         if (selected.includes(id))

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.config
 import qs.theme
+import qs.components
 
 // Shows the open panel. Container transform: the panel grows out of the
 // control that opened it (ShellState.origin) and shrinks back into it.
@@ -9,6 +10,7 @@ import qs.theme
 Item {
     id: root
     required property string panel
+    property var screen: null
 
     // The panel the frame shows; it outlives `panel` until the close finishes.
     property string shown: ""
@@ -165,6 +167,13 @@ Item {
         loader.item?.handleRelease?.(event);
     }
 
+    // What it takes of the desktop. A menu about the desktop, its widgets or a password takes nothing.
+    Covers {
+        name: "panel"
+        screen: root.screen
+        on: root.shown !== "" && root.panel !== "" && !["desktop", "shortcut", "widgets", "polkit"].includes(root.shown)
+        area: loader.item?.covers ?? Qt.rect(root.wantX, root.wantY, root.contentW, root.contentH)
+    }
     visible: shown !== ""
 
     function lerp(a, b) {

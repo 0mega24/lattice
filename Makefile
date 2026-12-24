@@ -61,6 +61,7 @@ test: helper ## Run the unit tests (pure logic only)
 	node tests/keynames.mjs
 	node tests/soundnames.mjs
 	node tests/geo.mjs
+	node tests/apart.mjs
 	node tests/remind.mjs
 	node tests/ical.mjs
 	node tests/lang.mjs

@@ -65,7 +65,7 @@ Singleton {
         if (image.startsWith("/"))
             return "file://" + image;
         if (image.includes("://") || image.startsWith("image:"))
-            return image;
+            return Spaces.themed(image);
         return Quickshell.iconPath(image, true);
     }
 

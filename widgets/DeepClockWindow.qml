@@ -41,7 +41,8 @@ PanelWindow {
         anchors.fill: parent
         readonly property bool open: Widgets.editing || Config.desktopWidgets === "always" || (Config.desktopWidgets === "desktop" && !Spaces.covered(win.screen?.name ?? ""))
         // Steps out while a new wallpaper comes in.
-        opacity: open && DeepClock.on && !Wallpapers.changing ? Config.clockOpacity : 0
+        readonly property bool under: !Widgets.editing && Cover.hides(win.screen?.name ?? "", win.box, 0.2)
+        opacity: open && !under && DeepClock.on && !Wallpapers.changing ? Config.clockOpacity : 0
         Behavior on opacity {
             NumberAnimation {
                 duration: Motion.slow1
