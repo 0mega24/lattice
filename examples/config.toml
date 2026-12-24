@@ -14,7 +14,7 @@
 [appearance]
 # wallpaperDirectory = "~/Pictures/Wallpapers"
 # mode = "light"
-# fontSans = "Recursive"         # Geist and Recursive come with Lattice; any installed font works
+# fontClock = "Geist"            # the big clock; 0xProto, Geist and Geist Mono come with Lattice, any installed font works
 # textScale = 1.1
 # radiusPanel = 14               # the corners of everything follow this one
 # chosenSlant = 5                # degrees; 0 is straight

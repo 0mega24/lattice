@@ -6,7 +6,7 @@ import qs.services
 import qs.components
 
 // One piece of the ribbon: a slice of the bar that has turned the corner. Folded it has its icon, its name and what it says now;
-// open it has its content below that. One with a level (volume, battery) is filled as far as that.
+// open it has its content below that.
 Lean {
     id: root
     required property string modelData
@@ -23,13 +23,11 @@ Lean {
     readonly property bool bare: name === "levels" // the columns are the pieces
     readonly property real head: bare ? 0 : headTop + headTall + 8
     readonly property real natural: head + known + (bare ? 0 : 14)
-    // What it was, while the content is not loaded yet.
+    // What it was, while the content is not loaded: not what it says as it goes, or the plan would open it again.
     property real known: 200
-    Binding {
-        root.known: root.body?.implicitHeight ?? 0
-        when: root.body !== null && root.body.implicitHeight > 0
-        restoreMode: Binding.RestoreNone
-    }
+    readonly property real asks: body?.implicitHeight ?? 0
+    onAsksChanged: if (asks > 0 && open)
+        known = asks
 
     readonly property var slot: panel.slot(name)
     readonly property var goal: panel.goals[index] ?? ({
@@ -52,7 +50,7 @@ Lean {
     x: mix(slot.x, panel.start)
     y: mix(panel.high, goalY)
     width: mix(slot.w, panel.wide)
-    height: Math.max(1, mix(Theme.barGroup, goalH))
+    height: Math.max(1, mix(panel.alone ? 1 : Theme.barGroup, goalH))
     rise: panel.rise * t
     z: open ? 1 : 0
 
@@ -63,20 +61,16 @@ Lean {
         Unfold {}
     }
 
-    // The ground, and how much of it is a level now.
-    readonly property bool cuts: what.level !== undefined
-    readonly property real cut: cuts ? (1 - wideOpen) * t : 0
-    readonly property real level: Math.max(0, Math.min(1, what.level ?? 0))
     readonly property color ground: Colors.blend(panel.band ? Colors.alpha(Colors.bar, 0) : Colors.bar, panel.glass, t)
     Piece {
         width: root.width
         height: root.height
-        before: Theme.tanChosen * (1 - root.t)
+        before: root.panel.alone ? 0 : Theme.tanChosen * (1 - root.t)
         // The last slice of the bar runs off the screen.
         after: before
         radius: root.mix(Theme.radiusCut, Theme.radiusPiece)
         visible: opacity > 0
-        opacity: root.bare ? 1 - root.wideOpen : 1 - root.cut
+        opacity: root.bare ? 1 - root.wideOpen : 1
         color: hand.containsMouse && !root.open ? Colors.blend(root.ground, Colors.accent, 0.18) : root.ground
         Behavior on color {
             enabled: root.t === 1
@@ -85,20 +79,6 @@ Lean {
             }
         }
     }
-    // A piece with a level: its ground gives way to the two parts and the bar between them.
-    Gauge {
-        anchors.fill: parent
-        visible: root.cut > 0.01
-        opacity: root.cut
-        radius: Theme.radiusPiece
-        gap: 4
-        part: 0.55
-        value: root.level
-        mark: Colors.light ? Colors.alpha(Colors.glass, 1) : Colors.glassBright
-        color: hand.containsMouse ? Colors.blend(Colors.glassLit, Colors.accent, 0.18) : Colors.glassLit
-        rest: hand.containsMouse ? Colors.blend(root.ground, Colors.accent, 0.18) : root.ground
-    }
-
     MouseArea {
         id: hand
         anchors.fill: parent
@@ -117,7 +97,7 @@ Lean {
 
     // The head. Its middle is that of the piece as far as it shows, or it stands at the top of the open one.
     readonly property real above: first ? panel.past : 0
-    readonly property real under: last ? panel.past + (panel.open === name ? 0 : panel.hang) : 0
+    readonly property real under: last && !panel.alone ? panel.plan.tail + panel.plan.under : 0
     // One line, or two where the folded pieces are set that tall.
     readonly property bool low: panel.low
     readonly property real headTall: low ? 22 : 42
@@ -129,9 +109,9 @@ Lean {
         id: sign
         width: 20
         height: 20
-        x: root.mix(root.slot.w > 2 * Theme.barGroup || root.what.figure !== undefined ? Config.barPad : (root.slot.w - width) / 2, 22)
+        x: root.mix(root.slot.w > 2 * Theme.barGroup || root.what.figure !== undefined ? Config.barPad : (root.slot.w - width) / 2, 26)
         y: root.mix((Theme.barGroup - height) / 2, root.headY + (root.headTall - height) / 2)
-        opacity: root.bare ? 1 - root.wideOpen : 1
+        opacity: root.bare ? 1 - root.wideOpen : root.panel.alone ? root.words : 1
         Icon {
             anchors.centerIn: parent
             visible: !(key.visible)
@@ -150,7 +130,7 @@ Lean {
         }
     }
     Item {
-        x: 62
+        x: 60
         y: root.headY
         width: figure.x - x - 12
         height: root.headTall
@@ -183,7 +163,7 @@ Lean {
         x: root.mix(Config.barPad + 23, root.width - 22 - (shows ? implicitWidth : flip.visible ? flip.width : 0))
         y: root.mix((Theme.barGroup - height) / 2, root.headY + (root.headTall - height) / 2)
         height: 22
-        opacity: root.bare ? 1 - root.wideOpen : 1
+        opacity: root.bare ? 1 - root.wideOpen : root.panel.alone ? root.words : 1
         text: shows ? root.what.figure : ""
         weight: root.t > 0.5 ? Font.Bold : Font.Normal
         font.pixelSize: root.mix(Theme.textBar, root.panel.letters)

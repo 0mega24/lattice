@@ -54,7 +54,7 @@ PanelWindow {
         anchors.fill: parent
         radius: Theme.radiusRow
         color: "transparent"
-        border.width: mouse.containsMouse ? Theme.focusWidth : 1
+        border.width: mouse.containsMouse ? Theme.mini : 1
         border.color: mouse.containsMouse ? Colors.accent : Colors.alpha(Colors.ink, 0.25)
     }
     MouseArea {

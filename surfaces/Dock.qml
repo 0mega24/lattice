@@ -7,19 +7,22 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Auto-hiding dock on the bottom edge: the most launched apps, then in a piece of their own the running
-// ones that are not among them, cut from each other as the slices of the bar are. Rest the pointer on the
+// Auto-hiding dock on the bottom edge: the pinned apps (Config.dockPinned) and the most launched, then in a piece of their own the
+// running ones that are not among them, cut from each other as the slices of the bar are. Rest the pointer on the
 // edge to show it. Off by default (Config.dock).
 PanelWindow {
     id: root
     required property var screen
-    property bool open: false
+    property bool hovered: false
+    readonly property bool open: hovered || ShellState.panel === "dock" && ShellState.sameScreen(ShellState.screen, screen)
     property var over: null
 
-    // Most launched first; at most Config.dockApps of them.
+    // The pinned ones in their order, then the most launched, Config.dockApps in all.
     readonly property var pinned: {
         DesktopEntries.applications.values.length; // read again when the list of apps is there
-        return Object.entries(Store.launchCounts).sort((a, b) => b[1] - a[1]).map(e => DesktopEntries.byId(e[0])).filter(e => e && !e.noDisplay).slice(0, Config.dockApps);
+        const own = Config.dockPinned, often = Config.dockFrequent ? Object.entries(Store.launchCounts).sort((a, b) => b[1] - a[1]).map(e => e[0]).filter(id => !own.includes(id)) : [];
+        const find = ids => ids.map(id => DesktopEntries.byId(id)).filter(e => e);
+        return find(own).concat(find(often).filter(e => !e.noDisplay).slice(0, Math.max(0, Config.dockApps - own.length)));
     }
     readonly property var running: ToplevelManager.toplevels.values
     readonly property var items: {
@@ -72,10 +75,11 @@ PanelWindow {
         height: 2
     }
     HoverHandler {
+        id: rests
         onHoveredChanged: {
-            if (hovered) {
+            if (rests.hovered) {
                 leave.stop();
-                root.open = true;
+                root.hovered = true;
             } else {
                 leave.restart();
             }
@@ -84,7 +88,7 @@ PanelWindow {
     Timer {
         id: leave
         interval: Config.hideDelay * 1000
-        onTriggered: root.open = false
+        onTriggered: root.hovered = false
     }
 
     Item {

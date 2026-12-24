@@ -30,17 +30,8 @@ Item {
     }
     AppIcon {
         anchors.centerIn: parent
-        visible: source !== ""
         size: Math.round(Config.dockSize * 0.68)
-        source: Quickshell.iconPath(root.entry?.icon ?? "", true) || Quickshell.iconPath("application-x-executable", true)
-    }
-    // The icon theme has none for it.
-    Icon {
-        anchors.centerIn: parent
-        visible: Quickshell.iconPath(root.entry?.icon ?? "", true) === "" && Quickshell.iconPath("application-x-executable", true) === ""
-        name: "app-window"
-        size: Math.round(Config.dockSize * 0.5)
-        color: Colors.glassBright
+        source: Quickshell.iconPath(root.entry?.icon ?? "", true)
     }
     Rectangle {
         visible: root.toplevel !== null && !root.chosen
@@ -56,13 +47,18 @@ Item {
         id: hand
         anchors.fill: parent
         hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
         onContainsMouseChanged: if (containsMouse)
             root.dock.over = root
         else if (root.dock.over === root)
             root.dock.over = null
-        onClicked: {
-            if (root.toplevel)
+        onClicked: m => {
+            if (m.button === Qt.RightButton) {
+                const screen = root.dock.screen, at = root.mapToItem(null, 0, 0);
+                ShellState.dockItem = root.modelData;
+                ShellState.open("dock", screen, Qt.rect(at.x, screen.height - Config.dockSize - 12 - 2 * Config.pieceGap, root.width, 1));
+            } else if (root.toplevel)
                 root.toplevel.activate();
             else if (root.entry) {
                 Store.recordLaunch(root.entry.id);

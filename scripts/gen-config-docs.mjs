@@ -84,7 +84,7 @@ export function render(schema) {
         "    enable = true;",
         "    settings = {",
         "      mode = \"dark\";",
-        "      panelOpacity = 0.7;",
+        "      barOpacity = 0.7;",
         "      bar = {",
         "        left = [ \"mark\" \"workspaces\" \"window\" ];",
         "        center = [ \"island\" ];",

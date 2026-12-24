@@ -117,7 +117,7 @@ weatherLocation = "Paris"
 
 [appearance]
 mode = "light"
-fontSans = "Recursive"
+fontClock = "Geist"
 radiusPanel = 8        # less round
 chosenSlant = 0        # nothing leans
 
@@ -156,7 +156,7 @@ Before changing how something looks, read [docs/design.md](docs/design.md).
 ## Credits
 
 - The screenshot tool started as [HyprQuickFrame](https://github.com/Ronin-CK/HyprQuickFrame) (MIT, [capture/LICENSE](capture/LICENSE)).
-- Icons: [Lucide](https://lucide.dev) (ISC). Fonts: [Geist](https://vercel.com/font) and [Recursive](https://www.recursive.design)
+- Icons: [Lucide](https://lucide.dev) (ISC). Fonts: [Geist](https://vercel.com/font) and [0xProto](https://github.com/0xType/0xProto)
   (both SIL Open Font License, in `fonts/`).
 - Weather: [Open-Meteo](https://open-meteo.com). Lyrics: [LRCLIB](https://lrclib.net).
 - The wallpapers in the pictures are NASA photographs: Bruce McCandless II above the Earth (1984), and the Cosmic Cliffs by

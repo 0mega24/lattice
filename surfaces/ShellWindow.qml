@@ -19,6 +19,8 @@ Scope {
     // The bar takes no room here and comes over the window at the top edge.
     readonly property bool hides: Config.barHide.includes("monocle") && band || Config.barHide.includes("side") && !Shale.isPrimary(screen.name)
     readonly property bool interactive: panel !== ""
+    // Something is open on another screen: a click here closes it.
+    readonly property bool elsewhere: !here && ShellState.panel !== "" && !polkitHere
     // These take the whole screen; the others grow in the PanelHost.
     readonly property bool wide: panel === "widgets"
     readonly property bool primary: ShellState.sameScreen(screen, ShellState.screenOr(null))
@@ -141,7 +143,7 @@ Scope {
         // Full height only while something below the bar is shown; the size
         // changes when a panel opens or closes, never per animation frame.
         // Room for the open song is always there, so it never resizes the window.
-        readonly property bool tall: scope.interactive || host.visible || edge.visible
+        readonly property bool tall: scope.interactive || scope.elsewhere || host.visible || edge.visible
         implicitHeight: tall ? scope.screen.height : Math.round(island.deep) + 16
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
@@ -151,7 +153,7 @@ Scope {
         WlrLayershell.keyboardFocus: scope.interactive ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         mask: Region {
-            item: scope.interactive ? everything : scope.hides ? strip : bar
+            item: scope.interactive || scope.elsewhere ? everything : scope.hides ? strip : bar
             Region {
                 item: island.visible ? island.pieces : null
             }
@@ -207,7 +209,8 @@ Scope {
             // Below everything else: a click that no panel, bar or island takes closes the panel.
             MouseArea {
                 anchors.fill: parent
-                enabled: scope.interactive && !scope.polkitHere
+                enabled: (scope.interactive || scope.elsewhere) && !scope.polkitHere
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onClicked: ShellState.close()
             }
             // The rest of the screen steps back behind the dashboard. Shale blurs below each pixel that is there, however thin (GlassRule), so

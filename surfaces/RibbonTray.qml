@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
 import qs.config
+import qs.services
 import qs.theme
 import qs.components
 
@@ -37,7 +38,7 @@ Column {
             panel: root.panel
             height: Math.round(1.2 * root.panel.rowTall)
             key: index < 9 ? String(index + 1) : ""
-            picture: modelData.icon
+            picture: Spaces.themed(modelData.icon)
             words: modelData.tooltipTitle || modelData.title || modelData.id
             about: modelData.tooltipDescription.replace(/<[^>]*>/g, "") || (modelData.onlyMenu ? Tr.t("tray.menu") : "")
             onUsed: {
@@ -63,7 +64,8 @@ Column {
         visible: root.item !== null
         told: root.alone && root.path.length === 0
         icon: told ? "" : "chevron-left"
-        picture: told ? root.item?.icon ?? "" : ""
+        picture: told ? Spaces.themed(root.item?.icon ?? "") : ""
+        strong: true
         words: root.path.length > 0 ? root.menu?.text ?? "" : root.item?.tooltipTitle || root.item?.title || Tr.t("tray.Menu")
         onUsed: root.back()
     }
@@ -76,7 +78,7 @@ Column {
             height: modelData.isSeparator ? 10 : root.panel.rowTall
             enabled: modelData.enabled && !modelData.isSeparator
             opacity: modelData.isSeparator ? 0 : enabled ? 1 : 0.55
-            picture: modelData.icon
+            picture: Spaces.themed(modelData.icon)
             icon: modelData.buttonType !== QsMenuButtonType.None && modelData.checkState === Qt.Checked ? "check" : modelData.hasChildren ? "chevron-right" : ""
             words: modelData.text.replace(/_(?!_)/g, "")
             onUsed: {

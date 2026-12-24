@@ -7,53 +7,16 @@ import qs.services
 import qs.components
 
 // Right-click on an empty desktop: most of the shell, one key away, in the rows of the ribbon.
-Item {
+MenuSheet {
     id: root
-    readonly property int letters: Math.round(Config.controlsText * Config.textScale)
-    readonly property int rowTall: Math.round(Config.controlsHeight * Config.textScale) - 2
-    implicitWidth: Math.round(280 * Config.textScale)
-    implicitHeight: rows.implicitHeight + 16
-
-    // The row the keys are for.
-    property var chosen: null
-    function choose(row) {
-        chosen = row;
-    }
-    function handleKey(event) {
-        const k = event.key, all = rows.children.filter(r => r.visible && r.enabled && typeof r.activate === "function");
-        const up = k === Qt.Key_Up || k === Qt.Key_Backtab, down = k === Qt.Key_Down || k === Qt.Key_Tab;
-        if (up || down) {
-            const at = all.indexOf(chosen);
-            chosen = all[at < 0 ? up ? all.length - 1 : 0 : (at + (up ? -1 : 1) + all.length) % all.length];
-        } else if (chosen && (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space)) {
-            chosen.activate();
-        } else {
-            const text = event.modifiers & (Qt.ControlModifier | Qt.AltModifier) ? "" : event.text;
-            const hit = text && (all.find(r => r.key === text) ?? all.find(r => r.key.toLowerCase() === text.toLowerCase()));
-            if (!hit)
-                return false;
-            hit.activate();
-        }
-        return true;
-    }
     function settings(section) {
         ShellState.settingsTab = section;
         ShellState.go("settings");
     }
 
     Column {
-        id: rows
-        x: 10
-        y: 8
-        width: parent.width - 20
-        Label {
-            x: 14
-            height: root.rowTall
-            text: Shale.desktopsFor(ShellState.screen?.name ?? "").find(d => d.letter === d.letter.toLowerCase())?.name || Tr.t("menu.title")
-            weight: Font.Bold
-            font.pixelSize: root.letters
-            color: Colors.glassInk
-        }
+        width: parent.width
+        spacing: 2
         RibbonRow {
             panel: root
             key: "d"

@@ -18,25 +18,29 @@ Item {
     readonly property int foldTall: Math.round(Config.controlsFold * Config.textScale)
     readonly property real gap: Config.pieceGap
     readonly property real wide: Math.min(Config.controlsWidth * Config.textScale, width - 2 * Config.pickerGap)
-    readonly property real start: width - Config.pickerGap - wide
-    readonly property real high: (bar?.y ?? 0) + (bar?.groupY ?? 0)
+    // One piece alone hangs straight below its slice; all of them make the ribbon.
+    readonly property bool alone: ShellState.alone
+    readonly property real below: Theme.barHeight + Theme.barInset
+    readonly property real start: alone ? Math.max(Theme.barInset, Math.min(width - wide - Theme.barInset, slot(open).x + slot(open).w / 2 - wide / 2)) : width - Config.pickerGap - wide
+    readonly property real high: alone ? below : (bar?.y ?? 0) + (bar?.groupY ?? 0)
     readonly property bool band: bar?.band ?? false
     readonly property color glass: band ? Colors.glassFull : Colors.glassBand
-    readonly property real rise: Theme.tanChosen
+    readonly property real rise: alone ? 0 : Theme.tanChosen
     // How far the first and the last piece go on past the screen: their slant and their corners do not show there.
-    readonly property real past: rise * wide / 2 + 2 * Theme.radiusPiece
+    readonly property real past: alone ? 0 : rise * wide / 2 + 2 * Theme.radiusPiece
 
     // The left side of the last one hangs lower: this much more of it stands above the edge.
     readonly property real hang: Math.round(rise * wide / 4)
 
     // From the top down. What the bar does not have comes last and grows out of the edge.
     readonly property var pieces: Switches.all
-    readonly property var names: {
+    readonly property var names: alone ? [open] : every
+    readonly property var every: {
         const all = ["power", "notifications", "battery", "levels", "bluetooth", "network", "switches", "authix", "tray"].filter(n => pieces[n].there ?? true);
         const here = [...(bar?.pieceNames ?? [])].reverse().filter(n => all.includes(n));
         return here.concat(all.filter(n => !here.includes(n)));
     }
-    readonly property string open: names.includes(ShellState.section) ? ShellState.section : names.includes("levels") ? "levels" : names[0]
+    readonly property string open: every.includes(ShellState.section) ? ShellState.section : every.includes("levels") ? "levels" : every[0]
     onOpenChanged: chosen = null
     // Where the slice of each stands in the bar: {x, w}.
     function slot(name) {
@@ -46,40 +50,44 @@ Item {
         };
     }
 
-    // A folded piece is one low line. The open one is as tall as its content, or scrolls. The height that is left goes to the levels,
-    // which stay open beside it, and where they have enough the switches open too.
+    // A folded piece is one low line, an open one as tall as its content: none is ever taller. The pressed one comes first, or scrolls. In
+    // the height that is left the others open, the levels first, as long as all of one fits.
     readonly property int least: Math.round(220 * Config.textScale)
-    readonly property int switchesTall: Config.controls.filter(n => pieces[n] && !pieces[n].sheet && (pieces[n].there ?? true)).length * (rowTall + 2) + 52 + (low ? 0 : 28)
     readonly property bool low: foldTall < 58
+    function need(name) {
+        return pieces_.itemAt(names.indexOf(name))?.natural ?? 300;
+    }
     readonly property var plan: {
-        const n = names.length, tall = {};
+        const n = names.length, last = names[n - 1], tall = {}, also = [];
         names.forEach(name => tall[name] = foldTall);
         // The left side of the last one hangs lower.
-        const under = names[n - 1] === open ? Math.round(rise * wide / 2) : hang;
-        const mine = open === "levels" ? least : (pieces_.itemAt(names.indexOf(open))?.natural ?? 300) + (names[n - 1] === open ? under : 0);
-        let room = height - (n - 1) * gap - (n - 1) * foldTall - (names[n - 1] === open ? 0 : under);
-        const levels = names.includes("levels") && !shut.includes("levels") && open !== "levels" && room - Math.min(mine, 320 * Config.textScale) >= least - foldTall;
-        tall[open] = open === "levels" ? room : Math.min(mine, levels ? room - least + foldTall : room);
-        const free = room - tall[open];
-        if (levels)
-            tall.levels = foldTall + free;
-        else
-            tall[open] = room;
-        const has = tall.levels - switchesTall + foldTall, also = levels ? ["levels"] : [];
-        const more = open !== "switches" && names.includes("switches") && !shut.includes("switches");
-        if (more && !levels && open !== "levels" && free >= switchesTall - foldTall) {
-            tall.switches = switchesTall;
-            tall[open] = room - switchesTall + foldTall;
-            also.push("switches");
-        } else if (more && names.includes("levels") && has >= Config.controlsLevel * Config.textScale) {
-            tall.levels = has;
-            tall.switches = switchesTall;
-            also.push("switches");
+        const under = last === open ? Math.round(rise * wide / 2) : hang;
+        const levels = names.includes("levels") && !shut.includes("levels") && open !== "levels";
+        // `free` is what is over the folded ones.
+        let free = height - (n - 1) * gap - n * foldTall - under;
+        const mine = Math.min(need(open) - foldTall, free);
+        // A long list leaves the levels their room.
+        const kept = levels && free - Math.min(mine, 320 * Config.textScale) >= least ? least : 0;
+        const given = Math.min(mine, free - kept);
+        tall[open] += given;
+        free -= given;
+        for (const name of ["levels", "switches", "notifications", "bluetooth", "network", "battery", "tray", "power"]) {
+            if (name === open || !names.includes(name) || shut.includes(name))
+                continue;
+            const more = name === "levels" ? Math.min(Math.max(least, need(name)) - foldTall, Math.max(free, 0)) : need(name) - foldTall;
+            if (more > free || name === "levels" && more < least - foldTall)
+                continue;
+            tall[name] += more;
+            free -= more;
+            also.push(name);
         }
+        // A little that is left is under the last one, and the ribbon goes on past the screen; with more it ends where it ends.
+        const ends = free > 3 * foldTall;
         return {
             tall,
             also,
-            under: names[n - 1] === open ? 0 : under
+            under: ends ? 0 : (last === open || also.includes(last) ? Math.round(rise * wide / 2) : hang) + free,
+            tail: ends ? 0 : past
         };
     }
     property var also: []
@@ -90,10 +98,17 @@ Item {
     }
     // Where each piece of the ribbon is: {y, h}.
     readonly property var goals: {
+        if (alone)
+            return [
+                {
+                    y: below,
+                    h: Math.min(pieces_.count > 0 ? pieces_.itemAt(0)?.natural ?? 300 : 300, height - below - Theme.barInset)
+                }
+            ];
         const found = [];
         let y = -past;
         names.forEach((name, i) => {
-            const h = plan.tall[name] + (i === 0 ? past : 0) + (i === names.length - 1 ? past + plan.under : 0);
+            const h = plan.tall[name] + (i === 0 ? past : 0) + (i === names.length - 1 ? plan.tail + plan.under : 0);
             found.push({
                 y,
                 h
@@ -119,11 +134,15 @@ Item {
     // What was folded by hand stays so until it is opened again.
     property var shut: []
     function toggle(name) {
+        if (alone) {
+            ShellState.alone = false;
+            return;
+        }
         if (open !== name && !also.includes(name)) {
             show(name);
             return;
         }
-        // One of them is always open: the ribbon reaches from the top of the screen to its bottom.
+        // One of them is always open.
         const next = open !== name ? open : also.find(n => n !== name) ?? (names.includes("levels") ? "levels" : names.find(n => n !== name));
         show(next);
         shut = shut.concat([name]);
@@ -134,7 +153,7 @@ Item {
         ShellState.section = name;
     }
     function step(d) {
-        show(names[(names.indexOf(open) + d + names.length) % names.length]);
+        show(every[(every.indexOf(open) + d + every.length) % every.length]);
     }
 
     // The chosen row or column of the open piece; none, and the keys are for the ribbon.
@@ -175,6 +194,8 @@ Item {
         const press = k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space;
         if (k === Qt.Key_Tab || k === Qt.Key_Backtab) {
             step(k === Qt.Key_Tab ? 1 : -1);
+        } else if (alone && event.text === ".") {
+            ShellState.alone = false;
         } else if (now?.adjusted && (back || next || !control && ["h", "l", "-", "+", "="].includes(event.text))) {
             chosen = now;
             now.adjusted(back || event.text === "h" || event.text === "-" ? -1 : 1);
@@ -234,7 +255,7 @@ Item {
         })
     // The letters work whether or not their row is in the switches.
     function letter(text) {
-        const name = Object.keys(pieces).find(n => pieces[n].key === text && (pieces[n].there ?? true) && (!pieces[n].sheet || names.includes(n)));
+        const name = Object.keys(pieces).find(n => pieces[n].key === text && (pieces[n].there ?? true) && (!pieces[n].sheet || every.includes(n)));
         return name ? () => pieces[name].sheet ? show(name) : pieces[name].act() : others[text];
     }
     function settings(tab) {

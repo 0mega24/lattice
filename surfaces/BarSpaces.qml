@@ -5,7 +5,7 @@ import qs.config
 import qs.theme
 import qs.components
 
-// The workspaces of one display, a slice of the bar each, with nothing but its name: faint while it is empty, bright with a window in
+// The workspaces of one display, one block of the bar (or a slice each, Config.barBlocks), with nothing but their names: faint while it is empty, bright with a window in
 // it, on the chosen ground while it shows. It knows nothing of the compositor: Bar.qml gives it what there is. The overview (SpaceBand.qml) grows out of these.
 Item {
     id: root
@@ -18,10 +18,11 @@ Item {
     property bool closes: false
     property bool shown: spaces.length > 0
     property real room: 2000
+    property bool block: true
     signal picked(int index)
     signal stepped(int by)
     readonly property int active: spaces.findIndex(s => s.active)
-    readonly property real gap: Theme.barInset
+    readonly property real gap: block ? 0 : Theme.barInset
     // They get narrower where there are many.
     readonly property real fold: Math.max(20, Math.min(Theme.barGroup + 2, (room + gap) / Math.max(1, spaces.length) - gap))
     // Where each stands: {x, w} by name.
@@ -42,6 +43,14 @@ Item {
     readonly property var goals: made >= 0 ? spaces.map((_, i) => Math.max(fold, slices.itemAt(i)?.least ?? 0)) : []
     implicitHeight: Theme.barGroup
     implicitWidth: goals.reduce((a, w) => a + w + gap, -gap)
+    BarPiece {
+        anchors.fill: parent
+        visible: root.block
+        band: root.band
+        opens: root.opens
+        atLeft: root.atLeft
+        closes: root.closes
+    }
     Repeater {
         id: slices
         onItemAdded: root.made++
@@ -68,6 +77,7 @@ Item {
                 Unfold {}
             }
             band: root.band
+            inside: root.block
             opens: root.opens && index === 0
             atLeft: root.atLeft && index === 0
             closes: root.closes && index === root.spaces.length - 1

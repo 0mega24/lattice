@@ -35,13 +35,9 @@ Singleton {
     readonly property int pad: 16
     readonly property int gap: 8
 
-    readonly property int textHint: Math.round(11 * Config.textScale)
     readonly property int textBar: Math.round(Config.barText * Config.textScale)
-    readonly property int textSmall: Math.round(12 * Config.textScale)
     readonly property int textBody: Math.round(14 * Config.textScale)
     readonly property int textLarge: Math.round(16 * Config.textScale)
-    readonly property int textTitle: Math.round(20 * Config.textScale)
-    readonly property int textDisplay: Math.round(32 * Config.textScale)
 
     // Chips, rows and buttons, panels. Nested corners are concentric: a shape
     // inset in another gets the outer radius minus the inset (inner()), so
@@ -64,7 +60,6 @@ Singleton {
     function cut(e) {
         return tanChosen + (tan - tanChosen) * Math.max(0, Math.min(1, Math.abs(e) - 0.5));
     }
-    readonly property int focusWidth: Config.focusWidth
     // Bar peeks stay short: each part at most 18 characters.
     function clip(text) {
         return text.length > 18 ? text.slice(0, 17).replace(/\s+$/, "") + "…" : text;
@@ -72,10 +67,4 @@ Singleton {
     function inner(outer, inset) {
         return Math.max(radiusChip, outer - inset);
     }
-
-    readonly property int panelNarrow: Math.round(360 * Config.panelScale)
-    readonly property int panelRegular: Math.round(480 * Config.panelScale)
-    readonly property int panelWide: Math.round(760 * Config.panelScale)
-
-    readonly property real panelOpacity: Config.panelOpacity
 }

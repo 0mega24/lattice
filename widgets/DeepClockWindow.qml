@@ -92,14 +92,11 @@ PanelWindow {
             screen: win.screen
             place: Qt.vector4d(win.margins.left / win.screen.width, win.margins.top / win.screen.height, win.width / win.screen.width, win.height / win.screen.height)
         }
-        Rectangle {
+        Brackets {
             anchors.fill: parent
             anchors.margins: win.room - 12
-            visible: Widgets.editing
-            color: "transparent"
-            radius: Theme.radiusPanel
-            border.width: win.selected ? Theme.focusWidth : 1
-            border.color: win.selected ? Colors.accent : Colors.alpha(Colors.wallInk, 0.5)
+            visible: Widgets.editing && (win.selected || Widgets.under === "deep")
+            color: Colors.alpha(Colors.wallInk, win.selected ? 1 : 0.5)
         }
     }
 }

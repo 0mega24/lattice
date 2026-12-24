@@ -23,11 +23,18 @@ Item {
     // Same in both styles, so switching between monocle and tiled moves nothing.
     readonly property real groupY: Theme.barInset
 
-    // Opens the piece of the ribbon that a slice is.
+    // Opens the piece of the ribbon that a slice is: alone, or with all the others (Config.controlsAlone).
     function openPiece(name, item) {
+        const there = ShellState.panel === "controls" && ShellState.sameScreen(ShellState.screen, root.screen);
+        if (there && ShellState.alone && ShellState.section === name) {
+            ShellState.close();
+            return;
+        }
         ShellState.section = name;
-        if (!(ShellState.panel === "controls" && ShellState.sameScreen(ShellState.screen, root.screen)))
+        if (!there) {
             openFrom("controls", item);
+            ShellState.alone = Config.controlsAlone;
+        }
     }
     // Opens a panel growing out of `item`.
     function openFrom(name, item) {
@@ -60,11 +67,35 @@ Item {
                 x: right.x + statusItem.parent.x + own.x,
                 w: own.w
             };
-        const at = (set.right ?? []).indexOf(name), item = at < 0 ? null : rightOnes.itemAt(at);
+        const at = (set.right ?? []).indexOf(name), item = at < 0 || rightOnes.made < 0 ? null : rightOnes.itemAt(at);
         return item?.visible ? {
             x: right.x + item.x,
             w: item.width
         } : undefined;
+    }
+
+    // Slices of one group of Config.barBlocks that stand side by side share one ground: {start, end, names}.
+    readonly property var blocks: {
+        const found = [];
+        for (const name of pieceNames) {
+            const at = placeOf(name), group = at ? Config.barBlocks.findIndex(b => b.includes(name)) : -1, now = found[found.length - 1];
+            if (!at)
+                continue;
+            if (group >= 0 && now?.group === group) {
+                now.end = at.x + at.w;
+                now.names.push(name);
+            } else
+                found.push({
+                    group,
+                    start: at.x,
+                    end: at.x + at.w,
+                    names: [name]
+                });
+        }
+        return found.filter(b => b.names.length > 1);
+    }
+    function joined(name) {
+        return blocks.some(b => b.names.includes(name));
     }
 
     // Where the slice of a workspace stands: the overview grows out of it (SpaceBand.qml), and it is not here while that is out.
@@ -78,12 +109,6 @@ Item {
         } : undefined;
     }
 
-    // Only for the unused workspacesC below.
-    readonly property bool markJoins: {
-        const l = set.left ?? [];
-        const i = l.indexOf("mark");
-        return i >= 0 && l[i + 1] === "workspaces";
-    }
     readonly property var modules: ({
             mark: markC,
             workspaces: spacesC,
@@ -166,6 +191,23 @@ Item {
         width: Math.max(root.island.restWidth, 2 * root.island.reachLeft) + 2 * Theme.barInset + (root.islandAt > 0 && middle.width > 0 ? 2 * (middle.width + Theme.barInset) : 0)
         height: parent.height
     }
+    Repeater {
+        model: root.blocks.length
+        BarPiece {
+            required property int index
+            readonly property var block: root.blocks[index] ?? {
+                start: 0,
+                end: 0
+            }
+            visible: root.out === 0
+            x: block.start
+            y: root.groupY
+            width: block.end - block.start
+            band: root.band
+            opens: block.start <= right.x + 1
+            atRight: block.end >= right.x + right.width - 1
+        }
+    }
     RowLayout {
         id: right
         anchors.right: parent.right
@@ -175,6 +217,8 @@ Item {
         spacing: Theme.barInset
         Repeater {
             id: rightOnes
+            property int made: 0
+            onItemAdded: made++
             model: root.set.right ?? []
             Loader {
                 id: slot
@@ -253,6 +297,7 @@ Item {
             id: spaces
             readonly property var all: Spaces.on(root.screen.name)
             band: root.band
+            block: Config.barBlocks.some(b => b.includes("workspaces"))
             opacity: root.opened ? 0 : 1
             spaces: all.map(s => ({
                         name: s.name,
@@ -303,141 +348,6 @@ Item {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.openFrom("launcher", parent)
-            }
-        }
-    }
-
-    // Not in use: BarSpaces and BarTitle show these two now. They stay as they were until the move to the new Shale, because branch
-    // `stream` changes them; then they go, and spacesC and titleC take the data from there (docs/plans.md).
-    Component {
-        id: workspacesC
-        BarPiece {
-            id: ws
-            band: root.band
-            readonly property var desktops: Shale.desktopsFor(root.screen.name)
-            readonly property int active: desktops.findIndex(d => d.letter === d.letter.toLowerCase())
-            readonly property int cell: Theme.barGroup - 6
-            // Room for the joined Artix mark and the rule after it.
-            readonly property int lead0: root.markJoins ? 34 : 0
-            // The pill sits 5 px from the group's edge on every side (3 px
-            // padding + 2 px inside its cell), so its radius is concentric.
-            readonly property int pad: 3
-            readonly property int pillInset: (Theme.barGroup - (cell - 4)) / 2
-            implicitWidth: lead0 + desktops.length * cell + 2 * pad
-            // The active mark stretches to the next workspace and then shrinks
-            // onto it: its leading edge moves first.
-            readonly property real target: Math.max(0, active) * cell
-            property real lead: target
-            property real trail: target
-            Behavior on lead {
-                NumberAnimation {
-                    duration: Motion.fast2
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Motion.standard
-                }
-            }
-            Behavior on trail {
-                NumberAnimation {
-                    duration: Motion.moderate2
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Motion.standard
-                }
-            }
-            Rectangle {
-                visible: ws.active >= 0
-                x: ws.pad + 2 + ws.lead0 + Math.min(ws.lead, ws.trail)
-                width: Math.abs(ws.lead - ws.trail) + ws.cell - 4
-                height: ws.cell - 4
-                anchors.verticalCenter: parent.verticalCenter
-                radius: Theme.inner(Theme.radiusGroup, ws.pillInset)
-                color: Colors.accent
-            }
-            Item {
-                visible: root.markJoins
-                width: ws.lead0
-                height: parent.height
-                ArtixMark {
-                    x: 10
-                    anchors.verticalCenter: parent.verticalCenter
-                    size: 16
-                }
-                Rectangle {
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 1
-                    height: 14
-                    color: Colors.rule
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.openFrom("launcher", parent)
-                }
-            }
-            Row {
-                x: ws.pad + ws.lead0
-                anchors.verticalCenter: parent.verticalCenter
-                Repeater {
-                    model: ws.desktops
-                    Item {
-                        id: cellItem
-                        required property var modelData
-                        required property int index
-                        readonly property bool isActive: index === ws.active
-                        readonly property string state: modelData.letter.toLowerCase()
-                        width: ws.cell
-                        height: ws.cell
-                        Label {
-                            anchors.centerIn: parent
-                            text: cellItem.modelData.name
-                            font.pixelSize: Theme.textSmall
-                            weight: cellItem.isActive ? Font.DemiBold : Font.Normal
-                            color: cellItem.isActive ? Colors.onAccent : cellItem.state === "u" ? Colors.red : cellItem.state === "o" ? Colors.ink : Colors.faint
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Shale.focus(root.screen.name, cellItem.modelData.name)
-                        }
-                    }
-                }
-            }
-            WheelHandler {
-                onWheel: e => {
-                    const next = ws.active + (e.angleDelta.y > 0 ? -1 : 1);
-                    if (next >= 0 && next < ws.desktops.length)
-                        Shale.focus(root.screen.name, ws.desktops[next].name);
-                }
-            }
-        }
-    }
-
-    Component {
-        id: windowC
-        BarPiece {
-            id: win
-            band: root.band
-            readonly property var toplevel: ToplevelManager.activeToplevel
-            readonly property string title: toplevel?.title ?? ""
-            readonly property string appId: toplevel?.appId ?? ""
-            shown: title !== "" && root.width > 1000
-            implicitWidth: Math.min(winRow.implicitWidth + 2 * Theme.gap + 4, root.width * Config.barTitle)
-            RowLayout {
-                id: winRow
-                anchors.fill: parent
-                anchors.leftMargin: Theme.gap + 2
-                anchors.rightMargin: Theme.gap + 2
-                spacing: Theme.gap
-                AppIcon {
-                    size: 16
-                    source: Quickshell.iconPath(DesktopEntries.heuristicLookup(win.appId)?.icon ?? "", true) || Quickshell.iconPath("application-x-executable", true)
-                }
-                Label {
-                    Layout.fillWidth: true
-                    text: Theme.clip(win.title)
-                    color: Colors.dim
-                    font.pixelSize: Theme.textSmall + 1
-                }
             }
         }
     }
@@ -509,7 +419,7 @@ Item {
                         height: 18
                         AppIcon {
                             anchors.fill: parent
-                            source: trayItem.modelData.icon
+                            source: Spaces.themed(trayItem.modelData.icon)
                             size: 18
                         }
                         MouseArea {
@@ -565,6 +475,7 @@ Item {
                     required property int index
                     name: modelData
                     band: root.band
+                    inside: root.joined(modelData)
                     opens: index === 0 && status.opens
                     atRight: index === status.names.length - 1 && status.atRight
                     onPressed: root.openPiece(name, this)
@@ -585,8 +496,8 @@ Item {
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: parent.nudge
                 spacing: 6
-                Glyph {
-                    text: Weather.glyph
+                Icon {
+                    name: Weather.icon
                     size: 16
                     color: Colors.glassBright
                 }
@@ -611,15 +522,15 @@ Item {
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: parent.nudge
                 spacing: 8
-                Glyph {
+                Icon {
                     visible: Privacy.mic
-                    text: "󰍬"
+                    name: "mic"
                     size: 16
                     color: Colors.yellow
                 }
-                Glyph {
+                Icon {
                     visible: Privacy.camera
-                    text: "󰄀"
+                    name: "camera"
                     size: 16
                     color: Colors.yellow
                 }
@@ -657,9 +568,9 @@ Item {
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: parent.nudge
                 spacing: 6
-                Glyph {
+                Icon {
                     visible: stats.numbers
-                    text: "󰍛"
+                    name: "cpu"
                     size: 16
                     color: Colors.glassBright
                 }
@@ -668,10 +579,10 @@ Item {
                     text: Math.round(SystemStats.cpu) + "%"
                     font.pixelSize: Theme.textBar
                 }
-                Glyph {
+                Icon {
                     visible: stats.numbers
                     Layout.leftMargin: 6 // sets the pair apart from the CPU value
-                    text: "󰘚"
+                    name: "memory-stick"
                     size: 16
                     color: Colors.glassBright
                 }
