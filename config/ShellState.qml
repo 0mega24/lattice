@@ -6,7 +6,7 @@ import Quickshell
 Singleton {
     id: root
 
-    // controls, notifications, session, launcher, polkit, keys, dashboard, authix, settings, tray, desktop, wallpapers, widgets
+    // controls (the ribbon, see `sections`), launcher, polkit, keys, dashboard, settings, desktop, wallpapers, widgets
     property string panel: ""
     property var screen: null
     property var focusedScreen: null
@@ -47,12 +47,20 @@ Singleton {
         shotSerial++;
     }
 
-    // The controls: which piece of them is open. The first names are those that keys and scripts ask for.
+    // The ribbon at the right (panel "controls"): which piece of it is open. The first names are those that keys and scripts ask for.
     readonly property var sections: ({
             wifi: "network",
             bluetooth: "bluetooth",
-            audio: "levels"
+            audio: "levels",
+            notifications: "notifications",
+            session: "power",
+            tray: "tray",
+            authix: "authix"
         })
+    // Whether that panel, or that piece of the ribbon, is what is open.
+    function shows(name) {
+        return panel === (sections[name] ? "controls" : name) && (!sections[name] || section === sections[name]);
+    }
     property string section: "levels"
     readonly property bool anyOpen: panel !== ""
     // Alt is down while a panel has the keyboard: key labels show then (Config.keyLabels "alt").
@@ -90,7 +98,9 @@ Singleton {
     }
     // Moves to a related page without closing, keeping the origin.
     function go(name) {
-        panel = name;
+        if (sections[name])
+            section = sections[name];
+        panel = sections[name] ? "controls" : name;
     }
     function close() {
         const from = wallpapers ? wallpapersFrom : "";

@@ -18,17 +18,14 @@ Item {
 
     readonly property var components: ({
             controls: controlsC,
-            notifications: notificationsC,
             polkit: polkitC,
             keys: keysC,
             dashboard: dashboardC,
-            authix: authixC,
             settings: settingsC,
-            tray: trayC,
             desktop: desktopC,
             wallpapers: wallpapersC
         })
-    readonly property var floating: ["polkit", "keys", "authix", "settings"]
+    readonly property var floating: ["polkit", "keys", "settings"]
 
     readonly property real contentW: loader.item?.implicitWidth ?? 0
     readonly property real contentH: loader.item?.implicitHeight ?? 0
@@ -39,11 +36,11 @@ Item {
     readonly property real anchorX: ShellState.origin.width > 0 ? ShellState.origin.x + ShellState.origin.width / 2 : shown === "dashboard" ? width / 2 : width - Theme.barInset - contentW / 2
     // The wallpaper ribbon has no frame: it slides in from the right edge and has its gap (pickerGap) in itself, as tall as the screen.
     readonly property bool atEdge: shown === "wallpapers"
-    // The controls are pieces of glass with no frame around them: they take the whole window and grow out of the bar.
+    // The ribbon is of pieces of glass with no frame around them: it takes the whole window and grows out of the bar.
     readonly property bool loose: shown === "controls"
-    // What the bar and the island must know: how far the controls are out, and where they begin.
+    // What the bar and the island must know: how far the ribbon is out, and where it begins.
     readonly property real out: loose ? t : 0
-    readonly property real reach: loose ? loader.item?.reach ?? width : width
+    readonly property real reach: loose ? loader.item?.start ?? width : width
     property Item bar
     readonly property bool bare: atEdge || loose
     // The desktop menu opens at the pointer, kept on screen.
@@ -115,7 +112,7 @@ Item {
         to: 1
         duration: root.bare ? Motion.slow1 : Motion.moderate2
         easing.type: Easing.BezierSpline
-        easing.bezierCurve: Motion.enter
+        easing.bezierCurve: root.loose ? Motion.expressive : Motion.enter
     }
     SequentialAnimation {
         id: closeAnim
@@ -123,9 +120,9 @@ Item {
             target: root
             property: "t"
             to: 0
-            duration: root.loose ? Motion.moderate2 : Motion.fast2 + 40
+            duration: root.loose ? Motion.slow1 : Motion.fast2 + 40
             easing.type: Easing.BezierSpline
-            easing.bezierCurve: root.loose ? Motion.standard : Motion.exit
+            easing.bezierCurve: root.loose ? Motion.expressive : Motion.exit
         }
         ScriptAction {
             script: root.shown = ""
@@ -134,6 +131,10 @@ Item {
 
     function handleKey(event) {
         return root.t > 0 && loader.item?.handleKey ? loader.item.handleKey(event) : false;
+    }
+
+    function handleRelease(event) {
+        loader.item?.handleRelease?.(event);
     }
 
     visible: shown !== ""
@@ -170,17 +171,13 @@ Item {
 
     Component {
         id: controlsC
-        Controls {
+        Ribbon {
             implicitWidth: root.width
             implicitHeight: root.height
             height: root.height
             shown: root.t
             bar: root.bar
         }
-    }
-    Component {
-        id: notificationsC
-        NotificationsPanel {}
     }
     Component {
         id: polkitC
@@ -205,22 +202,6 @@ Item {
             screenH: root.height
             shown: root.t
         }
-    }
-    Component {
-        id: trayC
-        Item {
-            implicitWidth: menu.width + 2 * Theme.gap
-            implicitHeight: menu.implicitHeight + 2 * Theme.gap
-            TrayPage {
-                id: menu
-                x: Theme.gap
-                y: Theme.gap
-            }
-        }
-    }
-    Component {
-        id: authixC
-        AuthixPage {}
     }
     Component {
         id: dashboardC

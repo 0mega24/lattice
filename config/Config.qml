@@ -60,6 +60,7 @@ Singleton {
     property bool nightLight
     property int nightLightTemp
     property var bar
+    property var barScreens
     property var controls
     property var launcherModes
     property var dashboardTabs
@@ -128,13 +129,13 @@ Singleton {
     property int controlsLevel
     property var controlsLevels
     property real launcherGlass
+    property real glassSolid
     property bool launcherBlur
     property string glassShows
     property real glassBlur
     property int launcherText
     property int launcherGap
     property int sessionHold
-    property real sessionDim
     property var widgets
     property string loadLayer
     property string loadSource

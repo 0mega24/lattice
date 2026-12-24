@@ -227,17 +227,17 @@ ShellRoot {
             ShellState.open("authix");
         }
         function open(): void {
-            if (ShellState.panel !== "authix")
+            if (!ShellState.shows("authix"))
                 ShellState.open("authix");
         }
         function close(): void {
-            if (ShellState.panel === "authix")
+            if (ShellState.shows("authix"))
                 ShellState.close();
         }
         // Open the page with the search field filled in.
         function search(query: string): void {
             ShellState.authixQuery = query;
-            if (ShellState.panel === "authix")
+            if (ShellState.shows("authix"))
                 ShellState.close();
             ShellState.open("authix");
         }

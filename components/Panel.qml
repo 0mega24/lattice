@@ -14,6 +14,8 @@ Item {
     // [[key, label], ...] for the footer.
     property var keys: []
     property bool showClose: true
+    // Only the body: it lies in a piece that has a head of its own.
+    property bool plain: false
     property int focusIndex: -1
     default property alias body: bodyColumn.data
 
@@ -86,6 +88,7 @@ Item {
         width: root.width
         spacing: 0
         RowLayout {
+            visible: !root.plain
             Layout.fillWidth: true
             Layout.preferredHeight: 44
             Layout.leftMargin: Theme.pad
@@ -135,6 +138,7 @@ Item {
             }
         }
         Rectangle {
+            visible: !root.plain
             Layout.fillWidth: true
             implicitHeight: 1
             color: Colors.rule
@@ -142,14 +146,14 @@ Item {
         ColumnLayout {
             id: bodyColumn
             Layout.fillWidth: true
-            Layout.margins: Theme.gap
+            Layout.margins: root.plain ? 0 : Theme.gap
             spacing: Theme.mini
         }
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: 1
             color: Colors.rule
-            visible: root.keys.length > 0
+            visible: root.keys.length > 0 && !root.plain
         }
         KeyHints {
             Layout.fillWidth: true
@@ -157,7 +161,7 @@ Item {
             Layout.rightMargin: Theme.pad
             Layout.topMargin: 9
             Layout.bottomMargin: 9
-            visible: root.keys.length > 0
+            visible: root.keys.length > 0 && !root.plain
             keys: root.keys
         }
     }

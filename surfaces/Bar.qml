@@ -23,6 +23,12 @@ Item {
     // Same in both styles, so switching between monocle and tiled moves nothing.
     readonly property real groupY: Theme.barInset
 
+    // Opens the piece of the ribbon that a slice is.
+    function openPiece(name, item) {
+        ShellState.section = name;
+        if (!(ShellState.panel === "controls" && ShellState.sameScreen(ShellState.screen, root.screen)))
+            openFrom("controls", item);
+    }
     // Opens a panel growing out of `item`.
     function openFrom(name, item) {
         const p = item.mapToItem(null, 0, 0);
@@ -34,16 +40,37 @@ Item {
     // Where the right groups begin: the island ends before it.
     readonly property alias rightStart: right.x
 
-    // How far the controls are out (Controls.qml), and where the status slices begin, which those stand beside.
+    // Each display has its own modules: the primary Config.bar, the others Config.barScreens by the name of the output, or what is for all of them.
+    readonly property var set: primary ? Config.bar : Config.barScreens[screen.name] ?? Config.barScreens.side ?? {}
+
+    // How far the ribbon is out of the bar (Ribbon.qml): its pieces stand for these slices then.
     property real out: 0
     property Item statusItem: null
-    readonly property real statusStart: statusItem ? right.x + statusItem.parent.x : width - Theme.barInset
-    readonly property int statusAt: (Config.bar.right ?? []).indexOf("status")
+    // The modules that are a piece of the ribbon, from the left, and where each stands.
+    readonly property var pieceNames: {
+        const found = [];
+        for (const m of set.right ?? [])
+            m === "status" ? found.push(...(statusItem?.names ?? [])) : found.push(m);
+        return found;
+    }
+    function placeOf(name) {
+        const own = statusItem?.places[name];
+        if (own)
+            return {
+                x: right.x + statusItem.parent.x + own.x,
+                w: own.w
+            };
+        const at = (set.right ?? []).indexOf(name), item = at < 0 ? null : rightOnes.itemAt(at);
+        return item?.visible ? {
+            x: right.x + item.x,
+            w: item.width
+        } : undefined;
+    }
 
     // The mark right before the workspaces joins their group as its first cell,
     // so it is not a lone square at the edge.
     readonly property bool markJoins: {
-        const l = primary ? Config.bar.left ?? [] : [];
+        const l = set.left ?? [];
         const i = l.indexOf("mark");
         return i >= 0 && l[i + 1] === "workspaces";
     }
@@ -51,6 +78,7 @@ Item {
             mark: markC,
             workspaces: spacesC,
             window: titleC,
+            clock: clockC,
             recording: recordingC,
             tray: trayC,
             status: statusC,
@@ -78,7 +106,7 @@ Item {
         spacing: Theme.barInset
         Repeater {
             id: leftOnes
-            model: root.primary ? Config.bar.left ?? [] : []
+            model: root.set.left ?? []
             Loader {
                 id: slot
                 required property string modelData
@@ -123,7 +151,7 @@ Item {
         spacing: Theme.barInset
         Repeater {
             id: rightOnes
-            model: root.primary ? Config.bar.right ?? [] : []
+            model: root.set.right ?? []
             Loader {
                 id: slot
                 required property string modelData
@@ -131,7 +159,7 @@ Item {
                 Binding {
                     target: slot.item
                     property: "opens"
-                    value: root.last(rightOnes, slot.index, -1) && !(slot.index === root.statusAt && root.out > 0)
+                    value: root.last(rightOnes, slot.index, -1)
                     when: slot.item?.opens !== undefined
                 }
                 Binding {
@@ -144,19 +172,62 @@ Item {
                 // "plugin:<name>" loads plugins/<name>/Bar.qml (see plugins/README.md).
                 source: modelData.startsWith("plugin:") ? Qt.resolvedUrl("../plugins/" + modelData.slice(7) + "/Bar.qml") : ""
                 // A hidden module must not leave a gap in the row.
-                // The controls come out over what stands before the status slices.
-                opacity: index < root.statusAt ? Math.max(0, 1 - 3 * root.out) : 1
-                enabled: root.out === 0 || index >= root.statusAt
+                // The pieces of the ribbon stand where these were; the rest makes room.
+                opacity: root.pieceNames.includes(modelData) || modelData === "status" ? (root.out > 0 ? 0 : 1) : Math.max(0, 1 - 3 * root.out)
+                enabled: root.out === 0
                 visible: item?.shown ?? item?.visible ?? false
             }
         }
     }
 
-    Loader {
-        active: !root.primary
+    // In the middle of the other displays; on the primary the island is there.
+    Row {
+        id: middle
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.groupY
-        sourceComponent: spacesC
+        spacing: Theme.barInset
+        Repeater {
+            id: middleOnes
+            model: (root.set.center ?? []).filter(n => n !== "island")
+            Loader {
+                id: slot
+                required property string modelData
+                required property int index
+                Binding {
+                    target: slot.item
+                    property: "opens"
+                    value: root.last(middleOnes, slot.index, -1)
+                    when: slot.item?.opens !== undefined
+                }
+                Binding {
+                    target: slot.item
+                    property: "closes"
+                    value: root.last(middleOnes, slot.index, 1)
+                    when: slot.item?.closes !== undefined
+                }
+                sourceComponent: root.modules[modelData] ?? null
+                visible: item?.shown ?? item?.visible ?? false
+            }
+        }
+    }
+    Component {
+        id: clockC
+        BarPiece {
+            band: root.band
+            implicitWidth: time.implicitWidth + 28
+            Label {
+                id: time
+                anchors.centerIn: parent
+                text: Qt.formatTime(Clock.date, Config.use24Hour ? "HH:mm" : "h:mm ap")
+                weight: Font.Bold
+                font.pixelSize: Math.round(Config.islandClock * Config.textScale)
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.openFrom("dashboard", parent)
+            }
+        }
     }
 
     // What the slices of the workspaces and the title show. With the new Shale only these two change.
@@ -166,9 +237,6 @@ Item {
             readonly property var desktops: Shale.desktopsFor(root.screen.name)
             band: root.band
             marked: root.markJoins
-            // Alone in the middle of another display.
-            opens: !root.primary
-            closes: !root.primary
             spaces: desktops.map(d => ({
                         name: d.name,
                         active: d.letter === d.letter.toLowerCase(),
@@ -427,7 +495,7 @@ Item {
                                     item.activate();
                                 } else if (item.hasMenu) {
                                     ShellState.trayItem = item;
-                                    root.openFrom("tray", trayItem);
+                                    root.openPiece("tray", trayItem);
                                 }
                             }
                         }
@@ -437,7 +505,7 @@ Item {
         }
     }
 
-    // The icons of Config.barStatus, a slice each. The section of one comes out of it (Controls.qml).
+    // The icons of Config.barStatus, a slice each.
     Component {
         id: statusC
         Row {
@@ -449,7 +517,7 @@ Item {
             Component.onCompleted: root.statusItem = status
             spacing: Theme.barInset
             readonly property var names: Config.barStatus.filter(n => Switches.all[n]?.sheet && (Switches.all[n].there ?? true))
-            // {x, w} of each, for the controls.
+            // {x, w} of each, for the ribbon.
             readonly property var places: {
                 const found = {};
                 for (let i = 0; i < slices.count; i++) {
@@ -472,18 +540,7 @@ Item {
                     band: root.band
                     opens: index === 0 && status.opens
                     atRight: index === status.names.length - 1 && status.atRight
-                    awake: root.out > 0
-                    chosen: awake && ShellState.panel === "controls" && ShellState.section === name
-                    onPressed: {
-                        const here = ShellState.panel === "controls" && awake;
-                        if (here && ShellState.section === name) {
-                            ShellState.close();
-                            return;
-                        }
-                        ShellState.section = name;
-                        if (!here)
-                            root.openFrom("controls", status);
-                    }
+                    onPressed: root.openPiece(name, this)
                 }
             }
         }
@@ -632,74 +689,32 @@ Item {
         }
     }
 
-    // Authenticator: accent while the vault is unlocked; right click locks it.
+    component Slice: StatusSlice {
+        band: root.band
+        shown: what.there ?? true
+        onPressed: root.openPiece(name, this)
+    }
     Component {
         id: authixC
-        BarPiece {
-            id: shield
-            band: root.band
-            shown: Authix.available
-            implicitWidth: implicitHeight
-            over: shieldMouse.containsMouse
-            Glyph {
-                anchors.centerIn: parent
-                name: "shield_lock"
-                size: 17
-                color: Authix.initialized && !Authix.locked ? Colors.glassBright : Colors.ink
-            }
-            MouseArea {
-                id: shieldMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                cursorShape: Qt.PointingHandCursor
-                onClicked: m => m.button === Qt.RightButton ? Authix.lock() : root.openFrom("authix", shield)
+        Slice {
+            name: "authix"
+            // The second button locks the vault.
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onTapped: Authix.lock()
             }
         }
     }
-
     Component {
         id: notificationsC
-        BarPiece {
-            id: bell
-            band: root.band
-            implicitWidth: implicitHeight
-            over: bellMouse.containsMouse
-            // Unread notifications tint the bell with the accent.
-            Icon {
-                anchors.centerIn: parent
-                name: Config.doNotDisturb ? "bell-off" : "bell"
-                color: Notifs.count > 0 && !Config.doNotDisturb ? Colors.glassBright : Colors.ink
-            }
-            MouseArea {
-                id: bellMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.openFrom("notifications", bell)
-            }
+        Slice {
+            name: "notifications"
         }
     }
-
     Component {
         id: powerC
-        BarPiece {
-            id: power
-            band: root.band
-            implicitWidth: implicitHeight
-            over: powerMouse.containsMouse
-            Icon {
-                anchors.centerIn: parent
-                name: "power"
-                color: Colors.red
-            }
-            MouseArea {
-                id: powerMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.openFrom("session", power)
-            }
+        Slice {
+            name: "power"
         }
     }
 }

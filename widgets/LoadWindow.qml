@@ -39,7 +39,7 @@ PanelWindow {
     Item {
         id: face
         anchors.fill: parent
-        opacity: win.open && line !== "" && !Wallpapers.changing && ShellState.panel !== "session" ? 1 : 0
+        opacity: win.open && line !== "" && !Wallpapers.changing ? 1 : 0
         Behavior on opacity {
             NumberAnimation {
                 duration: Motion.slow1

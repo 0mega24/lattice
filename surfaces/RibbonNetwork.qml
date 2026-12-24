@@ -9,10 +9,7 @@ import qs.components
 Column {
     id: root
     property var panel
-    spacing: panel.gap
-    // The values stand below each other, cut at one place.
-    readonly property real cut: Math.max(0, ...[...children].map(c => c.ends ?? 0))
-    readonly property real wish: Math.max(0, ...[...children].map(c => c.wish ?? 0))
+    spacing: 2
     // The password gives the keys back to the panel.
     signal done
     // The network that waits for a password, if any.
@@ -27,43 +24,13 @@ Column {
     }
     Component.onCompleted: scan()
 
-    ControlPack {
-        panel: root.panel
-        ControlRow {
-            panel: root.panel
-            key: "r"
-            icon: "wifi"
-            words: "Wi-Fi"
-            about: Network.status.wifi ? "on" : "off"
-            live: Network.status.wifi === true
-            enabled: Network.status.hasWifi === true && !Network.busy
-            onUsed: Network.run({
-                action: "radio",
-                enabled: !Network.status.wifi
-            })
-        }
-        ControlRow {
-            panel: root.panel
-            key: "s"
-            icon: "rotate"
-            words: Network.busy ? "Working" : "Scan"
-            enabled: Network.status.wifi === true && !Network.busy
-            onUsed: root.scan()
-        }
-    }
     Item {
         visible: trouble.text !== ""
         width: root.width
         height: trouble.height + 16
-        Piece {
-            width: parent.width + root.panel.past
-            height: parent.height
-            radius: Theme.radiusBar
-            color: Colors.glass
-        }
         Label {
             id: trouble
-            x: root.panel.fold + 2
+            x: 14
             y: 8
             width: root.width - x - 14
             text: Network.error
@@ -75,8 +42,7 @@ Column {
     // Saved VPN and WireGuard profiles. Only the first has a key; the arrows reach the rest.
     Repeater {
         model: Network.status.vpns ?? []
-        ControlRow {
-            cut: root.cut
+        RibbonRow {
             required property var modelData
             required property int index
             panel: root.panel
@@ -100,20 +66,17 @@ Column {
             id: one
             required property var modelData
             required property int index
-            readonly property real ends: row.ends
-            readonly property real wish: Math.max(row.wish, asks ? 260 : 0)
             readonly property bool asks: root.asking?.ssid === modelData.ssid
             width: root.width
-            spacing: root.panel.gap
-            ControlRow {
+            spacing: 2
+            RibbonRow {
                 id: row
-                cut: root.cut
                 panel: root.panel
                 key: one.index < 9 ? String(one.index + 1) : ""
-                icon: one.modelData.active ? "check" : one.modelData.security === "open" ? "" : "lock"
+                icon: "wifi" + (one.modelData.strength > 66 ? "" : one.modelData.strength > 33 ? "-2" : "-1")
                 live: one.modelData.active
                 words: one.modelData.ssid
-                about: one.modelData.strength + " %"
+                about: root.tried?.ssid === one.modelData.ssid && Network.busy ? "joining" : one.modelData.strength + " %" + (one.modelData.security === "open" && !one.modelData.active ? ", open" : "")
                 enabled: !Network.busy
                 drops: one.modelData.active && root.wifi !== null
                 onDropped: Network.run({
@@ -135,10 +98,10 @@ Column {
             Field {
                 id: secret
                 visible: one.asks
-                width: root.width - 4
+                width: root.width
                 password: true
                 placeholder: "password"
-                color: Colors.glass
+                color: Colors.alpha(Colors.glassInk, 0.1)
                 border.width: 0
                 onVisibleChanged: if (visible)
                     focusInput()
@@ -154,5 +117,14 @@ Column {
                 }
             }
         }
+    }
+    RibbonRow {
+        panel: root.panel
+        key: "s"
+        icon: "rotate"
+        words: Network.busy ? "Working" : "Look for networks"
+        visible: Network.status.wifi === true
+        enabled: !Network.busy
+        onUsed: root.scan()
     }
 }

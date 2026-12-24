@@ -83,8 +83,8 @@ when the configuration is built:
 | `weatherLocation` | text | `""` | A place name for open-meteo, for example "Berlin". Empty turns weather off. |
 | `notesFile` | path | `"~/notes/lattice.md"` | The notes file of the dashboard work tab. |
 | `terminal` | path | `"~/.config/shale/terminal.sh"` | The command that opens a terminal. |
-| `controls` | `"quiet"`, `"night"`, `"awake"`, `"mode"`, `"network"`, `"bluetooth"`, `"source"`, `"levels"`, `"battery"`, `"profile"`, `"keyboard"`, `"lock"`, `"keys"`, `"settings"`, `"power"` | `["quiet","night","awake","mode","source","network","bluetooth","levels","battery"]` | The icons of the controls, in order. Those in the bar already (barStatus) stay there; the rest comes out to their left. The letter of one that is not in the row works too. space turns one on or off, h / l move it. |
-| `barStatus` | `"network"`, `"bluetooth"`, `"source"`, `"levels"`, `"battery"` | `["network","bluetooth","levels","battery"]` | The status icons that stand in the bar all the time, in order. The rest of the controls comes out beside them. |
+| `controls` | `"quiet"`, `"night"`, `"awake"`, `"mode"`, `"profile"`, `"keyboard"`, `"dock"`, `"lyrics"`, `"record"`, `"lock"`, `"keys"`, `"settings"` | `["quiet","night","awake","mode","profile","keyboard","dock","lyrics","record","settings"]` | The rows of the switches in the ribbon at the right, in order. The letter of one that is not in the list works too. space turns one on or off, h / l move it. |
+| `barStatus` | `"switches"`, `"network"`, `"bluetooth"`, `"levels"`, `"battery"` | `["switches","network","bluetooth","levels","battery"]` | The status icons in the bar, in order. Each opens into its piece of the ribbon at the right; the ribbon has the ones that are not here too. |
 | `controlsLevels` | `"volume"`, `"microphone"`, `"brightness"`, `"programs"` | `["volume","microphone","brightness","programs"]` | The sliders of the levels in the controls, in order. |
 | `launcherModes` | `"windows"`, `"run"`, `"calc"`, `"symbols"`, `"keys"`, `"clipboard"`, `"shell"` | `["windows","run","calc","symbols","keys","clipboard","shell"]` | The prefix modes of the launcher, in the order of its line. Apps (no prefix) are always on. |
 | `dashboardTabs` | `"overview"`, `"system"`, `"storage"`, `"graphics"`, `"processes"`, `"work"` | `["overview","system","storage","graphics","processes","work"]` | The dashboard tabs, in order; keys 1-9 follow it. At least one. |
@@ -103,13 +103,14 @@ when the configuration is built:
 | `dockSize` | 32 to 80 | `44` | The size of an app in the dock. |
 | `weatherEvery` | 10 to 240 | `30` | How often the weather is read. |
 | `launcherRows` | 1 to 8 | `3` | How many rows rise above the launcher line. The rest scrolls sideways. |
-| `controlsWidth` | 240 to 700 | `340` | A section of the controls is as wide as its content needs, and never wider than this. |
-| `controlsHeight` | 32 to 96 | `44` | How tall the rows of the controls are: a row is a little less than this. |
-| `controlsText` | 10 to 24 | `15` | The one size of all words in the controls. The text size of the shell scales it too. |
-| `controlsFold` | 28 to 80 | `34` | How wide an icon of the controls and a level are. |
-| `controlsLevel` | 80 to 400 | `170` | How tall the columns of volume, microphone and brightness in the controls are. |
+| `controlsWidth` | 320 to 700 | `440` | How wide the ribbon at the right is: controls, messages, power. |
+| `controlsHeight` | 32 to 96 | `42` | How tall a row in the ribbon at the right is. |
+| `controlsText` | 10 to 24 | `15` | The one size of all words in the ribbon at the right. The text size of the shell scales it too. |
+| `controlsFold` | 36 to 120 | `46` | The least height of a folded piece of the ribbon, on a low screen. An open list scrolls then. |
+| `controlsLevel` | 160 to 1200 | `516` | How tall the columns of volume, microphone and brightness in the ribbon are, where the screen has room. |
 | `launcherHeight` | 40 to 96 | `56` | How tall the launcher line at the bottom of the screen is. |
 | `launcherGlass` | 0.2 to 1 | `0.4` | How dense the ground of the launcher and of the words in the wallpaper picker is. What is blurred below it shows through the rest. In light mode it is half as thin. |
+| `glassSolid` | 0.2 to 1 | `0.76` | How dense the glass is where one window fills the screen (monocle): the page below may be white. |
 | `launcherBlur` | bool | `true` | Blur what is below the launcher, as below a terminal. Off, the windows stay sharp: then make its glass denser. |
 | `launcherText` | 10 to 24 | `15` | The one size of all words in the launcher. The text size of the shell scales it too. |
 | `launcherGap` | 0 to 400 | `48` | The space between the launcher line and the bottom of the screen. |
@@ -202,7 +203,6 @@ when the configuration is built:
 | `pickerLean` | bool | `true` | The words below the open picture lean with their piece. Off, they stand level. |
 | `glassShows` | `"windows"`, `"wallpaper"` | `"windows"` | What the blur below the bar, the panels, the launcher and the dock shows. The windows are what is really below; the wallpaper shows through them, as below a tiled terminal. |
 | `glassBlur` | 0 to 10 | `3` | How soft the windows are below the bar, the panels, the launcher and the dock. It is never more than Shale's own blur.strength, which the terminals have: 10 is as they are. Needs a Shale with the rule blur_strength; an older one uses its own strength. |
-| `sessionDim` | 0.2 to 1 | `0.72` | How much the session menu covers what is behind it. |
 
 ## Bar
 
@@ -264,4 +264,5 @@ when the configuration is built:
 | `widgets` | list | `[{"item":"clock","screen":"primary","x":60,"y":-48},{"item":"media","screen":"primary","x":60,"y":-228},{"item":"system","screen":"primary","x":-24,"y":-24},{"item":"storage","screen":"primary","x":-408,"y":-24},{"item":"weather","screen":"primary","x":-24,"y":60}]` | The desktop widgets: { item, screen, x, y }. item: clock, system, storage, media, weather, date or calendar. screen: primary or an output name such as DP-2. x and y are pixels from the left and top edge, or from the right and bottom edge when negative. Arrange them with the desktop menu or `latticectl open widgets`. |
 | `clockPlaces` | object | `{}` | The big clock for each wallpaper, by file name: { x, y, size, layer }. x and y are its middle and size the height of its digits, from 0 to 1 of the screen. layer: auto (behind the subject), front or off. Set with the desktop menu, Edit widgets. |
 | `workRepos` | list | `[]` | Repos whose bd ready list the dashboard work tab shows. |
-| `bar` | object | `{"left":["mark","workspaces","window"],"center":["island"],"right":["privacy","stats","recording","tray","authix","status","notifications","power"]}` | Bar modules per group, in order. Unknown names are skipped; plugin:<name> loads plugins/<name>/Bar.qml. Edit in settings › bar. |
+| `bar` | object | `{"left":["mark","workspaces","window"],"center":["island"],"right":["privacy","stats","recording","tray","authix","status","notifications","power"]}` | Bar modules per group, in order. Unknown names are skipped; plugin:<name> loads plugins/<name>/Bar.qml. The bar of the main display. Edit in settings › bar. |
+| `barScreens` | object | `{"side":{"left":["mark","workspaces"],"center":["clock"],"right":[]}}` | The bar of the other displays: left, center and right as in bar, for one display by the name of its output (DP-2, HDMI-A-1), or as side for all that have none of their own. A piece that a display does not have still opens there, out of the right edge. |

@@ -20,7 +20,7 @@ Scope {
     readonly property bool hides: Config.barHide.includes("monocle") && band || Config.barHide.includes("side") && !Shale.isPrimary(screen.name)
     readonly property bool interactive: panel !== ""
     // These take the whole screen; the others grow in the PanelHost.
-    readonly property bool wide: panel === "widgets" || panel === "session"
+    readonly property bool wide: panel === "widgets"
     readonly property bool primary: ShellState.sameScreen(screen, ShellState.screenOr(null))
     readonly property var activeToplevel: ToplevelManager.activeToplevel
     readonly property bool band: Config.barStyle === "band" || (Config.barStyle === "auto" && Shale.monocleFor(screen.name))
@@ -166,7 +166,7 @@ Scope {
             Keys.onReleased: event => {
                 if (event.key === Qt.Key_Alt)
                     ShellState.altHeld = false;
-                full.item?.handleRelease?.(event);
+                host.handleRelease(event);
             }
             Keys.onPressed: event => {
                 ShellState.altHeld = event.key === Qt.Key_Alt || (event.modifiers & Qt.AltModifier) !== 0;
@@ -206,14 +206,8 @@ Scope {
             Loader {
                 id: full
                 anchors.fill: parent
-                // The session menu covers the bar too.
-                z: scope.panel === "session" ? 1 : 0
                 active: scope.wide
-                sourceComponent: scope.panel === "session" ? sessionMenu : widgetEditor
-            }
-            Component {
-                id: sessionMenu
-                SessionMenu {}
+                sourceComponent: widgetEditor
             }
             Component {
                 id: widgetEditor
@@ -244,7 +238,7 @@ Scope {
                 solid: scope.band || scope.hides
                 lift: strip.lift
                 room: Math.min(bar.rightStart, host.reach) - bar.width / 2 - Theme.barInset
-                show: Shale.isPrimary(scope.screen.name)
+                show: (bar.set.center ?? []).includes("island")
                 visible: show
                 screen: scope.screen
             }
@@ -253,8 +247,8 @@ Scope {
                 anchors.fill: parent
                 panel: scope.wide ? "" : scope.panel
                 bar: bar
-                // The wallpaper ribbon covers the bar too.
-                z: atEdge ? 1 : 0
+                // The ribbons cover the bar too.
+                z: atEdge || loose ? 1 : 0
             }
             EdgeLevels {
                 id: edge
