@@ -148,8 +148,8 @@ Item {
         y: root.lerp(root.originRect.y, root.targetY)
         width: root.lerp(root.originRect.width, root.targetW)
         height: root.lerp(root.originRect.height, root.targetH)
-        radius: root.bare ? 0 : root.lerp(Math.min(Theme.radiusRow, root.originRect.height / 2), Theme.radiusPanel)
-        color: root.bare ? "transparent" : Colors.panel
+        radius: root.bare ? 0 : root.lerp(Math.min(Theme.radiusRow, root.originRect.height / 2), root.atPointer ? Theme.radiusPiece : Theme.radiusPanel)
+        color: root.bare ? "transparent" : root.atPointer ? Colors.glass : Colors.panel
         // The ribbon opens its picture to the left, out of its own width.
         clip: !root.bare
         opacity: root.loose || root.whole ? 1 : Math.min(1, root.t * 4)
