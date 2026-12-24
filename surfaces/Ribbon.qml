@@ -21,7 +21,7 @@ Item {
     readonly property real start: width - Config.pickerGap - wide
     readonly property real high: (bar?.y ?? 0) + (bar?.groupY ?? 0)
     readonly property bool band: bar?.band ?? false
-    readonly property color glass: band ? Colors.glassFull : Colors.glass
+    readonly property color glass: band ? Colors.glassFull : Colors.glassBand
     readonly property real rise: Theme.tanChosen
     // How far the first and the last piece go on past the screen: their slant and their corners do not show there.
     readonly property real past: rise * wide / 2 + 2 * Theme.radiusPiece

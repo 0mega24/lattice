@@ -110,6 +110,7 @@ when the configuration is built:
 | `controlsLevel` | 160 to 1200 | `516` | How tall the columns of volume, microphone and brightness in the ribbon are, where the screen has room. |
 | `launcherHeight` | 40 to 96 | `56` | How tall the launcher line at the bottom of the screen is. |
 | `launcherGlass` | 0.2 to 1 | `0.4` | How dense the ground of the launcher and of the words in the wallpaper picker is. What is blurred below it shows through the rest. In light mode it is half as thin. |
+| `bandGlass` | 0.2 to 1 | `0.56` | How dense the glass is of what the bar opens into (the ribbon, the dashboard, the overview) and of the settings. |
 | `glassSolid` | 0.2 to 1 | `0.76` | How dense the glass is where one window fills the screen (monocle): the page below may be white. |
 | `launcherBlur` | bool | `true` | Blur what is below the launcher, as below a terminal. Off, the windows stay sharp: then make its glass denser. |
 | `launcherText` | 10 to 24 | `15` | The one size of all words in the launcher. The text size of the shell scales it too. |

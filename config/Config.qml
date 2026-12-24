@@ -129,6 +129,7 @@ Singleton {
     property int controlsLevel
     property var controlsLevels
     property real launcherGlass
+    property real bandGlass
     property real glassSolid
     property bool launcherBlur
     property string glassShows
