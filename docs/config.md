@@ -131,8 +131,8 @@ when the configuration is built:
 | `iconColour` | 0 to 1 | `0.35` | How much of an icon's original color stays in two-tone mode. 0 uses only the wallpaper color. |
 | `keyLabels` | `"quiet"`, `"chips"`, `"alt"` | `"quiet"` | How panels show shortcut keys: a highlighted letter, a key chip before each row, or nothing until Alt is held. Keys work either way. |
 | `textScale` | 0.8 to 1.4 | `1` | Scales every text size of the shell. |
-| `fontSans` | text | `"Recursive"` | Font for text, titles and typing. Recursive comes with the shell, and the settings below tune it for each use. Other fonts use the settings they support. |
-| `fontMono` | text | `"Recursive"` | Font for keys and code. |
+| `fontSans` | text | `"Geist"` | Font for text, titles and typing. Geist and Recursive come with the shell; any installed font works too. Recursive has more settings: casual, slant and monospace for each use. |
+| `fontMono` | text | `"Geist Mono"` | Font for keys and code. Geist Mono and Recursive come with the shell; any installed font works too. |
 | `fontWordsWeight` | 300 to 1000 | `420` | How bold text is, from 300 to 1000. |
 | `fontWordsRound` | 0 to 1 | `0` | How casual and rounded text looks. |
 | `fontWordsSlant` | 0 to 15 | `0` | How far text slants, in degrees. |
@@ -176,7 +176,7 @@ when the configuration is built:
 | `clockCover` | 0.05 to 0.6 | `0.35` | How much of the digits can go behind the subject when the shell places the clock. |
 | `clockWeight` | 100 to 900 | `700` | How bold the big clock is, as far as its font has weights. |
 | `clockOutline` | -12 to 20 | `0` | Moves the outline of the wallpaper's subject out (above 0) or in. In Edit widgets, [ and ] set it for one wallpaper. For an outline of your own, put a black and white picture in masks/ next to the wallpaper, with the wallpaper's name and .png. |
-| `clockSpacing` | -0.2 to 0.2 | `-0.05` | Space between the clock digits, relative to font size. Below 0 moves them closer. |
+| `clockSpacing` | -0.2 to 0.2 | `-0.02` | Space between the clock digits, relative to font size. Below 0 moves them closer. |
 | `fontClock` | text | `""` | Font for the big clock. Leave empty to use the text font. |
 | `clockAccent` | bool | `true` | Shows the clock's colon in the accent color. |
 | `clockOpacity` | 0.1 to 1 | `1` | How solid the big clock is. |

@@ -11,8 +11,12 @@ Singleton {
     // A font for each use, words, title, typed, key, code and clock: { family, axes, weight }; Label takes
     // them. The bundled font is loaded here, so nothing has to be installed.
     readonly property var faces: Fonts.faces(Config)
-    FontLoader {
-        source: "file://" + Quickshell.shellDir + "/fonts/Recursive.ttf"
+    Instantiator {
+        model: Fonts.files
+        FontLoader {
+            required property string modelData
+            source: "file://" + Quickshell.shellDir + "/fonts/" + modelData
+        }
     }
 
     readonly property int grid: 8

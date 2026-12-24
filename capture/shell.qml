@@ -308,8 +308,12 @@ Scope {
         id: themeObj
         given: Fonts.faces(root.settings)
     }
-    FontLoader {
-        source: "file://" + Quickshell.shellDir + "/../fonts/Recursive.ttf"
+    Instantiator {
+        model: Fonts.files
+        FontLoader {
+            required property string modelData
+            source: "file://" + Quickshell.shellDir + "/../fonts/" + modelData
+        }
     }
 
     // Lattice: the shell's settings, in the layers of config/Config.qml.

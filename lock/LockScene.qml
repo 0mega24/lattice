@@ -163,6 +163,7 @@ Item {
             family: LockTheme.faces.clock.family
             weight: LockTheme.faces.clock.weight
             variableAxes: LockTheme.faces.clock.axes
+            features: LockTheme.faces.clock.features
             pixelSize: 100
         }
         text: "0"
@@ -207,12 +208,14 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             textFormat: Text.StyledText
+            renderType: Text.CurveRendering
             readonly property string now: Qt.formatTime(clock.date, LockTheme.use24Hour ? "HH:mm" : "h:mm ap").split(" ")[0]
             text: LockTheme.settings.clockAccent === false ? now : now.replace(":", `<font color="${LockTheme.accent}">:</font>`)
             color: root.ink
             font.family: digits.font.family
             font.weight: digits.font.weight
             font.variableAxes: digits.font.variableAxes
+            font.features: digits.font.features
             font.pixelSize: face.pixels
             font.letterSpacing: face.pixels * (LockTheme.settings.clockSpacing ?? 0)
         }
