@@ -221,8 +221,34 @@ fn changes(output: &Layout, before: Option<&Layout>) -> Vec<String> {
     args
 }
 
-/// Gives the errors. Without `all` it stops at the first.
+/// The connector of Shale's primary screen.
+fn primary() -> Option<String> {
+    let text =
+        sys::output(sys::shalec().ok()?.args(["query", "-M", "--json"]), Duration::from_secs(1)).ok()?;
+    let screens: Value = serde_json::from_str(&text).ok()?;
+    let first = screens.as_array()?.iter().find(|s| s["primary"] == true)?;
+    first["connector"].as_str().map(Into::into)
+}
+
+/// `configure`, and the primary stays the one it was: without a set one Shale takes the first from the top left, so
+/// a screen that moves above it would become the primary.
 fn configure(outputs: &[Layout], before: &[Layout], all: bool) -> Vec<String> {
+    let main = primary();
+    let mut errors = arrange(outputs, before, all);
+    if let Some(main) = main.filter(|m| outputs.iter().any(|o| o.enabled && o.connector == *m))
+        && primary().is_some_and(|now| now != main)
+    {
+        let set =
+            |mut c: Command| sys::output(c.args(["monitor", &main, "--primary"]), Duration::from_secs(4));
+        if let Err(e) = sys::shalec().and_then(set) {
+            errors.push(format!("{main}: {e}"));
+        }
+    }
+    errors
+}
+
+/// Gives the errors. Without `all` it stops at the first.
+fn arrange(outputs: &[Layout], before: &[Layout], all: bool) -> Vec<String> {
     let mut errors = Vec::new();
     // Turn screens on and move them before one goes off.
     let mut order: Vec<&Layout> = outputs.iter().collect();

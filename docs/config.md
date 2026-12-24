@@ -233,7 +233,7 @@ when the configuration is built:
 | `levelTime` | 0.5 to 10 | `1.6` | How long the island shows a volume or brightness change. |
 | `trackTime` | 0 to 30 | `4` | How long a new track shows in the island. 0 turns it off. |
 | `toastTime` | 1 to 30 | `4.5` | How long a notification shows in the island. It stays in the list afterward. |
-| `hideDelay` | 0.1 to 5 | `0.6` | How long the dock and edge sliders wait to hide after the pointer leaves. |
+| `hideDelay` | 0.1 to 5 | `0.6` | How long the dock and a hidden bar wait to hide after the pointer leaves. |
 | `batteryLow` | 5 to 50 | `15` | Charge level below which the battery icon turns red. |
 | `diskNote` | 50 to 99 | `85` | Usage at which a drive turns yellow and shows in the bar. |
 | `diskFull` | 50 to 100 | `95` | Usage at which a drive turns red. |
