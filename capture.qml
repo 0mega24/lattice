@@ -356,23 +356,14 @@ Scope {
         path: root.configDir + "fixed.toml"
     }
 
-    // Theme: the bundled theme.toml, then the Lattice palette, then ~/.config/lattice/capture.toml.
-    property var tomlDefault: ({})
+    // Theme: the settings, then the Lattice palette, then ~/.config/lattice/capture.toml.
     property var tomlUser: ({})
     property var paletteTheme: ({})
     function applyTheme() {
-        themeObj.source = Object.assign({}, tomlDefault, {
+        themeObj.source = Object.assign({
             dimOpacity: settings.captureDim,
             wordSize: settings.captureWords
         }, paletteTheme, tomlUser);
-    }
-    FileView {
-        path: Quickshell.shellDir.toString().replace(/^file:\/\//, "") + "/capture/theme.toml"
-        printErrors: false
-        onLoaded: {
-            root.tomlDefault = root.parseTOML(text());
-            root.applyTheme();
-        }
     }
     FileView {
         path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/lattice/capture.toml"

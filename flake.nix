@@ -18,13 +18,14 @@
           pkgs = import nixpkgs { inherit system; };
           src = pkgs.lib.cleanSourceWith {
             src = ./.;
-            # Build output of a checkout: the package builds its own.
+            # Not in the package: the build output of a checkout and the pictures of the README.
             filter =
               path: _:
               !(
                 pkgs.lib.hasInfix "/.runtime" path
                 || pkgs.lib.hasInfix "__pycache__" path
                 || pkgs.lib.hasInfix "/helper/target" path
+                || pkgs.lib.hasInfix "/docs/images" path
                 || baseNameOf path == "result"
               );
             name = "source";

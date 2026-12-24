@@ -11,9 +11,6 @@ Item {
     readonly property real k: Config.textScale
     readonly property var days: Weather.days.slice(1, 6)
     readonly property string about: Weather.ready ? Weather.summary : Weather.error || Tr.t("weather.loading")
-    function hour(at) {
-        return Config.use24Hour ? String(at).padStart(2, "0") : (at % 12 || 12) + (at < 12 ? " am" : " pm");
-    }
 
     readonly property Component folded: DashFold {
         id: fold
@@ -34,7 +31,7 @@ Item {
                 DashText {
                     id: at
                     height: parent.height
-                    text: root.hour(line.info?.at ?? 0)
+                    text: Weather.hour(line.info?.at ?? 0)
                     color: Colors.glassDim
                 }
                 Icon {
@@ -93,7 +90,7 @@ Item {
                 }
             }
             Marks {
-                say: h => root.hour(h.at) + (Config.use24Hour ? ":00" : "")
+                say: h => Weather.hour(h.at) + (Config.use24Hour ? ":00" : "")
             }
         }
         Column {

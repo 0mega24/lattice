@@ -58,6 +58,16 @@ try {
     assert.ok(once.indexOf("waybar") < once.indexOf("latticectl"), "added after the existing lines");
     run("setup", "--yes");
     assert.equal(readFileSync(autostart, "utf8"), once, "a second setup changes nothing");
+
+    // 4. Setup leaves a config.toml alone and makes one where there is none; every line of it is a right setting.
+    const mine = join(config, "lattice", "config.toml");
+    assert.match(readFileSync(mine, "utf8"), /^dock = true\ndok = true/);
+    rmSync(mine);
+    run("setup", "--yes");
+    const example = readFileSync(mine, "utf8");
+    writeFileSync(mine, example.replace(/^# (?=\w+ = )/gm, ""));
+    assert.match(readFileSync(mine, "utf8"), /^weatherLocation = "Paris"/m);
+    assert.doesNotMatch(run("doctor").stdout, /config\.toml/);
 } finally {
     rmSync(dir, { recursive: true, force: true });
 }

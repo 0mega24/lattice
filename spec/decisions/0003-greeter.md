@@ -6,7 +6,7 @@ Date: 2026-12-22. Status: proposed.
 A second login theme would be a second thing to keep in step with the wallpaper colours.
 
 ## Decision
-`lock/greeter.qml` is a second entry of the lock's config root. It shows `LockSurface` as layer
+`greeter.qml` (until 2026-12-24 `lock/greeter.qml`, decision 0009) is the entry. It shows `LockSurface` as layer
 surfaces (no session lock) and checks the password through `Quickshell.Services.Greetd`
 (`GreeterContext.qml`). The host's compositor, user, session command and fallback are the host's
 job; the contract is in the header of `greeter.qml`.

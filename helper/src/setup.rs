@@ -1,5 +1,5 @@
 //! `latticectl doctor`: which tools are missing and what that turns off, and are the config files
-//! right. `latticectl setup [--yes]`: makes the config folder, adds the autostart lines to Shale, then
+//! right. `latticectl setup [--yes]`: makes the config folder with an example config.toml, adds the autostart lines to Shale, then
 //! does what `doctor` does.
 use crate::lock;
 use crate::sys::{self, Res};
@@ -121,7 +121,14 @@ fn add_autostart(yes: bool) -> Res {
 }
 
 pub fn setup(args: &[&str]) -> Res<ExitCode> {
-    fs::create_dir_all(sys::config_home().join("lattice"))?;
+    let folder = sys::config_home().join("lattice");
+    fs::create_dir_all(&folder)?;
+    let config = folder.join("config.toml");
+    if !config.exists() {
+        // Read and write, not copy: files in the Nix store are read-only.
+        fs::write(&config, fs::read(sys::root()?.join("examples/config.toml"))?)?;
+        println!("{}: made from examples/config.toml", config.display());
+    }
     add_autostart(args.contains(&"--yes"))?;
     println!();
     doctor()
