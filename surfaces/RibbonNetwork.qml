@@ -73,7 +73,7 @@ Column {
                 id: row
                 panel: root.panel
                 key: one.index < 9 ? String(one.index + 1) : ""
-                icon: "wifi" + (one.modelData.strength > 66 ? "" : one.modelData.strength > 33 ? "-2" : "-1")
+                icon: one.modelData.strength > 66 ? "wifi" : one.modelData.strength > 33 ? "wifi-2" : "wifi-1"
                 live: one.modelData.active
                 words: one.modelData.ssid
                 about: root.tried?.ssid === one.modelData.ssid && Network.busy ? "joining" : one.modelData.strength + " %" + (one.modelData.security === "open" && !one.modelData.active ? ", open" : "")
