@@ -70,7 +70,7 @@ test: helper ## Run the unit tests (pure logic only)
 lint: ## Parse every QML, shell and Python file, run qmllint, lint helper/; fail on a stale .qsb
 	@$(MAKE) -s -q shaders || { echo "stale shader: run make shaders"; exit 1; }
 	for f in $(QML); do $(QMLFORMAT) "$$f" >/dev/null || { echo "parse error: $$f"; exit 1; }; done
-	scripts/qml-lint
+	python3 scripts/qml-lint
 	for f in $(SH); do sh -n "$$f"; done
 	python3 -m py_compile $(PY)
 	[ -n "$(HELPER)" ] || nix build --no-link ".#checks.$$(nix eval --raw --impure --expr builtins.currentSystem).helper-lint"
