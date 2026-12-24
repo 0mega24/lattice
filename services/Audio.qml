@@ -32,7 +32,7 @@ Singleton {
 
     // Output level meter for the level bars. Loud music has a steady peak,
     // so bars follow how far each peak rises above a running average.
-    // `levels` holds the most recent values, newest first, so neighbouring
+    // `levels` holds the most recent values, newest first, so neighboring
     // bars ripple. Runs only while something shows it.
     property int meterUsers: 0
     property real meterFloor: 0
@@ -72,11 +72,11 @@ Singleton {
         onTriggered: root.settled = true
     }
     onVolumeChanged: if (settled)
-        ShellState.showLevel("volume", volume / 100, muted)
+        ShellState.showLevel("volume", volume / 100)
     onMutedChanged: if (settled)
-        ShellState.showLevel("volume", volume / 100, muted)
+        ShellState.showLevel("volume", volume / 100)
     onMicMutedChanged: if (settled)
-        ShellState.showLevel("mic", micVolume / 100, micMuted)
+        ShellState.showLevel("mic", micVolume / 100)
 
     function setVolume(value) {
         if (sink?.audio) {

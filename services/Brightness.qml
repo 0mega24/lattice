@@ -15,7 +15,7 @@ Singleton {
     property bool settled: false
 
     onPercentChanged: if (settled)
-        ShellState.showLevel("brightness", percent / 100, false)
+        ShellState.showLevel("brightness", percent / 100)
 
     function setPercent(value) {
         pending = Math.max(1, Math.min(100, Math.round(value)));

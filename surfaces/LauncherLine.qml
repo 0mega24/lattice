@@ -17,7 +17,7 @@ Item {
     }
 
     readonly property real tall: px(Config.launcherHeight)
-    // One size for all words of the line and the sheet: colour and weight tell them apart.
+    // One size for all words of the line and the sheet: color and weight tell them apart.
     readonly property int letters: px(Config.launcherText)
     // Three places with fixed ends: the typed words, the hits, the modes. Nothing typed: only a slash.
     readonly property bool typing: query !== ""
@@ -391,7 +391,7 @@ Item {
                 }
                 readonly property real thin: part * (1 - fold)
                 readonly property real extra: (openWide - part) * (1 - fold) + width * fold
-                // Keeps the chosen one in view, with a neighbour on each side.
+                // Keeps the chosen one in view, with a neighbor on each side.
                 property real aim: 0
                 readonly property real scroll: shift.value
                 Follow {

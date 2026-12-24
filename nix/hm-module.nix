@@ -2,7 +2,7 @@
 # systemd session to start it from. `latticectl setup` prints the autostart lines.
 # The lock's PAM service is a system setting, which home-manager can not write. On NixOS, add
 # `security.pam.services.lattice = {};` to the system config; without it the lock uses the `login`
-# service (spec/decisions/0002-lock-pam-service.md).
+# service (docs/architecture.md).
 self:
 {
   config,

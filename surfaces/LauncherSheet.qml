@@ -142,7 +142,7 @@ Item {
                 y: view.height - (root.rows - row) * root.cell
                 x: root.side + (lane - root.pos) * root.wide + (view.height - y - root.cell / 2) * Theme.tanChosen
                 Piece {
-                    // Inside its piece, 6 from each side of it, so the round corners have one centre.
+                    // Inside its piece, 6 from each side of it, so the round corners have one center.
                     x: Config.pieceGap / 2
                     width: parent.width - Config.pieceGap - 12
                     height: parent.height - 4

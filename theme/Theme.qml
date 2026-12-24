@@ -5,7 +5,7 @@ import qs.config
 import "../config/fonts.js" as Fonts
 
 // Lattice tokens: Carbon structure (8 px grid, flat layers, 2 px
-// focus), Material colour (Colors.qml) and motion (Motion.qml).
+// focus), Material color (Colors.qml) and motion (Motion.qml).
 Singleton {
     // Fonts, sizes and corners are settings (data/settings.json); the grid is fixed.
     // A font for each use, words, title, typed, key, code and clock: { family, axes, weight }; Label takes

@@ -1,4 +1,4 @@
-//! The pictures of the wallpaper picker, and what their colours are.
+//! The pictures of the wallpaper picker, and what their colors are.
 use crate::picture;
 use crate::sys::Res;
 use image::codecs::jpeg::JpegEncoder;
@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 const SIZE: (u32, u32) = (960, 600);
 const COLOURS: usize = 16;
 
-/// The mean colours of a picture with the number of pixels each stands for, most first. Median cut:
+/// The mean colors of a picture with the number of pixels each stands for, most first. Median cut:
 /// the box with the widest spread is cut in two, until there are enough.
 fn colours(pixels: Vec<[u8; 3]>) -> Vec<(usize, [u8; 3])> {
     let spread = |set: &[[u8; 3]]| {
@@ -32,7 +32,7 @@ fn colours(pixels: Vec<[u8; 3]>) -> Vec<(usize, [u8; 3])> {
             break;
         }
         let mut low = boxes.swap_remove(at);
-        // At the mean, so a small spot of a strong colour gets a box of its own.
+        // At the mean, so a small spot of a strong color gets a box of its own.
         let mean = low.iter().map(|p| usize::from(p[channel])).sum::<usize>() / low.len();
         let high;
         (low, high) = low.into_iter().partition(|p| usize::from(p[channel]) <= mean);

@@ -1,0 +1,67 @@
+# Architecture
+
+How the parts fit together, and the rules that are easy to break. The look is in [design.md](design.md).
+
+## Programs
+
+Each QML file at the root is a Quickshell process of its own. Quickshell reads nothing outside the folder of the file it starts, so
+all of them start from the root and share files by relative path.
+
+| File | Program |
+|---|---|
+| `shell.qml` | the shell |
+| `lock.qml` | the lock, started by `latticectl lock`. It imports no `qs.theme` or `qs.services`: it must come up without the shell |
+| `greeter.qml` | the login screen: the lock's surface as a greetd greeter |
+| `capture.qml` | the screenshot tool |
+| `preview.qml` | the lock in a window (`latticectl lock --preview`) |
+
+`latticectl` (`helper/`, Rust) is what key binds and scripts call, and `latticectl run NAME` starts a helper of the shell: readings,
+network, displays, thumbnails, colors, recording. The helpers talk to the kernel, D-Bus and Wayland themselves. Only the file for
+NVIDIA's library has `unsafe`. `scripts/wallmap`, which finds the subject of a wallpaper, is Python because it runs a model.
+
+A helper that runs as long as the shell, or for minutes, is a `Child` (`services/Child.qml`): the kernel ends it with the shell, also
+after a crash.
+
+## Settings
+
+`data/settings.json` is the one list of settings. The settings panel, `docs/config.md`, the home-manager options and the checks of
+`latticectl doctor` come from it. Values come in four layers, each over the one before:
+
+1. the defaults in `data/settings.json`;
+2. `defaults.toml`: the `settings` of the home-manager module;
+3. `config.toml`: the user's file, also written by the panel, which changes only the value and keeps comments and order;
+4. `fixed.toml`: the Nix settings with `mutableSettings = false`. The panel shows them and does not change them.
+
+`config/layers.js` and `config/toml.js` read them for every program, without a process, so the lock knows its look at its first
+frame. Unknown names stay in the file and do nothing. TOML dates are refused. State that only programs read is JSON
+(`~/.local/state/lattice/state.json`).
+
+## Lock
+
+- **Password.** `latticectl lock` picks the PAM service: `/etc/pam.d/lattice`; else `lock/pam/quickshell` where
+  `/etc/pam.d/system-auth` exists; else `login`. `latticectl doctor` prints the choice.
+- **What it knows of the desktop** is the `desktop` part of `state.json`, which the shell writes: picture, clock place, weather and the
+  number of notifications, never their text. The lock works without it.
+- **Sleep.** `latticectl sleep-lock` holds logind's delay and calls the lock until it answers `locked`, which means that every screen
+  has shown a frame without the desktop. It uses nine tenths of the delay (`InhibitDelayMaxSec`). One runs per session, and it ends
+  with the session.
+- **Unlocking.** A timer ends the lock, not the animation. The power menu runs nothing by itself: the next right password does the
+  chosen act instead of unlocking.
+
+## Login screen
+
+`greeter.qml` reads `config.toml`, `state.json` and `~/.face` as the lock does: the host puts copies where the greeter user can read them.
+The variables it takes are in the head of the file. The compositor, the user and the session command are the host's. **Keep a text login as
+the fallback:** when the QML does not load there is no prompt.
+
+## Desktop
+
+- A widget is `{ item, screen, x, y }`. A negative place counts from the right or bottom edge, so a layout holds at another
+  resolution. `screen` is `primary` or an output; a widget of a missing screen waits for it.
+- Each widget has a small window of its own. A window as large as the screen would cost three full buffers.
+- The layer names start with `quickshell-`; Shale's rules match them (`examples/shale/rules.lua`).
+
+## Shale
+
+Everything about windows, workspaces and displays goes through `services/Shale.qml` and the `windows` and `displays` helpers. A surface
+draws the properties it is given and does not call `shalec`: Shale's interface will change, and this keeps the change in one place.

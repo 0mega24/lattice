@@ -154,10 +154,10 @@ Item {
             kind: "text",
             shows: () => Config[key],
             holder: Tr.setting(s, "placeholder") ?? "",
-            tone: /^colour/.test(key) ? () => ({
-                        colourRed: Colors.red,
-                        colourYellow: Colors.yellow,
-                        colourGreen: Colors.green
+            tone: /^color/.test(key) ? () => ({
+                        colorRed: Colors.red,
+                        colorYellow: Colors.yellow,
+                        colorGreen: Colors.green
                     })[key] : null,
             save: text => set(text)
         });
@@ -264,7 +264,7 @@ Item {
                         shows: () => Config.wallpaper.split("/").pop(),
                         can: () => !Config.fixed.includes("wallpaper")
                     })],
-                colour: [act("tones", "", Tr.t("act.colors"), Tr.t("act.colors.help"), null, {
+                color: [act("tones", "", Tr.t("act.colors"), Tr.t("act.colors.help"), null, {
                         kind: "tones",
                         tones: () => [Colors.raised, Colors.glassChosen, Colors.accent, Colors.glassBright, Colors.red, Colors.yellow, Colors.green]
                     })]
@@ -315,7 +315,6 @@ Item {
     readonly property string barKey: barOf ? "barScreens" : "bar"
     readonly property bool barFixed: Config.fixed.includes(barKey)
     // A display without a bar of its own has that of all others.
-    readonly property bool barOwn: !barOf || !!Config.barScreens[barOf]
     readonly property var barSet: barOf ? Config.barScreens[barOf] ?? Config.barScreens.side ?? {} : Config.bar
     // shortcut: must follow Bar.modules by hand; add a name there and here.
     readonly property var modules: ({
@@ -485,12 +484,12 @@ Item {
         });
         const rate = cycles("rate", "f", Tr.t("displays.rate"), "", d.rates.map(r => r.label), () => d.rates.find(m => m.refresh === d.selected?.refresh)?.label ?? "", d.cycleRate, () => d.rates.length > 1);
         // One line of the last column that only says something.
-        const line = (id, text, colour) => ({
+        const line = (id, text, color) => ({
                     id,
                     key: "",
                     help: "",
                     kind: "none",
-                    colour,
+                    color,
                     name: () => text,
                     can: () => false
                 });

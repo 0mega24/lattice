@@ -5,7 +5,7 @@ import qs.theme
 import qs.services
 import qs.components
 
-// The screens as they stand beside each other, to drag: edges and centres snap, and a screen dropped on a larger one mirrors it.
+// The screens as they stand beside each other, to drag: edges and centers snap, and a screen dropped on a larger one mirrors it.
 Item {
     id: root
     required property var draft

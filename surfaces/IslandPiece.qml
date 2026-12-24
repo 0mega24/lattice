@@ -3,7 +3,7 @@ import qs.theme
 import qs.components
 
 // One piece of the island: as wide as what is in it, and gone while it has nothing to say. A
-// cut to a neighbour has the small slant; an end that stands alone is straight. The gap before it belongs to it.
+// cut to a neighbor has the small slant; an end that stands alone is straight. The gap before it belongs to it.
 Item {
     id: root
     property bool on: true

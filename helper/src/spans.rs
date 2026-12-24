@@ -134,7 +134,7 @@ fn triangles(wide: &Wide, seed: u64) -> Vec<Triangle> {
         let middle = |f: fn(&(i32, i32)) -> i32| corners.iter().map(f).sum::<i32>() / 3;
         let limit = |v: i32, list: &[(u32, f32)]| v.clamp(0, list.len() as i32 - 1);
         let (mx, my) = (limit(middle(|c| c.0), &wide.columns), limit(middle(|c| c.1), &wide.rows));
-        // The mean colour around the middle; every fourth pixel is enough.
+        // The mean color around the middle; every fourth pixel is enough.
         let mut sum = [0.0; 3];
         for y in (-20..20).step_by(4) {
             for x in (-20..20).step_by(4) {

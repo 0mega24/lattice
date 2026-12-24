@@ -6,7 +6,7 @@ import "../config/layers.js" as Layers
 import "../config/toml.js" as Toml
 import "../config/fonts.js" as Fonts
 
-// Colours and preferences for the separate lock process. The main shell
+// Colors and preferences for the separate lock process. The main shell
 // writes the resolved wallpaper palette to its state file; this reads it as
 // data, with fixed fallbacks when the shell never ran.
 QtObject {
