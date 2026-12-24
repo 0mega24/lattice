@@ -48,7 +48,7 @@ PanelWindow {
 
         // The busiest part at each point, or the processor.
         readonly property var values: {
-            const all = Config.loadSource === "processor" ? [SystemStats.history.cpu ?? []] : Object.values(SystemStats.history);
+            const all = Config.loadSource === "processor" ? [SystemStats.history.cpu ?? []] : SystemStats.loads.map(l => SystemStats.history[l.key] ?? []);
             const n = SystemStats.points;
             // From zero until there are 80 s of readings.
             return all.some(h => h.length > 1) ? Array.from({

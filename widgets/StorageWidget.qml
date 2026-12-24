@@ -1,26 +1,61 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import qs.config
 import qs.theme
 import qs.services
 import qs.components
 
-// One bar for each disk, and what is free on all of them.
+// A line for each drive: a stroke cut where each of its volumes is full, and what is free. Past six the fullest ones show.
 ColumnLayout {
     id: root
     property bool live: false
     readonly property bool ready: SystemStats.volumes.length > 0
-    spacing: 9
+    readonly property var tones: [Colors.wallBright, Colors.yellow, Colors.red]
+    readonly property var shown: SystemStats.top(SystemStats.drives, 6, d => Math.max(...d.volumes.map(v => v.used / v.total)))
+    spacing: 4
     Uses {
         on: root.live
         count: by => SystemStats.watchers += by
     }
-    Heading {
-        Layout.preferredWidth: 292 * Config.textScale
-        text: "Storage"
-        value: SystemStats.size(SystemStats.free) + " free"
-    }
-    DriveBars {
-        Layout.fillWidth: true
+    Repeater {
+        // By number: the readings are a new list each time, the lines stay.
+        model: root.shown.length
+        Reading {
+            id: line
+            required property int index
+            readonly property var volumes: root.shown[index]?.volumes ?? []
+            readonly property real total: Math.max(1, volumes.reduce((a, v) => a + v.total, 0))
+            name: root.shown[index]?.name ?? ""
+            figure: SystemStats.size(volumes.reduce((a, v) => a + v.total - v.used, 0))
+            extra: "free"
+            Row {
+                id: bar
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                spacing: 4
+                Repeater {
+                    model: line.volumes.length
+                    Item {
+                        id: part
+                        required property int index
+                        readonly property var volume: line.volumes[index] ?? {
+                            used: 0,
+                            total: 1
+                        }
+                        width: Math.max(4, (bar.width - (line.volumes.length - 1) * bar.spacing) * volume.total / line.total)
+                        height: 2
+                        Rectangle {
+                            anchors.fill: parent
+                            color: Colors.alpha(Colors.wallInk, 0.3)
+                        }
+                        Rectangle {
+                            width: Math.max(2, Math.round(parent.width * Math.min(1, part.volume.used / part.volume.total)))
+                            height: parent.height
+                            color: root.tones[SystemStats.fullLevel(part.volume)]
+                        }
+                    }
+                }
+            }
+        }
     }
 }

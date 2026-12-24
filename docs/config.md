@@ -176,7 +176,8 @@ when the configuration is built:
 | `clockAccent` | bool | `true` | The colon of the big clock in the accent colour. |
 | `clockOpacity` | 0.1 to 1 | `1` | How solid the big clock is. |
 | `clockShadow` | 0 to 1 | `0.35` | The soft shadow under the big clock. 0 turns it off. |
-| `widgetOpacity` | 0 to 1 | `0.6` | Fill of the desktop widgets. |
+| `widgetOpacity` | 0 to 1 | `0` | A ground of glass behind the desktop widgets. 0: words straight on the picture. |
+| `clockDate` | `"clock"`, `"place"` | `"clock"` | Where the date stands when the big clock is on: below its digits, or where the clock widget is. |
 | `widgetGrid` | 1 to 48 | `12` | The steps in which widgets move. |
 | `loadLayer` | `"off"`, `"behind"`, `"front"` | `"off"` | How busy the machine was in the last 80 seconds, as a line across the wallpaper on the primary. behind: the area is behind the picture's subject and the line in front of it. |
 | `loadSource` | `"busiest"`, `"processor"` | `"busiest"` | What the load graph follows: the busiest of the processor and the graphics cards at each moment, or the processor alone. |

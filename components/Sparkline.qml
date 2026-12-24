@@ -16,6 +16,7 @@ Item {
     property int interval: 2000          // sampling period, for the scroll
     property color color: Colors.accent
     property real stroke: 2
+    property bool filled: true // the area below the line
     property real scaleMax: max
     readonly property real step: width / Math.max(1, capacity - 2)
     property real offset: 0
@@ -77,7 +78,7 @@ Item {
                 y2: root.height
                 GradientStop {
                     position: 0
-                    color: Colors.alpha(root.color, 0.35)
+                    color: Colors.alpha(root.color, root.filled ? 0.35 : 0)
                 }
                 GradientStop {
                     position: 1

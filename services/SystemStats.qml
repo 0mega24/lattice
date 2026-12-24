@@ -43,7 +43,7 @@ Singleton {
     // Readings per graphics card and per drive, by key.
     property var gpus: ({})
     property var traffic: ({})
-    // The last 80 s of each load, by key, one point every 2 s.
+    // The last 80 s of each load and of the memory ("ram"), by key, one point every 2 s.
     property var history: ({})
     readonly property int points: 40
     // Seconds left of a part's graph: a minute after it was last over 15 % busy.
@@ -157,7 +157,8 @@ Singleton {
         if (d.hw)
             hw = d.hw;
         const now = {}, seen = {
-            cpu: d.cpu
+            cpu: d.cpu,
+            ram: 100 * d.memUsed / Math.max(1, d.memTotal)
         };
         for (const g of d.gpus) {
             now[g.key] = g;

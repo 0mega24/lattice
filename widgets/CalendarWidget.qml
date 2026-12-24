@@ -4,7 +4,6 @@ import QtQuick.Layouts
 import qs.config
 import qs.theme
 import qs.services
-import qs.components
 
 // This month, from Monday.
 ColumnLayout {
@@ -17,9 +16,9 @@ ColumnLayout {
     readonly property int first: (new Date(year, month, 1).getDay() + 6) % 7
     readonly property int length: new Date(year, month + 1, 0).getDate()
     spacing: 6
-    Heading {
-        text: Qt.formatDate(new Date(root.year, root.month, 1), "MMMM")
-        value: root.year
+    Words {
+        text: Qt.formatDate(new Date(root.year, root.month, 1), "MMMM yyyy")
+        bold: true
     }
     Grid {
         columns: 7
@@ -34,13 +33,12 @@ ColumnLayout {
                 height: 22 * Config.textScale
                 radius: Theme.radiusChip
                 color: today ? Colors.accent : "transparent"
-                Label {
+                Words {
                     anchors.centerIn: parent
                     visible: cell.number > 0
                     text: cell.number
-                    font.pixelSize: Theme.textSmall
-                    weight: cell.today ? Font.Bold : Font.Normal
-                    color: cell.today ? Colors.onAccent : cell.index % 7 > 4 ? Colors.dim : Colors.ink
+                    bold: cell.today
+                    color: cell.today ? Colors.onAccent : cell.index % 7 > 4 ? Colors.wallDim : Colors.wallInk
                 }
             }
         }

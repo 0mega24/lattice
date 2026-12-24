@@ -97,5 +97,9 @@ Singleton {
 
     readonly property color panel: alpha(layer1, Config.panelOpacity)
     readonly property color bar: alpha(raised, light ? (1 + Config.barOpacity) / 2 : Config.barOpacity)
+    // Words straight on the wallpaper: light in both modes, with a shadow (widgets/Words.qml).
+    readonly property color wallInk: shade(baseSat * 0.6, 0.96)
+    readonly property color wallDim: shade(baseSat * 0.8, 0.86)
+    readonly property color wallBright: Qt.hsla(Math.max(0, accent.hslHue), Math.min(0.85, accent.hslSaturation * 1.5), 0.76, 1)
     readonly property color barHover: alpha(mix(raised, glassInk, 0.14), Math.max(Config.barOpacity, 0.6))
 }

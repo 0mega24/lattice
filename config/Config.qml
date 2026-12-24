@@ -146,6 +146,7 @@ Singleton {
     property real loadStroke
     property int widgetGrid
     property real widgetOpacity
+    property string clockDate
     property bool deepClock
     property real clockSize
     property real clockCover

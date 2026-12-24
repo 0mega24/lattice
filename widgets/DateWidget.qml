@@ -3,25 +3,20 @@ import QtQuick.Layouts
 import qs.config
 import qs.theme
 import qs.services
-import qs.components
 
-// The day, its number and the month.
+// The day in full, and the weather when a place is set.
 ColumnLayout {
     readonly property bool ready: true
-    spacing: 0
-    Heading {
-        Layout.preferredWidth: 120 * Config.textScale
-        text: Qt.formatDate(Clock.date, "dddd")
+    spacing: 2
+    Words {
+        text: Qt.formatDate(Clock.date, "dddd, d MMMM")
+        bold: true
+        font.pixelSize: 24 * Config.textScale
     }
-    Label {
-        Layout.topMargin: 22
-        text: Clock.date.getDate()
-        font.pixelSize: 44
-        weight: Font.DemiBold
-    }
-    Label {
-        text: Qt.formatDate(Clock.date, "MMMM")
-        color: Colors.dim
-        font.pixelSize: Theme.textSmall
+    Words {
+        visible: Weather.ready
+        text: Math.round(Weather.temperature) + "°, " + Weather.summary
+        font.pixelSize: 17 * Config.textScale
+        color: Colors.wallDim
     }
 }

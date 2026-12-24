@@ -74,6 +74,10 @@ Singleton {
             y: dy ? settle(pixel(w.y, sh, s.height, roof) + dy, sh, s.height, roof) : w.y
         });
     }
+    // The date stands below the big clock and moves with it.
+    function follows(w) {
+        return w.item === "clock" && Config.clockDate === "clock" && DeepClock.on && DeepClock.screen.name === screenFor(w.screen)?.name;
+    }
     // Where the widget is on its screen, a drag included.
     function rect(id) {
         if (id === "deep")
@@ -82,12 +86,16 @@ Singleton {
         const s = w ? screenFor(w.screen) : null, [sw, sh] = sizes[id] ?? [0, 0];
         if (!s)
             return Qt.rect(0, 0, 0, 0);
+        if (follows(w)) {
+            const d = rect("deep"), under = d.y + d.height + step;
+            return Qt.rect(pixel(d.x + 0.02 * d.height, sw, s.width, step), under + sh < s.height ? under : Math.max(roof, d.y - sh - step), sw, sh);
+        }
         if (selected.includes(id))
             w = moved(w, drag.x, drag.y);
         return Qt.rect(pixel(w.x, sw, s.width, step), pixel(w.y, sh, s.height, roof), sw, sh);
     }
     function on(screen) {
-        const here = list.filter(w => screenFor(w.screen)?.name === screen?.name);
+        const here = list.filter(w => screenFor(w.screen)?.name === screen?.name && !follows(w));
         // The big clock is not in the list: its place belongs to the wallpaper. It is under the cards.
         return DeepClock.on && DeepClock.screen.name === screen?.name ? [
             {

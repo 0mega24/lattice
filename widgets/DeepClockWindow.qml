@@ -107,7 +107,7 @@ PanelWindow {
             color: "transparent"
             radius: Theme.radiusPanel
             border.width: win.selected ? Theme.focusWidth : 1
-            border.color: win.selected ? Colors.accent : Colors.alpha(Colors.ink, 0.3)
+            border.color: win.selected ? Colors.accent : Colors.alpha(Colors.wallInk, 0.5)
         }
     }
 }
