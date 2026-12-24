@@ -5,6 +5,8 @@ local L = "latticectl"
 bind("super+d", L .. " launcher")
 bind("super+shift+d", L .. " launcher @") -- windows
 bind("super+Tab", "shalec overview toggle") -- all windows; `latticectl overview` is the band of the workspaces
+bind("super+e", L .. " labels") -- a key on every window: go there
+bind("super+shift+Tab", L .. " labels node {} -c") -- or close it
 bind("super+a", L .. " open dashboard")
 bind("super+period", L .. " open controls")
 bind("super+n", L .. " open notifications")

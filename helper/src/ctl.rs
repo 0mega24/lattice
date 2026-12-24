@@ -14,6 +14,7 @@ latticectl start | restart | stop | lock | suspend | sleep-lock
 latticectl doctor | setup [--yes]
 latticectl open PANEL | launcher [QUERY] | close | wallpaper FILE [SHADER]
 latticectl screenshot [region | window | screen | record | full | pick] | record | shot-keys
+latticectl labels [ACTION]      a key on every window; ACTION is a command of Shale, {} is the window
 latticectl authix [toggle | open | close | lock | status | accounts | copy NAME | add SOURCE | search QUERY]
 latticectl FUNCTION [ARGS]     any other function of the running shell
 latticectl run HELPER [ARGS]   a helper of the shell";
@@ -221,6 +222,8 @@ pub fn run(action: &str, args: &[&str]) -> Res<ExitCode> {
         "sleep-lock" => done(sleep_lock()),
         "doctor" => setup::doctor(),
         "setup" => setup::setup(args),
+        // The action is a command of Shale, {} is the window: labels node {} -c.
+        "labels" => ipc(&["lattice", "labels", &args.join(" ")]),
         "launcher" => ipc(&["lattice", "launcher", first.unwrap_or_default()]),
         // The second is the transition, for this change only.
         "wallpaper" => {

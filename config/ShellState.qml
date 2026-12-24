@@ -65,6 +65,8 @@ Singleton {
         settingsFind = true;
         return "settings";
     }
+    // The action of the window labels while they show (WindowLabels).
+    property string labels: ""
     // Full-screen workspace and window overview.
     property bool overview: false
     readonly property bool wallpapers: panel === "wallpapers"

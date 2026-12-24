@@ -93,6 +93,7 @@ models (a large download): `scripts/wallmap install`. The Nix package brings the
 | `super .` | controls |
 | `super n` | notifications |
 | `super tab` | all windows (the overview of Shale); a press on the current workspace in the bar shows the workspaces |
+| `super e` | a key on every window, to go there |
 | `super alt w` | wallpapers |
 | `super alt v` | settings |
 | `super alt e` | arrange the desktop widgets |

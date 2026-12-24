@@ -197,6 +197,13 @@ ShellRoot {
             ShellState.close();
             ShellState.toggleOverview();
         }
+        // A key on every window that shows. The action is a command of Shale with {} for the window; empty
+        // goes to the window. A second call closes them.
+        function labels(action: string): void {
+            const next = ShellState.labels ? "" : action || "node {} -f";
+            ShellState.close();
+            ShellState.labels = next;
+        }
         function screenshot(mode: string): void {
             ShellState.screenshot(mode);
         }
@@ -308,6 +315,9 @@ ShellRoot {
 
     Capture {}
     ShotCard {}
+    WhichKey {}
+    ConfigErrors {}
+    WindowLabels {}
     OverviewTitles {}
     Variants {
         model: Shots.pins

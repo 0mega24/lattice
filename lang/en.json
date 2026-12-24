@@ -242,6 +242,11 @@
   "dock.pinned.help": "Pinned: always in the dock. Drag it, or press Shift with an arrow key, to move it.",
   "dock.settings": "Dock settings",
   "dock.unpin": "Remove from dock",
+  "errors.more": "and {n} more",
+  "errors.shale": {
+    "one": "Error in the Shale config",
+    "other": "{n} errors in the Shale config"
+  },
   "find.none": "no results",
   "graphics.blur": "blur",
   "graphics.blurred": "blurred",

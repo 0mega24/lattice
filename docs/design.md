@@ -14,6 +14,7 @@ open. The goal is a shell that looks like nothing else, works every day, and has
 | Dashboard | six pieces under the bar: system, music, today, weather, storage, work |
 | Workspace slices | the overview: leaning pictures of the workspaces, their names below |
 | Launcher, settings | one line at the bottom and one sheet above it |
+| Which-key | one sheet at the bottom, as far up as the launcher |
 | Lock, password question | one ring, one name, one line that says what to do |
 | Desktop | clock, date, music and readings as words on the picture, nothing behind them |
 
@@ -79,6 +80,10 @@ A new part has to pass all of them.
 - **Dashboard.** The island opens into one band from edge to edge under the bar: system, music, today, weather, storage, work. One piece is
   open, the others stay folded with a few words; the cover becomes music, the clock today. The rest of the screen is dimmed and blurred by a
   veil that comes down as a sheet: Shale blurs below every pixel that is not clear, so a veil that fades in would pop.
+
+- **Keys on windows.** A label on a window (`WindowKey`) is a straight piece of the
+  lighter glass, so it is found on a dark window, with the key as its one large thing. The name stands beside it only where the
+  window does not say it (monocle).
 
 ## Tried and dropped
 

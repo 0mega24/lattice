@@ -6,7 +6,7 @@ import qs.config
 // no such rule in the user's file: the first one wins.
 Scope {
     id: root
-    readonly property var names: ["main", "launcher", "dock", "shot", "keyboard", "overview-titles"].map(name => "quickshell-" + name)
+    readonly property var names: ["main", "launcher", "dock", "shot", "keyboard", "labels", "whichkey", "config-errors", "overview-titles"].map(name => "quickshell-" + name)
     // Empty while there is nobody to tell.
     readonly property string glassRule: Config.ready && Shale.live ? `blur_xray=${Config.glassShows === "wallpaper" ? "true" : "auto"} blur_strength=${Config.glassBlur}` : ""
     // A list is on its way. A change until then goes with its answer, so two changes never leave two rules.

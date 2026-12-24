@@ -149,6 +149,7 @@ Singleton {
     property real overviewSize
     property real overviewDim
     property bool overviewTitles
+    property string labelKeys
     property var controlsLevels
     property real launcherGlass
     property real bandGlass
