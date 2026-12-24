@@ -127,7 +127,7 @@ Singleton {
                 }));
     }
     function drop() {
-        const by = drag;
+        const by = Qt.point(drag.x, drag.y); // a copy: `drag` itself would follow the reset below
         const next = list.map(w => selected.includes(w.id) ? moved(w, by.x, by.y) : w);
         drag = Qt.point(0, 0);
         if (!by.x && !by.y)

@@ -185,7 +185,7 @@ Scope {
                     event.accepted = true;
                     return;
                 }
-                if (scope.wide ? full.item.handleKey(event) : host.handleKey(event)) {
+                if (scope.wide ? full.item?.handleKey(event) : host.handleKey(event)) {
                     event.accepted = true;
                     return;
                 }
@@ -222,17 +222,25 @@ Scope {
             Loader {
                 id: full
                 anchors.fill: parent
-                active: scope.wide
+                active: false
+                // It stays until its lines are back in the bar.
+                readonly property bool wanted: scope.wide
+                onWantedChanged: if (wanted)
+                    active = true
                 sourceComponent: widgetEditor
             }
             Component {
                 id: widgetEditor
                 WidgetEditor {
+                    shown: scope.wide
+                    onOutChanged: if (out === 0 && !shown)
+                        full.active = false
                     screen: scope.screen
                 }
             }
             TopStrip {
                 id: strip
+                opacity: 1 - host.veiled
                 width: parent.width
                 band: scope.band
                 hides: scope.hides
@@ -240,6 +248,7 @@ Scope {
             }
             Bar {
                 id: bar
+                opacity: 1 - host.veiled
                 y: strip.lift
                 width: parent.width
                 screen: scope.screen
@@ -250,6 +259,7 @@ Scope {
             }
             Island {
                 id: island
+                opacity: 1 - host.veiled
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: Theme.barInset
                 solid: scope.band || scope.hides
@@ -267,7 +277,7 @@ Scope {
                 bar: bar
                 island: island
                 // The ribbons cover the bar too.
-                z: atEdge || shown === "controls" ? 1 : 0
+                z: atEdge || shown === "controls" || whole ? 1 : 0
             }
             EdgeLevels {
                 id: edge

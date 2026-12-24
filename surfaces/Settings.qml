@@ -1,541 +1,380 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Layouts
-import Quickshell
 import qs.config
 import qs.theme
 import qs.services
 import qs.components
 
-// One settings window: a section rail on the left, the section on the right,
-// and / searches the rows of every section. Displays is a section here, never
-// a second window. Digits or Tab pick a section; inside it the Panel keys work
-// (row keys, arrows, h l, space). Each section's rows are plain Entries, so
-// search finds them without a separate index.
+// The settings: the line and the sheet of the launcher. The line has the sections, the sheet the rows of the open one in columns, or
+// what was found in all of them. SettingsPages has the rows, SettingsSheet and SettingsLine draw them; here are the keys.
 Item {
     id: root
-    readonly property var sections: [["General", "grid"], ["Appearance", "image"], ["Displays", "monitor"], ["Bar", "maximize"], ["Keys", "keyboard"], ["Lock", "lock"]]
-    readonly property var sectionItems: [general, appearance, displays, bar, keys, lock]
-    readonly property int section: Math.max(0, Math.min(sections.length - 1, ShellState.settingsTab))
-    readonly property bool searching: search.text.trim() !== ""
-    property var results: []
-
-    implicitWidth: Math.round(920 * Config.panelScale)
-    implicitHeight: 620
-
-    function setSection(i) {
-        ShellState.settingsTab = (i + sections.length) % sections.length;
-        panel.setFocus(-1);
-        scroller.contentY = 0;
+    // How far it is in, 0 to 1.
+    property real shown: 1
+    // Over one full window.
+    property bool band: false
+    readonly property color glass: band ? Colors.glassFull : Colors.glass
+    readonly property int letters: Math.round(Config.launcherText * Config.textScale)
+    readonly property int section: Math.max(0, Math.min(pages.sections.length - 1, ShellState.settingsTab))
+    readonly property string words: line.field.text.trim()
+    // What the sheet has: the name of a section, or "find". It follows once the words of the last one are gone.
+    readonly property string wanted: words ? "find" : pages.sections[section][0]
+    property string kind: ""
+    onWantedChanged: {
+        at = "";
+        told = null;
+        if (kind)
+            sheet.change(() => kind = wanted);
     }
-    // Every row of every section, found the way Panel finds them, but hidden
-    // sections included.
-    function findRows() {
-        const found = [];
-        function walk(item, i) {
-            for (const child of item.children) {
-                if (typeof child.activate === "function" && child.key !== undefined) {
-                    if (child.label)
-                        found.push({
-                            section: i,
-                            label: child.label,
-                            group: child.spec?.group ?? "",
-                            item: child
-                        });
-                } else
-                    walk(child, i);
+
+    SettingsPages {
+        id: pages
+        displays: draft
+    }
+    DisplaysDraft {
+        id: draft
+    }
+    readonly property var groups: kind === "find" ? pages.find(words, pages.sections[section][0]) : pages.groups(kind)
+
+    FontMetrics {
+        id: plain
+        font.family: Theme.faces.words.family
+        font.variableAxes: Theme.faces.words.axes
+        font.weight: Theme.faces.words.weight
+        font.pixelSize: root.letters
+    }
+    FontMetrics {
+        id: bold
+        font.family: Theme.faces.title.family
+        font.variableAxes: Theme.faces.title.axes
+        font.weight: Theme.faces.title.weight
+        font.pixelSize: root.letters
+    }
+    function wide(list, metrics) {
+        return Math.max(0, ...list.map(t => Math.ceil(metrics.advanceWidth(t))));
+    }
+    // What stands at the end of a row: its widest value, so nothing moves when it changes.
+    function endWide(r) {
+        const k = Config.textScale;
+        return r.kind === "switch" ? 42 : r.kind === "number" ? 88 * k + 12 + Math.max(50 * k, wide(r.longest, bold)) : r.kind === "text" ? 190 * k + (r.tone ? 26 : 0) : r.kind === "tones" ? 7 * 28 : r.kind === "none" ? 0 : Math.min(260 * k, 1.04 * wide(r.longest ?? [r.shows()], plain));
+    }
+    // The groups cut into columns, with their widths from what is in them.
+    readonly property var columns: {
+        const found = [], scale = plain.font.pixelSize / 15;
+        for (const g of groups) {
+            if (g.map) {
+                found.push({
+                    map: true,
+                    w: Math.round(620 * scale),
+                    cells: []
+                });
+                continue;
+            }
+            const cells = [
+                {
+                    head: g.head,
+                    tone: g.tone
+                }
+            ].concat(g.rows.map(row => ({
+                        row
+                    })));
+            // A list keeps its widths when a row goes from one column to the other.
+            for (let i = 0; i < cells.length; i += sheet.rows) {
+                const part = cells.slice(i, i + sheet.rows), rows = part.filter(c => c.row).map(c => c.row);
+                const names = wide(rows.map(r => r.name()).concat(...rows.filter(r => r.kind === "switch").map(r => r.longest ?? [])), plain);
+                const ends = Math.max(0, ...rows.map(endWide));
+                found.push({
+                    cells: part,
+                    w: Math.ceil(Math.max(200 * scale, names + (ends ? 34 + ends : 0) + 54, wide([g.head, g.least ?? ""], bold) + 60) + (found.length ? 0 : 28))
+                });
             }
         }
-        sectionItems.forEach((s, i) => walk(s, i));
+        // Past the right side of the screen, as the first one is past the left one.
+        if (found.length)
+            found[found.length - 1].w += 34;
+        // A short section has room: its columns grow and say what each setting does.
+        const all = found.reduce((n, c) => n + c.w, 0), room = width + 60 - all;
+        if (room > 0 && found.length) {
+            // The rows of a list all have the same help: the line says it.
+            const plainOnes = found.filter(c => c.cells.some(o => o.row?.help && !o.row.list));
+            const own = plainOnes.length ? plainOnes : found;
+            const more = Math.min(room / own.length, 520 * scale);
+            for (const c of own) {
+                c.w += Math.floor(more);
+                c.helps = plainOnes.length > 0 && more > 120;
+            }
+            // No row gets wider than an eye can follow: behind them the glass goes on as a piece of its own.
+            const rest = room - more * own.length;
+            if (rest > 1)
+                found.push({
+                    w: Math.ceil(rest),
+                    cells: []
+                });
+        }
         return found;
     }
-    function runSearch() {
-        const term = search.text.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        // Word starts only: "lock" finds "Lock after", not "24-hour clock".
-        const re = new RegExp("\\b" + term, "i");
-        results = term ? findRows().filter(r => re.test([r.label, r.group, sections[r.section][0]].join(" "))).slice(0, 12) : [];
-        panel.setFocus(results.length ? 0 : -1);
+    readonly property var rows: [].concat(...groups.map(g => g.rows)).filter(r => r.kind !== "none")
+
+    // The row the keys are for, by its id; none, and they are for the sections.
+    property string at: ""
+    readonly property var now: rows.find(r => r.id === at) ?? null
+    // The row to tell about: that one, or the last one under the pointer.
+    property var told: null
+    function choose(id) {
+        at = id ?? "";
+        told = null;
+        sheet.reveal(sheet.columns.findIndex(c => c.cells.some(o => o.row?.id === at)));
     }
-    function jump(r) {
-        if (!r)
+    // What moves a row answers where it went.
+    function follow(id) {
+        if (typeof id === "string")
+            choose(id);
+    }
+    function use(row) {
+        if (!row?.can())
             return;
-        search.text = "";
+        if (row.kind === "text")
+            sheet.edits(row.id);
+        else {
+            // Out of a text that was being typed.
+            if (sheet.editing)
+                root.forceActiveFocus();
+            follow(row.press?.());
+        }
+    }
+    function undo(row) {
+        if (row?.changed?.())
+            follow(row.reset());
+    }
+    function step(by) {
+        const i = rows.findIndex(r => r.id === at);
+        if (rows.length)
+            choose(rows[i < 0 ? by > 0 ? 0 : rows.length - 1 : Math.max(0, Math.min(rows.length - 1, i + by))].id);
+    }
+    // The same height in another column, or the last row of one that is shorter.
+    function aside(by) {
+        const cols = sheet.columns, c = cols.findIndex(o => o.cells.some(r => r.row?.id === at));
+        if (c < 0)
+            return step(by);
+        const row = cols[c].cells.findIndex(r => r.row?.id === at);
+        for (let to = c + by; to >= 0 && to < cols.length; to += by) {
+            const own = cols[to].cells.map((o, i) => [o, i]).filter(([o]) => o.row && o.row.kind !== "none");
+            if (own.length)
+                return choose((own.find(([, i]) => i >= row) ?? own[own.length - 1])[0].row.id);
+        }
+    }
+    function go(i) {
+        line.field.text = "";
         root.forceActiveFocus();
-        setSection(r.section);
-        Qt.callLater(() => panel.setFocus(panel.targets().indexOf(r.item)));
+        ShellState.settingsTab = (i + pages.sections.length) % pages.sections.length;
+    }
+    // The section that has what is chosen, with that row in use.
+    function visit() {
+        const row = now, group = groups.find(g => g.rows.includes(row));
+        if (!group)
+            return;
+        go(pages.sections.findIndex(s => s[0] === group.id));
+        later = row.id;
+    }
+    property string later: ""
+    onKindChanged: if (later && kind !== "find")
+        Qt.callLater(() => {
+            choose(later);
+            later = "";
+        })
+
+    function moves(event) {
+        const k = event.key, control = event.modifiers & Qt.ControlModifier;
+        if (k === Qt.Key_Down || control && k === Qt.Key_J)
+            step(1);
+        else if (k === Qt.Key_Up || control && k === Qt.Key_K)
+            step(-1);
+        else if (k === Qt.Key_PageDown || k === Qt.Key_PageUp)
+            aside(k === Qt.Key_PageDown ? 1 : -1);
+        else if (now?.step && now.can() && (k === Qt.Key_Left || k === Qt.Key_Right))
+            follow(now.step(k === Qt.Key_Left ? -1 : 1, event.modifiers & Qt.ShiftModifier));
+        else if (k === Qt.Key_Delete && now)
+            undo(now);
+        else if ((k === Qt.Key_Return || k === Qt.Key_Enter) && now)
+            use(now);
+        else
+            return false;
+        return true;
     }
     function handleKey(event) {
-        const k = event.key;
-        if (search.input.activeFocus) {
-            if (k === Qt.Key_Down || k === Qt.Key_Up)
-                return panel.handleKey(event);
-            // An empty field must not go back (close) on Backspace.
-            return k === Qt.Key_Backspace;
-        }
-        const plain = !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier));
+        const k = event.key, shift = event.modifiers & Qt.ShiftModifier;
+        if (line.field.activeFocus)
+            return false;
         if (event.text === "/") {
-            search.focusInput();
+            line.field.forceActiveFocus();
             return true;
         }
         if (k === Qt.Key_Tab || k === Qt.Key_Backtab) {
-            setSection(section + (k === Qt.Key_Tab ? 1 : -1));
+            go(section + (k === Qt.Key_Tab ? 1 : -1));
             return true;
         }
-        if (plain && k >= Qt.Key_1 && k < Qt.Key_1 + sections.length) {
-            setSection(k - Qt.Key_1);
+        if (event.modifiers & Qt.AltModifier && k >= Qt.Key_1 && k < Qt.Key_1 + pages.sections.length || !event.modifiers && k >= Qt.Key_1 && k < Qt.Key_1 + pages.sections.length) {
+            go(k - Qt.Key_1);
             return true;
         }
-        if (section === 2 && displays.handleKey(event))
+        const letter = [Qt.Key_H, Qt.Key_J, Qt.Key_K, Qt.Key_L].indexOf(k);
+        if (shift && letter >= 0 && now?.shift && now.can()) {
+            follow(now.shift([-1, 0, 0, 1][letter], [0, 1, -1, 0][letter]));
             return true;
-        if (section === 3 && bar.handleKey(event))
+        }
+        if (kind === "displays" && draft.handleKey(event) || moves(event))
             return true;
-        return panel.handleKey(event);
+        if (now && k === Qt.Key_Space) {
+            use(now);
+            return true;
+        }
+        if (now?.step && now.can() && !event.modifiers && (letter === 0 || letter === 3)) {
+            follow(now.step(letter ? 1 : -1, false));
+            return true;
+        }
+        if (now && k === Qt.Key_Backspace) {
+            choose("");
+            return true;
+        }
+        if (!now && (k === Qt.Key_Left || k === Qt.Key_Right)) {
+            go(section + (k === Qt.Key_Left ? -1 : 1));
+            return true;
+        }
+        if (event.text.length === 1 && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier))) {
+            // Caps Lock turns the letters around: then the other case is meant.
+            const other = event.text === event.text.toLowerCase() ? event.text.toUpperCase() : event.text.toLowerCase();
+            const hit = rows.find(r => r.key === event.text) ?? rows.find(r => r.key === other);
+            if (hit) {
+                choose(hit.id);
+                use(hit);
+                return true;
+            }
+        }
+        return false;
     }
 
-    // Keeps the focused row in view.
+    Component.onCompleted: {
+        kind = wanted;
+        // Background polling is slow: read fresh state on open.
+        Keybinds.refresh();
+        Qt.callLater(seek);
+    }
+    // After the window gave the keys to this part.
+    function seek() {
+        if (ShellState.settingsFind)
+            line.field.forceActiveFocus();
+        ShellState.settingsFind = false;
+    }
     Connections {
-        target: panel
-        function onFocusIndexChanged() {
-            const t = panel.targets()[panel.focusIndex];
-            if (!t || root.searching)
-                return;
-            const y = t.mapToItem(scroller.contentItem, 0, 0).y;
-            if (y < scroller.contentY)
-                scroller.contentY = Math.max(0, y - Theme.gap);
-            else if (y + t.height > scroller.contentY + scroller.height)
-                scroller.contentY = Math.min(scroller.contentHeight - scroller.height, y + t.height - scroller.height + Theme.gap);
+        target: ShellState
+        function onSettingsFindChanged() {
+            Qt.callLater(root.seek);
         }
     }
 
-    component Heading: Label {
-        Layout.fillWidth: true
-        Layout.topMargin: Theme.gap
-        Layout.leftMargin: Theme.gap + 2
-        Layout.bottomMargin: Theme.mini
-        font.pixelSize: Theme.textHint
-        color: Colors.faint
-    }
-    component Section: ColumnLayout {
-        required property int index
-        width: scroller.width
-        visible: !root.searching && root.section === index
-        spacing: Theme.mini
-    }
-
-    Panel {
-        id: panel
-        width: root.width
-        crumb: "settings"
-        title: root.searching ? "search" : root.sections[root.section][0].toLowerCase()
-        shortcut: "super alt v"
-        keys: root.searching ? [["↑↓", "move"], ["↵", "go"], ["esc", "clear"]] : [["1-6", "section"], ["↑↓", "move"], ["h l", "change"], ["space", "toggle"]].concat(root.section === 2 ? displays.keys : root.section === 3 ? [["⇧ j k", "reorder"], ["⇧ h l", "side"]] : []).concat([["/", "search"]])
-
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 620 - 44 - 2 - 36 - 2 * Theme.gap
-            spacing: 0
-
-            // Section rail.
-            ColumnLayout {
-                Layout.preferredWidth: 200
-                Layout.maximumWidth: 200
-                Layout.fillWidth: false
-                Layout.fillHeight: true
-                Layout.rightMargin: Theme.gap
-                spacing: Theme.mini
-                Field {
-                    id: search
-                    Layout.fillWidth: true
-                    Layout.bottomMargin: Theme.gap
-                    implicitHeight: 34
-                    prompt: "/"
-                    placeholder: "search settings"
-                    onTextChanged: root.runSearch()
-                    onAccepted: root.jump(root.results[Math.max(0, panel.focusIndex)])
-                    Keys.onEscapePressed: {
-                        text = "";
+    Item {
+        id: ground
+        readonly property real into: Math.max(0, Math.min(1, root.shown * 1.6))
+        // The sheet grows out of the line, once that is there.
+        readonly property real risen: Math.max(0, Math.min(1, (root.shown - 0.35) / 0.65))
+        width: parent.width
+        height: line.height + sheet.height + Config.pieceGap
+        y: root.height - Config.launcherGap - height + (line.height + Config.launcherGap) * (1 - into)
+        MouseArea {
+            anchors.fill: parent
+        }
+        // A notch is about a column: less would settle back.
+        WheelHandler {
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: w => {
+                const y = w.phase !== Qt.NoScrollPhase ? w.pixelDelta.y : w.angleDelta.y * 3.8 * Config.textScale;
+                if (Math.abs(w.angleDelta.y) >= Math.abs(w.angleDelta.x))
+                    sheet.scroll(-y);
+            }
+            onActiveChanged: if (!active)
+                sheet.settle()
+        }
+        WheelHandler {
+            orientation: Qt.Horizontal
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: w => {
+                const x = w.phase !== Qt.NoScrollPhase ? w.pixelDelta.x : w.angleDelta.x * 3.8 * Config.textScale;
+                if (Math.abs(w.angleDelta.x) > Math.abs(w.angleDelta.y))
+                    sheet.scroll(-x);
+            }
+            onActiveChanged: if (!active)
+                sheet.settle()
+        }
+        SettingsSheet {
+            id: sheet
+            width: parent.width
+            height: implicitHeight
+            opacity: Math.min(1, ground.risen * 3)
+            transform: Scale {
+                origin.y: sheet.height
+                yScale: Math.max(0.01, ground.risen)
+            }
+            letters: root.letters
+            glass: root.glass
+            columns: root.columns
+            at: root.at
+            map: Component {
+                DisplaysMap {
+                    draft: root.plan
+                    letters: root.letters
+                }
+            }
+            onUsed: row => {
+                root.told = row;
+                root.use(row);
+            }
+            onUndone: row => root.undo(row)
+            onHovered: row => root.told = row
+            onDone: root.forceActiveFocus()
+            onDropped: (row, on, below) => root.follow(row.onto?.(on, below))
+        }
+        SettingsLine {
+            id: line
+            y: parent.height - height
+            width: parent.width
+            height: Math.round(Config.launcherHeight * Config.textScale)
+            letters: root.letters
+            glass: root.glass
+            sections: pages.sections
+            section: root.section
+            finding: root.words !== "" || field.activeFocus
+            onPicked: i => root.go(i)
+            readonly property var row: root.told ?? root.now
+            said: {
+                const row = root.rows.find(r => r.id === line.row?.id);
+                if (row)
+                    return (row.changed?.() ? "Usual: " + row.usual?.() + ". " : "") + row.help;
+                const n = root.rows.length;
+                if (root.kind === "find")
+                    return n ? n + " found, in every section" : "";
+                return tight ? "" : root.kind === "displays" ? draft.draft.length + (draft.draft.length === 1 ? " display" : " displays") : `${n} ${root.kind === "keys" ? "keys" : "settings"} in ${root.groups.length} groups`;
+            }
+            keys: sheet.editing ? [["enter", "save"], ["esc", "leave it"]] : field.activeFocus ? [["↑ ↓", "choose"], ["enter", "use it"], ["tab", "its section"], ["esc", field.text ? "clear" : "back"]] : root.now ? [["← →", "change"], ["enter", "use it"]].concat(root.now.shift ? [["shift h j k l", "move"]] : []).concat(root.now.changed?.() ? [["del", "usual value"]] : []).concat([["pgdn", "beside"]]) : [["← →", "section"], ["↑ ↓", "choose"]].concat(root.kind === "displays" ? Displays.pending ? [["y", "keep"], ["n", "go back"]] : draft.dirty ? [["t", "test"], ["u", "undo"]] : [["[ ]", "display"], ["shift h j k l", "move"]] : []).concat([["/", "find"], ["esc", "close"]])
+        }
+        Connections {
+            target: line.field.Keys
+            function onPressed(event) {
+                const k = event.key;
+                event.accepted = true;
+                if (k === Qt.Key_Escape) {
+                    if (line.field.text)
+                        line.field.text = "";
+                    else
                         root.forceActiveFocus();
-                    }
-                }
-                Repeater {
-                    model: root.sections
-                    Rectangle {
-                        id: railRow
-                        required property var modelData
-                        required property int index
-                        readonly property bool current: !root.searching && root.section === index
-                        Layout.fillWidth: true
-                        implicitHeight: Theme.rowHeight
-                        radius: Theme.radiusRow
-                        color: current ? Colors.selected : railMouse.containsMouse ? Colors.layer2 : "transparent"
-                        Behavior on color {
-                            ColorAnimation {
-                                duration: Motion.fast1
-                            }
-                        }
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: Theme.gap + 2
-                            anchors.rightMargin: Theme.gap + 2
-                            spacing: 10
-                            KeyChip {
-                                key: String(railRow.index + 1)
-                                active: railRow.current
-                            }
-                            Icon {
-                                name: railRow.modelData[1]
-                                color: railRow.current ? Colors.accent : Colors.dim
-                            }
-                            Label {
-                                Layout.fillWidth: true
-                                text: railRow.modelData[0]
-                                color: railRow.current ? Colors.ink : Colors.dim
-                            }
-                        }
-                        MouseArea {
-                            id: railMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.setSection(railRow.index)
-                        }
-                    }
-                }
-                Item {
-                    Layout.fillHeight: true
-                }
-            }
-            Rectangle {
-                Layout.fillHeight: true
-                implicitWidth: 1
-                color: Colors.rule
-            }
-
-            Item {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.leftMargin: Theme.gap
-
-                // Search results: every matching row, with its section.
-                ColumnLayout {
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    visible: root.searching
-                    spacing: Theme.mini
-                    Repeater {
-                        model: root.results
-                        Entry {
-                            required property var modelData
-                            key: ""
-                            icon: modelData.item.icon
-                            label: modelData.label
-                            value: root.sections[modelData.section][0].toLowerCase()
-                            onActivated: root.jump(modelData)
-                        }
-                    }
-                    Label {
-                        Layout.leftMargin: Theme.gap + 2
-                        visible: root.results.length === 0
-                        text: "no setting matches"
-                        color: Colors.faint
-                    }
-                }
-
-                Flickable {
-                    id: scroller
-                    anchors.fill: parent
-                    visible: !root.searching
-                    clip: true
-                    contentWidth: width
-                    contentHeight: (root.sectionItems[root.section]?.implicitHeight ?? 0) + Theme.gap
-                    boundsBehavior: Flickable.StopAtBounds
-
-                    Section {
-                        id: general
-                        index: 0
-                        SettingGroup {
-                            section: "general"
-                            group: "time and screen"
-                            Entry {
-                                key: "a"
-                                icon: "coffee"
-                                label: "Keep awake"
-                                chip: ShellState.caffeine ? 1 : 0
-                                onActivated: ShellState.caffeine = !ShellState.caffeine
-                            }
-                            Entry {
-                                key: "i"
-                                icon: "keyboard"
-                                label: "On-screen keyboard"
-                                value: Extras.hasWtype ? "" : "needs wtype"
-                                chip: Extras.keyboard ? 1 : 0
-                                enabled: Extras.hasWtype
-                                onActivated: Extras.keyboard = !Extras.keyboard
-                            }
-                            Entry {
-                                key: "x"
-                                icon: "monitor"
-                                label: "Turn screens off"
-                                value: Extras.hasWlopm ? "" : "needs wlopm"
-                                enabled: Extras.hasWlopm
-                                onActivated: {
-                                    ShellState.close();
-                                    Extras.screenOff();
-                                }
-                            }
-                        }
-                        SettingGroup {
-                            section: "general"
-                            group: "desktop widgets"
-                        }
-                        SettingGroup {
-                            section: "general"
-                            group: "panels"
-                        }
-                        SettingGroup {
-                            section: "general"
-                            group: "capture"
-                        }
-                    }
-
-                    Section {
-                        id: appearance
-                        index: 1
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Layout.leftMargin: Theme.gap + 2
-                            Layout.rightMargin: Theme.gap + 2
-                            Layout.topMargin: Theme.gap
-                            spacing: 6
-                            Label {
-                                Layout.fillWidth: true
-                                text: "theme · colours come from the wallpaper"
-                                font.pixelSize: Theme.textHint
-                                color: Colors.faint
-                            }
-                            Repeater {
-                                model: [Colors.ground, Colors.layer2, Colors.layer3, Colors.accent, Colors.red, Colors.green, Colors.yellow]
-                                Rectangle {
-                                    required property color modelData
-                                    implicitWidth: 18
-                                    implicitHeight: 18
-                                    radius: Theme.radiusChip
-                                    color: modelData
-                                }
-                            }
-                        }
-                        Entry {
-                            key: "w"
-                            icon: "image"
-                            readonly property bool fixed: Config.fixed.includes("wallpaper")
-                            enabled: !fixed
-                            label: "Wallpaper" + (fixed ? " · set in nix" : "")
-                            value: Config.wallpaper.split("/").pop()
-                            chevron: true
-                            // A hand-off: settings closes, and closing the picker comes back here.
-                            onActivated: {
-                                ShellState.wallpapersFrom = "settings";
-                                ShellState.go("wallpapers");
-                            }
-                        }
-                        SettingGroup {
-                            section: "appearance"
-                            group: "look"
-                        }
-                        SettingGroup {
-                            section: "appearance"
-                            group: "fonts"
-                        }
-                        SettingGroup {
-                            section: "appearance"
-                            group: "surfaces"
-                        }
-                        SettingGroup {
-                            section: "appearance"
-                            group: "colour"
-                        }
-                        SettingGroup {
-                            section: "appearance"
-                            group: "big clock"
-                        }
-                        SettingGroup {
-                            section: "appearance"
-                            group: "load graph"
-                        }
-                        SettingGroup {
-                            section: "appearance"
-                            group: "desktop"
-                        }
-                        SettingGroup {
-                            section: "appearance"
-                            group: "wallpaper picker"
-                        }
-                        Entry {
-                            key: "j"
-                            icon: "grid"
-                            readonly property bool fixed: Config.fixed.includes("widgets")
-                            enabled: !fixed
-                            label: "Arrange widgets" + (fixed ? " · set in nix" : "")
-                            value: Widgets.list.length + " on the desktop"
-                            chevron: true
-                            onActivated: ShellState.open("widgets")
-                        }
-                    }
-
-                    DisplaysSection {
-                        id: displays
-                        width: scroller.width
-                        visible: !root.searching && root.section === 2
-                    }
-
-                    Section {
-                        id: bar
-                        index: 3
-                        // shortcut: must follow Bar.modules by hand; add a name there and here.
-                        readonly property var known: ["mark", "workspaces", "window", "privacy", "stats", "recording", "tray", "authix", "status", "notifications", "weather", "power"]
-                        readonly property var hidden: known.filter(n => !(Config.bar.left ?? []).includes(n) && !(Config.bar.right ?? []).includes(n))
-                        function setGroups(left, right, focusName) {
-                            Config.bar = Object.assign({}, Config.bar, {
-                                left,
-                                right
-                            });
-                            Qt.callLater(() => panel.setFocus(panel.targets().findIndex(t => t.module === focusName)));
-                        }
-                        function toggle(group, name) {
-                            const left = (Config.bar.left ?? []).filter(n => n !== name);
-                            const right = (Config.bar.right ?? []).filter(n => n !== name);
-                            if (group === "hidden")
-                                right.push(name);
-                            setGroups(left, right, name);
-                        }
-                        // Shift+J/K reorder the focused module, Shift+H/L move it to the left or right group.
-                        function handleKey(event) {
-                            const t = panel.targets()[panel.focusIndex];
-                            if (!(event.modifiers & Qt.ShiftModifier) || !t?.module || t.group === "hidden")
-                                return false;
-                            const left = [...(Config.bar.left ?? [])], right = [...(Config.bar.right ?? [])];
-                            const list = t.group === "left" ? left : right;
-                            const i = list.indexOf(t.module);
-                            const k = event.key;
-                            if (k === Qt.Key_J || k === Qt.Key_K) {
-                                const j = i + (k === Qt.Key_J ? 1 : -1);
-                                if (j < 0 || j >= list.length)
-                                    return true;
-                                [list[i], list[j]] = [list[j], list[i]];
-                            } else if (k === Qt.Key_H && t.group === "right") {
-                                right.splice(i, 1);
-                                left.push(t.module);
-                            } else if (k === Qt.Key_L && t.group === "left") {
-                                left.splice(i, 1);
-                                right.unshift(t.module);
-                            } else
-                                return false;
-                            setGroups(left, right, t.module);
-                            return true;
-                        }
-                        SettingGroup {
-                            section: "bar"
-                            group: "modules"
-                        }
-                        SettingGroup {
-                            section: "bar"
-                            group: "size"
-                        }
-                        SettingGroup {
-                            section: "bar"
-                            group: "island"
-                        }
-                        SettingGroup {
-                            section: "bar"
-                            group: "how long things show"
-                        }
-                        SettingGroup {
-                            section: "bar"
-                            group: "warnings"
-                        }
-                        Repeater {
-                            model: [["left", Config.bar.left ?? []], ["right", Config.bar.right ?? []], ["hidden", bar.hidden]]
-                            ColumnLayout {
-                                id: groupCol
-                                required property var modelData
-                                Layout.fillWidth: true
-                                spacing: Theme.mini
-                                Heading {
-                                    text: groupCol.modelData[0] + (groupCol.modelData[0] === "hidden" ? " · space shows" : "")
-                                }
-                                Repeater {
-                                    model: groupCol.modelData[1]
-                                    Entry {
-                                        required property string modelData
-                                        readonly property string module: modelData
-                                        readonly property string group: groupCol.modelData[0]
-                                        key: ""
-                                        keySpace: true
-                                        icon: "grid"
-                                        label: modelData
-                                        chip: group === "hidden" ? 0 : 1
-                                        onActivated: bar.toggle(group, modelData)
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    Section {
-                        id: keys
-                        index: 4
-                        Component.onCompleted: Keybinds.refresh()
-                        Repeater {
-                            model: ["shell", "windows", "scratchpads", "apps", "media"]
-                            ColumnLayout {
-                                id: keyGroup
-                                required property string modelData
-                                readonly property var binds: Keybinds.binds.filter(b => b.group === modelData)
-                                Layout.fillWidth: true
-                                visible: binds.length > 0
-                                spacing: Theme.mini
-                                Heading {
-                                    text: keyGroup.modelData
-                                }
-                                Repeater {
-                                    model: keyGroup.binds
-                                    Entry {
-                                        id: bindRow
-                                        required property var modelData
-                                        key: ""
-                                        keySpace: true
-                                        label: modelData.label
-                                        implicitHeight: Theme.rowHeight - 4
-                                        onActivated: {
-                                            ShellState.close();
-                                            Quickshell.execDetached(["sh", "-c", modelData.command]);
-                                        }
-                                        Label {
-                                            text: bindRow.modelData.keys
-                                            use: "key"
-                                            font.pixelSize: Theme.textSmall
-                                            color: Colors.accent
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    Section {
-                        id: lock
-                        index: 5
-                        SettingGroup {
-                            section: "lock"
-                            group: "lock"
-                        }
-                        SettingGroup {
-                            section: "lock"
-                            group: "lock screen"
-                        }
-                    }
+                } else if (k === Qt.Key_Tab || k === Qt.Key_Backtab) {
+                    root.now ? root.visit() : root.forceActiveFocus();
+                } else if (k === Qt.Key_Backspace && !line.field.text) {
+                    root.forceActiveFocus();
+                } else if (!root.moves(event)) {
+                    event.accepted = false;
                 }
             }
         }
     }
+    readonly property alias plan: draft
 }

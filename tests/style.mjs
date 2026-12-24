@@ -32,7 +32,7 @@ for (const file of qml) {
 
 // Icon names given as literals to the Lattice icon parts must be Lucide icons
 // we have. The part is the last one opened before the property.
-const iconParts = { Icon: "name", LockIcon: "name", Button: "icon", Entry: "icon" };
+const iconParts = { Icon: "name", LockIcon: "name", Button: "icon", RibbonRow: "icon", RibbonChoice: "icon" };
 for (const file of qml) {
     let part = "";
     read(file).split("\n").forEach((line, i) => {

@@ -1,16 +1,25 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Layouts
 import qs.config
 import qs.theme
 import qs.services
 import qs.components
 
-// Arranging the desktop widgets: drag them, or select with tab and move with the arrows. The bar
-// under the island has the screens and what can be added.
+// Arranging the desktop widgets: drag them, or select with tab and move with the arrows. The lines
+// below the bar have the screens, what can be added, and where the big clock and the graph lie.
 Item {
     id: root
     required property var screen
+    property bool shown: false
+    // How far the lines are out of the bar.
+    property real out: shown && ready ? 1 : 0
+    property bool ready: false
+    Component.onCompleted: ready = true
+    Behavior on out {
+        Unfold {}
+    }
+    readonly property int letters: Math.round(Config.controlsText * Config.textScale)
+    readonly property real past: Theme.radiusPiece + 50
     // The big clock is on this screen, or could be.
     readonly property bool big: DeepClock.wanted && DeepClock.screen.name === screen.name
 
@@ -58,138 +67,156 @@ Item {
 
     SelectArea {
         anchors.fill: parent
+        enabled: root.shown
         screen: root.screen
     }
 
-    Rectangle {
-        anchors.horizontalCenter: parent.horizontalCenter
+    // Out of the bar, and behind it on the way.
+    Item {
         y: Theme.barHeight + Theme.barInset
-        width: Math.min(parent.width - 2 * Theme.barInset, content.implicitWidth + 28)
-        height: content.implicitHeight + 24
-        radius: Theme.radiusPanel
-        color: Colors.panel
+        width: parent.width
+        height: 2 * lines.tall + lines.spacing
+        clip: root.out < 1
+        // No click between the pieces goes to the widgets.
         MouseArea {
             anchors.fill: parent
         }
-        ColumnLayout {
-            id: content
-            anchors.centerIn: parent
-            spacing: 10
-            RowLayout {
-                spacing: 4
-                Label {
-                    Layout.leftMargin: 4
-                    Layout.rightMargin: 12
-                    text: "Widgets"
-                    font.pixelSize: Theme.textLarge
-                    weight: Font.DemiBold
-                }
-                // The screens as they stand.
-                Item {
-                    id: map
-                    readonly property var all: Widgets.screens
-                    readonly property real west: Math.min(...all.map(s => s.x))
-                    readonly property real north: Math.min(...all.map(s => s.y))
-                    readonly property real unit: 40 / Math.max(1, ...all.map(s => s.y + s.height - north))
-                    visible: all.length > 1
-                    implicitWidth: Math.max(...all.map(s => s.x + s.width - west)) * unit
-                    implicitHeight: 40
-                    Layout.rightMargin: 12
+        Column {
+            id: lines
+            readonly property real tall: Math.round(50 * Config.textScale)
+            y: (root.out - 1) * parent.height
+            spacing: Config.pieceGap
+            opacity: Math.min(1, 2 * root.out)
+            Item {
+                width: root.width
+                height: lines.tall
+                Row {
+                    id: kinds
+                    x: -root.past
+                    height: parent.height
+                    Item {
+                        width: root.past + title.implicitWidth + 44 + (map.visible ? map.width + 20 : 0)
+                        height: parent.height
+                        Piece {
+                            width: parent.width - Config.pieceGap / 2
+                            height: parent.height
+                            before: Theme.tanChosen
+                            color: Colors.glass
+                        }
+                        Label {
+                            id: title
+                            x: root.past + 20
+                            height: parent.height
+                            text: "Widgets"
+                            weight: Font.Bold
+                            font.pixelSize: root.letters
+                            color: Colors.glassInk
+                        }
+                        // The screens as they stand.
+                        Item {
+                            id: map
+                            readonly property var all: Widgets.screens
+                            readonly property real west: Math.min(...all.map(s => s.x))
+                            readonly property real north: Math.min(...all.map(s => s.y))
+                            readonly property real unit: (lines.tall - 14) / Math.max(1, ...all.map(s => s.y + s.height - north))
+                            x: title.x + title.width + 20
+                            y: 7
+                            visible: all.length > 1
+                            width: Math.max(...all.map(s => s.x + s.width - west)) * unit
+                            height: lines.tall - 14
+                            Repeater {
+                                model: map.all
+                                Rectangle {
+                                    id: tile
+                                    required property int index
+                                    required property var modelData
+                                    readonly property bool here: modelData.name === root.screen.name
+                                    x: (modelData.x - map.west) * map.unit
+                                    y: (modelData.y - map.north) * map.unit
+                                    width: modelData.width * map.unit - 2
+                                    height: modelData.height * map.unit - 2
+                                    radius: 4
+                                    color: here ? Colors.accent : Colors.alpha(Colors.glassInk, tileMouse.containsMouse ? 0.26 : 0.14)
+                                    Label {
+                                        anchors.centerIn: parent
+                                        use: "key"
+                                        text: tile.index + 1
+                                        font.pixelSize: Math.min(root.letters, tile.height)
+                                        color: tile.here ? Colors.onAccent : Colors.glassInk
+                                    }
+                                    MouseArea {
+                                        id: tileMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: Widgets.toScreen(tile.index)
+                                    }
+                                }
+                            }
+                        }
+                    }
                     Repeater {
-                        model: map.all
-                        Rectangle {
-                            id: tile
-                            required property int index
+                        model: Widgets.kinds
+                        WidgetSlice {
                             required property var modelData
-                            readonly property bool here: modelData.name === root.screen.name
-                            x: (modelData.x - map.west) * map.unit
-                            y: (modelData.y - map.north) * map.unit
-                            width: modelData.width * map.unit - 2
-                            height: modelData.height * map.unit - 2
-                            radius: 3
-                            color: here ? Colors.accent : tileMouse.containsMouse ? Colors.selected : Colors.layer3
-                            Label {
-                                anchors.centerIn: parent
-                                text: tile.index + 1
-                                font.pixelSize: Theme.textHint
-                                color: tile.here ? Colors.onAccent : Colors.dim
-                            }
-                            MouseArea {
-                                id: tileMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: Widgets.toScreen(tile.index)
-                            }
+                            letters: root.letters
+                            key: modelData[2]
+                            words: modelData[1]
+                            on: Widgets.on(root.screen).some(w => w.item === modelData[0])
+                            onUsed: Widgets.toggle(modelData[0], root.screen)
                         }
                     }
                 }
-                Repeater {
-                    model: Widgets.kinds
-                    Rectangle {
-                        id: kind
-                        required property var modelData
-                        readonly property bool on: Widgets.on(root.screen).some(w => w.item === modelData[0])
-                        implicitWidth: row.implicitWidth + 20
-                        implicitHeight: 32
-                        radius: Theme.radiusRow
-                        color: on ? Colors.selected : kindMouse.containsMouse ? Colors.layer2 : "transparent"
-                        Row {
-                            id: row
-                            anchors.centerIn: parent
-                            spacing: 6
-                            KeyText {
-                                id: word
-                                words: kind.modelData[1]
-                                key: kind.modelData[2]
-                                color: kind.on ? Colors.ink : Colors.dim
-                            }
-                            KeyChip {
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: !word.has
-                                key: kind.modelData[2]
-                            }
-                        }
-                        MouseArea {
-                            id: kindMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Widgets.toggle(kind.modelData[0], root.screen)
-                        }
-                    }
+                WidgetHints {
+                    x: kinds.x + kinds.width
+                    width: root.width + root.past - x
+                    height: parent.height
+                    past: root.past
+                    letters: root.letters
+                    keys: [["tab", "next", () => Widgets.next(1, root.screen)], ["x", "remove", () => Widgets.remove()], ["esc", "done", () => ShellState.close()]]
                 }
             }
-            LayerRow {
-                visible: root.big
-                words: "Big clock"
-                key: "b"
-                choices: [["auto", "Behind"], ["front", "In front"], ["off", "Off"]]
-                current: DeepClock.layer
-                pick: name => DeepClock.set({
-                        layer: name
-                    })
-                note: DeepClock.why
-            }
-            LayerRow {
-                visible: root.screen.name === DeepClock.screen?.name
-                words: "Graph of load"
-                key: "g"
-                choices: [["behind", "Behind"], ["front", "In front"], ["off", "Off"]]
-                current: Config.loadLayer
-                pick: name => Config.loadLayer = name
-                note: Config.loadLayer === "behind" && !DeepClock.hasMap ? "no clear subject in this picture" : ""
-            }
-            KeyHints {
-                Layout.fillWidth: true
-                Layout.leftMargin: 4
-                spacing: 14
-                keys: [["tab", "next"], ["h j k l", "move"], ["shift", "further"]].concat(Widgets.screens.length > 1 ? [["1-" + Widgets.screens.length, "screen"]] : []).concat(root.big ? [["+ −", "clock size"], ["0", "clock back"]] : []).concat([["x", "remove"], ["esc", "done"]])
-                run: ({
-                        "tab": () => Widgets.next(1, root.screen),
-                        "x": () => Widgets.remove(),
-                        "esc": () => ShellState.close()
-                    })
+            Item {
+                width: root.width
+                height: lines.tall
+                Row {
+                    id: layers
+                    x: -root.past
+                    height: parent.height
+                    WidgetLayer {
+                        visible: root.big
+                        past: root.past
+                        letters: root.letters
+                        words: "Big clock"
+                        key: "b"
+                        choices: [["auto", "Behind"], ["front", "In front"], ["off", "Off"]]
+                        current: DeepClock.layer
+                        onPicked: name => DeepClock.set({
+                                layer: name
+                            })
+                    }
+                    WidgetLayer {
+                        visible: root.screen.name === DeepClock.screen?.name
+                        past: root.big ? 0 : root.past
+                        letters: root.letters
+                        words: "Graph of load"
+                        key: "g"
+                        choices: [["behind", "Behind"], ["front", "In front"], ["off", "Off"]]
+                        current: Config.loadLayer
+                        onPicked: name => Config.loadLayer = name
+                    }
+                }
+                WidgetHints {
+                    readonly property bool alone: layers.width === 0
+                    x: layers.x + layers.width
+                    width: root.width + root.past - x
+                    height: parent.height
+                    past: root.past
+                    before: alone ? root.past : 0
+                    letters: root.letters
+                    note: root.big && DeepClock.why || (layers.width > 0 && Config.loadLayer === "behind" && !DeepClock.hasMap ? "no clear subject in this picture" : "")
+                    keys: [["h j k l", "move"], ["shift", "further"]].concat(Widgets.screens.length > 1 ? [["1-" + Widgets.screens.length, "screen"]] : []).concat(root.big ? [["+ −", "clock size"], ["0", "clock back", () => DeepClock.reset()]] : [])
+                }
             }
         }
     }

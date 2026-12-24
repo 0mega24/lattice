@@ -34,7 +34,7 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
 | Path | Content |
 |---|---|
 | `config/` | Config (layers in `layers.js`: schema defaults, `defaults.toml`, `config.toml`, `fixed.toml`; read and changed in place by `toml.js`; live reload), Store (`~/.local/state/lattice/state.json`), ShellState (open panel, origin rect, levels). |
-| `components/` | Shared parts. Every surface is a `Panel` of `Entry` rows with key chips. `icons.js` is the one Lucide icon set. |
+| `components/` | Shared parts. A surface is glass (`Piece`, `Colors.glass`) that grows out of the bar or an edge (`Unfold`); its rows are `surfaces/RibbonRow.qml`. `icons.js` is the one Lucide icon set. |
 | `widgets/` | The desktop widgets: one window each (`WidgetWindow`), one file per kind. Places, selection and edit mode are in `services/Widgets.qml`. A new kind: add it to `Widgets.kinds` and to the map in `WidgetWindow`. |
 | `surfaces/` | Bar, Island, PanelHost (container transform) and the panels it hosts. |
 | `lock/` | Separate Quickshell process for the session lock, started by `latticectl lock`; `greeter.qml` is the login screen (decision 0003). Its own config root: `lock/icons.js` links to `components/icons.js`. PAM service: `pam_service` in `helper/src/lock.rs` (decision 0002). |
@@ -47,7 +47,7 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
 
 - Singletons use `pragma Singleton` and `import qs.<dir>`. No qmldir files (the lock root excepted).
 - Do not name a type after a QtQuick type (`Row`, `State`, ...): the QtQuick type shadows it.
-  This is why the rows are `Entry` and the state singleton is `Store`.
+  This is why the state singleton is `Store`.
 - Do not declare a property that QtQuick declares FINAL (`top`, ...): the config fails to load.
 - Layer-shell namespaces keep the `quickshell-` prefix. Shale rules (`~/.config/shale/rules.lua`) match it.
 - Colours: only red, green and yellow are fixed. All other roles come from Colors.qml.
@@ -58,7 +58,7 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
   schema; hand-made rows are only for actions (keep awake, screens off) and editors (bar, displays).
 - A list of parts (controls chips, launcher modes, dashboard pieces) is a `list` setting with
   `choices`; the surface keeps a name-to-part map, as `Bar.modules` does. A new part: add it to both.
-- Every new row has a key and works with the mouse too. Panels list their keys in the footer.
+- Every new row has a key and works with the mouse too. Alt shows the keys of the rows.
 - Motion uses the Motion tokens only. No literal durations.
 - Never stop a shell with `pkill -f <path>`. Use `bin/latticectl stop` (it stops by PID).
 - A live test takes the keyboard. Do not run one while the user types; ask first.

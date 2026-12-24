@@ -20,6 +20,8 @@ Item {
     property bool lamp: false
     // It can be left or forgotten.
     property bool drops: false
+    // What the end of the row keeps free of words.
+    property real spare: drops ? 44 : 14
     // How far it has been held, 0 to 1.
     property real held: 0
     readonly property bool focused: panel?.chosen === root
@@ -96,7 +98,7 @@ Item {
         id: name
         x: sign.x + sign.width + 14
         height: parent.height
-        width: Math.min(implicitWidth, parent.width - x - (root.drops ? 44 : 14))
+        width: Math.min(implicitWidth, parent.width - x - root.spare)
         text: root.words
         textFormat: Text.PlainText
         maximumLineCount: 1
@@ -107,7 +109,7 @@ Item {
     Label {
         x: name.x + name.width + 14
         height: parent.height
-        width: Math.max(0, parent.width - x - (root.drops ? 44 : 14))
+        width: Math.max(0, parent.width - x - root.spare)
         visible: width > 24
         text: root.about
         textFormat: Text.PlainText

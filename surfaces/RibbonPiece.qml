@@ -295,7 +295,8 @@ Lean {
     Component {
         id: codesC
         AuthixPage {
-            plain: true
+            panel: root.panel
+            onDone: root.keysBack()
         }
     }
 }
