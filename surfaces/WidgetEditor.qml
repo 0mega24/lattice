@@ -50,6 +50,10 @@ Item {
             DeepClock.grow(1.05);
         else if (big && k === Qt.Key_Minus)
             DeepClock.grow(1 / 1.05);
+        else if (big && event.text === "]")
+            DeepClock.widen(1);
+        else if (big && event.text === "[")
+            DeepClock.widen(-1);
         else if (big && k === Qt.Key_0)
             DeepClock.reset();
         else if (k === Qt.Key_G && screen.name === DeepClock.screen?.name)
@@ -215,7 +219,7 @@ Item {
                     before: alone ? root.past : 0
                     letters: root.letters
                     note: root.big && DeepClock.why || (layers.width > 0 && Config.loadLayer === "behind" && !DeepClock.hasMap ? Tr.t("clock.noSubject") : "")
-                    keys: [["h j k l", Tr.t("key.move")], ["shift", Tr.t("key.further")]].concat(Widgets.screens.length > 1 ? [["1-" + Widgets.screens.length, Tr.t("key.screen")]] : []).concat(root.big ? [["+ −", Tr.t("key.clockSize")], ["0", Tr.t("key.clockReset"), () => DeepClock.reset()]] : [])
+                    keys: [["h j k l", Tr.t("key.move")], ["shift", Tr.t("key.further")]].concat(Widgets.screens.length > 1 ? [["1-" + Widgets.screens.length, Tr.t("key.screen")]] : []).concat(root.big ? [["+ −", Tr.t("key.clockSize")], ["[ ]", Tr.t("key.outline")], ["0", Tr.t("key.clockReset"), () => DeepClock.reset()]] : [])
                 }
             }
         }

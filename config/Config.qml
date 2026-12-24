@@ -164,6 +164,7 @@ Singleton {
     property bool deepClock
     property real clockSize
     property real clockCover
+    property int clockOutline
     property int clockWeight
     property real clockSpacing
     property string fontClock
