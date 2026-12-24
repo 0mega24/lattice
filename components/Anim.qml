@@ -1,7 +1,5 @@
 import QtQuick
-import qs.config
 import qs.theme
-import qs.services
 
 NumberAnimation {
     duration: Motion.moderate2

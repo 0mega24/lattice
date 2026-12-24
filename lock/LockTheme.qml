@@ -49,8 +49,12 @@ QtObject {
     readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || home + "/.config"
     readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || home + "/.local/state"
 
-    readonly property int fast: settings.reduceMotion ? 0 : 150 / (settings.motionSpeed || 1)
-    readonly property int slow: settings.reduceMotion ? 0 : 320 / (settings.motionSpeed || 1)
+    // A time in milliseconds by the motion settings.
+    function time(ms) {
+        return settings.reduceMotion ? 0 : ms / (settings.motionSpeed || 1);
+    }
+    readonly property int fast: time(150)
+    readonly property int slow: time(320)
 
     function alpha(c, a) {
         return Qt.rgba(c.r, c.g, c.b, a);

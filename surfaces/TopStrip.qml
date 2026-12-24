@@ -1,7 +1,6 @@
 import QtQuick
 import qs.config
 import qs.theme
-import qs.services
 import qs.components
 
 // The ground of the top edge. Tiled there is none: what stands there floats on the wallpaper. In monocle it is one solid

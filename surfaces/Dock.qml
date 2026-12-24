@@ -12,7 +12,6 @@ import qs.components
 // edge to show it. Off by default (Config.dock).
 PanelWindow {
     id: root
-    required property var screen
     property bool hovered: false
     readonly property bool open: hovered || ShellState.panel === "dock" && ShellState.sameScreen(ShellState.screen, screen)
     property var over: null

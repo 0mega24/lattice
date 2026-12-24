@@ -1,7 +1,6 @@
 /*
- * HyprQuickFrame, adapted for Lattice on Shale: the focused screen comes from
- * HQF_SCREEN, monitor positions from Quickshell, windows from Shale, colours
- * from the Lattice palette. Started by `latticectl screenshot`.
+ * The screenshot tool, from HyprQuickFrame. Started by `latticectl screenshot`, which says in LATTICE_SCREEN, LATTICE_MODE and
+ * LATTICE_KIND where the focus is and what to do. Windows come from Shale, colours from the palette of the shell.
  *
  * Copyright (c) 2026 Ronin-CK
  *
@@ -25,9 +24,9 @@ import "config/fonts.js" as Fonts
 Scope {
     id: root
 
-    property string activeScreenName: Quickshell.env("HQF_SCREEN") || (Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "")
+    property string activeScreenName: Quickshell.env("LATTICE_SCREEN") || (Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "")
     // Lattice: record turns the capture into a screen recording, run by the shell.
-    property bool recording: Quickshell.env("HQF_KIND") === "record"
+    property bool recording: Quickshell.env("LATTICE_KIND") === "record"
     // Not Qt.resolvedUrl: Quickshell blanks URLs outside the config folder.
     readonly property string shellRoot: Quickshell.shellDir.toString().replace(/^file:\/\//, "")
     readonly property string latticectl: shellRoot + "/bin/latticectl"
@@ -72,8 +71,6 @@ Scope {
         else if (acts.some(a => a[0] === key && !a[2]))
             take(key);
     }
-    property string lastSavedPath: ""
-    property string lastTimestamp: ""
     property var theme: themeObj
     property bool capturing: false
     // The selection: { x, y, width, height } in global logical pixels, over one or more screens.
@@ -83,66 +80,8 @@ Scope {
     property bool overlaysVisible: true
     readonly property bool drawing: overlayVariants.instances.some(o => o?.dragging)
 
-    function parseTOML(text) {
-        let result = {};
-        let section = "";
-        const lines = text.split(/\r?\n/);
-        for (let i = 0; i < lines.length; i++) {
-            let line = lines[i].trim();
-            if (!line || line.startsWith("#"))
-                continue;
-
-            const secMatch = line.match(/^\[(\w+)\]$/);
-            if (secMatch) {
-                section = secMatch[1];
-                continue;
-            }
-            const quotedMatch = line.match(/^(\w+)\s*=\s*"([^"]*)"/);
-            if (quotedMatch) {
-                const rawKey = quotedMatch[1];
-                const key = section ? section + rawKey.charAt(0).toUpperCase() + rawKey.slice(1) : rawKey;
-                result[key] = quotedMatch[2];
-                continue;
-            }
-            const unquotedMatch = line.match(/^(\w+)\s*=\s*([^\s#]+)/);
-            if (unquotedMatch) {
-                const rawKey = unquotedMatch[1];
-                const key = section ? section + rawKey.charAt(0).toUpperCase() + rawKey.slice(1) : rawKey;
-                let val = unquotedMatch[2];
-                if (val === "true") {
-                    val = true;
-                } else if (val === "false") {
-                    val = false;
-                } else {
-                    const num = parseFloat(val);
-                    if (!isNaN(num))
-                        val = num;
-                }
-                result[key] = val;
-                continue;
-            }
-        }
-        return result;
-    }
-
     function shellEscape(s) {
         return "'" + s.replace(/'/g, "'\\''") + "'";
-    }
-
-    function runPostSaveHook() {
-        const hook = theme.postSaveHook;
-        if (!hook || !root.lastSavedPath)
-            return;
-
-        const filePath = root.lastSavedPath;
-        const fileName = filePath.substring(filePath.lastIndexOf('/') + 1);
-        const dirPath = filePath.substring(0, filePath.lastIndexOf('/'));
-        let cmd = hook;
-        cmd = cmd.replace(/%f/g, shellEscape(filePath));
-        cmd = cmd.replace(/%n/g, shellEscape(fileName));
-        cmd = cmd.replace(/%d/g, shellEscape(dirPath));
-        cmd = cmd.replace(/%t/g, shellEscape(root.lastTimestamp));
-        Quickshell.execDetached(["sh", "-c", cmd]);
     }
 
     // The recorder takes one output, so a recording keeps to the screen with most of the rectangle.
@@ -238,8 +177,6 @@ Scope {
         const runtime = Quickshell.env("XDG_RUNTIME_DIR") || "/tmp", kept = ["s", "e", "h"].includes(root.act);
         // A copy without a file stays readable for the card until the next one, a pin as long as it is there.
         const file = kept ? `${dir}/screenshot-${timestamp}.png` : root.act === "p" ? `${runtime}/shell-pin-${Date.now()}.png` : `${runtime}/shell-screenshot-last.png`;
-        root.lastTimestamp = timestamp;
-        root.lastSavedPath = kept ? file : "";
         const helper = shellEscape(root.latticectl) + " run screenshot", out = shellEscape(file);
 
         // With no -s, grim uses the largest scale of the screens it touches: one screen keeps its
@@ -249,7 +186,7 @@ Scope {
         const grim = `timeout 5 grim ${root.waiting && saved.cursor ? "-c " : ""}-l 1 -g ${shellEscape(geom)}` + (seam ? " - | magick - -channel A -threshold 50% -define png:compression-level=1" : "") + ` ${out}`;
         const copy = `wl-copy --type image/png < ${out}`;
         const share = `id=$(kdeconnect-cli -a --id-only | head -n 1); [ -z "$id" ] || { kdeconnect-cli -d "$id" --share ${out} && kdeconnect-cli -d "$id" --send-clipboard; } || true`;
-        const tool = shellEscape(theme.annotationTool || root.settings.captureEditor || "satty");
+        const tool = shellEscape(root.settings.captureEditor || "satty");
         const last = ({
                 s: `${copy} && ${helper} saved ${out}`,
                 c: `${copy} && ${helper} copied ${out}`,
@@ -287,7 +224,7 @@ Scope {
 
     Component.onCompleted: {
         readyWatchdog.start();
-        if (Quickshell.env("HQF_MODE") === "screen")
+        if (Quickshell.env("LATTICE_MODE") === "screen")
             selectScreen();
     }
 
@@ -300,14 +237,14 @@ Scope {
                 if (w && w.isReady)
                     return;
             }
-            console.error("HyprQuickFrame: screencopy never produced a frame; exiting.");
+            console.error("capture: no picture of the screen came; it ends.");
             Qt.quit();
         }
     }
 
     Theme {
         id: themeObj
-        given: Fonts.faces(root.settings)
+        faces: Fonts.faces(root.settings)
     }
     Instantiator {
         model: Fonts.files
@@ -356,22 +293,13 @@ Scope {
         path: root.configDir + "fixed.toml"
     }
 
-    // Theme: the settings, then the Lattice palette, then ~/.config/lattice/capture.toml.
-    property var tomlUser: ({})
+    // Theme: the settings, then the palette of the shell.
     property var paletteTheme: ({})
     function applyTheme() {
         themeObj.source = Object.assign({
             dimOpacity: settings.captureDim,
             wordSize: settings.captureWords
-        }, paletteTheme, tomlUser);
-    }
-    FileView {
-        path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/lattice/capture.toml"
-        printErrors: false
-        onLoaded: {
-            root.tomlUser = root.parseTOML(text());
-            root.applyTheme();
-        }
+        }, paletteTheme);
     }
     FileView {
         path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/lattice/state.json"
@@ -381,19 +309,13 @@ Scope {
                 const p = JSON.parse(text()).palette ?? {};
                 // The words are always on a dark screen, in light mode too.
                 const lead = p.accent ? Qt.color(p.accent) : null;
-                root.paletteTheme = {
-                    accent: lead ? Qt.hsla(Math.max(0, lead.hslHue), Math.min(0.85, lead.hslSaturation * 1.5), 0.76, 1) : undefined,
-                    accentText: p.onAccent,
-                    barBackground: p.surface ? p.surface + "f2" : undefined,
-                    barText: p.foreground,
-                    record: "#ffa0b6",
-                    ink: "#f2f0f4"
-                };
-                for (const k of Object.keys(root.paletteTheme))
-                    if (root.paletteTheme[k] === undefined)
-                        delete root.paletteTheme[k];
+                root.paletteTheme = lead ? {
+                    accent: Qt.hsla(Math.max(0, lead.hslHue), Math.min(0.85, lead.hslSaturation * 1.5), 0.76, 1)
+                } : ({});
                 root.applyTheme();
-            } catch (e) {}
+            } catch (e) {
+                console.warn("capture: state.json unreadable:", e);
+            }
         }
     }
 
@@ -404,8 +326,6 @@ Scope {
         onExited: code => {
             if (code !== 0)
                 console.error("Screenshot pipeline failed with exit code:", code);
-            else
-                root.runPostSaveHook();
             Qt.quit();
         }
 
@@ -447,7 +367,7 @@ Scope {
             onStreamFinished: {
                 try {
                     root.windows = JSON.parse(text).filter(w => w.visible).map(w => w.rectangle);
-                    if (Quickshell.env("HQF_MODE") === "window")
+                    if (Quickshell.env("LATTICE_MODE") === "window")
                         root.nextWindow(1);
                 } catch (e) {
                     root.windows = [];
@@ -477,7 +397,6 @@ Scope {
             id: overlay
 
             required property var modelData
-            property bool isFocused: modelData.name === root.activeScreenName
             property var themeRef: root.theme
             targetScreen: modelData
             readonly property var hovered: selector.hover ? toGlobal(selector.hover) : null
@@ -536,9 +455,7 @@ Scope {
                 area: overlay.toLocal(root.recording ? overlay.modelData : Select.around(Quickshell.screens))
                 guiding: root.drawing
                 dimOpacity: overlay.themeRef.dimOpacity
-                borderRadius: overlay.themeRef.borderRadius
-                outlineThickness: overlay.themeRef.outlineThickness
-                animations: overlay.themeRef.animations
+                animations: !root.settings.reduceMotion
                 accent: root.recording ? overlay.themeRef.record : "white"
                 onSelected: rect => root.select(rect ? overlay.toGlobal(rect) : null, grab !== "")
                 onTaken: root.take()

@@ -7,7 +7,7 @@ use std::fmt::Write;
 use std::fs;
 use std::os::unix::fs::FileTypeExt;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use zbus::blocking::{Connection, Proxy, fdo::DBusProxy};
 use zbus::zvariant::Value as Variant;
@@ -253,11 +253,7 @@ pub fn gowall(args: &[&str]) -> Res {
     }
     // Neovim answers slowly, and the shell waits for the colours.
     let mut own = sys::myself()?;
-    own.args(["run", "reload", "nvim"])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()?;
+    sys::quiet(own.args(["run", "reload", "nvim"])).spawn()?;
     print!("{}", fs::read_to_string(colours)?);
     Ok(())
 }

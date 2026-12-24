@@ -1,9 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.config
-import qs.services
 import qs.theme
-import qs.components
 
 // Shows the open panel. Container transform: the panel grows out of the
 // control that opened it (ShellState.origin) and shrinks back into it.

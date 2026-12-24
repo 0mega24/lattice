@@ -249,11 +249,11 @@ ShellRoot {
     IpcHandler {
         target: "authix"
         function toggle(): void {
-            ShellState.open("authix");
+            Authix.toggle();
         }
         function open(): void {
             if (!ShellState.shows("authix"))
-                ShellState.open("authix");
+                Authix.toggle();
         }
         function close(): void {
             if (ShellState.shows("authix"))
@@ -264,7 +264,7 @@ ShellRoot {
             ShellState.authixQuery = query;
             if (ShellState.shows("authix"))
                 ShellState.close();
-            ShellState.open("authix");
+            Authix.toggle();
         }
         // Copy one account's code to the clipboard. Opens the page on failure
         // (locked, no match, ambiguous match).

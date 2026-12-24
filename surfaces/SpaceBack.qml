@@ -4,7 +4,6 @@ import Quickshell
 import Quickshell.Wayland
 import qs.config
 import qs.theme
-import qs.services
 
 // The screen behind the overview steps back: its workspace, drawn, blurred and dim, fades in over it. A window of its own, because the
 // compositor would blur what is under the overview from the first moment on. It does not blur under quickshell-widgets

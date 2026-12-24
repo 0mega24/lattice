@@ -15,20 +15,16 @@ Branch `stream` is a draft of that. On 2026-12-23 it reads `screens` and `sectio
 3. No new work on the old backing, except a small fix for what is broken today.
 4. A lost feature that needs Shale's state waits for the new backing.
 5. A selection over two screens needs a Shale from 2026-12-22 or later (94d31084): an older one ends the drag at the seam.
-6. What `stream` changed in `workspacesC` and `windowC` of `surfaces/Bar.qml`, `Overview.qml` and `Snapshots.qml` goes into
-   `BarSpaces`, `BarTitle` and `services/Spaces.qml`: the three old parts are deleted here.
+6. What `stream` changed in the bar and the overview goes into `BarSpaces`, `BarTitle` and `services/Spaces.qml`.
 
-## Features that come back
+## Not there yet
 
-Found by reading the code of the two older shells (`~/.config/quickshell`, and f02151e). Not tried live.
+What the older shells had and this one does not.
 
 | Part | What |
 |---|---|
-| Launcher | run in a terminal, search that forgives typos, suspend, light and dark, long clipboard preview, an app's working folder |
-| Picker | names and counts of the colour families, light or dark state, transitions in one row |
-| 5 Bar | window list from the title, scroll on tray icons, ctrl tab between panels, seek in the media card, icons that show state, IPC `keyboard` and `island` |
-| 6 Controls | volume per app, disconnect a network, forget a Bluetooth device, direct Wi-Fi and Bluetooth switches, lists over nine, recording block, header with uptime |
-| 7 Notifications | card with picture, body and actions; pause under the pointer; critical ones stay; long text; captures in the list |
-| 8 Dashboard | memory graph, battery time, storage totals |
-| 9 Displays | typed positions, choosing an off screen by mouse, list of modes, night light slider, fixed themes, tooltips |
-| 11, 12 | action name on the password question, uptime widget, a click on the lock's ring submits |
+| Launcher | search that forgives typos, light and dark, an app's working folder |
+| Picker | names and counts of the color families |
+| Bar | window list from the title, scroll on tray icons |
+| Displays | typed positions, fixed themes |
+| Desktop | a widget for the uptime |

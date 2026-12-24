@@ -3,7 +3,6 @@ import QtQuick
 import qs.config
 import qs.theme
 import qs.services
-import qs.components
 
 // The right side of the bar, open: its slices turn the corner into a ribbon from the top of the screen to its bottom, as the pictures of
 // the picker. The slice that was pressed is open, its neighbours stay folded above and below it, in the order of the bar: the last

@@ -1,7 +1,6 @@
 [
   { "command": "qs", "nix": "quickshell", "required": true, "feature": "runs the shell" },
   { "command": "grim", "nix": "grim", "required": false, "feature": "screenshots, window previews, the lock background" },
-  { "command": "slurp", "nix": "slurp", "required": false, "feature": "authix: scan a QR code in a region" },
   { "command": "tesseract", "nix": "tesseract", "required": false, "feature": "copy the text of a capture" },
   { "command": "satty", "nix": "satty", "required": false, "feature": "edit a capture" },
   { "command": "magick", "nix": "imagemagick", "required": false, "feature": "the colour picker, a capture over more than one screen" },
@@ -15,7 +14,8 @@
   { "command": "notify-send", "nix": "libnotify", "required": false, "feature": "notifications from capture and authix" },
   { "command": "rfkill", "nix": "util-linux", "required": false, "feature": "bluetooth radio switch" },
   { "command": "brightnessctl", "nix": "brightnessctl", "required": false, "feature": "brightness keys" },
-  { "command": "playerctl", "nix": "playerctl", "required": false, "feature": "media keys" },
+  { "command": "playerctl", "nix": "playerctl", "required": false, "feature": "media keys of the example Shale binds" },
+  { "command": "nmcli", "nix": null, "required": false, "feature": "notices a change of the network (comes with NetworkManager)" },
   { "command": "pactl", "nix": "pulseaudio", "required": false, "feature": "volume keys, sound in recordings" },
   { "command": "qalc", "nix": "libqalculate", "required": false, "feature": "calculator in the launcher (= mode)" },
   { "command": "curl", "nix": "curl", "required": false, "feature": "weather, lyrics and calendars" },

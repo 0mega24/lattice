@@ -4,7 +4,6 @@ import Quickshell
 import qs.config
 import qs.theme
 import qs.services
-import qs.components
 
 // Right-click on an empty desktop: most of the shell, one key away, in the rows of the ribbon.
 MenuSheet {

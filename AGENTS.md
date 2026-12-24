@@ -22,7 +22,7 @@ shell uses the system Quickshell (`/usr/bin/qs`) when there is one: see `scripts
 | Check the tools and config files; first setup (config folder, Shale autostart lines) | `bin/latticectl doctor`; `bin/latticectl setup [--yes]` |
 | Package (share/lattice, `latticectl` with the tools on PATH); all Nix checks | `nix build .#lattice`; `nix flake check` |
 
-`make check` parses QML but does not load it. A type or property error shows only when Quickshell loads
+`make check` parses QML and runs `scripts/qml-lint` (unused imports, doubled ids), but does not load it. A type or property error shows only when Quickshell loads
 the file: after a change, read the live log (`qs -p ~/projects/lattice log`) for "Failed to load" and
 "Failed to open file". A shell in a clone reloads once per commit, checkout or pull, not per edit; a shell
 in a worktree reloads on each edit. A changed shader (`.frag`) needs a file name that was never used before: Qt keeps the old one
@@ -42,7 +42,7 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
 | `helper/` | `latticectl` (decision 0007): what Shale binds and scripts call, and the helpers, which the shell starts as `[Config.ctl, "run", NAME, ...]`: stats, network, displays, windows, thumbs, spans, colours, gowall, record, screenshot, lock-capture, sleep-lock, child. A program that runs as long as the shell, or for minutes, is a `Child`, not a `Process`. |
 | `examples/` | `config.toml`, which `latticectl setup` installs (each line in it must be a right setting: `tests/setup.mjs`), and Shale binds and rules. |
 | `docs/` | `design.md`: the design rules, read it before a change to the look; `features.md`: state of each part; `plans.md`: the move to the new Shale. |
-| `scripts/` | `wallmap` (Python: it runs a model), generators for `data/` and `docs/`, `qs`. |
+| `scripts/` | `wallmap` (Python: it runs a model), generators for `data/` and `docs/`, `qml-lint`, `qs`. |
 | `plugins/` | Scoped plugins (`plugin:<name>` in Config.bar); see `plugins/README.md`. |
 | `lang/` | Every word a person reads: `en.json`, one key each; another language is one more file (`lang/README.md`). Code says `Tr.t("key", args)` (`config/Tr.qml`, also in `lock/`; `tr` in `capture/`). |
 | `data/` | `settings.json`: every setting (type, default, label, row key, help); the settings panel rows and `docs/config.md` come from it. `tools.json`: each external command, its nixpkgs package and the feature it enables (the package and `latticectl doctor` read it). `symbols.json`. |

@@ -211,15 +211,22 @@ pub fn detach(command: &Command) -> Res {
             own.env(name, value);
         }
     }
-    own.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn()?;
+    // The other half ends at once: waited for, it leaves nothing behind in a helper that runs for long.
+    quiet(&mut own).status()?;
     Ok(())
+}
+
+/// No input, and nobody reads what it says.
+pub fn quiet(command: &mut Command) -> &mut Command {
+    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
 }
 
 /// `run detach PROGRAM ARGS`: the other half of [`detach`], in a session of its own.
 pub fn detached(args: &[&str]) -> Res {
     let [program, rest @ ..] = args else { return Err("usage: run detach PROGRAM [ARGS]".into()) };
     setsid()?;
-    Err(exec(Command::new(program).args(rest)))
+    Command::new(program).args(rest).spawn()?;
+    Ok(())
 }
 
 /// `run child PARENT PROGRAM ARGS`: the program ends with the process that started it.

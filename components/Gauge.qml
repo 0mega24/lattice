@@ -1,5 +1,4 @@
 import QtQuick
-import qs.config
 import qs.theme
 
 // A level: a round piece as far as the value, a bar that divides, and the rest as a piece of its own. Upright it fills from the foot

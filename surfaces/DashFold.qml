@@ -1,6 +1,5 @@
 import QtQuick
 import qs.config
-import qs.theme
 import qs.components
 
 // A folded piece: what it is about, its one large line, and what is in it below that.

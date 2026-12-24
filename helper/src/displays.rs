@@ -398,10 +398,7 @@ impl Displays {
         let guard = sys::myself().and_then(|c| {
             let mut c = c;
             c.args(["run", "displays", "watch", &pending.token]);
-            Ok(c.stdin(std::process::Stdio::null())
-                .stdout(std::process::Stdio::null())
-                .stderr(std::process::Stdio::null())
-                .spawn()?)
+            Ok(sys::quiet(&mut c).spawn()?)
         });
         let failed = match guard {
             Ok(_) => configure(&pending.after, &pending.before, false),

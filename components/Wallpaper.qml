@@ -24,6 +24,9 @@ Variants {
         WlrLayershell.layer: WlrLayer.Background
         WlrLayershell.namespace: "quickshell-wallpaper"
         color: Colors.ground
+        function fileOf(url) {
+            return url.toString().replace("file://", "");
+        }
         SelectArea {
             anchors.fill: parent
             z: 1
@@ -55,7 +58,7 @@ Variants {
             return path ? "file://" + path : "";
         }
         // The primary's picture at rest, for the side screens that wait for its change.
-        readonly property string rest: primary ? front.source.toString().replace("file://", "") : ""
+        readonly property string rest: primary ? win.fileOf(front.source) : ""
         onRestChanged: report()
         function report() {
             if (rest)
@@ -126,7 +129,7 @@ Variants {
         // The "outline" shader needs the incoming wallpaper's flip map.
         function loadMap(url) {
             const own = !crossing || crossing === "together";
-            const want = own && transitionFor(url).shader === "outline" ? Wallpapers.mapUrl(url.toString().replace("file://", "")) : "";
+            const want = own && transitionFor(url).shader === "outline" ? Wallpapers.mapUrl(win.fileOf(url)) : "";
             if (mapImg.source.toString() === want)
                 return;
             mapImg.source = "";
@@ -174,7 +177,7 @@ Variants {
         // Settings for the incoming wallpaper: its own entry by full path or
         // file name, over the default.
         function transitionFor(url) {
-            const path = Wallpapers.baseOf(url.toString().replace("file://", ""));
+            const path = Wallpapers.baseOf(win.fileOf(url));
             const own = Config.wallpaperTransitions[path] || Config.wallpaperTransitions[path.split("/").pop()] || {};
             const t = Object.assign({
                 shader: "liquid",
@@ -185,7 +188,7 @@ Variants {
                 shader: Wallpapers.once
             } : {});
             // A span has no subject for the outline map.
-            if (path !== url.toString().replace("file://", "") && t.shader === "outline")
+            if (path !== win.fileOf(url) && t.shader === "outline")
                 t.shader = t.fallback || "liquid";
             return t;
         }
@@ -208,11 +211,11 @@ Variants {
         // offset and scale in texture coordinates. A shader gets the whole texture.
         // The map has its own size but the frame of the wallpaper it belongs to: `path`.
         function crop(image, path, screen) {
-            const c = Frame.crop(image.implicitWidth, image.implicitHeight, screen?.[2] ?? win.width, screen?.[3] ?? win.height, Wallpapers.viewFor(path ?? image.source.toString().replace("file://", "")));
+            const c = Frame.crop(image.implicitWidth, image.implicitHeight, screen?.[2] ?? win.width, screen?.[3] ?? win.height, Wallpapers.viewFor(win.fileOf(path ?? image.source)));
             return Qt.vector4d(c[0], c[1], c[2], c[3]);
         }
         function frameMap(next) {
-            ripple.mapCrop = crop(mapImg, next.source.toString().replace("file://", ""));
+            ripple.mapCrop = crop(mapImg, win.fileOf(next.source));
             ripple.mapScale = win.width / Math.max(1, mapImg.implicitWidth * ripple.mapCrop.z);
         }
         function play(next, how) {
@@ -281,7 +284,7 @@ Variants {
                     frameMap(next);
                 } else {
                     // No map yet, or no clear subject: build it for next time.
-                    Wallpapers.ensureMap(next.source.toString().replace("file://", ""));
+                    Wallpapers.ensureMap(win.fileOf(next.source));
                     t.shader = t.fallback || "liquid";
                     t.duration = t.fallbackDuration || 1800;
                 }
@@ -401,7 +404,7 @@ Variants {
     }
     component Layer: Image {
         // shortcut: a zoomed wallpaper decodes at twice the screen size, so past zoom 2 it softens; decode at the zoom if that shows.
-        readonly property real decode: (Wallpapers.frameFor(source.toString().replace("file://", ""))?.zoom ?? 1) > 1 ? 2 : 1
+        readonly property real decode: (Wallpapers.frameFor(win.fileOf(source))?.zoom ?? 1) > 1 ? 2 : 1
         anchors.fill: parent
         fillMode: Image.PreserveAspectCrop
         asynchronous: true

@@ -1,5 +1,4 @@
 import QtQuick
-import qs.config
 import qs.components
 
 // A piece of glass with rows in it; what does not fit scrolls, with a slim bar.

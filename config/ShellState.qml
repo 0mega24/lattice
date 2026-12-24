@@ -16,7 +16,13 @@ Singleton {
     property string launcherQuery: ""
     property var polkit: null
     // Off at the start: on, the session never locks by itself (IdleMonitor in shell.qml).
-    property bool caffeine: false
+    // Stays over a reload of the shell, not over a new start.
+    property alias caffeine: kept.caffeine
+    PersistentProperties {
+        id: kept
+        reloadableId: "kept"
+        property bool caffeine: false
+    }
 
     // Island: a level shown for a moment after a volume or brightness key.
     property string level: "" // volume, brightness, mic

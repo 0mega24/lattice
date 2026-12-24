@@ -38,7 +38,7 @@ Item {
             strokeColor: root.hasInput ? root.typing : root.idle
             Behavior on strokeColor {
                 ColorAnimation {
-                    duration: 250
+                    duration: LockTheme.time(250)
                 }
             }
             strokeWidth: root.thickness
@@ -88,13 +88,13 @@ Item {
                     value: 1
                 }
                 PauseAnimation {
-                    duration: 120
+                    duration: LockTheme.time(120)
                 }
                 NumberAnimation {
                     target: seg
                     property: "opacity"
                     to: 0
-                    duration: 520
+                    duration: LockTheme.time(520)
                     easing.type: Easing.OutCubic
                 }
             }
@@ -108,7 +108,7 @@ Item {
         opacity: root.busy ? 1 : 0
         Behavior on opacity {
             NumberAnimation {
-                duration: 200
+                duration: LockTheme.time(200)
             }
         }
         RotationAnimation on rotation {
@@ -159,16 +159,16 @@ Item {
                 target: failRing
                 property: "opacity"
                 to: 1
-                duration: 90
+                duration: LockTheme.time(90)
             }
             PauseAnimation {
-                duration: 450
+                duration: LockTheme.time(450)
             }
             NumberAnimation {
                 target: failRing
                 property: "opacity"
                 to: 0
-                duration: 600
+                duration: LockTheme.time(600)
             }
         }
     }

@@ -5,7 +5,6 @@ import Quickshell.Wayland
 import qs.config
 import qs.theme
 import qs.services
-import qs.components
 
 // One shell per screen. Namespaces keep the old "quickshell-" prefix so the
 // Shale rules for blur and animation (~/.config/shale/rules.lua) still match.
