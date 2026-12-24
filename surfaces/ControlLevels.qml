@@ -2,20 +2,16 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.config
-import qs.theme
 import qs.services
-import qs.components
 
-// Everything that has a level, side by side on one slice: Config.controlsLevels says which, in order.
+// Everything that has a level, side by side, a slice each: Config.controlsLevels says which, in order.
 Item {
     id: root
     property var panel
-    readonly property real edge: 8
-    readonly property real wish: levels.length * (panel.fold + 8) + 2 * edge
-    height: panel.levelTall + 2 * edge
-    transform: Translate {
-        x: root.panel.lean(root)
-    }
+    readonly property real gap: panel.gap
+    readonly property real wish: levels.length * (panel.fold + 8 + gap) - gap
+    readonly property real thick: (width - (levels.length - 1) * gap) / Math.max(1, levels.length)
+    height: panel.levelTall
     readonly property var levels: {
         const all = [];
         for (const name of Config.controlsLevels) {
@@ -26,22 +22,18 @@ Item {
         }
         return all;
     }
-    Piece {
-        anchors.fill: parent
-        before: root.panel.tan
-        color: Colors.glass
-    }
     Row {
-        x: root.edge
-        y: root.edge
+        spacing: root.gap
         Repeater {
             model: root.levels
             ControlLevel {
                 required property var modelData
+                required property int index
                 readonly property var program: typeof modelData === "string" ? null : modelData
                 readonly property string app: program ? program.properties["application.name"] || program.description || program.name : ""
                 panel: root.panel
-                width: (root.width - 2 * root.edge) / root.levels.length
+                width: root.thick
+                past: index === root.levels.length - 1 ? root.panel.past : 0
                 value: program ? program.audio?.volume ?? 0 : modelData === "volume" ? Audio.volume / 100 : modelData === "microphone" ? Audio.micVolume / 100 : Brightness.percent / 100
                 off: program ? program.audio?.muted ?? false : modelData === "volume" ? Audio.muted : modelData === "microphone" && Audio.micMuted
                 icon: program ? "" : modelData === "volume" ? (off ? "volume-x" : "volume") : modelData === "microphone" ? (off ? "mic-off" : "mic") : "sun"

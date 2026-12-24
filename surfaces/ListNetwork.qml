@@ -10,6 +10,8 @@ Column {
     id: root
     property var panel
     spacing: panel.gap
+    // The values stand below each other, cut at one place.
+    readonly property real cut: Math.max(0, ...[...children].map(c => c.ends ?? 0))
     readonly property real wish: Math.max(0, ...[...children].map(c => c.wish ?? 0))
     // The password gives the keys back to the panel.
     signal done
@@ -49,23 +51,32 @@ Column {
             onUsed: root.scan()
         }
     }
-    Label {
-        id: trouble
-        transform: Translate {
-            x: root.panel.lean(trouble)
+    Item {
+        visible: trouble.text !== ""
+        width: root.width
+        height: trouble.height + 16
+        Piece {
+            width: parent.width + root.panel.past
+            height: parent.height
+            radius: Theme.radiusBar
+            color: Colors.glass
         }
-        visible: text !== ""
-        x: root.panel.fold + 2
-        width: root.width - x - 14
-        text: Network.error
-        color: Colors.red
-        wrapMode: Text.Wrap
-        font.pixelSize: root.panel.letters
+        Label {
+            id: trouble
+            x: root.panel.fold + 2
+            y: 8
+            width: root.width - x - 14
+            text: Network.error
+            color: Colors.red
+            wrapMode: Text.Wrap
+            font.pixelSize: root.panel.letters
+        }
     }
     // Saved VPN and WireGuard profiles. Only the first has a key; the arrows reach the rest.
     Repeater {
         model: Network.status.vpns ?? []
         ControlRow {
+            cut: root.cut
             required property var modelData
             required property int index
             panel: root.panel
@@ -89,18 +100,20 @@ Column {
             id: one
             required property var modelData
             required property int index
+            readonly property real ends: row.ends
             readonly property real wish: Math.max(row.wish, asks ? 260 : 0)
             readonly property bool asks: root.asking?.ssid === modelData.ssid
             width: root.width
             spacing: root.panel.gap
             ControlRow {
                 id: row
+                cut: root.cut
                 panel: root.panel
                 key: one.index < 9 ? String(one.index + 1) : ""
-                icon: one.modelData.active ? "check" : ""
+                icon: one.modelData.active ? "check" : one.modelData.security === "open" ? "" : "lock"
                 live: one.modelData.active
                 words: one.modelData.ssid
-                about: one.modelData.active ? "connected" : (one.modelData.security === "open" ? "open  " : "") + one.modelData.strength + " %"
+                about: one.modelData.strength + " %"
                 enabled: !Network.busy
                 drops: one.modelData.active && root.wifi !== null
                 onDropped: Network.run({
@@ -121,15 +134,11 @@ Column {
             }
             Field {
                 id: secret
-                transform: Translate {
-                    x: root.panel.lean(secret)
-                }
                 visible: one.asks
-                x: root.panel.fold + 2
-                width: root.width - x - 14
+                width: root.width - 4
                 password: true
                 placeholder: "password"
-                color: Colors.alpha(Colors.glassInk, 0.1)
+                color: Colors.glass
                 border.width: 0
                 onVisibleChanged: if (visible)
                     focusInput()

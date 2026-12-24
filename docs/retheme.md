@@ -73,14 +73,17 @@ Read off the three finished parts. A new part has to pass all of them.
   the password after the choice; the battery is for laptops only. No glass at the edge either: the music is laid out as
   the open song of the island (cover, title, line, buttons below), plain on the blur; messages, battery and power are a
   quiet line in the other corner.
-- **Bar.** One line of slices of glass (`BarPiece`), all cut by the one slant, with the corners and the text size of the island. What is
-  active has the chosen ground, never a block of the bare accent. The slices of the status icons are always there, one each.
+- **The slant is a cut.** It stands only between two neighbours. A line of slices runs off the edge of the screen, as the launcher and the
+  picker do; where it cannot, the side that faces nothing is straight. A slanted side with nothing beside it looks out of place.
+- **Bar.** One line of slices of glass (`BarPiece`) with the corners and the text size of the island. The outer slices run off the screen.
+  What is active has the chosen ground, never a block of the bare accent. The slices of the status icons are always there, one each.
 - **Controls.** Not a panel: the switches and the rest of the icons come out beside the status slices, and the open icon has its section
-  below it. The right side of a section goes on where that of its icon ends, on the same slant. **Each section is as wide as its content
-  needs** (at most `controlsWidth`), and short things share a line (`ControlPack`): so all have the same density and none has empty
-  glass. The levels are narrow leaning sliders. A switch that is on is filled. Tried and dropped: a card with tiles, a list of all,
-  loose pieces that get wide, a sheet below loose round icons ("too isolated"), one straight panel ("loses the slants"), slices that
-  lean across (the gap below the bar grows), a line as thick as the launcher's, and one width for every section ("flattening everything").
+  below it: lines that go on with the gap and the corners of the bar and run off the right edge. A name and its value are two slices with
+  a cut between them, at one place in the whole list; a level is a slice cut in two where it stands. **Each section is as wide as its
+  content needs** (at most `controlsWidth`), and short things share a line (`ControlPack`): the same density everywhere and no empty
+  glass. A switch that is on is filled. Tried and dropped: a card with tiles, a list of all, loose pieces that get wide, a sheet below loose
+  round icons ("too isolated"), one straight panel ("loses the slants"), slices that lean across (the gap below the bar grows), a line as
+  thick as the launcher's, one width for every section ("flattening everything"), sections that lean as a whole ("slant into nothing").
 
 ## Tried and dropped
 

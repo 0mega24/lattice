@@ -6,7 +6,7 @@ import qs.services
 import qs.components
 
 // The controls: the status line of the bar with the rest of its icons. The slices of the bar stay as they are; the switches and what
-// is not in the bar come out to their left. The icon that is open has its section below it (ControlSheet), on the same slant.
+// is not in the bar come out to their left. The icon that is open has its section below it (ControlSheet).
 // It covers the window, so the places are those of the bar.
 Item {
     id: root
@@ -64,11 +64,6 @@ Item {
     }
     readonly property real reach: places[names[0]]?.x ?? start
 
-    // The one slant of it all: how far something at this height, from the top of the bar's slices, is to the side.
-    readonly property real tan: Theme.tanChosen
-    function lean(y) {
-        return -tan * (y - Theme.barGroup / 2);
-    }
     // The sections begin below the bar, which is taller in monocle.
     readonly property real head: bar?.band ? Theme.barHeight + Theme.windowGap - (bar?.groupY ?? 0) : Theme.barGroup
     Repeater {
@@ -89,7 +84,9 @@ Item {
         model: root.extra
         StatusSlice {
             required property string modelData
+            required property int index
             name: modelData
+            opens: index === 0
             x: root.places[name]?.x ?? 0
             y: root.high
             width: implicitWidth

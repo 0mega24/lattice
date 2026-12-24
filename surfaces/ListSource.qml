@@ -9,10 +9,13 @@ Column {
     id: root
     property var panel
     spacing: panel.gap
+    // The values stand below each other, cut at one place.
+    readonly property real cut: Math.max(0, ...[...children].map(c => c.ends ?? 0))
     readonly property real wish: Math.max(0, ...[...children].map(c => c.wish ?? 0))
     Repeater {
         model: Audio.sinks.concat(Audio.sources)
         ControlRow {
+            cut: root.cut
             required property var modelData
             required property int index
             readonly property int nth: modelData.isSink ? index : index - Audio.sinks.length
