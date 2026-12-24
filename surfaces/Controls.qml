@@ -6,9 +6,10 @@ import qs.theme
 import qs.services
 import qs.components
 
-// The status group of the bar, grown where it stands: its glass gets longer to the left, for the switches, and deeper, for what
-// the open icon has. It is one piece all the time. What was in the bar stays at its place with its figures, the rest comes
-// out from under the edge. It covers the window, so the places are those of the bar.
+// The status group of the bar, grown where it stands: it gets longer to the left, for the switches, and slices of glass come out
+// below it for what the open icon has. What was in the bar stays at its place with its figures. Group and slices are cut by
+// one slant, so both their sides are one line from the bar down and every gap is even.
+// It covers the window, so the places are those of the bar.
 Item {
     id: root
     // How far it is out of the bar, 0 to 1.
@@ -209,28 +210,43 @@ Item {
     readonly property bool band: bar?.band ?? false
     // The sheet begins below the bar, which is taller in monocle.
     readonly property real head: band ? Theme.barHeight + Theme.windowGap - (bar?.groupY ?? 0) : Theme.barGroup
-    // The glass. On the solid bar of monocle only what hangs from it needs one, of the same tone.
-    Rectangle {
+    // The one slant of it all: how far something at this height, from the top of the group, is to the side.
+    readonly property real tan: Theme.tanChosen * shown
+    function lean(y) {
+        return -tan * (y - Theme.barGroup / 2);
+    }
+    // The solid bar of monocle is the ground there.
+    Piece {
         x: root.reach
-        y: root.high + (root.band ? root.head : 0)
+        y: root.high
         width: root.end - x
-        height: (root.band ? 0 : root.head) + sheet.deep
-        radius: root.mix(Theme.radiusGroup, Theme.radiusPanel, root.shown)
-        topLeftRadius: root.band ? 0 : radius
-        topRightRadius: topLeftRadius
-        color: root.band ? Colors.alpha(Colors.raised, Config.barSolid) : Colors.blend(Colors.bar, Colors.glass, root.shown)
-        // Clicks between the parts stay here.
-        MouseArea {
-            anchors.fill: parent
-            onWheel: w => w.accepted = true
-        }
+        height: Theme.barGroup
+        before: root.tan
+        radius: Theme.radiusGroup
+        color: root.band ? "transparent" : Colors.blend(Colors.bar, Colors.glass, root.shown)
+    }
+    // Clicks between the parts stay here.
+    MouseArea {
+        x: root.reach + root.lean(root.head + sheet.deep)
+        y: root.high
+        width: root.end - x
+        height: root.head + sheet.deep
+        onWheel: w => w.accepted = true
+    }
+    ControlSheet {
+        id: sheet
+        // It is laid out at its final width from the start.
+        x: root.end - root.wide
+        y: root.high + root.head
+        width: root.wide
+        panel: root
     }
     Item {
         x: root.reach
         y: root.high
         width: root.end - x
-        height: root.head + sheet.deep
-        clip: true
+        height: Theme.barGroup
+        clip: root.shown < 1
         Item {
             x: -root.reach
             // Under the icon that is open; it glides to the next one.
@@ -240,7 +256,7 @@ Item {
                 y: root.inset
                 width: place?.wide ?? 0
                 height: Theme.barGroup - 2 * y
-                before: Theme.tanChosen
+                before: root.tan
                 radius: Theme.inner(Theme.radiusGroup, 4)
                 color: Colors.glassChosen
                 opacity: root.shown
@@ -260,14 +276,6 @@ Item {
                     panel: root
                 }
             }
-        }
-        ControlSheet {
-            id: sheet
-            // It is laid out at its final width from the start.
-            x: root.end - root.wide - root.reach
-            y: root.head
-            width: root.wide
-            panel: root
         }
     }
 

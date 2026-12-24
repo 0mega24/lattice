@@ -29,8 +29,12 @@ Item {
     height: panel?.levelTall ?? 0
 
     // The slider is as wide as an icon, in the middle of its place.
-    readonly property real thick: Math.min(width, panel?.fold ?? width) - 8
+    readonly property real thick: Math.min(width, panel?.fold ?? width) - 4
     readonly property real edge: (width - thick) / 2
+    readonly property real tan: panel?.tan ?? 0
+    function lean(y) {
+        return -tan * (y - height / 2);
+    }
     readonly property real radius: Math.max(0, Theme.radiusPiece - 6)
     readonly property real level: height * Math.max(0, Math.min(1, value))
     readonly property bool footed: icon !== "" || picture !== "" || word !== ""
@@ -39,30 +43,35 @@ Item {
         x: root.edge
         width: root.thick
         height: root.height
+        before: root.tan
         radius: root.radius
         color: Colors.alpha(Colors.glassInk, root.focused ? 0.22 : 0.1)
     }
     Item {
+        readonly property real out: Math.ceil(root.tan * root.height)
+        x: -out
         y: root.height - height
-        width: root.width
+        width: root.width + 2 * out
         height: root.level
         clip: true
         Piece {
-            x: root.edge
+            x: parent.out + root.edge
             y: parent.height - height
             width: root.thick
             height: root.height
+            before: root.tan
             radius: root.radius
             color: root.off ? Colors.alpha(Colors.glassInk, 0.16) : Colors.glassChosen
         }
         Rectangle {
-            x: root.edge
+            x: parent.out + root.edge + root.lean(root.height - root.level)
             width: root.thick
             height: 3
             color: root.tone
         }
     }
     Label {
+        x: root.lean(y + height / 2)
         y: root.height - height - (root.footed ? 30 : 6)
         width: root.width
         horizontalAlignment: Text.AlignHCenter
@@ -73,7 +82,7 @@ Item {
     Item {
         width: 18
         height: 18
-        x: (root.width - width) / 2
+        x: root.lean(y + 9) + (root.width - width) / 2
         y: root.height - height - 8
         opacity: root.off ? 0.6 : 1
         Icon {

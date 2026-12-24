@@ -8,6 +8,7 @@ import qs.services
 Column {
     id: root
     property var panel
+    spacing: panel.gap
     Repeater {
         model: Audio.sinks.concat(Audio.sources)
         ControlRow {

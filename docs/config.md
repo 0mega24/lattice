@@ -105,7 +105,7 @@ when the configuration is built:
 | `controlsWidth` | 240 to 700 | `320` | The least width of the open controls. More icons make them wider. |
 | `controlsHeight` | 32 to 96 | `44` | How tall the rows of the controls are: a row is a little less than this. |
 | `controlsText` | 10 to 24 | `15` | The one size of all words in the controls. The text size of the shell scales it too. |
-| `controlsFold` | 28 to 80 | `38` | How wide an icon of the controls and a level are. |
+| `controlsFold` | 28 to 80 | `34` | How wide an icon of the controls and a level are. |
 | `controlsLevel` | 80 to 400 | `170` | How tall the columns of volume, microphone and brightness in the controls are. |
 | `launcherHeight` | 40 to 96 | `56` | How tall the launcher line at the bottom of the screen is. |
 | `launcherGlass` | 0.2 to 1 | `0.4` | How dense the ground of the launcher and of the words in the wallpaper picker is. What is blurred below it shows through the rest. In light mode it is half as thin. |

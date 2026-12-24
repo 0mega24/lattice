@@ -3,7 +3,7 @@ import qs.config
 import qs.theme
 import qs.components
 
-// One row on the sheet of the controls (ControlSheet): a sign, a name, a value at the end.
+// One slice below the controls (ControlSheet): a sign, a name, a value at the end.
 Item {
     id: root
     property var panel
@@ -30,18 +30,19 @@ Item {
     width: parent?.width ?? 0
     height: panel?.rowTall ?? 0
     enabled: !told
+    transform: Translate {
+        x: root.panel?.lean(root) ?? 0
+    }
     opacity: enabled || told ? 1 : 0.5
 
     readonly property real fold: panel?.fold ?? 40
 
     Piece {
-        x: 2
-        width: parent.width - 4
-        height: parent.height
-        before: Theme.tanChosen
-        radius: Math.max(0, Theme.radiusPiece - 6)
-        color: Colors.glassChosen
-        visible: root.focused
+        anchors.fill: parent
+        before: root.panel?.tan ?? 0
+        // Rounder, and a slice this low has no slant left to see.
+        radius: Math.min(Theme.radiusGroup, height / 4)
+        color: root.focused ? Colors.glassChosen : Colors.glass
     }
     MouseArea {
         anchors.fill: parent

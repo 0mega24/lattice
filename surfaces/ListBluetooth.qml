@@ -8,6 +8,7 @@ import qs.services
 Column {
     id: root
     property var panel
+    spacing: panel.gap
     readonly property var devices: (Bt.adapter?.devices.values ?? []).filter(d => d.paired || d.name).sort((a, b) => b.connected - a.connected || b.paired - a.paired)
     Component.onDestruction: if (Bt.adapter?.discovering)
         Bt.adapter.discovering = false

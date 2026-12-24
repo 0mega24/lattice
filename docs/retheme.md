@@ -73,11 +73,13 @@ Read off the three finished parts. A new part has to pass all of them.
   the password after the choice; the battery is for laptops only. No glass at the edge either: the music is laid out as
   the open song of the island (cover, title, line, buttons below), plain on the blur; messages, battery and power are a
   quiet line in the other corner.
-- **Controls.** The status group of the bar grows where it stands: to the left for the switches, down for what the open icon has. It is
-  one piece of glass all the time, with one width and one place for every section, so nothing hangs loose and nothing is swapped: the
-  icons and figures of the bar do not move. A switch that is on is filled, the open icon has the chosen ground, and that glides. Levels
-  are narrow and upright; where the sound goes is its own list. In monocle it comes straight out of the solid bar. Tried and dropped:
-  a card with tiles, a list of all, loose pieces that get wide, a sheet with a gap below loose icons.
+- **Controls.** The status group of the bar grows where it stands: longer to the left for the switches, and slices of glass come out
+  below it for what the open icon has. Icons and figures that were in the bar do not move, and the bar gets no thicker. Everything from
+  the bar down is cut by one upright slant, so both sides are one line and every gap is even. A network, a device, an output is a
+  slice; the levels are narrow leaning sliders on one slice. A switch that is on is filled; the open icon has the chosen ground, and that
+  glides. Every section has the same width and the same place. Tried and dropped: a card with tiles, a list of all, loose pieces that get
+  wide, a sheet with a gap below loose icons ("too isolated"), one straight panel ("loses the slants"), slices that lean across (the gap
+  below the bar grows), a line as thick as the launcher's ("too wide and too thick").
 
 ## Tried and dropped
 

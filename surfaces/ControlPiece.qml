@@ -31,7 +31,7 @@ Item {
         y: root.panel.inset
         width: root.place?.wide ?? 0
         height: parent.height - 2 * y
-        before: Theme.tanChosen
+        before: root.panel.tan
         radius: Theme.inner(Theme.radiusGroup, 4)
         color: Colors.blend(Colors.alpha(Colors.glassInk, root.focused ? 0.24 : over.containsMouse ? 0.12 : 0), root.what.fill ?? Colors.glassBright, root.held)
         opacity: root.panel.shown

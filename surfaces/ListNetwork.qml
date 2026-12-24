@@ -9,6 +9,7 @@ import qs.components
 Column {
     id: root
     property var panel
+    spacing: panel.gap
     // The password gives the keys back to the panel.
     signal done
     // The network that waits for a password, if any.
@@ -38,6 +39,9 @@ Column {
     }
     Label {
         id: trouble
+        transform: Translate {
+            x: root.panel.lean(trouble)
+        }
         visible: text !== ""
         x: root.panel.fold + 2
         width: root.width - x - 14
@@ -75,6 +79,7 @@ Column {
             required property int index
             readonly property bool asks: root.asking?.ssid === modelData.ssid
             width: root.width
+            spacing: root.panel.gap
             ControlRow {
                 panel: root.panel
                 key: one.index < 9 ? String(one.index + 1) : ""
@@ -102,6 +107,9 @@ Column {
             }
             Field {
                 id: secret
+                transform: Translate {
+                    x: root.panel.lean(secret)
+                }
                 visible: one.asks
                 x: root.panel.fold + 2
                 width: root.width - x - 14

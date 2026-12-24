@@ -9,6 +9,7 @@ import qs.services
 Column {
     id: root
     property var panel
+    spacing: panel.gap
     readonly property var battery: panel.panel.battery
     readonly property bool charging: panel.panel.charging
     readonly property real seconds: charging ? battery.timeToFull : battery.timeToEmpty
