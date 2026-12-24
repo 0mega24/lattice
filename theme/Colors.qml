@@ -86,7 +86,7 @@ Singleton {
     // Over one full window it is denser: the page below may be white.
     readonly property color glassFull: alpha(raised, Math.max(glassBand.a, Config.glassSolid))
     // The filled part of a level that is not the chosen one.
-    readonly property color glassLit: blend(glassBand, glassBright, 0.28)
+    readonly property color glassLit: blend(glassBand, glassBright, light ? 0.18 : 0.28)
     readonly property color glassInk: ink
     readonly property color glassDim: shade(glassSat, light ? 0.26 : 0.84)
     readonly property color glassFaint: mix(glassDim, raised, 0.08)
