@@ -1,6 +1,7 @@
 import QtQuick
 import qs.config
 import qs.theme
+import qs.services
 import qs.components
 
 // The line of the launcher and the sheet above it. The first character picks the source (Config.launcherModes):
@@ -97,6 +98,13 @@ Item {
         // Before: what the hit opens must not be closed again.
         ShellState.close();
         hit.run();
+    }
+    // To the desktop as a shortcut, or away from it.
+    function pin() {
+        if (!hit?.open)
+            return;
+        Shortcuts.toggle(hit.open, ShellState.focusedScreen ?? Widgets.screens[0]);
+        ShellState.tell("app-window", hit.name || query.slice(1).trim(), Shortcuts.has(hit.open) ? Tr.t("shortcut.added") : Tr.t("shortcut.removed"));
     }
     // The rest of the best name, when it starts with what was typed.
     readonly property string rest: {
@@ -259,6 +267,8 @@ Item {
                             root.run(k - Qt.Key_1);
                         else if (k === Qt.Key_Return || k === Qt.Key_Enter)
                             root.run(root.index);
+                        else if (ctrl && k === Qt.Key_D)
+                            root.pin();
                         else if (k === Qt.Key_Tab && root.rest)
                             text += root.rest;
                         else if (root.up && !ctrl && (k === Qt.Key_Right || k === Qt.Key_Left))

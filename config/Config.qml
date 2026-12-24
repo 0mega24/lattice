@@ -152,6 +152,9 @@ Singleton {
     property int launcherGap
     property int sessionHold
     property var widgets
+    property var shortcuts
+    property int shortcutSize
+    property int shortcutColumns
     property string loadLayer
     property string loadSource
     property real loadHeight

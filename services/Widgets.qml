@@ -11,7 +11,7 @@ Singleton {
     id: root
 
     // Name, label and the key that adds or removes it.
-    readonly property var kinds: [["clock", Tr.t("widget.clock"), "o"], ["system", Tr.t("widget.system"), "s"], ["storage", Tr.t("widget.storage"), "r"], ["media", Tr.t("widget.media"), "m"], ["weather", Tr.t("widget.weather"), "w"], ["date", Tr.t("widget.date"), "d"], ["calendar", Tr.t("widget.calendar"), "c"]]
+    readonly property var kinds: [["clock", Tr.t("widget.clock"), "o"], ["system", Tr.t("widget.system"), "s"], ["storage", Tr.t("widget.storage"), "r"], ["media", Tr.t("widget.media"), "m"], ["weather", Tr.t("widget.weather"), "w"], ["date", Tr.t("widget.date"), "d"], ["calendar", Tr.t("widget.calendar"), "c"], ["shortcuts", Tr.t("widget.shortcuts"), "a"]]
     readonly property int step: Config.widgetGrid
     readonly property bool editing: ShellState.panel === "widgets"
 
@@ -180,6 +180,15 @@ Singleton {
             y: Math.round(screen.height / 2 / step - 8) * step
         }));
         selected = [list.filter(w => w.item === item).pop().id];
+    }
+    // Adds a widget with its corner at a point of the screen, or in the first corner.
+    function put(item, screen, at) {
+        save(list.concat({
+            item,
+            screen: Shale.isPrimary(screen.name) ? "primary" : screen.name,
+            x: at ? Math.max(step, Math.round(at.x / step) * step) : step,
+            y: at ? Math.max(roof, Math.round(at.y / step) * step) : roof
+        }));
     }
     // Goes to a screen, and takes the selected widgets with it.
     function toScreen(i) {

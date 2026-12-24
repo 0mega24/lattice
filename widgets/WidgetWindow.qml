@@ -42,7 +42,11 @@ PanelWindow {
         top: place.y
     }
     color: "transparent"
-    mask: Region {}
+    // Only the shortcuts take the pointer, and not while they are being arranged.
+    mask: item === "shortcuts" && !Widgets.editing ? null : none
+    Region {
+        id: none
+    }
     exclusionMode: ExclusionMode.Ignore
     // Above the windows while they are being arranged.
     WlrLayershell.layer: Widgets.editing ? WlrLayer.Top : WlrLayer.Bottom
@@ -86,7 +90,8 @@ PanelWindow {
                     media: mediaC,
                     weather: weatherC,
                     date: dateC,
-                    calendar: calendarC
+                    calendar: calendarC,
+                    shortcuts: shortcutsC
                 })[win.item] : null
         }
     }
@@ -124,5 +129,9 @@ PanelWindow {
     Component {
         id: calendarC
         CalendarWidget {}
+    }
+    Component {
+        id: shortcutsC
+        ShortcutsWidget {}
     }
 }
