@@ -10,10 +10,9 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Each module floats as its own group, in a row with the island (see
-// Island.qml) in the centre. In band mode (Config.barStyle) the groups lose
-// their fill and one full-width bar carries them, so a gapless monocle window
-// meets the bar edge to edge. Config.bar lists the modules; Config.barOpacity
+// Each module is a slice of glass (BarPiece), in one line with the island in the
+// centre. In band mode (Config.barStyle) the slices lose their fill and one
+// full-width bar carries them, so a gapless monocle window meets the bar edge to edge. Config.bar lists the modules; Config.barOpacity
 // sets the fill.
 Item {
     id: root
@@ -35,11 +34,10 @@ Item {
     // Where the right groups begin: the island ends before it.
     readonly property alias rightStart: right.x
 
-    // The controls grow out of the status group (Controls.qml): how far they are out, and what they start from.
+    // How far the controls are out (Controls.qml), and where the status slices begin, which those stand beside.
     property real out: 0
     property Item statusItem: null
-    readonly property var slices: statusItem?.slices ?? ({})
-    readonly property real statusEnd: statusItem ? right.x + statusItem.parent.x + statusItem.width : width - Theme.barInset
+    readonly property real statusStart: statusItem ? right.x + statusItem.parent.x : width - Theme.barInset
     readonly property int statusAt: (Config.bar.right ?? []).indexOf("status")
 
     // The mark right before the workspaces joins their group as its first cell,
@@ -63,21 +61,6 @@ Item {
             notifications: notificationsC,
             power: powerC
         })
-
-    component Group: Rectangle {
-        property bool band: false
-        // Whether the module shows; the Loader follows it, so a hidden module leaves no gap.
-        property bool shown: true
-        visible: shown
-        implicitHeight: Theme.barGroup
-        Behavior on color {
-            ColorAnimation {
-                duration: Motion.moderate1
-            }
-        }
-        radius: Theme.radiusGroup
-        color: band ? "transparent" : Colors.bar
-    }
 
     RowLayout {
         anchors.left: parent.left
@@ -125,9 +108,9 @@ Item {
                 // "plugin:<name>" loads plugins/<name>/Bar.qml (see plugins/README.md).
                 source: modelData.startsWith("plugin:") ? Qt.resolvedUrl("../plugins/" + modelData.slice(7) + "/Bar.qml") : ""
                 // A hidden module must not leave a gap in the row.
-                // The controls take the place of the status group and of what stands before it.
-                opacity: index === root.statusAt ? (root.out > 0 ? 0 : 1) : index < root.statusAt ? Math.max(0, 1 - 3 * root.out) : 1
-                enabled: root.out === 0 || index > root.statusAt
+                // The controls come out over what stands before the status slices.
+                opacity: index < root.statusAt ? Math.max(0, 1 - 3 * root.out) : 1
+                enabled: root.out === 0 || index >= root.statusAt
                 visible: item?.shown ?? item?.visible ?? false
             }
         }
@@ -142,7 +125,7 @@ Item {
 
     Component {
         id: markC
-        Group {
+        BarPiece {
             band: root.band
             shown: !root.markJoins
             implicitWidth: implicitHeight
@@ -160,22 +143,19 @@ Item {
 
     Component {
         id: workspacesC
-        Group {
+        BarPiece {
             id: ws
             band: root.band
             readonly property var desktops: Shale.desktopsFor(root.screen.name)
             readonly property int active: desktops.findIndex(d => d.letter === d.letter.toLowerCase())
-            readonly property int cell: Theme.barGroup - 6
-            // Room for the joined Artix mark and the rule after it.
-            readonly property int lead0: root.markJoins ? 34 : 0
-            // The pill sits 5 px from the group's edge on every side (3 px
-            // padding + 2 px inside its cell), so its radius is concentric.
+            // Room for the joined Artix mark.
+            readonly property int lead0: root.markJoins ? 32 : 0
             readonly property int pad: 3
-            readonly property int pillInset: (Theme.barGroup - (cell - 4)) / 2
-            implicitWidth: lead0 + desktops.length * cell + 2 * pad
-            // The active mark stretches to the next workspace and then shrinks
-            // onto it: its leading edge moves first.
-            readonly property real target: Math.max(0, active) * cell
+            implicitWidth: lead0 + cells.width + 2 * pad
+            // The ground of the active one stretches to the next and then draws in: its leading edge moves first.
+            readonly property Item now: active >= 0 && all.count > active ? all.itemAt(active) : null
+            readonly property real target: now ? now.x + now.width / 2 : 0
+            property real wide: now?.width ?? 0
             property real lead: target
             property real trail: target
             Behavior on lead {
@@ -186,36 +166,30 @@ Item {
                 }
             }
             Behavior on trail {
-                NumberAnimation {
-                    duration: Motion.moderate2
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Motion.standard
-                }
+                Glide {}
             }
-            Rectangle {
-                visible: ws.active >= 0
-                x: ws.pad + 2 + ws.lead0 + Math.min(ws.lead, ws.trail)
-                width: Math.abs(ws.lead - ws.trail) + ws.cell - 4
-                height: ws.cell - 4
-                anchors.verticalCenter: parent.verticalCenter
-                radius: Theme.inner(Theme.radiusGroup, ws.pillInset)
-                color: Colors.accent
+            Behavior on wide {
+                Glide {}
+            }
+            Piece {
+                visible: ws.now !== null
+                x: ws.pad + ws.lead0 + Math.min(ws.lead, ws.trail) - ws.wide / 2 + 1
+                y: 3
+                width: Math.abs(ws.lead - ws.trail) + ws.wide - 2
+                height: parent.height - 6
+                before: Theme.tanChosen
+                radius: Theme.inner(Theme.radiusBar, 3)
+                color: Colors.glassChosen
             }
             Item {
                 visible: root.markJoins
                 width: ws.lead0
                 height: parent.height
                 ArtixMark {
-                    x: 10
+                    x: 11
                     anchors.verticalCenter: parent.verticalCenter
                     size: 16
-                }
-                Rectangle {
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 1
-                    height: 14
-                    color: Colors.rule
+                    color: Colors.glassBright
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -224,9 +198,11 @@ Item {
                 }
             }
             Row {
+                id: cells
                 x: ws.pad + ws.lead0
-                anchors.verticalCenter: parent.verticalCenter
+                height: parent.height
                 Repeater {
+                    id: all
                     model: ws.desktops
                     Item {
                         id: cellItem
@@ -234,14 +210,16 @@ Item {
                         required property int index
                         readonly property bool isActive: index === ws.active
                         readonly property string state: modelData.letter.toLowerCase()
-                        width: ws.cell
-                        height: ws.cell
+                        // A name gets the room it needs.
+                        width: Math.max(ws.height - 4, name.implicitWidth + 18)
+                        height: parent.height
                         Label {
+                            id: name
                             anchors.centerIn: parent
                             text: cellItem.modelData.name
-                            font.pixelSize: Theme.textSmall
-                            weight: cellItem.isActive ? Font.DemiBold : Font.Normal
-                            color: cellItem.isActive ? Colors.onAccent : cellItem.state === "u" ? Colors.red : cellItem.state === "o" ? Colors.ink : Colors.faint
+                            font.pixelSize: Theme.textBar
+                            weight: cellItem.isActive ? 600 : Font.Normal
+                            color: cellItem.isActive ? Colors.glassInk : cellItem.state === "u" ? Colors.red : cellItem.state === "o" ? Colors.glassDim : Colors.faint
                         }
                         MouseArea {
                             anchors.fill: parent
@@ -263,7 +241,7 @@ Item {
 
     Component {
         id: windowC
-        Group {
+        BarPiece {
             id: win
             band: root.band
             readonly property var toplevel: ToplevelManager.activeToplevel
@@ -284,8 +262,8 @@ Item {
                 Label {
                     Layout.fillWidth: true
                     text: Theme.clip(win.title)
-                    color: Colors.dim
-                    font.pixelSize: Theme.textSmall + 1
+                    color: Colors.glassDim
+                    font.pixelSize: Theme.textBar
                 }
             }
         }
@@ -293,11 +271,11 @@ Item {
 
     Component {
         id: recordingC
-        Group {
+        BarPiece {
             band: root.band
             shown: Recorder.recording
             implicitWidth: recRow.implicitWidth + 20
-            color: Colors.alpha(Colors.red, 0.16)
+            fill: Colors.alpha(Colors.red, 0.16)
             RowLayout {
                 id: recRow
                 anchors.centerIn: parent
@@ -322,7 +300,7 @@ Item {
                 }
                 Label {
                     text: Recorder.format(Recorder.elapsed) + " stop"
-                    font.pixelSize: Theme.textSmall
+                    font.pixelSize: Theme.textBar
                     color: Colors.red
                 }
             }
@@ -336,7 +314,7 @@ Item {
 
     Component {
         id: trayC
-        Group {
+        BarPiece {
             id: tray
             band: root.band
             shown: SystemTray.items.values.length > 0
@@ -377,120 +355,48 @@ Item {
         }
     }
 
+    // The icons of Config.barStatus, a slice each. The section of one comes out of it (Controls.qml).
     Component {
         id: statusC
-        Group {
+        Row {
             id: status
-            band: root.band
+            property bool shown: true
             Component.onCompleted: root.statusItem = status
-            // Each icon with its part of the group, cut half way to the next one: {w, at, from, to, more}: its width, the middle of the icon,
-            // what is on it with a little room (from, to) and where a second icon is.
-            readonly property var slices: {
-                const parts = [["quiet", quietAt], ["network", netAt, vpnAt], ["bluetooth", bluetoothAt], ["levels", soundAt, micAt], ["battery", batteryAt]].filter(p => p[1].visible);
+            spacing: Theme.barInset
+            readonly property var names: Config.barStatus.filter(n => Switches.all[n]?.sheet && (Switches.all[n].there ?? true))
+            // {x, w} of each, for the controls.
+            readonly property var places: {
                 const found = {};
-                let from = 0;
-                parts.forEach(([name, first, more], i) => {
-                    const last = more?.visible ? more : first, next = parts[i + 1]?.[1];
-                    const to = next ? statusRow.x + (last.x + last.width + next.x) / 2 : width;
-                    found[name] = {
-                        w: to - from,
-                        at: statusRow.x + first.x + 8 - from,
-                        from: statusRow.x + first.x - 6 - from,
-                        to: statusRow.x + last.x + last.width + 6 - from,
-                        more: more ? statusRow.x + more.x - from : 0
-                    };
-                    from = to;
-                });
+                for (let i = 0; i < slices.count; i++) {
+                    const s = slices.itemAt(i);
+                    if (s)
+                        found[s.name] = {
+                            x: s.x,
+                            w: s.width
+                        };
+                }
                 return found;
             }
-            readonly property var battery: UPower.displayDevice
-            readonly property bool hasBattery: battery?.isLaptopBattery ?? false
-            readonly property bool charging: battery?.state === UPowerDeviceState.Charging || battery?.state === UPowerDeviceState.FullyCharged
-            implicitWidth: statusRow.implicitWidth + 28
-            color: statusMouse.containsMouse ? Colors.barHover : root.band ? "transparent" : Colors.bar
-            RowLayout {
-                id: statusRow
-                anchors.centerIn: parent
-                spacing: 16
-                Icon {
-                    id: quietAt
-                    visible: Config.doNotDisturb
-                    name: "bell-off"
-                    color: Colors.yellow
-                }
-                Icon {
-                    id: netAt
-                    name: Network.wired ? "plug" : Network.status.wifi && Network.primary ? "wifi" : "wifi-off"
-                    color: Network.primary ? Colors.ink : Colors.faint
-                }
-                // One icon family in the group: a nerd glyph here read as a stray shape.
-                Icon {
-                    id: vpnAt
-                    visible: Network.vpn !== null
-                    name: "shield-check"
-                    color: Colors.accent
-                }
-                Icon {
-                    id: bluetoothAt
-                    visible: Bt.enabled
-                    name: "bluetooth"
-                }
-                // A value sits close to its icon and takes only its own width, so every gap
-                // in the group is the same; the group grows by a digit only at 10 and 100.
-                RowLayout {
-                    id: soundAt
-                    spacing: 5
-                    Icon {
-                        name: Audio.muted ? "volume-x" : "volume"
-                        color: Audio.muted ? Colors.faint : Colors.ink
-                    }
-                    Label {
-                        text: Audio.volume
-                        font.pixelSize: Theme.textSmall
-                        color: Audio.muted ? Colors.faint : Colors.ink
-                    }
-                }
-                Icon {
-                    id: micAt
-                    visible: Audio.micMuted
-                    name: "mic-off"
-                    color: Colors.yellow
-                }
-                RowLayout {
-                    id: batteryAt
-                    visible: status.hasBattery
-                    spacing: 5
-                    // One battery shape; charging shows in green. The split charging icon read as "(5)" at 16 px.
-                    Icon {
-                        name: "battery"
-                        color: status.charging ? Colors.green : status.battery.percentage * 100 < Config.batteryLow ? Colors.red : Colors.ink
-                    }
-                    Label {
-                        text: Math.round((status.battery?.percentage ?? 0) * 100)
-                        font.pixelSize: Theme.textSmall
-                    }
-                }
-            }
-            MouseArea {
-                id: statusMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                // The piece of the icon under the pointer opens.
-                onClicked: m => {
-                    let x = 0;
-                    for (const name in status.slices) {
-                        x += status.slices[name].w;
-                        if (m.x <= x) {
-                            // The bell is a switch: it opens nothing.
-                            if (name !== "quiet")
-                                ShellState.section = name;
-                            break;
+            Repeater {
+                id: slices
+                model: status.names
+                StatusSlice {
+                    required property string modelData
+                    name: modelData
+                    band: root.band
+                    awake: root.out > 0
+                    chosen: awake && ShellState.panel === "controls" && ShellState.section === name
+                    onPressed: {
+                        const here = ShellState.panel === "controls" && awake;
+                        if (here && ShellState.section === name) {
+                            ShellState.close();
+                            return;
                         }
+                        ShellState.section = name;
+                        if (!here)
+                            root.openFrom("controls", status);
                     }
-                    root.openFrom("controls", status);
                 }
-                onWheel: w => Audio.setVolume(Audio.volume + (w.angleDelta.y > 0 ? 5 : -5))
             }
         }
     }
@@ -498,7 +404,7 @@ Item {
     // Optional: add "weather" to Config.bar; needs Config.weatherLocation.
     Component {
         id: weatherC
-        Group {
+        BarPiece {
             band: root.band
             shown: Weather.ready
             implicitWidth: weatherRow.implicitWidth + 20
@@ -509,11 +415,11 @@ Item {
                 Glyph {
                     text: Weather.glyph
                     size: 16
-                    color: Colors.accent
+                    color: Colors.glassBright
                 }
                 Label {
                     text: Math.round(Weather.temperature) + "°"
-                    font.pixelSize: Theme.textSmall
+                    font.pixelSize: Theme.textBar
                 }
             }
         }
@@ -522,11 +428,11 @@ Item {
     // A dot for each capture device in use: mic, camera.
     Component {
         id: privacyC
-        Group {
+        BarPiece {
             band: root.band
             shown: Privacy.active
             implicitWidth: privacyRow.implicitWidth + 20
-            color: Colors.alpha(Colors.yellow, 0.16)
+            fill: Colors.alpha(Colors.yellow, 0.16)
             RowLayout {
                 id: privacyRow
                 anchors.centerIn: parent
@@ -550,7 +456,7 @@ Item {
     // CPU and memory readout; the dashboard's System tab has the details.
     Component {
         id: statsC
-        Group {
+        BarPiece {
             id: stats
             band: root.band
             readonly property bool numbers: Config.showStats && root.width > 1100
@@ -558,7 +464,7 @@ Item {
             readonly property var parts: watched ? SystemStats.attention.slice(0, 2) : []
             shown: numbers || parts.length > 0
             implicitWidth: statsRow.implicitWidth + 20
-            color: statsMouse.containsMouse ? Colors.barHover : root.band ? "transparent" : Colors.bar
+            over: statsMouse.containsMouse
             // Readings run only for what shows: every 2 s for the numbers, every 10 s to watch.
             property int asUser: 0
             property int asWatcher: 0
@@ -580,24 +486,24 @@ Item {
                     visible: stats.numbers
                     text: "󰍛"
                     size: 16
-                    color: Colors.accent
+                    color: Colors.glassBright
                 }
                 Label {
                     visible: stats.numbers
                     text: Math.round(SystemStats.cpu) + "%"
-                    font.pixelSize: Theme.textSmall
+                    font.pixelSize: Theme.textBar
                 }
                 Glyph {
                     visible: stats.numbers
                     Layout.leftMargin: 6 // sets the pair apart from the CPU value
                     text: "󰘚"
                     size: 16
-                    color: Colors.accent
+                    color: Colors.glassBright
                 }
                 Label {
                     visible: stats.numbers
                     text: SystemStats.memUsed.toFixed(1) + "G"
-                    font.pixelSize: Theme.textSmall
+                    font.pixelSize: Theme.textBar
                 }
                 // A part shows up only while it is busy or nearly full.
                 Repeater {
@@ -614,13 +520,13 @@ Item {
                         spacing: 6
                         Label {
                             text: Theme.clip(part.info.name)
-                            color: Colors.dim
-                            font.pixelSize: Theme.textSmall
+                            color: Colors.glassDim
+                            font.pixelSize: Theme.textBar
                         }
                         Label {
                             text: part.info.value
                             color: [Colors.ink, Colors.yellow, Colors.red][part.info.level]
-                            font.pixelSize: Theme.textSmall
+                            font.pixelSize: Theme.textBar
                         }
                     }
                 }
@@ -641,17 +547,17 @@ Item {
     // Authenticator: accent while the vault is unlocked; right click locks it.
     Component {
         id: authixC
-        Group {
+        BarPiece {
             id: shield
             band: root.band
             shown: Authix.available
             implicitWidth: implicitHeight
-            color: shieldMouse.containsMouse ? Colors.barHover : root.band ? "transparent" : Colors.bar
+            over: shieldMouse.containsMouse
             Glyph {
                 anchors.centerIn: parent
                 name: "shield_lock"
                 size: 17
-                color: Authix.initialized && !Authix.locked ? Colors.accent : Colors.ink
+                color: Authix.initialized && !Authix.locked ? Colors.glassBright : Colors.ink
             }
             MouseArea {
                 id: shieldMouse
@@ -666,16 +572,16 @@ Item {
 
     Component {
         id: notificationsC
-        Group {
+        BarPiece {
             id: bell
             band: root.band
             implicitWidth: implicitHeight
-            color: bellMouse.containsMouse ? Colors.barHover : root.band ? "transparent" : Colors.bar
+            over: bellMouse.containsMouse
             // Unread notifications tint the bell with the accent.
             Icon {
                 anchors.centerIn: parent
                 name: Config.doNotDisturb ? "bell-off" : "bell"
-                color: Notifs.count > 0 && !Config.doNotDisturb ? Colors.accent : Colors.ink
+                color: Notifs.count > 0 && !Config.doNotDisturb ? Colors.glassBright : Colors.ink
             }
             MouseArea {
                 id: bellMouse
@@ -689,11 +595,11 @@ Item {
 
     Component {
         id: powerC
-        Group {
+        BarPiece {
             id: power
             band: root.band
             implicitWidth: implicitHeight
-            color: powerMouse.containsMouse ? Colors.barHover : root.band ? "transparent" : Colors.bar
+            over: powerMouse.containsMouse
             Icon {
                 anchors.centerIn: parent
                 name: "power"

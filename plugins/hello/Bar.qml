@@ -7,13 +7,13 @@ Rectangle {
     property bool shown: true
     implicitWidth: text.implicitWidth + 20
     implicitHeight: Theme.barGroup
-    radius: Theme.radiusGroup
+    radius: Theme.radiusBar
     color: Colors.bar
     Label {
         id: text
         anchors.centerIn: parent
         text: "hello"
         mono: true
-        font.pixelSize: Theme.textSmall
+        font.pixelSize: Theme.textBar
     }
 }

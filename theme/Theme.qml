@@ -32,6 +32,7 @@ Singleton {
     readonly property int gap: 8
 
     readonly property int textHint: Math.round(11 * Config.textScale)
+    readonly property int textBar: Math.round(Config.barText * Config.textScale)
     readonly property int textSmall: Math.round(12 * Config.textScale)
     readonly property int textBody: Math.round(14 * Config.textScale)
     readonly property int textLarge: Math.round(16 * Config.textScale)
@@ -49,6 +50,8 @@ Singleton {
     // The cut between the slices of a sheet (the wallpaper ribbon, the launcher).
     readonly property real tan: Math.tan(Config.pickerSlant * Math.PI / 180)
     readonly property int radiusPiece: Config.pieceRadius
+    // A slice as low as the bar has corners as much smaller, as the island at rest.
+    readonly property real radiusBar: radiusPiece * Math.min(1, barGroup / Math.max(1, Config.islandHeight * Config.textScale))
     // The same for what is chosen: only a little.
     readonly property real tanChosen: Math.tan(Config.chosenSlant * Math.PI / 180)
     // The cut that is `e` steps from the middle of the chosen one: its own two (0.5) are the least slanted.

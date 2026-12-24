@@ -90,6 +90,6 @@ Singleton {
     readonly property color glassChosen: Qt.hsla(Math.max(0, container.hslHue), Math.min(light ? 0.4 : 0.32, container.hslSaturation), light ? Math.max(0.72, Math.min(0.8, container.hslLightness)) : Math.min(0.37, container.hslLightness), 1)
 
     readonly property color panel: alpha(layer1, Config.panelOpacity)
-    readonly property color bar: alpha(layer1, Config.barOpacity)
-    readonly property color barHover: alpha(layer2, Math.max(Config.barOpacity, 0.6))
+    readonly property color bar: alpha(raised, light ? (1 + Config.barOpacity) / 2 : Config.barOpacity)
+    readonly property color barHover: alpha(mix(raised, glassInk, 0.14), Math.max(Config.barOpacity, 0.6))
 }

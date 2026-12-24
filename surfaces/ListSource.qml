@@ -9,6 +9,7 @@ Column {
     id: root
     property var panel
     spacing: panel.gap
+    readonly property real wish: Math.max(0, ...[...children].map(c => c.wish ?? 0))
     Repeater {
         model: Audio.sinks.concat(Audio.sources)
         ControlRow {
@@ -17,10 +18,10 @@ Column {
             readonly property int nth: modelData.isSink ? index : index - Audio.sinks.length
             panel: root.panel
             key: nth > 8 ? "" : modelData.isSink ? String(nth + 1) : "!@#$%^&*(".charAt(nth)
-            icon: live ? "check" : ""
+            icon: !modelData.isSink ? "mic" : /head|ear|bud|bluez/i.test(modelData.name + modelData.description) ? "headphones" : "speaker"
             live: modelData === (modelData.isSink ? Audio.sink : Audio.source)
             words: modelData.description || modelData.name
-            about: modelData.isSink ? "output" : "input"
+            about: live ? "in use" : ""
             onUsed: {
                 if (modelData.isSink)
                     Pipewire.preferredDefaultAudioSink = modelData;

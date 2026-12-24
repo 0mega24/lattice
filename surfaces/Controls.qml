@@ -1,14 +1,12 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell.Services.UPower
 import qs.config
 import qs.theme
 import qs.services
 import qs.components
 
-// The status group of the bar, grown where it stands: it gets longer to the left, for the switches, and slices of glass come out
-// below it for what the open icon has. What was in the bar stays at its place with its figures. Group and slices are cut by
-// one slant, so both their sides are one line from the bar down and every gap is even.
+// The controls: the status line of the bar with the rest of its icons. The slices of the bar stay as they are; the switches and what
+// is not in the bar come out to their left. The icon that is open has its section below it (ControlSheet), on the same slant.
 // It covers the window, so the places are those of the bar.
 Item {
     id: root
@@ -24,258 +22,84 @@ Item {
         return a + (b - a) * t;
     }
 
-    readonly property var battery: UPower.displayDevice
-    readonly property bool hasBattery: battery?.isLaptopBattery ?? false
-    readonly property bool charging: battery?.state === UPowerDeviceState.Charging || battery?.state === UPowerDeviceState.FullyCharged
-    readonly property real charge: battery?.percentage ?? 0
-    readonly property color chargeTone: charging ? Colors.green : charge * 100 < Config.batteryLow ? Colors.red : Colors.ink
-
-    // Every piece there is, by name: its key and icon, whether it works or is on, and what a press does. One with a sheet
-    // opens that. `tone` is its colour in the bar, `figure` and `more` what stands beside it there, `there` whether it can be used.
-    readonly property var pieces: ({
-            record: {
-                key: "x",
-                icon: "record",
-                on: true,
-                fill: Colors.red,
-                act: () => Recorder.stop()
-            },
-            quiet: {
-                key: "d",
-                icon: "bell-off",
-                on: Config.doNotDisturb,
-                tone: Config.doNotDisturb ? Colors.yellow : Colors.ink,
-                act: () => Config.doNotDisturb = !Config.doNotDisturb
-            },
-            night: {
-                key: "n",
-                icon: "moon",
-                on: Config.nightLight,
-                there: NightLight.available,
-                act: () => Config.nightLight = !Config.nightLight
-            },
-            awake: {
-                key: "c",
-                icon: "coffee",
-                on: ShellState.caffeine,
-                act: () => ShellState.caffeine = !ShellState.caffeine
-            },
-            mode: {
-                key: "t",
-                icon: "contrast",
-                on: Config.mode === "light",
-                act: () => Config.mode = Config.mode === "light" ? "dark" : "light"
-            },
-            // power-profiles-daemon: saver, balanced, performance in turn.
-            profile: {
-                key: "o",
-                icon: "activity",
-                on: PowerProfiles.profile !== PowerProfile.Balanced,
-                there: Extras.hasPowerProfiles,
-                act: () => {
-                    const order = [PowerProfile.PowerSaver, PowerProfile.Balanced].concat(PowerProfiles.hasPerformanceProfile ? [PowerProfile.Performance] : []);
-                    PowerProfiles.profile = order[(order.indexOf(PowerProfiles.profile) + 1) % order.length];
-                }
-            },
-            keyboard: {
-                key: "i",
-                icon: "keyboard",
-                on: Extras.keyboard,
-                there: Extras.hasWtype,
-                act: () => Extras.keyboard = !Extras.keyboard
-            },
-            lock: {
-                key: "L",
-                icon: "lock",
-                act: () => {
-                    ShellState.close();
-                    Session.lock();
-                }
-            },
-            keys: {
-                key: "?",
-                icon: "command",
-                act: () => ShellState.go("keys")
-            },
-            settings: {
-                key: ",",
-                icon: "settings",
-                act: () => root.settings(0)
-            },
-            power: {
-                key: "p",
-                icon: "power",
-                act: () => ShellState.go("session")
-            },
-            network: {
-                key: "w",
-                icon: Network.wired ? "plug" : Network.status.wifi && Network.primary ? "wifi" : "wifi-off",
-                on: Network.primary !== null,
-                tone: Network.primary ? Colors.ink : Colors.faint,
-                more: Network.vpn ? ["shield-check", Colors.accent] : null,
-                sheet: networkC
-            },
-            bluetooth: {
-                key: "b",
-                icon: "bluetooth",
-                on: Bt.enabled,
-                sheet: bluetoothC
-            },
-            source: {
-                key: "u",
-                icon: /head|ear|bud|bluez/i.test((Audio.sink?.name ?? "") + (Audio.sink?.description ?? "")) ? "headphones" : "speaker",
-                on: Audio.sink !== null,
-                sheet: sourceC
-            },
-            levels: {
-                key: "a",
-                icon: Audio.muted ? "volume-x" : "volume",
-                on: !Audio.muted,
-                tone: Audio.muted ? Colors.faint : Colors.ink,
-                figure: Audio.volume,
-                more: Audio.micMuted ? ["mic-off", Colors.yellow] : null,
-                sheet: levelsC
-            },
-            battery: {
-                key: "y",
-                icon: "battery",
-                on: true,
-                tone: chargeTone,
-                figure: Math.round(charge * 100),
-                there: hasBattery,
-                sheet: batteryC
-            }
-        })
-    // Config.controls lists the pieces by name, in order (data/settings.json).
-    readonly property var names: (Recorder.recording ? ["record"] : []).concat(Config.controls.filter(n => pieces[n] && (pieces[n].there ?? true)))
-    readonly property string open: names.includes(ShellState.section) && pieces[ShellState.section].sheet ? ShellState.section : names.find(n => pieces[n].sheet) ?? ""
+    readonly property var pieces: Switches.all
+    // In the bar (Config.barStatus), and what comes out beside it (Config.controls), by name and in order.
+    readonly property var still: bar?.statusItem?.names ?? []
+    readonly property var extra: (Recorder.recording ? ["record"] : []).concat(Config.controls.filter(n => pieces[n] && (pieces[n].there ?? true) && !still.includes(n)))
+    readonly property var names: extra.concat(still)
+    readonly property string open: names.includes(ShellState.section) && pieces[ShellState.section].sheet ? ShellState.section : ""
     // Where the keys are: the open piece, or a switch.
     property string at: ""
-    Component.onCompleted: at = open
+    Component.onCompleted: {
+        if (open === "")
+            ShellState.section = names.find(n => pieces[n].sheet) ?? "";
+        at = open;
+    }
     onOpenChanged: {
         chosen = null;
         at = open;
     }
 
-    // Where each piece is, counted from the right end, which does not move. One that is in the bar is as wide as there. The
-    // switches begin at the left side, so what is left over is between them and the rest.
-    // It is told as {x, w, at, from, to, more}, without the room that the ends of the group have, so nothing here moves when one more icon
-    // comes into the bar. A switch is as wide as the others.
-    readonly property var starts: {
-        const found = {};
-        let x = end - (bar?.statusItem?.width ?? 0);
-        const slices = bar?.slices ?? {};
-        for (const n in slices) {
-            const s = slices[n], turns = pieces[n].sheet === undefined;
-            const cut = turns ? s.at - fold / 2 : s.from - 2;
-            found[n] = {
-                x: x + cut,
-                w: turns ? fold : s.w - cut,
-                at: s.at - cut,
-                from: s.from - cut,
-                to: s.to - cut,
-                more: s.more - cut
-            };
-            x += s.w;
-        }
-        return found;
-    }
-    // The ground of a piece ends this far inside it.
-    readonly property real inset: 4
-    readonly property real end: bar?.statusEnd ?? width - Theme.barInset
-    readonly property real apart: 12
-    readonly property int switches: names.filter(n => !pieces[n].sheet).length
-    readonly property real needed: names.reduce((sum, n) => sum + (starts[n]?.w ?? fold), switches ? apart : 0)
-    readonly property real wide: Math.min(Math.max(needed, Config.controlsWidth * Config.textScale), end - Theme.barInset)
+    // Where each slice is now: {x, w}.
+    readonly property real start: bar?.statusStart ?? width - Theme.barInset
     readonly property var places: {
         const found = {};
-        let x = end;
-        for (let i = names.length - 1; i >= 0; i--) {
-            const n = names[i], w = starts[n]?.w ?? fold;
-            if (i === switches - 1 && names.slice(0, switches).every(n => !pieces[n].sheet))
-                x -= apart + wide - needed;
-            x -= w;
-            const from = starts[n] && pieces[n].sheet ? starts[n].from : (w - 28) / 2;
+        for (const n of still)
+            found[n] = bar.statusItem.places[n] ? {
+                x: start + bar.statusItem.places[n].x,
+                w: bar.statusItem.places[n].w
+            } : undefined;
+        let x = start;
+        for (let i = extra.length - 1; i >= 0; i--) {
+            const n = extra[i], w = slices.itemAt(i)?.implicitWidth ?? fold;
+            // The switches stand a little apart from what has a section.
+            x -= w + Theme.barInset + (i < extra.length - 1 && !pieces[n].sheet !== !pieces[extra[i + 1]].sheet ? 2 * Theme.barInset : 0);
+            // They come out from behind the first slice of the bar.
             found[n] = {
-                x,
-                w,
-                from,
-                wide: starts[n] && pieces[n].sheet ? starts[n].to - from : 28
+                x: mix(start - w, x, shown),
+                w
             };
         }
         return found;
     }
-    readonly property real reach: mix(end - (bar?.statusItem?.width ?? 0), end - wide, shown)
+    readonly property real reach: places[names[0]]?.x ?? start
 
-    readonly property bool band: bar?.band ?? false
-    // The sheet begins below the bar, which is taller in monocle.
-    readonly property real head: band ? Theme.barHeight + Theme.windowGap - (bar?.groupY ?? 0) : Theme.barGroup
-    // The one slant of it all: how far something at this height, from the top of the group, is to the side.
-    readonly property real tan: Theme.tanChosen * shown
+    // The one slant of it all: how far something at this height, from the top of the bar's slices, is to the side.
+    readonly property real tan: Theme.tanChosen
     function lean(y) {
         return -tan * (y - Theme.barGroup / 2);
     }
-    // The solid bar of monocle is the ground there.
-    Piece {
-        x: root.reach
-        y: root.high
-        width: root.end - x
-        height: Theme.barGroup
-        before: root.tan
-        radius: Theme.radiusGroup
-        color: root.band ? "transparent" : Colors.blend(Colors.bar, Colors.glass, root.shown)
+    // The sections begin below the bar, which is taller in monocle.
+    readonly property real head: bar?.band ? Theme.barHeight + Theme.windowGap - (bar?.groupY ?? 0) : Theme.barGroup
+    Repeater {
+        id: sheets
+        model: root.names.filter(n => root.pieces[n].sheet)
+        ControlSheet {
+            panel: root
+        }
     }
-    // Clicks between the parts stay here.
-    MouseArea {
-        x: root.reach + root.lean(root.head + sheet.deep)
-        y: root.high
-        width: root.end - x
-        height: root.head + sheet.deep
-        onWheel: w => w.accepted = true
+    readonly property Item sheet: {
+        for (let i = 0; i < sheets.count; i++)
+            if (sheets.itemAt(i)?.name === open)
+                return sheets.itemAt(i);
+        return null;
     }
-    ControlSheet {
-        id: sheet
-        // It is laid out at its final width from the start.
-        x: root.end - root.wide
-        y: root.high + root.head
-        width: root.wide
-        panel: root
-    }
-    Item {
-        x: root.reach
-        y: root.high
-        width: root.end - x
-        height: Theme.barGroup
-        clip: root.shown < 1
-        Item {
-            x: -root.reach
-            // Under the icon that is open; it glides to the next one.
-            Piece {
-                readonly property var place: root.places[root.open] ?? null
-                x: (place?.x ?? 0) + (place?.from ?? 0)
-                y: root.inset
-                width: place?.wide ?? 0
-                height: Theme.barGroup - 2 * y
-                before: root.tan
-                radius: Theme.inner(Theme.radiusGroup, 4)
-                color: Colors.glassChosen
-                opacity: root.shown
-                visible: place !== null
-                Behavior on x {
-                    enabled: root.shown === 1
-                    Glide {}
-                }
-                Behavior on width {
-                    enabled: root.shown === 1
-                    Glide {}
-                }
-            }
-            Repeater {
-                model: root.names
-                ControlPiece {
-                    panel: root
-                }
-            }
+    Repeater {
+        id: slices
+        model: root.extra
+        StatusSlice {
+            required property string modelData
+            name: modelData
+            x: root.places[name]?.x ?? 0
+            y: root.high
+            width: implicitWidth
+            height: implicitHeight
+            opacity: root.shown
+            band: root.bar?.band ?? false
+            awake: true
+            chosen: root.open === name
+            focused: root.at === name && !what.sheet
+            onPressed: root.press(name)
         }
     }
 
@@ -311,7 +135,7 @@ Item {
     }
     function handleKey(event) {
         const k = event.key, control = event.modifiers & Qt.ControlModifier;
-        const all = at === open ? targets(sheet.body) : [];
+        const all = at === open ? targets(sheet?.body) : [];
         // The sheet is of columns or of rows; the first column has the keys at once.
         const columns = all.length > 0 && all.every(t => t.tall);
         const now = all.includes(chosen) ? chosen : columns ? all[0] : null;
@@ -323,7 +147,7 @@ Item {
         } else if (up || down) {
             const to = all.indexOf(now) + (up ? -1 : 1);
             chosen = to < 0 ? null : all[Math.min(to, all.length - 1)] ?? null;
-            sheet.reveal(chosen);
+            sheet?.reveal(chosen);
         } else if (back || next) {
             // Past the columns to the next piece.
             const to = all.indexOf(now) + (next ? 1 : -1);
@@ -371,37 +195,5 @@ Item {
     function settings(tab) {
         ShellState.settingsTab = tab;
         ShellState.go("settings");
-    }
-
-    Component {
-        id: networkC
-        ListNetwork {
-            panel: sheet
-            onDone: root.parent.forceActiveFocus()
-        }
-    }
-    Component {
-        id: bluetoothC
-        ListBluetooth {
-            panel: sheet
-        }
-    }
-    Component {
-        id: sourceC
-        ListSource {
-            panel: sheet
-        }
-    }
-    Component {
-        id: levelsC
-        ControlLevels {
-            panel: sheet
-        }
-    }
-    Component {
-        id: batteryC
-        ListBattery {
-            panel: sheet
-        }
     }
 }

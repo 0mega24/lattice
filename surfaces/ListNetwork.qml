@@ -10,6 +10,7 @@ Column {
     id: root
     property var panel
     spacing: panel.gap
+    readonly property real wish: Math.max(0, ...[...children].map(c => c.wish ?? 0))
     // The password gives the keys back to the panel.
     signal done
     // The network that waits for a password, if any.
@@ -24,18 +25,29 @@ Column {
     }
     Component.onCompleted: scan()
 
-    ControlRow {
+    ControlPack {
         panel: root.panel
-        key: "r"
-        icon: "wifi"
-        words: "Wi-Fi"
-        about: Network.status.wifi ? "on" : "off"
-        live: Network.status.wifi === true
-        enabled: Network.status.hasWifi === true && !Network.busy
-        onUsed: Network.run({
-            action: "radio",
-            enabled: !Network.status.wifi
-        })
+        ControlRow {
+            panel: root.panel
+            key: "r"
+            icon: "wifi"
+            words: "Wi-Fi"
+            about: Network.status.wifi ? "on" : "off"
+            live: Network.status.wifi === true
+            enabled: Network.status.hasWifi === true && !Network.busy
+            onUsed: Network.run({
+                action: "radio",
+                enabled: !Network.status.wifi
+            })
+        }
+        ControlRow {
+            panel: root.panel
+            key: "s"
+            icon: "rotate"
+            words: Network.busy ? "Working" : "Scan"
+            enabled: Network.status.wifi === true && !Network.busy
+            onUsed: root.scan()
+        }
     }
     Label {
         id: trouble
@@ -60,7 +72,7 @@ Column {
             key: index === 0 ? "v" : ""
             icon: "shield"
             words: modelData.name
-            about: modelData.active ? "VPN on" : "VPN off"
+            about: modelData.active ? "on" : "off"
             live: !!modelData.active
             enabled: !Network.busy
             onUsed: Network.run({
@@ -77,10 +89,12 @@ Column {
             id: one
             required property var modelData
             required property int index
+            readonly property real wish: Math.max(row.wish, asks ? 260 : 0)
             readonly property bool asks: root.asking?.ssid === modelData.ssid
             width: root.width
             spacing: root.panel.gap
             ControlRow {
+                id: row
                 panel: root.panel
                 key: one.index < 9 ? String(one.index + 1) : ""
                 icon: one.modelData.active ? "check" : ""
@@ -131,13 +145,5 @@ Column {
                 }
             }
         }
-    }
-    ControlRow {
-        panel: root.panel
-        key: "s"
-        icon: "rotate"
-        words: Network.busy ? "Working" : "Scan again"
-        enabled: Network.status.wifi === true && !Network.busy
-        onUsed: root.scan()
     }
 }

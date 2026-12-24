@@ -15,7 +15,7 @@ here and on the page, then the next part. Beads: epic lattice-tay.
 - [x] 2 Launcher (tay.28), live, approved
 - [x] 3 Lock screen (tay.29), live, approved
 - [x] 4 Screenshot tool (tay.30), live (PR 83), waits for an opinion
-- [ ] 5 Bar and island (tay.31): island live, bar after the new Shale
+- [ ] 5 Bar and island (tay.31): island done, the look of the bar live and waits for an opinion; its Shale parts after the new Shale
 - [ ] 6 Controls, Wi-Fi, Bluetooth, sound (tay.32): live, waits for an opinion
 - [ ] 7 Notifications (tay.33)
 - [ ] 8 Dashboard and system readout (tay.34)
@@ -73,13 +73,14 @@ Read off the three finished parts. A new part has to pass all of them.
   the password after the choice; the battery is for laptops only. No glass at the edge either: the music is laid out as
   the open song of the island (cover, title, line, buttons below), plain on the blur; messages, battery and power are a
   quiet line in the other corner.
-- **Controls.** The status group of the bar grows where it stands: longer to the left for the switches, and slices of glass come out
-  below it for what the open icon has. Icons and figures that were in the bar do not move, and the bar gets no thicker. Everything from
-  the bar down is cut by one upright slant, so both sides are one line and every gap is even. A network, a device, an output is a
-  slice; the levels are narrow leaning sliders on one slice. A switch that is on is filled; the open icon has the chosen ground, and that
-  glides. Every section has the same width and the same place. Tried and dropped: a card with tiles, a list of all, loose pieces that get
-  wide, a sheet with a gap below loose icons ("too isolated"), one straight panel ("loses the slants"), slices that lean across (the gap
-  below the bar grows), a line as thick as the launcher's ("too wide and too thick").
+- **Bar.** One line of slices of glass (`BarPiece`), all cut by the one slant, with the corners and the text size of the island. What is
+  active has the chosen ground, never a block of the bare accent. The slices of the status icons are always there, one each.
+- **Controls.** Not a panel: the switches and the rest of the icons come out beside the status slices, and the open icon has its section
+  below it. The right side of a section goes on where that of its icon ends, on the same slant. **Each section is as wide as its content
+  needs** (at most `controlsWidth`), and short things share a line (`ControlPack`): so all have the same density and none has empty
+  glass. The levels are narrow leaning sliders. A switch that is on is filled. Tried and dropped: a card with tiles, a list of all,
+  loose pieces that get wide, a sheet below loose round icons ("too isolated"), one straight panel ("loses the slants"), slices that
+  lean across (the gap below the bar grows), a line as thick as the launcher's, and one width for every section ("flattening everything").
 
 ## Tried and dropped
 
@@ -101,7 +102,7 @@ screenshot tool.
    stays under the pointer and is handled there (mute, line, next output), no old panel; the accent is in the colon; the glass can go
    (`islandGlass`); the cover is there while music plays (`islandArt`). The island is where small changes of state are told
    (`ShellState.tell`, `services/Changes.qml`, `islandNews`): a new part tells its changes there, not with `notify-send`.
-3. Part 6, the controls: live, waits for an opinion (`controls...` settings). The bar's own piece grows, with upright levels. Volume per program, leaving a network, forgetting a
+3. Part 6, the controls: live, waits for an opinion (`controls...` settings). With the look of the bar (part 5), done together: a section under an old bar looked strange. Volume per program, leaving a network, forgetting a
    device, direct switches, long lists and the recording are back; the uptime goes to the dashboard (8).
 4. The parts that hardly need Shale, one at a time: 7, 8, 11, 12 and the settings half of 9.
 5. The move to the new Shale, when the user says it is finished. It moves up when Shale is finished earlier.

@@ -83,7 +83,8 @@ when the configuration is built:
 | `weatherLocation` | text | `""` | A place name for open-meteo, for example "Berlin". Empty turns weather off. |
 | `notesFile` | path | `"~/notes/lattice.md"` | The notes file of the dashboard work tab. |
 | `terminal` | path | `"~/.config/shale/terminal.sh"` | The command that opens a terminal. |
-| `controls` | `"quiet"`, `"night"`, `"awake"`, `"mode"`, `"network"`, `"bluetooth"`, `"source"`, `"levels"`, `"battery"`, `"profile"`, `"keyboard"`, `"lock"`, `"keys"`, `"settings"`, `"power"` | `["quiet","night","awake","mode","source","network","bluetooth","levels","battery"]` | What the status group of the bar grows into, in order. The letter of one that is not in the row works too. space turns one on or off, h / l move it. |
+| `controls` | `"quiet"`, `"night"`, `"awake"`, `"mode"`, `"network"`, `"bluetooth"`, `"source"`, `"levels"`, `"battery"`, `"profile"`, `"keyboard"`, `"lock"`, `"keys"`, `"settings"`, `"power"` | `["quiet","night","awake","mode","source","network","bluetooth","levels","battery"]` | The icons of the controls, in order. Those in the bar already (barStatus) stay there; the rest comes out to their left. The letter of one that is not in the row works too. space turns one on or off, h / l move it. |
+| `barStatus` | `"network"`, `"bluetooth"`, `"source"`, `"levels"`, `"battery"` | `["network","bluetooth","levels","battery"]` | The status icons that stand in the bar all the time, in order. The rest of the controls comes out beside them. |
 | `controlsLevels` | `"volume"`, `"microphone"`, `"brightness"`, `"programs"` | `["volume","microphone","brightness","programs"]` | The sliders of the levels in the controls, in order. |
 | `launcherModes` | `"windows"`, `"run"`, `"calc"`, `"symbols"`, `"keys"`, `"clipboard"`, `"shell"` | `["windows","run","calc","symbols","keys","clipboard","shell"]` | The prefix modes of the launcher, in the order of its line. Apps (no prefix) are always on. |
 | `dashboardTabs` | `"overview"`, `"system"`, `"storage"`, `"graphics"`, `"processes"`, `"work"` | `["overview","system","storage","graphics","processes","work"]` | The dashboard tabs, in order; keys 1-9 follow it. At least one. |
@@ -102,7 +103,7 @@ when the configuration is built:
 | `dockSize` | 32 to 80 | `44` | The size of an app in the dock. |
 | `weatherEvery` | 10 to 240 | `30` | How often the weather is read. |
 | `launcherRows` | 1 to 8 | `3` | How many rows rise above the launcher line. The rest scrolls sideways. |
-| `controlsWidth` | 240 to 700 | `320` | The least width of the open controls. More icons make them wider. |
+| `controlsWidth` | 240 to 700 | `340` | A section of the controls is as wide as its content needs, and never wider than this. |
 | `controlsHeight` | 32 to 96 | `44` | How tall the rows of the controls are: a row is a little less than this. |
 | `controlsText` | 10 to 24 | `15` | The one size of all words in the controls. The text size of the shell scales it too. |
 | `controlsFold` | 28 to 80 | `34` | How wide an icon of the controls and a level are. |
@@ -211,6 +212,8 @@ when the configuration is built:
 | `showBusy` | bool | `true` | The stats module also shows a processor or graphics card over 80% busy, and a drive over 85% full, only while that lasts. |
 | `barSize` | 26 to 48 | `32` | The height of the groups in the bar. |
 | `barGap` | 0 to 24 | `4` | The space between the bar, the edge of the screen and its groups. |
+| `barText` | 10 to 24 | `15` | The one size of all words in the bar. The island has its own (islandText). |
+| `barPad` | 4 to 24 | `8` | The space at both sides of a status icon with its figure in the bar. |
 | `windowGap` | 0 to 24 | `4` | The outer window gap of Shale (window_gap in its config), so the bar without gaps covers it. |
 | `barTitle` | 0.05 to 0.5 | `0.25` | The most of the screen's width the window title takes in the bar. |
 | `islandClock` | 10 to 28 | `18` | The time in the island, and the number of a level. |
