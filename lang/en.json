@@ -298,6 +298,7 @@
   "keyboard.space": "space",
   "keys.brighter": "brightness up {by}",
   "keys.calculator": "calculator",
+  "keys.chord": "move window: pick a window, then a side",
   "keys.chord.east": "move window right, then pick a side",
   "keys.chord.north": "move window up, then pick a side",
   "keys.chord.south": "move window down, then pick a side",

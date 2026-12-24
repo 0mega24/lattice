@@ -16,6 +16,7 @@ const rules = [
     [/^node -f (west|east|north|south)$/, m => ["focus." + m[1]]],
     [/^node -f next/, () => ["nextWindow"]],
     [/^node (?:focused )?-c$/, () => ["close"]],
+    [/^node --chord$/, () => ["chord"]],
     [/^node --chord (west|east|north|south)$/, m => ["chord." + m[1]]],
     [/^node -v (-?\d+) (-?\d+)$/, m => ["nudge." + (+m[1] < 0 ? "west" : +m[1] > 0 ? "east" : +m[2] < 0 ? "north" : "south")]],
     [/^node -z (left|right|top|bottom) (-?\d+) (-?\d+)$/, m => {

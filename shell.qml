@@ -318,6 +318,7 @@ ShellRoot {
     WhichKey {}
     ConfigErrors {}
     WindowLabels {}
+    MoveKeys {}
     OverviewTitles {}
     Variants {
         model: Shots.pins
