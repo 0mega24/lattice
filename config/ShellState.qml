@@ -33,7 +33,6 @@ Singleton {
     property var news: null
     property int trackPeekSerial: 0
     property int islandSerial: 0 // `latticectl island`
-    property bool edgeOpen: false
     // The piece of the dashboard that is open, by its name in Config.dashboardTabs.
     property string dash: "today"
     // Search text the authenticator starts with (IPC `authix search`).
