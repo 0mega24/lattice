@@ -14,6 +14,7 @@ mod spans;
 mod stats;
 mod sys;
 mod thumbs;
+mod watch;
 mod wayland;
 mod windows;
 
@@ -21,7 +22,7 @@ use std::process::ExitCode;
 use sys::Res;
 
 const HELPERS: &str = "stats network displays windows thumbs spans shalec record screenshot colours \
-                       gowall reload lock-capture pam sleep-lock detach child";
+                       gowall reload lock-capture pam sleep-lock watch detach child";
 
 fn helper(name: &str, args: &[&str]) -> Res<ExitCode> {
     let done = |result: Res| result.map(|()| ExitCode::SUCCESS);
@@ -41,6 +42,7 @@ fn helper(name: &str, args: &[&str]) -> Res<ExitCode> {
         "lock-capture" => done(lock::capture(args)),
         "pam" => done(lock::print_pam(args)),
         "sleep-lock" => done(sleep::run()),
+        "watch" => done(watch::run()),
         "detach" => done(sys::detached(args)),
         "child" => done(sys::child(args)),
         _ => Err(format!("unknown helper \"{name}\"; there are: {HELPERS}").into()),
