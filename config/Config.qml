@@ -151,7 +151,7 @@ Singleton {
     property real overviewDim
     property var controlsLevels
     property real launcherGlass
-    property real bandGlass
+    property real panelOpacity
     property real glassSolid
     property bool launcherBlur
     property string glassShows
@@ -210,7 +210,7 @@ Singleton {
     // fixed.toml: settings that nothing in the shell can change (home-manager, mutableSettings = false).
     property var fixedData: ({})
     readonly property var fixed: Layers.fixedKeys(schema, fixedData)
-    readonly property var base: Layers.layer(schema, home, defaultsData)
+    property var base: ({})
 
     // The text of config.toml, with the user's comments.
     property string written: ""
@@ -224,6 +224,20 @@ Singleton {
         const values = Layers.layer(schema, home, defaultsData, userData, fixedData);
         for (const key of keys)
             root[key] = values[key];
+        base = Layers.standard(schema, home, defaultsData, values);
+        applying = false;
+    }
+    // What follows `key` and was not set apart goes with it.
+    function lead(key) {
+        const followers = schema.filter(s => s.follows === key).map(s => s.key);
+        if (!followers.length)
+            return;
+        const old = base;
+        base = Layers.standard(schema, home, defaultsData, root);
+        applying = true;
+        for (const f of followers)
+            if (!fixed.includes(f) && root[f] === old[f])
+                root[f] = base[f];
         applying = false;
     }
     function save() {
@@ -251,8 +265,10 @@ Singleton {
             applying = true;
             root[key] = Layers.layer(schema, home, fixedData)[key];
             applying = false;
-        } else if (ready)
+        } else if (ready) {
+            lead(key);
             saveTimer.restart();
+        }
     }
     function parse(file, name) {
         try {

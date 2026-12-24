@@ -36,6 +36,12 @@ function expand(spec, value, home) {
     return spec.type === "path" && value.startsWith("~/") ? home + value.slice(1) : value;
 }
 
+// What a setting nobody set is while the one it `follows` has `value`: its own default at that one's default,
+// and with it down to 0 and up to 1. Both defaults lie between 0 and 1.
+function followed(spec, lead, value) {
+    return Math.round(Math.pow(value, Math.log(spec.default) / Math.log(lead.default)) * 100) / 100;
+}
+
 // The values of every setting: the schema default, then each source in order. An object keeps the
 // default of each key a source leaves out.
 function layer(schema, home, ...sources) {
@@ -47,6 +53,21 @@ function layer(schema, home, ...sources) {
                 value = spec.type === "object" ? Object.assign({}, spec.default, source[spec.key]) : source[spec.key];
         out[spec.key] = renamed(spec, expand(spec, value, home));
     }
+    for (const spec of schema.filter(s => s.follows && !sources.some(from => from && valid(s, from[s.key]))))
+        out[spec.key] = followed(spec, schema.find(s => s.key === spec.follows), out[spec.follows]);
+    return out;
+}
+
+// What config.toml is saved against, and what a reset gives: the values without config.toml, but what follows
+// another setting follows the one in use (`values`).
+function standard(schema, home, defaults, values) {
+    const out = layer(schema, home, defaults);
+    const followers = schema.filter(s => s.follows), leads = {};
+    for (const spec of followers)
+        leads[spec.follows] = values[spec.follows];
+    const now = layer(schema, home, defaults, leads);
+    for (const spec of followers)
+        out[spec.key] = now[spec.key];
     return out;
 }
 
