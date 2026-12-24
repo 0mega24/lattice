@@ -67,6 +67,10 @@ A new part has to pass all of them.
   picker do; where it cannot, the side that faces nothing is straight. A slanted side with nothing beside it looks out of place.
 - **Bar.** One line of slices of glass (`BarPiece`) with the corners and the text size of the island. The outer slices run off the screen.
   What is active has the chosen ground, never a block of the bare accent. The slices of the status icons are always there, one each.
+- **Workspaces and gaps in the bar** (asked for on 2026-12-23). A workspace is only its number: faint when empty, bright with windows, on the
+  chosen ground while it shows. No icons, no title in there; the title is a piece of its own (`window` in `bar`). A gap has one width from top
+  to bottom: where two slices meet the corners are small (`barCut`), only the ends of a row are round. In the overview the windows go on below
+  the slanted sides, so no wedge of wallpaper makes a gap look wider.
 - **Ribbon.** The status slices turn the corner: the rightmost is on top. One piece is open, the others are a line or two with their figure.
   Levels are upright cuts side by side, networks and devices are lists, switches one list with a sign that lights. Order and choice: `controls`,
   `barStatus`; sizes `controlsWidth`, `controlsHeight`, `controlsFold`, `controlsLevel`.

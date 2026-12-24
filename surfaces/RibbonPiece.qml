@@ -77,7 +77,7 @@ Lean {
         before: Theme.tanChosen * (1 - root.t)
         // The last slice of the bar runs off the screen.
         after: before
-        radius: root.mix(Theme.radiusBar, Theme.radiusPiece)
+        radius: root.mix(Theme.radiusCut, Theme.radiusPiece)
         visible: opacity > 0
         opacity: (root.bare ? 1 - root.wideOpen : 1) * (root.full ? 1 - root.cut : 1)
         color: hand.containsMouse && !root.open ? Colors.blend(root.ground, Colors.accent, 0.18) : root.ground

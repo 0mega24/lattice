@@ -105,6 +105,7 @@ Singleton {
     property int wallpaperGlide
     property int barSize
     property int barGap
+    property int barCut
     property int windowGap
     property real barTitle
     property real levelTime

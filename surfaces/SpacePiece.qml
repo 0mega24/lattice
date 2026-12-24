@@ -55,12 +55,14 @@ Item {
     // Folded, it shows the window the keys are in from its left side.
     readonly property var front: item.front ?? null
     readonly property real lean: tan * band.high / 2
-    readonly property real middle: (goalW - box.width * k) / 2
-    readonly property real edge: lean + (first ? band.past : 0)
-    readonly property real folded: Math.max(goalW - (last ? band.past : 0) - box.width * k - lean, edge - (front?.x ?? box.width * 0.3) * k)
-    // The outer part of the first and the last one is off the screen: the open picture is in the middle of what shows. Where that is
-    // too narrow for it, its right side is cut.
-    readonly property real opened: Math.max(first ? band.past : 0, middle + ((first ? band.past : 0) - (last ? band.past : 0)) / 2)
+    // The picture goes on below both slanted sides, so the cut is through it: beside a window no wedge of wallpaper shows, which
+    // would make the gap look uneven. Only what is on the screen counts; the open one gets a little larger for it where it must.
+    readonly property real from: (first ? band.past : 0) - lean
+    readonly property real till: goalW - (last ? band.past : 0) + lean
+    readonly property real zoom: 1 + (Math.max(1, Math.min(1.3, (till - from) / (box.width * k))) - 1) * wideOpen
+    readonly property real wide: box.width * k * zoom
+    readonly property real folded: Math.max(Math.min(till - wide, from), from - (front?.x ?? box.width * 0.3) * k)
+    readonly property real opened: (from + till - wide) / 2
     readonly property real pictureX: folded + (opened - folded) * wideOpen
     SpacePicture {
         id: picture
@@ -75,8 +77,8 @@ Item {
         readonly property real lean: Math.ceil(root.tan * root.height / 2) + 1
         property vector2d full: Qt.vector2d(width, height)
         property vector2d body: Qt.vector2d(root.width, root.height)
-        property vector2d at: Qt.vector2d(root.pictureX - picture.margin, 0)
-        property vector2d size: Qt.vector2d(picture.width, picture.height)
+        property vector2d at: Qt.vector2d(root.pictureX - picture.margin * root.zoom, 0)
+        property vector2d size: Qt.vector2d(picture.width * root.zoom, picture.height * root.zoom)
         property real before: root.tan
         property real after: root.tan
         property real radius: root.mix(root.slot.radius, Theme.radiusPiece)
@@ -106,10 +108,9 @@ Item {
         SpaceWords {
             anchors.fill: parent
             name: root.item.name ?? ""
-            ink: root.item.use === "urgent" ? Colors.red : Colors.blend(root.item.use === "free" ? Colors.faint : Colors.glassInk, Colors.glassBright, root.u)
+            ink: root.item.use === "urgent" ? Colors.red : root.item.use === "free" && !root.open ? Colors.faint : Colors.glassInk
             icons: root.item.icons ?? []
             title: root.open ? root.item.title ?? "" : root.item.short ?? ""
-            whole: !root.open && root.item.use === "free"
             note: root.open && root.u > 0.6 ? root.item.note ?? "" : ""
             pad: root.mix(12, root.first ? root.band.past - root.shift + 12 : 20)
             tail: root.mix(12, root.last ? root.band.past + root.shift + 24 : 20)

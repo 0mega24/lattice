@@ -17,7 +17,9 @@ Item {
     property real scaled: 1
     // The cover of the song in place of the glass.
     property string picture: ""
-    property real gap: first ? 0 : Config.pieceGap * scaled
+    property real gap: first ? 0 : Theme.barInset
+    // Small corners at a cut, as in the rest of the bar.
+    readonly property real corner: Math.min(ground.radius, Theme.radiusCut)
     default property alias content: body.data
     // How far its left side is moved in, where the cut goes on below it.
     property real inset: 0
@@ -54,6 +56,8 @@ Item {
         after: root.last ? 0 : Theme.tanChosen
         color: root.chosen ? Colors.glassChosen : root.tone
         radius: Theme.radiusPiece * root.scaled
+        radiusBefore: root.first ? radius : root.corner
+        radiusAfter: root.last ? radius : root.corner
         visible: !cover.there
         opacity: root.ground
         Behavior on after {
@@ -65,7 +69,8 @@ Item {
         anchors.fill: ground
         before: ground.before
         after: ground.after
-        radius: ground.radius
+        radiusBefore: ground.radiusBefore
+        radiusAfter: ground.radiusAfter
         source: root.picture
         opacity: root.ground
     }
@@ -82,7 +87,8 @@ Item {
         before: ground.before
         after: ground.after
         color: Colors.accent
-        radius: ground.radius
+        radiusBefore: ground.radiusBefore
+        radiusAfter: ground.radiusAfter
         opacity: 0.14
         visible: touch.containsMouse && !root.chosen && !cover.there && root.away === 0
     }

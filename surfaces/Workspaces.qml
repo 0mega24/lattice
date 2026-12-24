@@ -201,19 +201,28 @@ PanelWindow {
         shown: root.shown
         barBand: root.bar?.band ?? false
         at: root.at
-        items: root.spaces.map(s => ({
-                    id: s.name,
-                    name: s.name,
-                    use: s.use,
-                    icons: s.windows.map(w => w.icon),
-                    title: s.front ? Spaces.titleOf(s.front) : "Desktop",
-                    short: s.front ? "" : "Desktop",
-                    note: s.windows.length === 0 ? "empty" : s.windows.length + (s.windows.length > 1 ? " windows" : " window") + (s.mono ? ", one at a time" : ""),
-                    box: Qt.size(root.width, root.height),
-                    // The one with the keys is on top in monocle, those that float are above.
-                    windows: [...s.windows].sort((a, b) => a.floats - b.floats || (a === s.front) - (b === s.front)),
-                    front: s.front
-                }))
+        items: root.spaces.map(s => {
+            // The part of the screen that the tiled windows take: the room around them would look like a wider gap.
+            const tiled = s.windows.filter(w => !w.floats), low = (key, usual) => tiled.length ? Math.min(...tiled.map(w => w[key])) : usual;
+            const x = low("x", 0), y = low("y", 0);
+            const box = tiled.length ? Qt.size(Math.max(...tiled.map(w => w.x + w.w)) - x, Math.max(...tiled.map(w => w.y + w.h)) - y) : Qt.size(root.width, root.height);
+            const windows = s.windows.map(w => Object.assign({}, w, {
+                    x: w.x - x,
+                    y: w.y - y
+                }));
+            const front = windows.find(w => w.id === s.front?.id) ?? null;
+            return {
+                id: s.name,
+                name: s.name,
+                use: s.use,
+                title: s.front ? Spaces.titleOf(s.front) : "",
+                note: s.windows.length === 0 ? "empty" : s.windows.length + (s.windows.length > 1 ? " windows" : " window") + (s.mono ? ", one at a time" : ""),
+                box,
+                // The one with the keys is on top in monocle, those that float are above.
+                windows: windows.sort((a, b) => a.floats - b.floats || (a === front) - (b === front)),
+                front
+            };
+        })
         slot: item => {
             const at = root.bar?.spaceAt(item.id);
             return {
@@ -221,7 +230,7 @@ PanelWindow {
                 y: (root.bar?.y ?? 0) + Theme.barInset,
                 w: at?.w ?? Theme.barGroup,
                 h: Theme.barGroup,
-                radius: Theme.radiusBar,
+                radius: Theme.radiusCut,
                 solid: false
             };
         }

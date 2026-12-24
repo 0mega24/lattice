@@ -2,7 +2,7 @@ import QtQuick
 import qs.theme
 import qs.components
 
-// What a piece says of a workspace, in the bar and in the overview: its name, the icons of its windows, a title, and at the right a
+// What a piece says of a workspace, in the overview: its name, the icons of its windows, a title, and at the right a
 // note. What has no room does not show.
 Item {
     id: root

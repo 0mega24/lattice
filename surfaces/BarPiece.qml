@@ -36,7 +36,8 @@ Item {
         Behavior on after {
             Glide {}
         }
-        radius: Theme.radiusBar
+        radiusBefore: root.opens || root.atLeft ? Theme.radiusBar : Theme.radiusCut
+        radiusAfter: root.closes || root.atRight ? Theme.radiusBar : Theme.radiusCut
         color: root.fill
         Behavior on color {
             ColorAnimation {

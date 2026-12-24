@@ -44,7 +44,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 27 | Lab | dropped | the user dropped the variant system |
 | 28 | Authenticator | done | a piece of the ribbon; alt with a digit copies, alt+e edits; bar shield; latticectl authix |
 | 30 | Password question | done | PolicyKit: the screen steps back, the ring of the lock with what is asked and what to do; a letter lights an arc, enter or a click on the ring allows, esc cancels |
-| 11a | Overview, new look | done | super Tab, or a press on the slice of the current workspace: the slices of the bar open into a band of leaning pictures, drawn from the wallpaper and the windows at their places (`overviewSize`, `overviewDim`); arrows, tab, wheel and digits; letters look for a window of this display |
+| 11a | Overview, new look | done | super Tab, or a press on the slice of the current workspace: the slices of the bar open into a band of leaning pictures, drawn from the wallpaper and the windows at their places, with only the number below the folded ones (`overviewSize`, `overviewDim`); arrows, tab, wheel and digits; letters look for a window of this display |
 | 29 | Login screen | done | `lock/greeter.qml`: the lock screen as a greetd greeter; the host runs it in a bare compositor and keeps a text login as the fallback (spec/decisions/0003) |
 
 Old shell parity: tray menus (done), on-screen keyboard (done), recording overlay (done),

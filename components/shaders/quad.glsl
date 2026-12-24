@@ -1,5 +1,5 @@
 // The distance to a piece `body` large whose upper and lower edge are slanted (how far the right end is above the
-// left end), with round corners: below 0 inside. Included by piece.frag and picture.frag.
+// left end), with round corners: below 0 inside. Included by the shaders of a piece.
 void side(vec2 p, vec2 a, vec2 b, inout float d, inout float s) {
     vec2 e = b - a, w = p - a;
     vec2 near = w - e * clamp(dot(w, e) / max(dot(e, e), 0.0001), 0.0, 1.0);
