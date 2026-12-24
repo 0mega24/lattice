@@ -38,7 +38,7 @@ echo "$*" >> "${log}"
 
     const old = shell("/nix/store/old-lattice/share/lattice/shell.qml", "wayland-0");
     const nested = shell("/nix/store/old-lattice/share/lattice/shell.qml", "wayland-1");
-    const lock = shell("/nix/store/old-lattice/share/lattice/lock/shell.qml", "wayland-0");
+    const lock = shell("/nix/store/old-lattice/share/lattice/lock.qml", "wayland-0");
 
     // A key bind after an update talks to the running shell and starts no second one.
     assert.equal(ctl("open", "controls").status, 0);

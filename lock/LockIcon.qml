@@ -1,10 +1,8 @@
 import QtQuick
 import QtQuick.Shapes
-import "icons.js" as Icons
+import "../components/icons.js" as Icons
 
-// The shell's Lucide line icon (see ../components/Icon.qml). icons.js links to the
-// shell's set: the lock runs from this folder as its own root, without qs.theme,
-// so only this small drawing part is a copy.
+// The shell's Lucide line icon (../components/Icon.qml) without qs.theme: the lock has its own theme.
 Item {
     id: root
     property string name

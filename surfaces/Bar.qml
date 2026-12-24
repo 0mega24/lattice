@@ -308,7 +308,7 @@ Item {
     }
 
     // Not in use: BarSpaces and BarTitle show these two now. They stay as they were until the move to the new Shale, because branch
-    // `stream` changes them; then they go, and spacesC and titleC take the data from there (docs/retheme.md).
+    // `stream` changes them; then they go, and spacesC and titleC take the data from there (docs/plans.md).
     Component {
         id: workspacesC
         BarPiece {

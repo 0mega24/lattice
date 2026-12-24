@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import "lock"
 
 // The login screen: greetd's compositor runs only this (spec/decisions/0003-greeter.md).
 // QS_GREETER_USER logs in, QS_GREETER_SESSION is the command it starts, and QS_GREETER_RUN gets

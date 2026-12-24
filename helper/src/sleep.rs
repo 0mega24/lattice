@@ -18,8 +18,8 @@ use zbus::zvariant::OwnedFd;
 /// Tells the lock that there is no time for its way in. Its answer is "locked" when nothing of the
 /// desktop is left on the screens; without a lock there is none.
 fn hurry() -> Option<String> {
-    let mut ask = sys::qs();
-    ask.args(["ipc", "-p"]).arg(sys::root().ok()?.join("lock")).args(["call", "lock", "sleep"]);
+    let mut ask = sys::qs_client();
+    ask.args(["ipc", "-p"]).arg(sys::root().ok()?.join("lock.qml")).args(["call", "lock", "sleep"]);
     sys::output(&mut ask, Duration::from_secs(1)).ok()
 }
 

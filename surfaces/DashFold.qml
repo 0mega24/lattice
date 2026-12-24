@@ -29,6 +29,9 @@ Column {
             text: root.large
             weight: Font.Bold
             font.pixelSize: Math.round(28 * root.k)
+            // A long figure ("671 GB") gets smaller, never cut.
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Math.round(16 * root.k)
         }
     }
 }

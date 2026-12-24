@@ -62,11 +62,12 @@ fn text(file: &str) -> Res {
 fn notify(file: &str, picture: &str, title: &str) -> Res {
     rustix::process::setsid()?;
     let path = Path::new(file);
-    let out = Command::new("notify-send")
-        .args(["-a", "Screenshot", "-i", picture, "-A", "open=Open", "-A", "folder=Show folder", title])
-        .arg(path.file_name().unwrap_or_default())
-        .output()?;
-    let open = match String::from_utf8_lossy(&out.stdout).trim() {
+    let mut send = Command::new("notify-send");
+    send.args(["-a", "Screenshot", "-i", picture, "-A", "open=Open", "-A", "folder=Show folder", title])
+        .arg(path.file_name().unwrap_or_default());
+    // Not for ever: a notification that nobody closes would keep this process.
+    let Ok(choice) = sys::output(&mut send, Duration::from_secs(600)) else { return Ok(()) };
+    let open = match choice.trim() {
         "open" => path,
         "folder" => path.parent().unwrap_or(path),
         _ => return Ok(()),

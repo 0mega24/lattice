@@ -1,0 +1,34 @@
+# Lattice settings. Save this file and the running shell takes it at once.
+# Take the # away from a line to change that setting; a setting that is not here keeps its default.
+# Every setting, with its values: docs/config.md, or the settings panel (`latticectl settings 1`), which
+# writes to this file too and leaves your comments and your order alone.
+
+# wallpaper = "~/Pictures/Wallpapers/dawn.jpg"
+
+[general]
+# weatherLocation = "Paris"      # a town, with a state or country when there is more than one; empty is off
+# weatherUnits = "fahrenheit"
+# use24Hour = false
+# dashboardTabs = ["system", "music", "today", "weather", "storage"]
+
+[appearance]
+# wallpaperDirectory = "~/Pictures/Wallpapers"
+# mode = "light"
+# fontSans = "Recursive"         # Geist and Recursive come with Lattice; any installed font works
+# textScale = 1.1
+# radiusPanel = 14               # the corners of everything follow this one
+# chosenSlant = 5                # degrees; 0 is straight
+# glassBlur = 6
+# reduceMotion = true
+# dock = true
+# widgetStyle = "lines"          # the system and storage widgets as a small table
+
+[bar]
+# barSize = 26
+# left = ["mark", "workspaces", "window"]
+# right = ["privacy", "recording", "tray", "status", "notifications", "power"]
+# islandSide = ["music", "weather"]
+
+[lock]
+# lockTimeout = 600              # seconds without input
+# lockBackdrop = "wallpaper"     # the sharp wallpaper instead of your session out of focus

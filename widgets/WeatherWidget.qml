@@ -8,41 +8,60 @@ import qs.components
 
 // The weather now and in the next hours, when a place is set (settings, general).
 ColumnLayout {
+    id: root
     readonly property bool ready: Weather.ready
-    spacing: 6
+    readonly property real k: Config.textScale
+    spacing: Math.round(16 * k)
     RowLayout {
-        spacing: 12
-        Glyph {
-            text: Weather.glyph
-            size: 28
-            color: Colors.wallBright
-        }
+        spacing: Math.round(14 * root.k)
         Words {
-            text: Weather.ready ? Math.round(Weather.temperature) + "°" : ""
+            text: Weather.ready ? Weather.degrees(Weather.temperature) : ""
             bold: true
-            font.pixelSize: 28 * Config.textScale
+            font.pixelSize: Math.round(64 * root.k)
         }
-        Words {
-            text: Weather.summary + (Weather.place ? ", " + Weather.place : "")
+        ColumnLayout {
+            spacing: 2
+            Icon {
+                name: Weather.icon
+                size: Math.round(26 * root.k)
+                color: Colors.wallBright
+            }
+            Words {
+                text: Weather.summary
+                bold: true
+            }
+            Words {
+                text: Weather.place
+                color: Colors.wallDim
+            }
         }
     }
     RowLayout {
-        spacing: 16
-        visible: Weather.next.length > 0
+        spacing: Math.round(22 * root.k)
+        visible: Weather.hours.length > 1
         Repeater {
-            model: Weather.next
-            RowLayout {
+            // Every second hour, as in the dashboard.
+            model: Math.min(6, Math.floor((Weather.hours.length - 1) / 2))
+            ColumnLayout {
                 id: hour
-                required property real modelData
                 required property int index
-                spacing: 6
+                readonly property var info: Weather.hours[1 + index * 2]
+                spacing: Math.round(4 * root.k)
                 Words {
-                    text: "+" + (hour.index + 1) + "h"
+                    Layout.alignment: Qt.AlignHCenter
+                    text: Weather.hour(hour.info?.at ?? 0)
                     color: Colors.wallDim
                 }
+                Icon {
+                    Layout.alignment: Qt.AlignHCenter
+                    name: hour.info?.icon ?? "cloud"
+                    size: Math.round(18 * root.k)
+                    color: Colors.wallInk
+                }
                 Words {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: Weather.degrees(hour.info?.temperature ?? 0)
                     bold: true
-                    text: Math.round(hour.modelData) + "°"
                 }
             }
         }

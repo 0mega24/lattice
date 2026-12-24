@@ -1,11 +1,8 @@
-# The retheme
+# Design
 
-Goal: a shell that looks like nothing else, usable every day, with every part clearly from the same hand. No feature is lost.
-
-**The design is "the bar is folded".** After seven tries at the bar and the controls, a prototype of the whole shell was made and
-approved on 2026-12-23. Every piece of the bar is a folded slice of a band that runs from one edge of the screen to the opposite one:
+**The bar is folded.** Every piece of the bar is a folded slice of a band that runs from one edge of the screen to the opposite one:
 press it and that same piece opens, its neighbours stay folded beside it. The picker, the launcher and the bar are one object, folded or
-open. All parts are built from it and go live together. Beads: epic lattice-tay.
+open. The goal is a shell that looks like nothing else, works every day, and has every part clearly from the same hand.
 
 ## Parts
 
@@ -90,41 +87,3 @@ for the launcher; huge typed text or a list of results; a dial on the lock, spik
 around the login; only the wallpaper behind the lock; blur of the wallpaper through the windows; thin lines around glass;
 a gradient under words; a line of pieces that drops down below the island; glass cards at the edge of the lock; upright scroll bars; a tile of glass for each action, keys in the corners of tiles; slanted boxes, slanted colouring, a hint line or glass behind the words in the
 screenshot tool.
-
-## Next
-
-1. All parts of the prototype in Quickshell, live together, then the opinion on each part in daily use.
-2. The move to the new Shale, when the user says it is finished. It replaces the source of the state, not the look.
-
-## The backing is rewritten after Shale
-
-Shale gets an event stream (`docs/stream.md` there): one socket with the full state, then each change, and commands. Shale,
-lattice, dots and nixos move to it in one migration (beads shale-pal3, shale-h52t.16). It replaces `services/Shale.qml`,
-`Displays.qml`, `Keybinds.qml`, the `windows`, `displays`, `screenshot` and lock lookups in `helper/`, the greeter's query, and what the
-bar, the overview and the desktop widgets read. New with it: which-key, window labels, a card for errors in Shale's config.
-
-Branch `stream` is a draft of that. On 2026-12-23 it reads `screens` and `sections`; Shale's main sends `monitors` and `subspaces`
-(protocol 2). Bring it up to date only when Shale has stopped changing. Until then, for every part:
-
-1. Look and data stay apart: a part draws the properties it is given and does not know their source.
-2. Shale only through `services/Shale.qml`: no `shalec` in a part, no new helper and no new polling for its state.
-3. No new work on the old backing, except a small fix for what is broken today.
-4. A lost feature that needs Shale's state waits for the new backing.
-5. A selection over two screens needs a Shale from 2026-12-22 or later (94d31084): an older one ends the drag at the seam.
-6. `git merge-tree origin/main origin/stream` stays free of conflicts. For that `workspacesC` and `windowC` in `surfaces/Bar.qml` are
-   still there, not in use. At the move: take what `stream` made of their data into `spacesC` and `titleC`, then delete the two.
-
-## Features that come back
-
-Found by reading the code of the two older shells (`~/.config/quickshell`, and f02151e). Not tried live.
-
-| Part | What |
-|---|---|
-| Launcher | run in a terminal, search that forgives typos, suspend, light and dark, long clipboard preview, an app's working folder |
-| Picker | names and counts of the colour families, light or dark state, transitions in one row |
-| 5 Bar | window list from the title, scroll on tray icons, ctrl tab between panels, seek in the media card, icons that show state, IPC `keyboard` and `island` |
-| 6 Controls | volume per app, disconnect a network, forget a Bluetooth device, direct Wi-Fi and Bluetooth switches, lists over nine, recording block, header with uptime |
-| 7 Notifications | card with picture, body and actions; pause under the pointer; critical ones stay; long text; captures in the list |
-| 8 Dashboard | memory graph, battery time, storage totals |
-| 9 Displays | typed positions, choosing an off screen by mouse, list of modes, night light slider, fixed themes, tooltips |
-| 11, 12 | action name on the password question, uptime widget, a click on the lock's ring submits |

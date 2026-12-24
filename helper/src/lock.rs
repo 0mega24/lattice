@@ -1,4 +1,4 @@
-//! Starts the lock (lock/, a Quickshell of its own) with what it needs to know.
+//! Starts the lock (lock.qml, a Quickshell of its own) with what it needs to know.
 use crate::sys::{self, Res};
 use serde_json::Value;
 use std::fs;
@@ -67,7 +67,7 @@ pub fn run(preview: bool) -> Res<ExitCode> {
     sys::private_dir(&snapshots)?;
     let status = sys::qs()
         .args(["-n", "-p"])
-        .arg(root.join(if preview { "lock/preview.qml" } else { "lock" }))
+        .arg(root.join(if preview { "preview.qml" } else { "lock.qml" }))
         .env("QS_LOCK_CAPTURE_DIR", &snapshots)
         .env("QS_LOCK_CAPTURE_HELPER", root.join("bin/latticectl"))
         .env("QS_LOCK_PRIMARY", screen)

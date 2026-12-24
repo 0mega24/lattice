@@ -105,7 +105,7 @@ Item {
                 }
                 DashText {
                     width: parent.width
-                    text: [Tr.date(Clock.date, Tr.t("date.month")), Tr.t("today.week", {
+                    text: [Tr.t("today.week", {
                             n: root.week
                         }), root.sun].filter(w => w).join(", ")
                     color: Colors.glassDim

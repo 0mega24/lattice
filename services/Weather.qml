@@ -15,7 +15,6 @@ Singleton {
     property string place: ""
     property real temperature: NaN
     property int code: -1
-    readonly property var next: hours.slice(1, 7).map(h => h.temperature)
     property real feels: NaN
     property real wind: NaN
     // From this hour on: {at: hour of the day, temperature, icon}
@@ -29,6 +28,9 @@ Singleton {
     readonly property bool ready: !isNaN(temperature)
     readonly property string unit: Config.weatherUnits === "fahrenheit" ? "°F" : "°C"
     readonly property string windUnit: Config.weatherUnits === "fahrenheit" ? "mph" : "km/h"
+    function hour(at) {
+        return Config.use24Hour ? String(at).padStart(2, "0") : (at % 12 || 12) + (at < 12 ? " am" : " pm");
+    }
     function degrees(t) {
         return String(Math.round(t)).replace("-", "−") + "°";
     }

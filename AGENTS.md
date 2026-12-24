@@ -37,8 +37,11 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
 | `components/` | Shared parts. A surface is glass (`Piece`, `Colors.glass`) that grows out of the bar or an edge (`Unfold`); its rows are `surfaces/RibbonRow.qml`. `icons.js` is the one Lucide icon set. |
 | `widgets/` | The desktop widgets: one window each (`WidgetWindow`), one file per kind. Places, selection and edit mode are in `services/Widgets.qml`. A new kind: add it to `Widgets.kinds` and to the map in `WidgetWindow`. |
 | `surfaces/` | Bar, Island, PanelHost (container transform) and the panels it hosts. |
-| `lock/` | Separate Quickshell process for the session lock, started by `latticectl lock`; `greeter.qml` is the login screen (decision 0003). Its own config root: `lock/icons.js` links to `components/icons.js`. PAM service: `pam_service` in `helper/src/lock.rs` (decision 0002). |
+| `*.qml` | Each is a Quickshell process of its own: `shell.qml`, `lock.qml` (started by `latticectl lock`), `greeter.qml` (the login screen, decision 0003), `capture.qml` (screenshots), `preview.qml` (the lock in a window) (decision 0009). |
+| `lock/`, `capture/` | The parts of the lock and login screen, and of the screenshot tool. They import shared files by relative path, never `qs.theme` or `qs.services`. PAM service: `pam_service` in `helper/src/lock.rs` (decision 0002). |
 | `helper/` | `latticectl` (decision 0007): what Shale binds and scripts call, and the helpers, which the shell starts as `[Config.ctl, "run", NAME, ...]`: stats, network, displays, windows, thumbs, spans, colours, gowall, record, screenshot, lock-capture, sleep-lock, child. A program that runs as long as the shell, or for minutes, is a `Child`, not a `Process`. |
+| `examples/` | `config.toml`, which `latticectl setup` installs (each line in it must be a right setting: `tests/setup.mjs`), and Shale binds and rules. |
+| `docs/` | `design.md`: the design rules, read it before a change to the look; `features.md`: state of each part; `plans.md`: the move to the new Shale. |
 | `scripts/` | `wallmap` (Python: it runs a model), generators for `data/` and `docs/`, `qs`. |
 | `plugins/` | Scoped plugins (`plugin:<name>` in Config.bar); see `plugins/README.md`. |
 | `lang/` | Every word a person reads: `en.json`, one key each; another language is one more file (`lang/README.md`). Code says `Tr.t("key", args)` (`config/Tr.qml`, also in `lock/`; `tr` in `capture/`). |

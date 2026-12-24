@@ -2,9 +2,9 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import "layers.js" as Layers
-import "toml.js" as Toml
-import "fonts.js" as Fonts
+import "../config/layers.js" as Layers
+import "../config/toml.js" as Toml
+import "../config/fonts.js" as Fonts
 
 // Colours and preferences for the separate lock process. The main shell
 // writes the resolved wallpaper palette to its state file; this reads it as
@@ -35,7 +35,7 @@ QtObject {
         model: Fonts.files
         FontLoader {
             required property string modelData
-            source: "file://" + Quickshell.shellDir + "/../fonts/" + modelData
+            source: "file://" + Quickshell.shellDir + "/fonts/" + modelData
         }
     }
     readonly property bool use24Hour: settings.use24Hour !== false
@@ -67,7 +67,7 @@ QtObject {
         }
     }
     property FileView schemaFile: FileView {
-        path: Quickshell.shellDir + "/../data/settings.json"
+        path: Quickshell.shellDir + "/data/settings.json"
         blockLoading: true
         onLoaded: root.schema = root.parse(this, [])
     }

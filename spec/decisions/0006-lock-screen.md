@@ -9,8 +9,7 @@ behind the subject of the wallpaper, the weather, and how many notifications wai
 
 ## Decision
 - The lock reads `data/settings.json` and puts the layers together with `config/layers.js`, as the
-  shell does. `lock/layers.js`, `lock/frame.js` and `lock/depth.frag.qsb` are links, as
-  `lock/icons.js` is.
+  shell does (since 2026-12-24 without links, decision 0009).
 - The shell writes what the lock shows of the desktop to `desktop` in `state.json`: picture, subject
   map, clock place, weather, notification count. The lock only reads it, and works without it.
 - Notifications are a number. Their text never reaches the lock.
