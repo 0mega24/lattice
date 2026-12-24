@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import qs.components
 import qs.config
 import qs.theme
 import qs.services
@@ -332,6 +333,10 @@ Item {
             }
             onActiveChanged: if (!active)
                 sheet.settle()
+        }
+        Swipe {
+            onMoved: (dx, dy) => sheet.scroll(Math.abs(dy) > Math.abs(dx) ? -dy : -dx)
+            onEnded: sheet.settle()
         }
         SettingsSheet {
             id: sheet

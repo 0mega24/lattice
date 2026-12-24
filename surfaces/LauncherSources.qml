@@ -409,11 +409,27 @@ Item {
         command: ["sh", "-c", "fc-list : charset | sed 's/.*charset=//' | tr ' ' '\\n' | sort -u"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const spans = text.split("\n").filter(l => l).map(l => l.split("-").map(n => parseInt(n, 16)));
+                // The fonts share most of their ranges: joined, a few hundred are left of many thousand.
+                const spans = [];
+                for (const [from, to = from] of text.split("\n").filter(l => l).map(l => l.split("-").map(n => parseInt(n, 16))).sort((a, b) => a[0] - b[0])) {
+                    const last = spans[spans.length - 1];
+                    if (last && from <= last[1] + 1)
+                        last[1] = Math.max(last[1], to);
+                    else
+                        spans.push([from, to]);
+                }
                 if (spans.length)
                     root.symbols = root.symbols.filter(([sign]) => {
                         const c = sign.codePointAt(0);
-                        return spans.some(([from, to]) => c >= from && c <= (to ?? from));
+                        let low = 0;
+                        for (let high = spans.length; low < high; ) {
+                            const mid = (low + high) >> 1;
+                            if (spans[mid][1] < c)
+                                low = mid + 1;
+                            else
+                                high = mid;
+                        }
+                        return low < spans.length && spans[low][0] <= c;
                     });
             }
         }

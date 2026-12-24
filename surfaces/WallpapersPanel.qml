@@ -369,6 +369,11 @@ Item {
         onActiveChanged: if (!active)
             root.rest()
     }
+    Swipe {
+        enabled: !root.editing
+        onMoved: (dx, dy) => root.scroll(-dy / row.heights[1])
+        onEnded: root.rest()
+    }
 
     // Beside the pictures is outside.
     MouseArea {

@@ -217,6 +217,10 @@ Item {
             onActiveChanged: if (!active)
                 ground.settle()
         }
+        Swipe {
+            onMoved: (dx, dy) => ground.scroll(Math.abs(dx) >= Math.abs(dy) ? dx : dy, 0)
+            onEnded: ground.settle()
+        }
 
         LauncherSheet {
             id: sheet
