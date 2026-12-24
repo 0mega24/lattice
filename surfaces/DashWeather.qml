@@ -69,23 +69,6 @@ Item {
             y: head.height + 6 * root.k
             width: parent.width
             visible: sheet.line.length > 1
-            component Marks: Upright {
-                id: marks
-                property var say: h => ""
-                property bool strong: false
-                height: Math.round(26 * root.k)
-                Repeater {
-                    model: 7
-                    DashText {
-                        required property int index
-                        x: index * (marks.width - width) / 6
-                        height: parent.height
-                        text: Weather.hours[index * 3] ? marks.say(Weather.hours[index * 3]) : ""
-                        weight: marks.strong ? Font.Bold : Font.Normal
-                        color: marks.strong ? Colors.glassInk : Colors.glassFaint
-                    }
-                }
-            }
             Marks {
                 strong: true
                 say: h => Weather.degrees(h.temperature)
@@ -164,6 +147,23 @@ Item {
                         weight: Font.Bold
                     }
                 }
+            }
+        }
+    }
+    component Marks: Upright {
+        id: marks
+        property var say: h => ""
+        property bool strong: false
+        height: Math.round(26 * root.k)
+        Repeater {
+            model: 7
+            DashText {
+                required property int index
+                x: index * (marks.width - width) / 6
+                height: parent.height
+                text: Weather.hours[index * 3] ? marks.say(Weather.hours[index * 3]) : ""
+                weight: marks.strong ? Font.Bold : Font.Normal
+                color: marks.strong ? Colors.glassInk : Colors.glassFaint
             }
         }
     }

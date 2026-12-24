@@ -75,16 +75,6 @@ Item {
             name: "Work"
             about: Work.working + " working, " + Work.ready.length + " ready"
         }
-        component Title: Upright {
-            property alias text: words.text
-            height: Math.round(28 * root.k)
-            DashText {
-                id: words
-                width: parent.width
-                height: parent.height
-                color: Colors.glassFaint
-            }
-        }
         Item {
             id: first
             y: sheet.below
@@ -209,5 +199,15 @@ Item {
         readonly property bool stays: ShellState.panel === "dashboard" && root.panel.open === "work"
         onStaysChanged: if (!stays && later.running)
             save()
+    }
+    component Title: Upright {
+        property alias text: words.text
+        height: Math.round(28 * root.k)
+        DashText {
+            id: words
+            width: parent.width
+            height: parent.height
+            color: Colors.glassFaint
+        }
     }
 }

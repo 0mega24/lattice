@@ -9,7 +9,7 @@ import qs.components
 Item {
     id: root
     readonly property real k: Config.textScale
-    readonly property string time: Qt.formatTime(Clock.date, Config.use24Hour ? "HH:mm" : "h:mm")
+    readonly property string time: Qt.formatTime(Clock.date, Config.use24Hour ? "HH:mm" : "h:mm ap").split(" ")[0]
     // The week as ISO counts it: the one its thursday is in.
     readonly property int week: {
         const d = Clock.date, thursday = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 3 - (d.getDay() + 6) % 7);

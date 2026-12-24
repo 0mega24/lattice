@@ -75,7 +75,14 @@ Item {
             return down || up;
         }
         readonly property var drives: SystemStats.hw.drives
-        readonly property int count: drives.reduce((a, d) => a + d.volumes.length, 0)
+        // Many drives stand in two columns where there is room, so none is out of sight.
+        readonly property real between: 44 * root.k
+        readonly property int columns: drives.length > 2 && width > 760 * root.k ? 2 : 1
+        readonly property int each: Math.ceil(drives.length / columns)
+        // The volumes and the drives of the longest column.
+        readonly property int count: Math.max(1, ...Array.from({
+            length: columns
+        }, (_, c) => drives.slice(c * each, (c + 1) * each).reduce((a, d) => a + d.volumes.length, 0)))
         DashHead {
             id: head
             name: "Storage"
@@ -84,91 +91,102 @@ Item {
         readonly property bool shares: SystemStats.hw.shares.length > 0
         readonly property real room: height - head.height - (shares ? 34 * root.k : 0)
         // The bars take what is left, up to a height.
-        readonly property real thick: Math.max(14 * root.k, Math.min(44 * root.k, (room - drives.length * 34 * root.k) / Math.max(1, count) - 40 * root.k))
+        readonly property real thick: Math.max(14 * root.k, Math.min(44 * root.k, (room - each * 34 * root.k) / count - 40 * root.k))
         DashScroll {
             id: list
             y: head.height
             width: parent.width
             height: sheet.room
-            Repeater {
-                model: sheet.drives.length
-                Column {
-                    id: drive
-                    required property int index
-                    readonly property var info: sheet.drives[index] ?? {
-                        key: "",
-                        name: "",
-                        bus: "",
-                        volumes: []
-                    }
-                    readonly property var traffic: SystemStats.traffic[info.key]
-                    width: list.width
-                    Upright {
-                        height: Math.round(34 * root.k)
-                        DashText {
-                            width: now.x - 12
-                            height: parent.height
-                            text: [drive.info.name, drive.info.bus, drive.info.key].filter(w => w).join(", ")
-                            color: Colors.glassFaint
-                        }
-                        DashText {
-                            id: now
-                            x: heat.x - width - (heat.text ? 14 : 0)
-                            height: parent.height
-                            text: (drive.traffic?.rate ?? 0) < 100000 ? "idle" : (drive.traffic.rate / 1e6).toFixed(1) + " MB/s"
-                            color: Colors.glassDim
-                        }
-                        DashText {
-                            id: heat
-                            x: parent.width - width
-                            height: parent.height
-                            text: drive.traffic?.temp > 0 ? Math.round(drive.traffic.temp) + "°" : ""
-                            color: SystemStats.heatTone(drive.traffic?.temp ?? 0, Colors.glassDim)
-                        }
-                    }
-                    Repeater {
-                        model: drive.info.volumes.length
-                        Column {
-                            id: volume
-                            required property int index
-                            readonly property var info: drive.info.volumes[index] ?? {
-                                mount: "",
-                                fs: "",
-                                used: 0,
-                                total: 1
-                            }
-                            width: list.width
-                            bottomPadding: 10 * root.k
-                            Upright {
-                                height: Math.round(30 * root.k)
-                                DashText {
-                                    id: name
-                                    width: Math.min(implicitWidth, parent.width * 0.5)
-                                    height: parent.height
-                                    text: root.nameOf(volume.info)
-                                    weight: Font.Bold
+            Row {
+                spacing: sheet.between
+                Repeater {
+                    model: sheet.columns
+                    Column {
+                        id: half
+                        required property int index
+                        width: (list.width - (sheet.columns - 1) * sheet.between) / sheet.columns
+                        Repeater {
+                            model: Math.min(sheet.each, sheet.drives.length - half.index * sheet.each)
+                            Column {
+                                id: drive
+                                required property int index
+                                readonly property var info: sheet.drives[half.index * sheet.each + index] ?? {
+                                    key: "",
+                                    name: "",
+                                    bus: "",
+                                    volumes: []
                                 }
-                                DashText {
-                                    x: name.width + 12
-                                    width: percent.x - x - 12
-                                    height: parent.height
-                                    text: SystemStats.size(volume.info.used) + " of " + SystemStats.size(volume.info.total) + ", " + volume.info.fs
-                                    color: Colors.glassDim
+                                readonly property var traffic: SystemStats.traffic[info.key]
+                                width: half.width
+                                Upright {
+                                    height: Math.round(34 * root.k)
+                                    DashText {
+                                        width: now.x - 12
+                                        height: parent.height
+                                        text: [drive.info.name, drive.info.bus, drive.info.key].filter(w => w).join(", ")
+                                        color: Colors.glassFaint
+                                    }
+                                    DashText {
+                                        id: now
+                                        x: heat.x - width - (heat.text ? 14 : 0)
+                                        height: parent.height
+                                        text: (drive.traffic?.rate ?? 0) < 100000 ? "idle" : (drive.traffic.rate / 1e6).toFixed(1) + " MB/s"
+                                        color: Colors.glassDim
+                                    }
+                                    DashText {
+                                        id: heat
+                                        x: parent.width - width
+                                        height: parent.height
+                                        text: drive.traffic?.temp > 0 ? Math.round(drive.traffic.temp) + "°" : ""
+                                        color: SystemStats.heatTone(drive.traffic?.temp ?? 0, Colors.glassDim)
+                                    }
                                 }
-                                DashText {
-                                    id: percent
-                                    x: parent.width - width
-                                    height: parent.height
-                                    text: Math.round(100 * root.part(volume.info)) + " %"
-                                    weight: Font.Bold
-                                    color: SystemStats.fullTone(volume.info, Colors.glassInk)
+                                Repeater {
+                                    model: drive.info.volumes.length
+                                    Column {
+                                        id: volume
+                                        required property int index
+                                        readonly property var info: drive.info.volumes[index] ?? {
+                                            mount: "",
+                                            fs: "",
+                                            used: 0,
+                                            total: 1
+                                        }
+                                        width: half.width
+                                        bottomPadding: 10 * root.k
+                                        Upright {
+                                            height: Math.round(30 * root.k)
+                                            DashText {
+                                                id: name
+                                                width: Math.min(implicitWidth, parent.width * 0.5)
+                                                height: parent.height
+                                                text: root.nameOf(volume.info)
+                                                weight: Font.Bold
+                                            }
+                                            DashText {
+                                                x: name.width + 12
+                                                width: percent.x - x - 12
+                                                height: parent.height
+                                                text: SystemStats.size(volume.info.used) + " of " + SystemStats.size(volume.info.total) + ", " + volume.info.fs
+                                                color: Colors.glassDim
+                                            }
+                                            DashText {
+                                                id: percent
+                                                x: parent.width - width
+                                                height: parent.height
+                                                text: Math.round(100 * root.part(volume.info)) + " %"
+                                                weight: Font.Bold
+                                                color: SystemStats.fullTone(volume.info, Colors.glassInk)
+                                            }
+                                        }
+                                        DashBar {
+                                            // A boot partition and the like stay low.
+                                            height: volume.info.total > 3 ? sheet.thick : 14 * root.k
+                                            value: root.part(volume.info)
+                                            tone: root.tone(volume.info)
+                                        }
+                                    }
                                 }
-                            }
-                            DashBar {
-                                // A boot partition and the like stay low.
-                                height: volume.info.total > 3 ? sheet.thick : 14 * root.k
-                                value: root.part(volume.info)
-                                tone: root.tone(volume.info)
                             }
                         }
                     }
@@ -209,6 +227,7 @@ Item {
                         }
                         DashText {
                             height: parent.height
+                            visible: sheet.width > (90 + 170 * SystemStats.hw.shares.length) * root.k
                             text: share.modelData.on ? "connected" : "asleep"
                             color: Colors.glassFaint
                         }

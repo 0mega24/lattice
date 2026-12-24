@@ -84,6 +84,9 @@ Read off the three finished parts. A new part has to pass all of them.
   glass. A switch that is on is filled. Tried and dropped: a card with tiles, a list of all, loose pieces that get wide, a sheet below loose
   round icons ("too isolated"), one straight panel ("loses the slants"), slices that lean across (the gap below the bar grows), a line as
   thick as the launcher's, one width for every section ("flattening everything"), sections that lean as a whole ("slant into nothing").
+- **Dashboard.** The island opens into one band from edge to edge under the bar: system, music, today, weather, storage, work. One piece is
+  open, the others stay folded with a few words; the cover becomes music, the clock today. The rest of the screen is dimmed and blurred by a
+  veil that comes down as a sheet: Shale blurs below every pixel that is not clear, so a veil that fades in would pop.
 
 ## Tried and dropped
 

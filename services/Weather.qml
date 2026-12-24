@@ -41,14 +41,14 @@ Singleton {
     readonly property string icon: iconOf(summary, true)
     function iconOf(word, light) {
         return !light && ["clear", "partly cloudy"].includes(word) ? "moon" : ({
-            "clear": "sun",
-            "partly cloudy": "cloud-sun",
-            "fog": "cloud-fog",
-            "drizzle": "cloud-rain",
-            "rain": "cloud-rain",
-            "snow": "cloud-snow",
-            "storm": "cloud-lightning"
-        })[word] ?? "cloud";
+                "clear": "sun",
+                "partly cloudy": "cloud-sun",
+                "fog": "cloud-fog",
+                "drizzle": "cloud-rain",
+                "rain": "cloud-rain",
+                "snow": "cloud-snow",
+                "storm": "cloud-lightning"
+            })[word] ?? "cloud";
     }
 
     onEnabledChanged: refresh()
