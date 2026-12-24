@@ -449,7 +449,7 @@ Item {
                     width: number.x - 24
                     height: Math.round(root.letters * 1.4)
                     opacity: Math.max(0, 2 * root.grow - 1)
-                    text: level.dims ? Tr.t("level.brightness") : level.node?.description || level.node?.nickname || level.node?.name || ""
+                    text: level.dims ? Tr.t("level.brightness") : Audio.nameOf(level.node)
                 }
                 Rectangle {
                     id: groove

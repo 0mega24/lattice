@@ -76,7 +76,7 @@ Singleton {
                 key: "a",
                 icon: Audio.muted ? "volume-x" : "volume",
                 title: Tr.t("ribbon.sound"),
-                about: Audio.muted ? Tr.t("ribbon.sound.muted") : Audio.sink?.description || Audio.sink?.name || Tr.t("ribbon.sound.none"),
+                about: Audio.muted ? Tr.t("ribbon.sound.muted") : Audio.nameOf(Audio.sink) || Tr.t("ribbon.sound.none"),
                 tone: Audio.muted ? Colors.glassFaint : undefined,
                 figure: Audio.volume,
                 level: Audio.volume / 100,

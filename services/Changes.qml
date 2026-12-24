@@ -62,7 +62,7 @@ Singleton {
     readonly property int profile: PowerProfiles.profile
     onProfileChanged: tell("power", "activity", profile === PowerProfile.PowerSaver ? Tr.t("profile.Saver") : profile === PowerProfile.Performance ? Tr.t("profile.Performance") : Tr.t("profile.Balanced"), "")
 
-    readonly property string output: Audio.sink?.description || Audio.sink?.name || ""
+    readonly property string output: Audio.nameOf(Audio.sink)
     onOutputChanged: if (output)
         tell("output", "volume", output, Tr.t("told.output"))
 
