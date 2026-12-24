@@ -77,7 +77,8 @@ The shell runs all day, so what counts is what it does while nothing happens. Me
 | music plays, a window over the desktop | 20 (8 on battery) | about 6 % |
 | music plays, empty desktop with the song widget | 60 in all windows | about 12 % |
 
-About 95 MB of memory in daily use, and 0.4 to 0.6 s from start to loaded. Opening and closing the five large panels ten times leaves
+Memory (PSS of the shell) was between 95 and 165 MB in daily use, and up to 300 MB in a test that opened every panel. Start to loaded
+takes 0.4 to 0.6 s. Opening and closing the five large panels ten times leaves
 the memory where it was after the second time.
 
 Rules that keep it so:
