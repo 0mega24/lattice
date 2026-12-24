@@ -12,7 +12,7 @@ Singleton {
     readonly property string path: Config.wallpaper
     // A transition for the next change only (IPC `wallpaper PATH SHADER`).
     property string once: ""
-    // The saved frame of a wallpaper, by full path or file name, or null for a centred crop.
+    // The saved frame of a wallpaper, by full path or file name, or null for a centered crop.
     function frameFor(path) {
         const all = Config.wallpaperFrames;
         return all[path] ?? all[path.split("/").pop()] ?? null;
@@ -79,7 +79,7 @@ Singleton {
     // Must match the quickshell template's target (gowall targets allow only $HOME there).
     readonly property string gowallColors: Quickshell.env("HOME") + "/.local/state/gowall/quickshell.json"
 
-    // A colour chosen in the picker leads the palette in place of the first one of the picture ("" for
+    // A color chosen in the picker leads the palette in place of the first one of the picture ("" for
     // the first again). Kept by file name, like the frames.
     function leadFor(path) {
         return Store.wallpaperLeads[path.split("/").pop()] ?? "";
@@ -310,15 +310,15 @@ Singleton {
         if (!leadFor(path))
             counter.count();
     }
-    // The small pictures of the picker, with what their colours are.
+    // The small pictures of the picker, with what their colors are.
     readonly property string thumbDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/lattice/slats"
     // A line of the thumbs helper: { path, w, h, family, leads }, or null.
     function facts(line) {
-        const [size, colours, path] = line.split("\t");
+        const [size, colors, path] = line.split("\t");
         if (!path)
             return null;
         const [w, h] = size.split(" ").map(Number);
-        const counted = colours.split(" ").map(c => ({
+        const counted = colors.split(" ").map(c => ({
                     count: parseInt(c),
                     hex: c.slice(c.indexOf("#"))
                 }));
@@ -330,7 +330,7 @@ Singleton {
             leads: Picture.leads(counted)
         };
     }
-    // The accent of a wallpaper without a chosen colour is the first square of its card in the picker.
+    // The accent of a wallpaper without a chosen color is the first square of its card in the picker.
     Process {
         id: counter
         function count() {

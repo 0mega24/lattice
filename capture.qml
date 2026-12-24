@@ -1,7 +1,7 @@
 /*
  * The screenshot tool, from HyprQuickFrame. Started by `latticectl screenshot`, which says in LATTICE_SCREEN, LATTICE_MODE and
  * LATTICE_KIND where the focus is and what to do, in LATTICE_WINDOWS where the windows are and in LATTICE_DARK which screens are
- * off. Colours come from the palette of the shell.
+ * off. Colors come from the palette of the shell.
  *
  * Copyright (c) 2026 Ronin-CK
  *

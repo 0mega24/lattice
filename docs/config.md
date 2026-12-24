@@ -89,7 +89,7 @@ when the configuration is built:
 | `terminal` | path | `"~/.config/shale/terminal.sh"` | The command that opens a terminal. |
 | `controls` | `"quiet"`, `"night"`, `"awake"`, `"mode"`, `"profile"`, `"keyboard"`, `"dock"`, `"lyrics"`, `"record"`, `"lock"`, `"keys"`, `"settings"` | `["quiet","night","awake","mode","profile","keyboard","dock","lyrics","record","settings"]` | Which quick settings the control center shows, in order. Hidden ones still work by their key. Space turns one on or off; h and l move it. |
 | `barStatus` | `"switches"`, `"network"`, `"bluetooth"`, `"levels"`, `"battery"` | `["switches","network","bluetooth","levels","battery"]` | Status icons in the bar, in order. Each opens its section of the control center, which also has the hidden ones. |
-| `controlsAlone` | bool | `true` | An icon in the bar opens only its own section, below it. A click on the section's heading, or the . key, shows all of them. Off: all of them open every time. |
+| `controlsAlone` | bool | `true` | An icon in the bar opens only its own section, below it. A double click on the icon, a click on the section's heading, or the . key shows all of them. Off: all of them open every time. |
 | `controlsLevels` | `"volume"`, `"microphone"`, `"brightness"`, `"programs"` | `["volume","microphone","brightness","programs"]` | Sliders in the control center, in order. |
 | `launcherModes` | `"windows"`, `"run"`, `"calc"`, `"symbols"`, `"keys"`, `"clipboard"`, `"shell"`, `"remind"` | `["windows","run","calc","symbols","keys","clipboard","shell","remind"]` | Prefix modes in the launcher, in order. Apps (no prefix) are always on. plugin:<name> adds one from a plugin. |
 | `dashboardTabs` | `"system"`, `"music"`, `"today"`, `"weather"`, `"storage"`, `"work"` | `["system","music","today","weather","storage","work"]` | Dashboard tabs, left to right; keys 1–9 open them in this order. Keep at least one. Music shows while a player runs, Weather once a location is set. plugin:<name> adds one from a plugin. |
@@ -137,7 +137,7 @@ when the configuration is built:
 | `mode` | `"dark"`, `"light"` | `"dark"` | Dark or light. Colors always come from the wallpaper. |
 | `radiusPanel` | 8 to 20 | `14` | Panel corners. Bar groups, rows and chips follow it so nested corners stay concentric. Shale's windows use 14. |
 | `iconDuotone` | bool | `true` | Draws app icons in two tones of the wallpaper color in the launcher, dock, bar, tray and overview. |
-| `iconColour` | 0 to 1 | `0.35` | How much of an icon's original color stays in two-tone mode. 0 uses only the wallpaper color. |
+| `iconColor` | 0 to 1 | `0.35` | How much of an icon's original color stays in two-tone mode. 0 uses only the wallpaper color. |
 | `keyLabels` | `"quiet"`, `"chips"`, `"alt"` | `"quiet"` | How panels show shortcut keys: a highlighted letter, a key chip before each row, or nothing until Alt is held. Keys work either way. |
 | `textScale` | 0.8 to 1.4 | `1` | Scales every text size of the shell. |
 | `fontSans` | text | `"Geist"` | Font for text, titles and typing. Geist comes with the shell; any installed font works too. |
@@ -148,11 +148,14 @@ when the configuration is built:
 | `fontKeyWeight` | 300 to 1000 | `640` | How bold keys are, from 300 to 1000. |
 | `fontCodeWeight` | 300 to 1000 | `400` | How bold code and one-time codes are, from 300 to 1000. |
 | `wallpaperDirectory` | path | `"~/Pictures"` | The folder the wallpaper picker shows. |
-| `barOpacity` | 0 to 1 | `0.82` | Opacity of the floating bar groups and the island. 0 leaves only the blur. |
+| `panelOpacity` | 0 to 1 | `0.56` | How see-through everything is: panels take this value, and the bar, launcher, island and dock follow it, each a little lighter or denser. 0 leaves only the blur, 1 is solid. In light mode, surfaces stay denser. |
+| `barOpacity` | 0 to 1 | `0.82` | Opacity of the floating bar groups. It follows Opacity until you set it. 0 leaves only the blur. |
 | `barStyle` | `"auto"`, `"float"`, `"band"` | `"auto"` | Floating: separate groups. Full width: one edge-to-edge bar. Auto: full width while Shale's monocle layout is on. |
 | `barSolid` | 0 to 1 | `1` | Opacity of the full-width bar, in monocle and where it auto-hides. 1 is fully opaque. |
 | `barHide` | `"monocle"`, `"side"` | `[]` | Where the bar stays hidden until the pointer reaches the top edge. It hides again after the hide delay. |
 | `reduceMotion` | bool | `false` | Shorten or skip animations. |
+| `barsRate` | 0 to 60 | `20` | How often the bars that move with the music change. More is smoother and costs more power. 0 keeps them still. |
+| `barsRateBattery` | 0 to 60 | `8` | The same while a laptop runs on its battery. 0 keeps them still. |
 | `sideWallpaper` | `"place"`, `"horizon"`, `"facets"`, `"mist"`, `"same"` | `"place"` | What other displays show. Horizon extends the wallpaper's edge in low poly; Facets mirrors it into low-poly shards; Mist fades the edge into soft, dark light; Same shows the whole wallpaper. By position uses Horizon beside the main display and Same above or below it. |
 | `wallpaperCrossing` | `"match"`, `"stretch"`, `"shards"`, `"wave"`, `"fade"`, `"together"`, `"separate"` | `"match"` | How a new wallpaper reaches the other displays. Stretch pulls the edge outward; Shards flips triangles; Wave continues the main display's transition; Fade cross-fades; All at once plays the same transition everywhere; Each on its own plays it on each display when its image is ready; Match style fits the Other displays setting. |
 | `desktopWidgets` | `"always"`, `"desktop"`, `"off"` | `"always"` | When desktop widgets appear. |
@@ -193,19 +196,18 @@ when the configuration is built:
 | `pieceGap` | 0 to 40 | `8` | Space between tiles in the wallpaper picker and launcher. The desktop shows through. |
 | `pieceRadius` | 0 to 40 | `14` | How round tile corners are. 0 is square. |
 | `motionSpeed` | 0.25 to 4 | `1` | Animation speed. 200 % is twice as fast. |
-| `colourTint` | 0 to 2.5 | `1` | How much the wallpaper color tints bar and panel backgrounds. 0 is gray. |
+| `colorTint` | 0 to 2.5 | `1` | How much the wallpaper color tints bar and panel backgrounds. 0 is gray. |
 | `groundLight` | -0.08 to 0.15 | `0` | Makes backgrounds lighter in dark mode or darker in light mode. Below 0 does the opposite. |
-| `colourRed` | text | `""` | Color for errors and recording, as #rrggbb. Leave empty for the default. |
-| `colourYellow` | text | `""` | Color for warnings, as #rrggbb. Leave empty for the default. |
-| `colourGreen` | text | `""` | Color for success, as #rrggbb. Leave empty for the default. |
+| `colorRed` | text | `""` | Color for errors and recording, as #rrggbb. Leave empty for the default. |
+| `colorYellow` | text | `""` | Color for warnings, as #rrggbb. Leave empty for the default. |
+| `colorGreen` | text | `""` | Color for success, as #rrggbb. Leave empty for the default. |
 | `pickerSize` | 0.7 to 2 | `1` | Width of the wallpaper picker. |
 | `pickerReach` | 1.5 to 7 | `4` | How many wallpapers show above and below the selected one. |
 | `pickerGap` | 0 to 400 | `48` | Space between the picker and the right edge of the screen. |
 | `wallpaperGlide` | 0 to 4000 | `900` | How long the wallpaper takes to pan and zoom to the crop saved in the picker. 0 is instant. |
 | `pickerLean` | bool | `true` | Captions below the selected wallpaper slant with its tile. When off, they stay level. |
-| `launcherGlass` | 0.2 to 1 | `0.4` | Background opacity of the launcher and the wallpaper picker captions. The blur shows through the rest. In light mode, the effect is halved. |
-| `bandGlass` | 0.2 to 1 | `0.56` | Background opacity of what the bar opens (control center, dashboard, overview) and of Settings. |
-| `glassSolid` | 0.2 to 1 | `0.76` | Background opacity when one window fills the screen (monocle), where the window behind may be white. |
+| `launcherGlass` | 0 to 1 | `0.4` | Background opacity of the launcher, island, dock, pop-ups, on-screen keyboard and wallpaper picker. It follows Opacity until you set it. |
+| `glassSolid` | 0 to 1 | `0.76` | Background opacity of panels when one window fills the screen (monocle), where the window behind may be white. Never less than Opacity. It follows Opacity until you set it. |
 | `launcherBlur` | bool | `true` | Blurs what is behind the launcher. When off, windows stay sharp, so raise launcher opacity. |
 | `glassShows` | `"windows"`, `"wallpaper"` | `"windows"` | What the bar, panels, launcher and dock blur: the windows behind them, or only the wallpaper. |
 | `glassBlur` | 0 to 10 | `3` | How strongly the bar, panels, launcher and dock blur what's behind them, up to Shale's blur.strength (10 matches it). Needs a Shale with the blur_strength rule; older versions use their own strength. |

@@ -1,4 +1,4 @@
-//! The shell's colours for other programs: Vesktop, Spotify, GTK apps, Ghostty and Neovim.
+//! The shell's colors for other programs: Vesktop, Spotify, GTK apps, Ghostty and Neovim.
 use crate::picture;
 use crate::sys::{self, Res};
 use serde_json::Value;
@@ -20,11 +20,11 @@ impl Palette {
         let text = self.0[name].as_str().map(|t| t.trim_start_matches('#')).unwrap_or_default();
         let hex = text.len().checked_sub(6).and_then(|at| text.get(at..));
         hex.filter(|h| h.bytes().all(|b| b.is_ascii_hexdigit()))
-            .ok_or_else(|| format!("no colour {name}").into())
+            .ok_or_else(|| format!("no color {name}").into())
     }
 }
 
-/// `colours light|dark PALETTE`, with the palette as JSON. One program that fails stops no other.
+/// `colors light|dark PALETTE`, with the palette as JSON. One program that fails stops no other.
 pub fn sync(args: &[&str]) -> Res {
     let [mode @ ("light" | "dark"), palette] = args else {
         return Err("usage: run colours light|dark PALETTE".into());
@@ -39,7 +39,7 @@ pub fn sync(args: &[&str]) -> Res {
 
 /// Vesktop's theme "omega24". Vencord watches the themes folder, not the folders in it, and imports
 /// the enabled themes again when a file there changes: so the entry file is written too, with a new
-/// `?v=`, which keeps Chromium from using the old colours from its cache.
+/// `?v=`, which keeps Chromium from using the old colors from its cache.
 fn vesktop(palette: &Palette) -> Res {
     let themes = sys::config_home().join("vesktop/themes");
     let theme = themes.join("omega24");
@@ -53,8 +53,8 @@ fn vesktop(palette: &Palette) -> Res {
     sys::replace(&theme.join("colors.css"), &css, 0o644)?;
     let stamp = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
     let entry = format!(
-        "/**\n * Vesktop entry: loads the theme in ./omega24/ (colours and layout).\n \
-         * Written by latticectl when the colours of the shell change.\n */\n\
+        "/**\n * Vesktop entry: loads the theme in ./omega24/ (colors and layout).\n \
+         * Written by latticectl when the colors of the shell change.\n */\n\
          @import url('./omega24/theme.css');\n@import url('./omega24/colors.css?v={stamp}');\n"
     );
     sys::replace(&themes.join("midnight.css"), &entry, 0o644)
@@ -121,7 +121,7 @@ fn spotify(palette: &Palette) -> Res {
     sys::replace(&folder.join("colors.css"), &format!(":root {{\n{plain}\n{parts}}}\n"), 0o644)
 }
 
-/// GNOME's colour scheme, which the desktop portal hands to Chromium, Electron, Firefox, libadwaita
+/// GNOME's color scheme, which the desktop portal hands to Chromium, Electron, Firefox, libadwaita
 /// and Qt, and the settings files of GTK 3 and 4 for what does not ask the portal.
 fn gtk(dark: bool) -> Res {
     let (scheme, theme) = if dark { ("prefer-dark", "adw-gtk3-dark") } else { ("prefer-light", "adw-gtk3") };
@@ -163,7 +163,7 @@ fn gtk(dark: bool) -> Res {
     Ok(())
 }
 
-/// `reload ghostty`, `reload nvim`: the running ones read their colours again.
+/// `reload ghostty`, `reload nvim`: the running ones read their colors again.
 pub fn reload(args: &[&str]) -> Res {
     match args {
         ["ghostty"] => ghostty(),
@@ -205,7 +205,7 @@ fn ghostty() -> Res {
     Ok(())
 }
 
-/// Each Neovim listens in the run folder. Those with another colour scheme are left alone.
+/// Each Neovim listens in the run folder. Those with another color scheme are left alone.
 fn nvim() {
     let folder = sys::env("XDG_RUNTIME_DIR").unwrap_or_else(|| {
         let temp = sys::env("TMPDIR").unwrap_or_else(|| "/tmp".into());
@@ -225,7 +225,7 @@ fn nvim() {
     }
 }
 
-/// `gowall PROGRAM PICTURE MODE COLOURS`: gowall takes the colours of a picture and writes them for
+/// `gowall PROGRAM PICTURE MODE COLOURS`: gowall takes the colors of a picture and writes them for
 /// the terminal and the editor. Then those read them again, and the file COLOURS is printed.
 pub fn gowall(args: &[&str]) -> Res {
     let [program, picture, mode, colours] = args else {
@@ -251,7 +251,7 @@ pub fn gowall(args: &[&str]) -> Res {
     if let Err(error) = ghostty() {
         eprintln!("ghostty: {error}");
     }
-    // Neovim answers slowly, and the shell waits for the colours.
+    // Neovim answers slowly, and the shell waits for the colors.
     let mut own = sys::myself()?;
     sys::quiet(own.args(["run", "reload", "nvim"])).spawn()?;
     print!("{}", fs::read_to_string(colours)?);

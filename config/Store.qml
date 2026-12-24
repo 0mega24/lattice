@@ -9,13 +9,13 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    // Wallpaper colours from gowall: neutrals take the base tone's hue, the accent the seed.
+    // Wallpaper colors from gowall: neutrals take the base tone's hue, the accent the seed.
     property string seedColor: "#9ebad1"
     property string baseColor: "#1e2021"
     property var launchCounts: ({})
-    // The colour picked to lead the palette, by wallpaper file name (the wallpaper picker).
+    // The color picked to lead the palette, by wallpaper file name (the wallpaper picker).
     property var wallpaperLeads: ({})
-    // Resolved colours for the lock process and Shale.
+    // Resolved colors for the lock process and Shale.
     property var palette: ({})
     // What the lock shows of the desktop (shell.qml).
     property var desktop: ({})

@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import qs.theme
 import qs.components
 
-// A key of the on-screen keyboard: a piece of glass, cut from its neighbours with the small slant.
+// A key of the on-screen keyboard: a piece of glass, cut from its neighbors with the small slant.
 Item {
     id: root
     property string label

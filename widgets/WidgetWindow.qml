@@ -24,9 +24,16 @@ PanelWindow {
     // The readings run while the widget may show: what makes it ready can come from them.
     readonly property bool open: home !== null && (Widgets.editing || Config.desktopWidgets === "always" || (Config.desktopWidgets === "desktop" && empty))
     readonly property bool shown: open && (Widgets.editing || (body.item?.ready ?? false))
+    // Readings and music bars rest under tiled windows, once there is something to show: each change draws the words and their shadow.
+    readonly property bool awake: open && (empty || idle || Widgets.editing)
     readonly property rect place: Widgets.rect(modelData)
-    // Room around the content: the padding of the ground, or as much air as an edge without one needs.
-    readonly property int pad: item === "clock" || Widgets.follows(entry) ? 12 : plain ? 28 : 14
+    readonly property int pad: entry ? Widgets.pad(entry) : 0
+    readonly property bool idle: !(body.item?.ready ?? false)
+    onIdleChanged: Widgets.rest(modelData, idle)
+    // Under something that is open: out, so no half of it sticks out.
+    readonly property bool under: home !== null && !Widgets.editing && Cover.hides(home.name, Widgets.content(modelData))
+
+    Component.onCompleted: Widgets.rest(modelData, idle)
 
     screen: home ?? Quickshell.screens[0]
     // Not by its size: a layout in a hidden window is never measured, so it would stay hidden.
@@ -62,7 +69,7 @@ PanelWindow {
         radius: Theme.radiusPanel
         color: win.plain ? "transparent" : Colors.alpha(Colors.shade(Colors.baseSat, 0.12), Config.widgetOpacity)
         // Steps out while a new wallpaper comes in.
-        opacity: win.shown && !(Wallpapers.changing && win.primary) ? 1 : 0
+        opacity: win.shown && !win.under && !(Wallpapers.changing && win.primary) ? 1 : 0
         Behavior on opacity {
             NumberAnimation {
                 duration: Motion.slow1
@@ -106,19 +113,19 @@ PanelWindow {
     Component {
         id: systemC
         SystemWidget {
-            live: win.open
+            live: win.awake
         }
     }
     Component {
         id: storageC
         StorageWidget {
-            live: win.open
+            live: win.awake
         }
     }
     Component {
         id: mediaC
         MediaWidget {
-            live: win.shown
+            live: win.shown && win.awake
         }
     }
     Component {

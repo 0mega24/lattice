@@ -92,8 +92,8 @@ ShellRoot {
                 waiting: Notifs.count
             })
     }
-    // Apps and the lock follow the palette: resolved colours go to the state
-    // file, Spotify and Vesktop get theirs from the colours helper.
+    // Apps and the lock follow the palette: resolved colors go to the state
+    // file, Spotify and Vesktop get theirs from the colors helper.
     Timer {
         id: paletteSync
         interval: 800

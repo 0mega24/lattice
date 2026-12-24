@@ -3,7 +3,7 @@ import qs.config
 import qs.theme
 
 // An app icon (a themed or file icon). With Config.iconDuotone it is drawn in
-// two tones of the wallpaper colours (shaders/twotone.frag), which keeps Config.iconColour of its own, else as it is. An app
+// two tones of the wallpaper colors (shaders/twotone.frag), which keeps Config.iconColor of its own, else as it is. An app
 // without an icon in the theme has a line icon.
 Item {
     id: root
@@ -35,7 +35,7 @@ Item {
         anchors.fill: parent
         visible: Config.iconDuotone && plain.status === Image.Ready
         property Item source: plain
-        property real keep: Config.iconColour
+        property real keep: Config.iconColor
         property color low: Colors.light ? root.far : root.near
         property color high: Colors.light ? root.near : root.far
         fragmentShader: Qt.resolvedUrl("shaders/twotone.frag.qsb")

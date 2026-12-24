@@ -5,7 +5,7 @@ import qs.theme
 import qs.services
 
 // The right side of the bar, open: its slices turn the corner into a ribbon from the top of the screen to its bottom, as the pictures of
-// the picker. The slice that was pressed is open, its neighbours stay folded above and below it, in the order of the bar: the last
+// the picker. The slice that was pressed is open, its neighbors stay folded above and below it, in the order of the bar: the last
 // one is on top. It covers the window, so the places are those of the bar.
 Item {
     id: root
@@ -20,7 +20,7 @@ Item {
     // One piece alone hangs straight below its slice; all of them make the ribbon.
     readonly property bool alone: ShellState.alone
     readonly property real below: (bar?.y ?? 0) + (bar?.groupY ?? 0) + Theme.barGroup + gap
-    // An edge leans only where a piece is beside it: the ribbon has its neighbours above and below, a single piece at its side. So that
+    // An edge leans only where a piece is beside it: the ribbon has its neighbors above and below, a single piece at its side. So that
     // one is level below the bar, and its sides lean, as those of the dashboard.
     readonly property real side: alone ? Theme.tanChosen : 0
     readonly property real slim: Math.round(40 * Config.textScale)
@@ -103,6 +103,7 @@ Item {
         delayed: true
     }
     // Where each piece of the ribbon is: {y, h}.
+    readonly property rect covers: Qt.rect(start - over, 0, alone ? wide + 2 * over : width - start + over, alone ? Math.max(0, ...Object.values(goals).map(g => g.y + g.h)) : height)
     readonly property var goals: {
         if (alone)
             return [

@@ -1,14 +1,14 @@
 # Lattice
 
 Quickshell desktop shell for the Shale compositor. Carbon layout and motion, Material
-container-transform morphing, keyboard-native panels. Colours come from the wallpaper.
+container-transform morphing, keyboard-native panels. Colors come from the wallpaper.
 
-Status: in daily use (started by `~/.config/shale/autostart.lua`). Feature state: docs/features.md.
+How it fits together: `docs/architecture.md`. What each part does: `docs/features.md`. What is wrong or missing: `docs/known-issues.md`.
 
 ## Build and test
 
 QML loads at run time: there is no compile step. `helper/` (Rust: `latticectl` and every helper) is the one
-part that is built: `make build` does it through Nix, on the remote builder, and links it as
+part that is built: `make build` does it through Nix and links it as
 `.runtime/helper`; `bin/latticectl` is a link to that. Run it after a pull that changes `helper/`, before the shell reloads if you can. The verbs enter the dev shell (`nix develop`: Qt 6
 `qmlformat` and `qsb`, `node`, `python3`) when you are not in it. The running
 shell uses the system Quickshell (`/usr/bin/qs`) when there is one: see `scripts/qs`.
@@ -16,14 +16,14 @@ shell uses the system Quickshell (`/usr/bin/qs`) when there is one: see `scripts
 | Job | Command |
 |---|---|
 | Build latticectl and changed shaders (`.frag` to `.qsb`) | `make build` |
-| Work on `helper/` (on a dev VM, not the laptop) | `nix develop .#helper`, then `cargo clippy --all-targets` and `cargo test` in `helper/` |
-| Regenerate `docs/config.md` from `data/settings.json` | `make docs` |
+| Work on `helper/` | `nix develop .#helper`, then `cargo clippy --all-targets` and `cargo test` in `helper/` |
+| Regenerate `docs/config.md` from `data/settings.json`, and the table of tools in `README.md` from `data/tools.json` | `make docs` |
 | Call the running shell | `bin/latticectl <ipc function> [args]`, for example `latticectl open controls` |
 | Check the tools and config files; first setup (config folder, Shale autostart lines) | `bin/latticectl doctor`; `bin/latticectl setup [--yes]` |
 | Package (share/lattice, `latticectl` with the tools on PATH); all Nix checks | `nix build .#lattice`; `nix flake check` |
 
 `make check` parses QML and runs `scripts/qml-lint` (unused imports, doubled ids), but does not load it. A type or property error shows only when Quickshell loads
-the file: after a change, read the live log (`qs -p ~/projects/lattice log`) for "Failed to load" and
+the file: after a change, read the live log (`qs -p <clone> log`) for "Failed to load" and
 "Failed to open file". A shell in a clone reloads once per commit, checkout or pull, not per edit; a shell
 in a worktree reloads on each edit. A changed shader (`.frag`) needs a file name that was never used before: Qt keeps the old one
 in the running process by its path. In the same way a new inline `component` in a file that is already loaded
@@ -38,11 +38,11 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
 | `components/` | Shared parts. A surface is glass (`Piece`, `Colors.glass`) that grows out of the bar or an edge (`Unfold`); its rows are `surfaces/RibbonRow.qml`. `icons.js` is the one Lucide icon set. |
 | `widgets/` | The desktop widgets: one window each (`WidgetWindow`), one file per kind. Places, selection and edit mode are in `services/Widgets.qml`. A new kind: add it to `Widgets.kinds` and to the map in `WidgetWindow`. |
 | `surfaces/` | Bar, Island, PanelHost (container transform) and the panels it hosts. |
-| `*.qml` | Each is a Quickshell process of its own: `shell.qml`, `lock.qml` (started by `latticectl lock`), `greeter.qml` (the login screen, decision 0003), `capture.qml` (screenshots), `preview.qml` (the lock in a window) (decision 0009). |
-| `lock/`, `capture/` | The parts of the lock and login screen, and of the screenshot tool. They import shared files by relative path, never `qs.theme` or `qs.services`. PAM service: `pam_service` in `helper/src/lock.rs` (decision 0002). |
-| `helper/` | `latticectl` (decision 0007): what Shale binds and scripts call, and the helpers, which the shell starts as `[Config.ctl, "run", NAME, ...]`: stats, network, displays, windows, thumbs, spans, colours, gowall, record, screenshot, lock-capture, sleep-lock, watch (starts the shell again when it ends by itself; its log is `~/.local/state/lattice/watch.log`), child. A program that runs as long as the shell, or for minutes, is a `Child`, not a `Process`. |
+| `*.qml` | Each is a Quickshell process of its own: `shell.qml`, `lock.qml` (started by `latticectl lock`), `greeter.qml` (the login screen), `capture.qml` (screenshots), `preview.qml` (the lock in a window). |
+| `lock/`, `capture/` | The parts of the lock and login screen, and of the screenshot tool. They import shared files by relative path, never `qs.theme` or `qs.services`. PAM service: `pam_service` in `helper/src/lock.rs`. |
+| `helper/` | `latticectl`: what Shale binds and scripts call, and the helpers, which the shell starts as `[Config.ctl, "run", NAME, ...]`: stats, network, displays, windows, thumbs, spans, colours, gowall, record, screenshot, lock-capture, sleep-lock, watch (starts the shell again when it ends by itself; its log is `~/.local/state/lattice/watch.log`), child. A program that runs as long as the shell, or for minutes, is a `Child`, not a `Process`. |
 | `examples/` | `config.toml`, which `latticectl setup` installs (each line in it must be a right setting: `tests/setup.mjs`), and Shale binds and rules. |
-| `docs/` | `design.md`: the design rules, read it before a change to the look; `features.md`: state of each part; `plans.md`: what is not there yet. |
+| `docs/` | `design.md`: the design rules, read it before a change to the look; `architecture.md`; `features.md`; `known-issues.md`; `config.md`, which is generated. |
 | `scripts/` | `wallmap` (Python: it runs a model), generators for `data/` and `docs/`, `qml-lint`, `qs`. |
 | `plugins/` | Plugins (`plugin:<name>` in `bar`, `launcherModes`, `dashboardTabs`), found by `services/Plugins.qml`, also in `~/.config/lattice/plugins`; see `plugins/README.md`. |
 | `lang/` | Every word a person reads: `en.json`, one key each; another language is one more file (`lang/README.md`). Code says `Tr.t("key", args)` (`config/Tr.qml`, also in `lock/`; `tr` in `capture/`). |
@@ -55,7 +55,7 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
   This is why the state singleton is `Store`.
 - Do not declare a property that QtQuick declares FINAL (`top`, ...): the config fails to load.
 - Layer-shell namespaces keep the `quickshell-` prefix. Shale rules (`~/.config/shale/rules.lua`) match it.
-- Colours: only red, green and yellow are fixed. All other roles come from Colors.qml.
+- Colors: only red, green and yellow are fixed. All other roles come from Colors.qml.
 - Shapes: rows r6, chips r4, groups r12, panels r14 by default (`radiusPanel` sets all four), nested corners concentric (`Theme.inner`); the slanted pieces r14 with an 8 px gap (`pieceRadius`, `pieceGap`). No pills;
   no outlines: what is chosen has a ground, on the desktop corner brackets (`components/Brackets.qml`). Icons are Lucide names from `components/icons.js`. `tests/style.mjs` checks this.
 - No words in the code: a new text is a key in `lang/en.json`, sorted (`tests/lang.mjs` checks). A setting keeps its English in
@@ -65,17 +65,13 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
   schema; hand-made rows are only for actions (keep awake, screens off) and editors (bar, displays).
 - A list of parts (controls chips, launcher modes, dashboard pieces) is a `list` setting with
   `choices`; the surface keeps a name-to-part map, as `Bar.modules` does. A new part: add it to both.
+- Nothing half covers something else: a surface that opens over the desktop says what it takes with a `Covers` (`services/Cover.qml`), widgets
+  under it step out, and what comes by itself (the screenshot pop-up) or was put on a larger screen (widgets) goes to the nearest free place
+  (`components/apart.js`). An icon that a program names goes through `Spaces.themed`.
 - Every new row has a key and works with the mouse too. Alt shows the keys of the rows.
 - Motion uses the Motion tokens only. No literal durations.
 - Never stop a shell with `pkill -f <path>`. Use `bin/latticectl stop` (it stops by PID): a shell that ends in another way comes back.
 - A live test takes the keyboard. Do not run one while the user types; ask first.
+- The merge check is `make check`, then a load of the shell with no "Failed to load" in its log.
 
-Decision record for: a change to the config file format (`config.toml` keys and types),
-the IPC functions that Shale binds call, or the lock process.
-
-## Orchestration
-
-- Work and the merge check run on the laptop; Nix sends the build of `helper/` to the remote builder.
-- Merge check: `make check`, then a load of the shell with no "Failed to load" in its log.
-- The running shell is `~/projects/lattice` on `main`. To test a branch live, bring it to `main` or restart
-  the shell from the worktree (`bin/latticectl stop`, then `qs -n -d -p <worktree>`), and return to `main` after.
+A change to the format of `config.toml`, to the IPC functions that key binds call, or to the lock also changes `docs/architecture.md`.

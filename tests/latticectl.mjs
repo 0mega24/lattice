@@ -47,7 +47,8 @@ sleep 0.2
         }
     };
     const program = join(repo, "bin/latticectl");
-    const options = { encoding: "utf8", timeout: 20000, env: { ...process.env, WAYLAND_DISPLAY: "wayland-0", XDG_RUNTIME_DIR: dir, XDG_STATE_HOME: join(dir, "state"), LATTICE_QS: qs } };
+    // No logind: the helper that locks before sleep would take the real one, and is one more client of the session.
+    const options = { encoding: "utf8", timeout: 20000, env: { ...process.env, WAYLAND_DISPLAY: "wayland-0", XDG_RUNTIME_DIR: dir, XDG_STATE_HOME: join(dir, "state"), DBUS_SYSTEM_BUS_ADDRESS: "unix:path=/nonexistent", LATTICE_QS: qs } };
     const ctl = (...args) => spawnSync(program, args, options);
 
     const old = shell("/nix/store/old-lattice/share/lattice/shell.qml", "wayland-0");

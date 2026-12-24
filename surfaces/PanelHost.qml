@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.config
 import qs.theme
+import qs.components
 
 // Shows the open panel. Container transform: the panel grows out of the
 // control that opened it (ShellState.origin) and shrinks back into it.
@@ -9,6 +10,7 @@ import qs.theme
 Item {
     id: root
     required property string panel
+    property var screen: null
 
     // The panel the frame shows; it outlives `panel` until the close finishes.
     property string shown: ""
@@ -28,7 +30,7 @@ Item {
 
     readonly property real contentW: loader.item?.implicitWidth ?? 0
     readonly property real contentH: loader.item?.implicitHeight ?? 0
-    // The centre the panel hangs from: its control, or without one (opened by
+    // The center the panel hangs from: its control, or without one (opened by
     // a key) the right group.
     readonly property real anchorX: ShellState.origin.width > 0 ? ShellState.origin.x + ShellState.origin.width / 2 : width - Theme.barInset - contentW / 2
     // The wallpaper ribbon has no frame: it slides in from the right edge and has its gap (pickerGap) in itself, as tall as the screen.
@@ -165,6 +167,13 @@ Item {
         loader.item?.handleRelease?.(event);
     }
 
+    // What it takes of the desktop. A menu about the desktop, its widgets or a password takes nothing.
+    Covers {
+        name: "panel"
+        screen: root.screen
+        on: root.shown !== "" && root.panel !== "" && !["desktop", "shortcut", "widgets", "polkit"].includes(root.shown)
+        area: loader.item?.covers ?? Qt.rect(root.wantX, root.wantY, root.contentW, root.contentH)
+    }
     visible: shown !== ""
 
     function lerp(a, b) {

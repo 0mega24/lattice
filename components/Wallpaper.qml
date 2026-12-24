@@ -300,7 +300,7 @@ Variants {
                 push: t.push,
                 seed: Math.floor(Math.random() * 1000),
                 // A wipe with no direction runs left to right; a reveal starts on
-                // the edge opposite its direction, or the centre.
+                // the edge opposite its direction, or the center.
                 dir: edge > 0 ? dir : Qt.vector2d(1, 0),
                 origin: edge > 0 ? Qt.point(0.5 - dir.x / edge * 0.5, 0.5 - dir.y / edge * 0.5) : Qt.point(0.5, 0.5)
             };

@@ -8,7 +8,7 @@ import "toml.js" as Toml
 
 // User settings. data/settings.json is the one source of every setting: its type, default, label
 // and help (docs/config.md). Values come in layers: those defaults, then defaults.toml, then
-// config.toml, then fixed.toml; the files reload live. Derived values (wallpaper colours, launch counts) go to
+// config.toml, then fixed.toml; the files reload live. Derived values (wallpaper colors, launch counts) go to
 // the state file instead, see Store.qml.
 Singleton {
     id: root
@@ -60,6 +60,8 @@ Singleton {
     property bool dock
     property int dockApps
     property bool reduceMotion
+    property int barsRate
+    property int barsRateBattery
     property bool nightLight
     property int nightLightTemp
     property var bar
@@ -99,11 +101,11 @@ Singleton {
     property int gifWidth
     property int rowHeight
     property real motionSpeed
-    property real colourTint
+    property real colorTint
     property real groundLight
-    property string colourRed
-    property string colourYellow
-    property string colourGreen
+    property string colorRed
+    property string colorYellow
+    property string colorGreen
     property real pickerSize
     property int pickerSlant
     property real pickerReach
@@ -152,7 +154,7 @@ Singleton {
     property string labelKeys
     property var controlsLevels
     property real launcherGlass
-    property real bandGlass
+    property real panelOpacity
     property real glassSolid
     property bool launcherBlur
     property string glassShows
@@ -188,7 +190,7 @@ Singleton {
     property real accentStrength
     property int radiusPanel
     property bool iconDuotone
-    property real iconColour
+    property real iconColor
     property string keyLabels
     property real textScale
     property string fontSans
@@ -211,7 +213,7 @@ Singleton {
     // fixed.toml: settings that nothing in the shell can change (home-manager, mutableSettings = false).
     property var fixedData: ({})
     readonly property var fixed: Layers.fixedKeys(schema, fixedData)
-    readonly property var base: Layers.layer(schema, home, defaultsData)
+    property var base: ({})
 
     // The text of config.toml, with the user's comments.
     property string written: ""
@@ -225,6 +227,20 @@ Singleton {
         const values = Layers.layer(schema, home, defaultsData, userData, fixedData);
         for (const key of keys)
             root[key] = values[key];
+        base = Layers.standard(schema, home, defaultsData, values);
+        applying = false;
+    }
+    // What follows `key` and was not set apart goes with it.
+    function lead(key) {
+        const followers = schema.filter(s => s.follows === key).map(s => s.key);
+        if (!followers.length)
+            return;
+        const old = base;
+        base = Layers.standard(schema, home, defaultsData, root);
+        applying = true;
+        for (const f of followers)
+            if (!fixed.includes(f) && root[f] === old[f])
+                root[f] = base[f];
         applying = false;
     }
     function save() {
@@ -252,12 +268,14 @@ Singleton {
             applying = true;
             root[key] = Layers.layer(schema, home, fixedData)[key];
             applying = false;
-        } else if (ready)
+        } else if (ready) {
+            lead(key);
             saveTimer.restart();
+        }
     }
     function parse(file, name) {
         try {
-            const data = Toml.parse(schema, file.text());
+            const data = Toml.parse(schema, Toml.renewed(schema, file.text()));
             if (mistake.startsWith(name))
                 mistake = "";
             return data;
@@ -328,10 +346,13 @@ Singleton {
             const data = root.parse(this, "config.toml");
             root.broken = !data;
             if (data)
-                root.written = text();
+                root.written = Toml.renewed(root.schema, text());
             root.userData = data ?? root.userData;
             root.apply();
             root.ready = true;
+            // Old names become new ones in the file too: the lock and the login screen read it.
+            if (data && root.written !== text())
+                saveTimer.restart();
         }
         // Only a file that was never there is a first run. After any other failed read the file may
         // hold settings we have not seen, so nothing is saved until a read works.
@@ -363,7 +384,14 @@ Singleton {
         const old = json.text();
         if (old)
             try {
-                userData = JSON.parse(old);
+                const data = JSON.parse(old);
+                for (const s of schema)
+                    for (const name of s.old ?? [])
+                        if (name in data) {
+                            data[s.key] = data[s.key] ?? data[name];
+                            delete data[name];
+                        }
+                userData = data;
                 imported = true;
                 apply();
             } catch (e) {

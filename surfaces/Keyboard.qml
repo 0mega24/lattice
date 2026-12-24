@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.config
 import qs.services
+import qs.components
 
 // On-screen keyboard. It never takes keyboard focus, so keys go to the
 // focused window through wtype.
@@ -18,7 +19,13 @@ PanelWindow {
         right: true
     }
     margins.bottom: Config.pieceGap
-    implicitHeight: 268
+    implicitHeight: Extras.keyboardTall - Config.pieceGap
+    Covers {
+        name: "keyboard"
+        screen: root.screen
+        on: root.visible
+        area: Qt.rect(0, (root.screen?.height ?? 0) - Extras.keyboardTall, root.width, Extras.keyboardTall)
+    }
     color: "transparent"
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: implicitHeight + Config.pieceGap

@@ -7,7 +7,7 @@ import qs.config
 import qs.theme
 
 // TOTP/HOTP manager backed by the authix CLI (~/projects/authix).
-// The CLI JSON output is the contract (authix decisions 0005 and 0009).
+// The CLI JSON output is the contract.
 // Passphrases and OTP URIs go through stdin only, never argv.
 // `authix watch` holds decrypted secrets, so it runs only while `watching`.
 Singleton {

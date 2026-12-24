@@ -19,6 +19,7 @@ Item {
     readonly property real gap: Config.pieceGap
     readonly property real above: Theme.barHeight + Theme.barInset + gap
     readonly property real high: Math.min(Math.round(Config.dashboardHeight * k), height - above - Theme.barInset)
+    readonly property rect covers: Qt.rect(0, 0, width, above + high)
     readonly property color glass: solid ? Colors.glassFull : Colors.glassBand
     // How far the first and the last piece go on past the screen: their slant and their corners do not show there.
     readonly property real past: Theme.tanChosen * high / 2 + 1.5 * Theme.radiusPiece

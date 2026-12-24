@@ -18,6 +18,7 @@
 # textScale = 1.1
 # radiusPanel = 14               # the corners of everything follow this one
 # chosenSlant = 5                # degrees; 0 is straight
+# panelOpacity = 0.5             # how solid everything is: 0 is only blur, 1 is solid
 # glassBlur = 6
 # reduceMotion = true
 # dock = true

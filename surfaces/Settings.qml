@@ -297,6 +297,9 @@ Item {
         }
     }
 
+    readonly property rect covers: Qt.rect(0, height - foot - ground.height, width, ground.height)
+    // Above the keyboard on the screen.
+    readonly property real foot: Config.launcherGap + (Extras.keyboard ? Extras.keyboardTall : 0)
     Item {
         id: ground
         readonly property real into: Math.max(0, Math.min(1, root.shown * 1.6))
@@ -304,7 +307,7 @@ Item {
         readonly property real risen: Math.max(0, Math.min(1, (root.shown - 0.35) / 0.65))
         width: parent.width
         height: line.height + sheet.height + Config.pieceGap
-        y: root.height - Config.launcherGap - height + (line.height + Config.launcherGap) * (1 - into)
+        y: root.height - root.foot - height + (line.height + root.foot) * (1 - into)
         MouseArea {
             anchors.fill: parent
         }

@@ -3,7 +3,7 @@ import qs.config
 import qs.theme
 import qs.components
 
-// One slice of the bar: glass as the island has it. The slant is a cut between two neighbours: a side that faces nothing is straight,
+// One slice of the bar: glass as the island has it. The slant is a cut between two neighbors: a side that faces nothing is straight,
 // and the last one of the line runs off the screen, as the launcher does. On the solid bar of monocle it is a part of
 // that and shows only what is chosen or under the pointer.
 Item {
@@ -20,7 +20,7 @@ Item {
     readonly property real nudge: inside ? (wideBefore - wideAfter) / 2 : (atRight ? Theme.barInset : 0) / 2 - (atLeft ? Theme.barInset : 0) / 2
     readonly property real past: Theme.barInset + Theme.radiusBar
     property bool over: false
-    // It shares the ground of a block with its neighbours (Config.barBlocks): a shape of its own shows only on what is chosen or under the pointer.
+    // It shares the ground of a block with its neighbors (Config.barBlocks): a shape of its own shows only on what is chosen or under the pointer.
     property bool inside: false
     // It is the first or the last one there.
     property bool leads: false

@@ -6,7 +6,7 @@ import Quickshell.Wayland
 import "lock"
 import "services" as Shell
 
-// The login screen: greetd's compositor runs only this (spec/decisions/0003-greeter.md).
+// The login screen: greetd's compositor runs only this (docs/architecture.md).
 // QS_GREETER_USER logs in, QS_GREETER_SESSION is the command it starts, and QS_GREETER_RUN gets
 // the files `ready` (the prompt is on screen) and `ok` (greetd took the session).
 // Exit without `ok` (also F1) means: give the host's text login.

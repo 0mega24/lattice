@@ -205,7 +205,7 @@ Item {
                         letters: root.letters
                         row: has?.row ?? null
                         head: has?.head ?? ""
-                        tone: has?.tone ?? has?.row?.colour
+                        tone: has?.tone ?? has?.row?.color
                         helps: column.what?.helps ?? false
                         chosen: row !== null && row.id === root.at
                         onUsed: root.used(row)

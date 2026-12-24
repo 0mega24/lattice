@@ -74,10 +74,43 @@ Singleton {
     function iconOf(app) {
         return Quickshell.iconPath(DesktopEntries.heuristicLookup(app)?.icon ?? "", true);
     }
-    // The icon a program names in the tray, "" when the icon theme does not have it: Qt draws a chequered square for those.
+    // The icon a program names, "" when there is none: Qt draws a chequered square for those. A folder that the program brings
+    // (?path=) counts only for a name the theme does not have, and only if the file is there.
     function themed(source) {
-        const name = /^image:\/\/icon\/([^?]+)/.exec(source)?.[1];
-        return name && !source.includes("path=") && Quickshell.iconPath(decodeURIComponent(name), true) === "" ? "" : source;
+        const name = iconName(source);
+        if (!name)
+            return source;
+        const own = Quickshell.iconPath(name, true);
+        if (own !== "")
+            return own;
+        const folder = decodeURIComponent(/[?&]path=([^&]*)/.exec(source)?.[1] ?? "");
+        if (!folder)
+            return "";
+        if (!folders[folder])
+            Qt.callLater(look, folder);
+        const file = folders[folder]?.find(f => f.split("/").pop().replace(/\.(png|svg|xpm)$/, "") === name);
+        return file ? "file://" + file : "";
+    }
+    function iconName(source) {
+        return decodeURIComponent(/^image:\/\/icon\/([^?]+)/.exec(source)?.[1] ?? "");
+    }
+    // The icon files in the folders that programs bring: {folder: [file, ...]}, the largest first.
+    property var folders: ({})
+    function look(folder) {
+        if (folders[folder] || finder.running)
+            return;
+        finder.folder = folder;
+        finder.running = true;
+    }
+    Process {
+        id: finder
+        property string folder: ""
+        command: ["sh", "-c", 'find -L "$1" -maxdepth 5 -type f \\( -name "*.png" -o -name "*.svg" -o -name "*.xpm" \\) -size -512k -printf "%s\\t%p\\n" 2>/dev/null | sort -rn | head -4000 | cut -f 2-', "sh", folder]
+        stdout: StdioCollector {
+            onStreamFinished: root.folders = Object.assign({}, root.folders, {
+                [finder.folder]: text.split("\n").filter(l => l)
+            })
+        }
     }
     function nameOf(app) {
         return DesktopEntries.heuristicLookup(app)?.name || app;

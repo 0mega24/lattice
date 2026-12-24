@@ -1,10 +1,10 @@
 # Design
 
 **The bar is folded.** Every piece of the bar is a folded slice of a band that runs from one edge of the screen to the opposite one:
-press it and that same piece opens, its neighbours stay folded beside it. The picker, the launcher and the bar are one object, folded or
+press it and that same piece opens, its neighbors stay folded beside it. The picker, the launcher and the bar are one object, folded or
 open. The goal is a shell that looks like nothing else, works every day, and has every part clearly from the same hand.
 
-## Parts
+## What opens into what
 
 | Part | What it opens into |
 |---|---|
@@ -26,18 +26,18 @@ A new part has to pass all of them.
    around them is a slice, an icon or one quiet line.
 2. **The thing itself is the interface.** Pictures, icons and digits carry the part. Few words; no line explains the tool.
 3. **Glass only where it is needed.** Words over live windows stand on a piece of glass: the terminal's dark tone at 40 %
-   (`launcherGlass`; 56 % for the bands, `bandGlass`; 76 % over one full window, `glassSolid`) over a blur of the windows really below (`glassShows`, `glassBlur`). Where the screen has stepped back,
+   (`launcherGlass`; 56 % for the panels, `panelOpacity`, which the others follow; 76 % over one full window, `glassSolid`) over a blur of the windows really below (`glassShows`, `glassBlur`). Where the screen has stepped back,
    blurred (lock) or dimmed (screenshot tool), words stand on it plainly.
 4. **No outlines, no shade over a picture,** no gradient either. A gap, a tone and size set things apart. The one line
    allowed is the white frame around a part of a picture (edit in the picker, the selection of a screenshot).
 5. **It belongs to an edge** and runs off the screen at both ends. The upright ones stand 48 px off the right edge (`pickerGap`).
-   Pieces have 14 px corners and 8 px gaps (`pieceRadius`, `pieceGap`); inner corners share the centre of the outer ones.
-6. **The slant is a cut between neighbours.** Pieces beside each other: level tops, leaning sides, upright words. Whatever hangs below
+   Pieces have 14 px corners and 8 px gaps (`pieceRadius`, `pieceGap`); inner corners share the center of the outer ones.
+6. **The slant is a cut between neighbors.** Pieces beside each other: level tops, leaning sides, upright words. Whatever hangs below
    the bar is one of these (the bar above it is level): the dashboard, a single control with the slim slice for the others beside it.
    Pieces above each other, in the ribbon:
    upright sides, leaning tops, and the words lean with them. Never both. 5 degrees in one part (`chosenSlant`), 10 only for folded pictures
    (`pickerSlant`). A thing that stands alone is straight. Nothing small is slanted and round at once.
-7. **Quiet ground, colour in small things.** Ground: the wallpaper's base tone. Words: near white and one muted tone. Accent:
+7. **Quiet ground, color in small things.** Ground: the wallpaper's base tone. Words: near white and one muted tone. Accent:
    keys, signs, icons. Chosen: `Colors.glassChosen`, never a loud fill.
    A level is a cut in the piece (battery, sound, disks); a thin line is only for seeking and in the settings. Yellow only warns.
    **Low, not thick.** A bar, a line and a folded piece hold one line of words with about 10 px above and below (bar 26, lines 40, rows 34).
@@ -51,9 +51,9 @@ A new part has to pass all of them.
    question; windows never move. At most three rows, words hold still, nothing is shown twice.
 11. **Keys and mouse both work,** and every look is a setting (Nix, `config.toml`, settings page).
 
-## The finished parts, and the decisions in them
+## The parts
 
-- **Picker.** One vertical ribbon at the right, top to bottom. The open picture is clear and nearly straight; it and its card are centred
+- **Picker.** One vertical ribbon at the right, top to bottom. The open picture is clear and nearly straight; it and its card are centered
   together. Name, facts and keys on glass below the picture, leaning with it. A slim slanted bar between them, running
   the other way. The ribbon shows the part a frame chose. `e`: only that picture straightens and opens to the left, as tall as
   before; the frame follows round corners; on save the desktop glides there (`wallpaperGlide`). Alt with a digit goes to a picture.
@@ -61,16 +61,16 @@ A new part has to pass all of them.
   the others are icons. One text size (`launcherText`). All apps and the modes rise as columns three rows high, filled from
   the top down, all as wide, and scroll sideways.
 - **Lock.** The blurred session with the clock pulled forward, exactly at its desktop place; it moves only for the screen
-  edge or for the login. Beside it, on the side with more room, one stack: ring (the old i3 one), name, what to do. No card,
+  edge or for the login. Beside it, on the side with more room, one stack: ring, name, what to do. No card,
   no outline. Music and power at the bottom, at the top when the clock is low. The controls work; a power act asks for
   the password after the choice; the battery is for laptops only. No glass at the edge either: the music is laid out as
   the open song of the island (cover, title, line, buttons below), plain on the blur; messages, battery and power are a
   quiet line in the other corner.
-- **The slant is a cut.** It stands only between two neighbours. A line of slices runs off the edge of the screen, as the launcher and the
+- **The slant is a cut.** It stands only between two neighbors. A line of slices runs off the edge of the screen, as the launcher and the
   picker do; where it cannot, the side that faces nothing is straight. A slanted side with nothing beside it looks out of place.
 - **Bar.** One line of slices of glass (`BarPiece`) with the corners and the text size of the island. The outer slices run off the screen.
   What is active has the chosen ground, never a block of the bare accent. The slices of the status icons are always there, one each.
-- **Workspaces and gaps in the bar** (asked for on 2026-12-23). A workspace is only its number: faint when empty, bright with windows, on the
+- **Workspaces and gaps in the bar.** A workspace is only its number: faint when empty, bright with windows, on the
   chosen ground while it shows. No icons, no title in there; the title is a piece of its own (`window` in `bar`). A gap has one width from top
   to bottom: where two slices meet the corners are small (`barCut`), only the ends of a row are round. In the overview the windows go on below
   the slanted sides, so no wedge of wallpaper makes a gap look wider.
@@ -87,10 +87,10 @@ A new part has to pass all of them.
 
 ## Tried and dropped
 
-Do not bring these back: controls as a card with tiles, a list of everything, loose pieces that get wide, a sheet or lines of different widths hung
-below the icons ("too isolated", "slant into nothing"), a straight panel ("loses the slants"); the whole bar pulled down as one sheet;
+These did not work: controls as a card with tiles, a list of everything, loose pieces that get wide, a sheet or lines of different widths hung
+below the icons, a straight panel; the whole bar pulled down as one sheet;
 windows that step down or shrink for a part; wallpapers across the top or as thin spines; the ribbon shape
 for the launcher; huge typed text or a list of results; a dial on the lock, spikes, the login inside the clock, a card
 around the login; only the wallpaper behind the lock; blur of the wallpaper through the windows; thin lines around glass;
-a gradient under words; a line of pieces that drops down below the island; glass cards at the edge of the lock; upright scroll bars; a tile of glass for each action, keys in the corners of tiles; slanted boxes, slanted colouring, a hint line or glass behind the words in the
+a gradient under words; a line of pieces that drops down below the island; glass cards at the edge of the lock; upright scroll bars; a tile of glass for each action, keys in the corners of tiles; slanted boxes, slanted coloring, a hint line or glass behind the words in the
 screenshot tool.

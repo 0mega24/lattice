@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import qs.config
 
-// Every colour comes from the wallpaper (gowall, see Wallpapers.qml): layers
+// Every color comes from the wallpaper (gowall, see Wallpapers.qml): layers
 // take the base tone's hue, the accent takes the seed. Red, green and
 // yellow do not follow it, so their meaning holds on any wallpaper; they are settings.
 Singleton {
@@ -12,22 +12,22 @@ Singleton {
     readonly property color seed: Store.seedColor
     readonly property color base: Store.baseColor
 
-    // A grey base has no hue (hslHue is -1): keep the layers neutral then.
+    // A gray base has no hue (hslHue is -1): keep the layers neutral then.
     readonly property bool baseNeutral: base.hslHue < 0 || base.hslSaturation < 0.03
     readonly property real baseHue: Math.max(0, base.hslHue)
-    readonly property real baseSat: Math.min(0.4, Math.max(0.08, base.hslSaturation * 1.6)) * Config.colourTint
+    readonly property real baseSat: Math.min(0.4, Math.max(0.08, base.hslSaturation * 1.6)) * Config.colorTint
     function shade(s, l) {
         return Qt.hsla(baseHue, baseNeutral ? 0 : Math.min(1, s), l, 1);
     }
-    // The accent keeps the character of the wallpaper's own colour. Both knobs are settings: how far a
-    // dark colour is lifted (in light mode: how far a light one is lowered) and how strong it gets.
+    // The accent keeps the character of the wallpaper's own color. Both knobs are settings: how far a
+    // dark color is lifted (in light mode: how far a light one is lowered) and how strong it gets.
     function accentFor(c) {
         const hue = Math.max(0, c.hslHue), grey = c.hslHue < 0 || c.hslSaturation < 0.12;
         const s = grey ? c.hslSaturation : Math.min(0.9, Math.max(0.25, c.hslSaturation * Config.accentStrength));
         const l = light ? Math.min(1 - Config.accentLift, Math.max(0.3, c.hslLightness)) : Math.min(0.85, Math.max(Config.accentLift, c.hslLightness));
         return Qt.hsla(hue, s, l, 1);
     }
-    // A colour of the user's own, when it is one.
+    // A color of the user's own, when it is one.
     function own(text, usual) {
         return /^#[0-9a-fA-F]{6}$/.test(text) ? text : usual;
     }
@@ -39,7 +39,7 @@ Singleton {
     function mix(a, b, t) {
         return Qt.rgba(a.r * (1 - t) + b.r * t, a.g * (1 - t) + b.g * t, a.b * (1 - t) + b.b * t, 1);
     }
-    // Between two colours, their density too.
+    // Between two colors, their density too.
     function blend(a, b, t) {
         return alpha(mix(a, b, t), a.a * (1 - t) + b.a * t);
     }
@@ -63,23 +63,23 @@ Singleton {
     // Selected rows: a tonal fill between the layer and the accent.
     readonly property color selected: alpha(mix(layer2, accent, light ? 0.3 : 0.32), 0.6)
 
-    readonly property color red: own(Config.colourRed, light ? "#a52c50" : "#ffa0b6")
-    readonly property color green: own(Config.colourGreen, light ? "#416c51" : "#b4c6a7")
-    readonly property color yellow: own(Config.colourYellow, light ? "#8a6a1a" : "#ecd39a")
+    readonly property color red: own(Config.colorRed, light ? "#a52c50" : "#ffa0b6")
+    readonly property color green: own(Config.colorGreen, light ? "#416c51" : "#b4c6a7")
+    readonly property color yellow: own(Config.colorYellow, light ? "#8a6a1a" : "#ecd39a")
     // For marks on the wallpaper over a dark ground, in both modes.
-    readonly property color redOnDark: own(Config.colourRed, "#ffa0b6")
+    readonly property color redOnDark: own(Config.colorRed, "#ffa0b6")
 
     // The launcher and the words of the wallpaper picker. The same roles as the user's own programs get from this
     // palette (shell.qml: Vesktop, Spotify; gowall: the terminal, Zed): the dark tone of the terminal, thin enough
     // that the blurred windows below show (Config.glassShows), no line around it, ink and a muted tone for words, the container for what is chosen. The
     // accent is only for keys, signs and icons.
-    // The base's own colour, never strong: a loud ground fights with the accent (rust and blue).
-    readonly property real glassSat: baseNeutral ? 0 : Math.min(0.2, base.hslSaturation) * Config.colourTint
+    // The base's own color, never strong: a loud ground fights with the accent (rust and blue).
+    readonly property real glassSat: baseNeutral ? 0 : Math.min(0.2, base.hslSaturation) * Config.colorTint
     readonly property color raised: light ? shade(glassSat * 1.4, 0.945 - lift) : shade(glassSat, 0.12 + lift)
-    // Light glass over dark windows turns grey: it is denser.
+    // Light glass over dark windows turns gray: it is denser.
     readonly property color glass: alpha(raised, light ? (1 + Config.launcherGlass) / 2 : Config.launcherGlass)
     // The bands the bar opens into: more words on them than on the launcher.
-    readonly property color glassBand: alpha(raised, light ? (1 + Config.bandGlass) / 2 : Config.bandGlass)
+    readonly property color glassBand: alpha(raised, light ? (1 + Config.panelOpacity) / 2 : Config.panelOpacity)
     // What lies over the screen when it steps back behind a part: dark in both looks.
     readonly property color veil: shade(glassSat, 0.05)
     // Over one full window it is denser: the page below may be white.

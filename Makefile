@@ -64,6 +64,7 @@ test: helper ## Run the unit tests (pure logic only)
 	node tests/keynames.mjs
 	node tests/soundnames.mjs
 	node tests/geo.mjs
+	node tests/apart.mjs
 	node tests/remind.mjs
 	node tests/ical.mjs
 	node tests/lang.mjs
@@ -91,7 +92,7 @@ check: fmt-check lint test ## Merge gate
 run: ## Run Lattice in the foreground
 	scripts/qs -p "$(CURDIR)"
 
-docs: ## Regenerate docs/config.md from data/settings.json
+docs: ## Regenerate docs/config.md and the tools in README.md from data/
 	@node scripts/gen-config-docs.mjs
 
 symbols: ## Regenerate data/symbols.json

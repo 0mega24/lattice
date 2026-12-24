@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 const root = new URL("../", import.meta.url);
 const src = f => readFileSync(new URL(f, root), "utf8").replace(/^\.pragma.*$/m, "");
-const { read, parse, write, opening } = new Function(`${src("config/toml.js")}; return { read, parse, write, opening };`)();
+const { read, parse, write, opening, renewed } = new Function(`${src("config/toml.js")}; return { read, parse, write, opening, renewed };`)();
 const schema = JSON.parse(readFileSync(new URL("data/settings.json", root), "utf8"));
 const data = t => read(t).data;
 
@@ -103,6 +103,12 @@ assert.equal(write(schema, mine, barless), mine.replace("left = [\"mark\"]\n", "
 assert.equal(write(schema, mine, { ...now, wallpaperFrames: { "dawn.jpg": { x: 0.4, y: 0.6 }, "b c.png": { x: 1 } } }), mine.replace("{ x = 0.4, y = 0.5 }\n", "{ x = 0.4, y = 0.6 }\n\"b c.png\" = { x = 1 }\n"));
 const moved = write(schema, mine, { ...now, widgets: [{ item: "clock", x: 2 }, { item: "media", x: 0 }] });
 assert.ok(moved.startsWith(mine.slice(0, mine.indexOf("[[widgets]]"))) && moved.endsWith("[[widgets]]\nitem = \"clock\"\nx = 2\n\n[[widgets]]\nitem = \"media\"\nx = 0\n"), moved);
+
+// A name of an older version, under a heading or at the top. The new name wins when both are there.
+const was = 'bandGlass = 0.7 # panels\n\n[appearance]\n# mine: colourTint\ncolourTint = 0.5\nmode = "dark"\n';
+assert.equal(renewed(schema, was), 'panelOpacity = 0.7 # panels\n\n[appearance]\n# mine: colourTint\ncolorTint = 0.5\nmode = "dark"\n');
+assert.equal(renewed(schema, "colorTint = 1\n[appearance]\ncolourTint = 0.5\n"), "colorTint = 1\n[appearance]\n");
+assert.equal(renewed(schema, mine), mine);
 
 // A new file, and every default, goes there and back.
 const all = Object.fromEntries(schema.map(s => [s.key, s.default]));

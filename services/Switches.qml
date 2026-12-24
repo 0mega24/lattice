@@ -42,7 +42,7 @@ Singleton {
     })
 
     // Every thing there is, by name: its key and icon, its name, what there is to say about it, whether it is on, and what a press does. One
-    // with a sheet is a piece of the ribbon and opens there. `tone` is its colour, `figure` and `more` what stands beside it in the bar,
+    // with a sheet is a piece of the ribbon and opens there. `tone` is its color, `figure` and `more` what stands beside it in the bar,
     // `flip` the switch in its head, `there` whether it can be used.
     readonly property var all_: ({
             power: {
