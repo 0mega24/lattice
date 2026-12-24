@@ -8,7 +8,7 @@ import "toml.js" as Toml
 
 // User settings. data/settings.json is the one source of every setting: its type, default, label
 // and help (docs/config.md). Values come in layers: those defaults, then defaults.toml, then
-// config.toml, then fixed.toml; the files reload live. Derived values (wallpaper colours, launch counts) go to
+// config.toml, then fixed.toml; the files reload live. Derived values (wallpaper colors, launch counts) go to
 // the state file instead, see Store.qml.
 Singleton {
     id: root
@@ -60,6 +60,8 @@ Singleton {
     property bool dock
     property int dockApps
     property bool reduceMotion
+    property int barsRate
+    property int barsRateBattery
     property bool nightLight
     property int nightLightTemp
     property var bar
@@ -98,11 +100,11 @@ Singleton {
     property int gifWidth
     property int rowHeight
     property real motionSpeed
-    property real colourTint
+    property real colorTint
     property real groundLight
-    property string colourRed
-    property string colourYellow
-    property string colourGreen
+    property string colorRed
+    property string colorYellow
+    property string colorGreen
     property real pickerSize
     property int pickerSlant
     property real pickerReach
@@ -185,7 +187,7 @@ Singleton {
     property real accentStrength
     property int radiusPanel
     property bool iconDuotone
-    property real iconColour
+    property real iconColor
     property string keyLabels
     property real textScale
     property string fontSans

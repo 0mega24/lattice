@@ -7,7 +7,7 @@ import qs.config
 import qs.theme
 import qs.services
 
-// Colour picker and the instant full-screen capture. The picker freezes the output (grim); a
+// Color picker and the instant full-screen capture. The picker freezes the output (grim); a
 // loupe follows the pointer and a click copies the hex. Regions, windows and recordings are the
 // capture tool's (capture/).
 Scope {

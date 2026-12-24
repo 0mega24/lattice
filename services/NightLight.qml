@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 
-// Warm screen colours: runs wlsunset at a fixed temperature while on.
+// Warm screen colors: runs wlsunset at a fixed temperature while on.
 Singleton {
     readonly property bool available: probe.found
     Process {

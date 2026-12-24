@@ -11,7 +11,7 @@ import qs.services
 import qs.components
 
 // Each module is a slice of glass (BarPiece), in one line with the island in the
-// centre. In band mode (Config.barStyle) the slices lose their fill and one
+// center. In band mode (Config.barStyle) the slices lose their fill and one
 // full-width bar carries them, so a gapless monocle window meets the bar edge to edge. Config.bar lists the modules; Config.barOpacity
 // sets the fill.
 Item {
@@ -44,7 +44,7 @@ Item {
         ShellState.open(name, root.screen, Qt.rect(p.x, p.y, item.width, item.height));
     }
 
-    // Only Shale's primary has the full bar; the others show the workspaces, centred.
+    // Only Shale's primary has the full bar; the others show the workspaces, centered.
     readonly property bool primary: Shale.isPrimary(screen.name)
     // Where the right groups begin: the island ends before it.
     readonly property alias rightStart: right.x

@@ -30,7 +30,7 @@ Item {
 
     readonly property real contentW: loader.item?.implicitWidth ?? 0
     readonly property real contentH: loader.item?.implicitHeight ?? 0
-    // The centre the panel hangs from: its control, or without one (opened by
+    // The center the panel hangs from: its control, or without one (opened by
     // a key) the right group.
     readonly property real anchorX: ShellState.origin.width > 0 ? ShellState.origin.x + ShellState.origin.width / 2 : width - Theme.barInset - contentW / 2
     // The wallpaper ribbon has no frame: it slides in from the right edge and has its gap (pickerGap) in itself, as tall as the screen.

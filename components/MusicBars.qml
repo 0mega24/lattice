@@ -11,7 +11,7 @@ Row {
     property int count: 5
     property int thick: 3
     property color color: Colors.accent
-    readonly property bool moves: live && Media.playing && Audio.audible
+    readonly property bool moves: live && Media.playing && Audio.audible && Audio.rate > 0
     spacing: 2
     Uses {
         on: root.live
@@ -19,7 +19,9 @@ Row {
     }
     Repeater {
         model: root.count
-        Rectangle {
+        // A box of one size around each, so a step lays nothing out again.
+        Item {
+            id: box
             required property int index
             readonly property real middle: (root.count - 1) / 2
             // 0 in the middle, 4 at both ends: Audio.levels has five.
@@ -29,15 +31,14 @@ Row {
             readonly property real share: 0.55 + 0.45 * Math.abs(Math.sin(index * 2.3 + 1))
             readonly property real level: (inner + (outer - inner) * (far % 1)) * share * (1 - far * 0.1)
             width: root.thick
-            // Still while hidden: an unseen change of size also draws a frame.
-            height: root.thick + (root.height - root.thick) * (root.moves ? level : 0)
-            anchors.bottom: parent?.bottom
-            radius: Math.min(1.5, width / 3)
-            color: root.color
-            Behavior on height {
-                NumberAnimation {
-                    duration: Motion.fast2
-                }
+            height: root.height
+            Rectangle {
+                width: parent.width
+                // Still while hidden: an unseen change of size also draws a frame.
+                height: root.thick + (root.height - root.thick) * (root.moves ? box.level : 0)
+                anchors.bottom: parent.bottom
+                radius: Math.min(1.5, width / 3)
+                color: root.color
             }
         }
     }

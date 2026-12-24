@@ -1,6 +1,6 @@
 /*
  * The screenshot tool, from HyprQuickFrame. Started by `latticectl screenshot`, which says in LATTICE_SCREEN, LATTICE_MODE and
- * LATTICE_KIND where the focus is and what to do. Windows come from Shale, colours from the palette of the shell.
+ * LATTICE_KIND where the focus is and what to do. Windows come from Shale, colors from the palette of the shell.
  *
  * Copyright (c) 2026 Ronin-CK
  *

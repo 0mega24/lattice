@@ -38,9 +38,8 @@ Singleton {
     // Island: a level shown for a moment after a volume or brightness key.
     property string level: "" // volume, brightness, mic
     property real levelValue: 0
-    property bool levelMuted: false
     property int levelSerial: 0
-    // Island: one small change that just happened: {icon, name, about, tone}; tone is the colour of the icon, or empty.
+    // Island: one small change that just happened: {icon, name, about, tone}; tone is the color of the icon, or empty.
     property var news: null
     property int trackPeekSerial: 0
     property int islandSerial: 0 // `latticectl island`
@@ -169,13 +168,12 @@ Singleton {
             tone: tone || ""
         };
     }
-    function showLevel(kind, value, muted) {
+    function showLevel(kind, value) {
         // The levels of the controls show it already.
         if (panel === "controls" && section === "levels")
             return;
         level = kind;
         levelValue = value;
-        levelMuted = !!muted;
         levelSerial++;
     }
 }

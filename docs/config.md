@@ -134,7 +134,7 @@ when the configuration is built:
 | `mode` | `"dark"`, `"light"` | `"dark"` | Dark or light. Colors always come from the wallpaper. |
 | `radiusPanel` | 8 to 20 | `14` | Panel corners. Bar groups, rows and chips follow it so nested corners stay concentric. Shale's windows use 14. |
 | `iconDuotone` | bool | `true` | Draws app icons in two tones of the wallpaper color in the launcher, dock, bar, tray and overview. |
-| `iconColour` | 0 to 1 | `0.35` | How much of an icon's original color stays in two-tone mode. 0 uses only the wallpaper color. |
+| `iconColor` | 0 to 1 | `0.35` | How much of an icon's original color stays in two-tone mode. 0 uses only the wallpaper color. |
 | `keyLabels` | `"quiet"`, `"chips"`, `"alt"` | `"quiet"` | How panels show shortcut keys: a highlighted letter, a key chip before each row, or nothing until Alt is held. Keys work either way. |
 | `textScale` | 0.8 to 1.4 | `1` | Scales every text size of the shell. |
 | `fontSans` | text | `"Geist"` | Font for text, titles and typing. Geist comes with the shell; any installed font works too. |
@@ -150,6 +150,8 @@ when the configuration is built:
 | `barSolid` | 0 to 1 | `1` | Opacity of the full-width bar, in monocle and where it auto-hides. 1 is fully opaque. |
 | `barHide` | `"monocle"`, `"side"` | `[]` | Where the bar stays hidden until the pointer reaches the top edge. It hides again after the hide delay. |
 | `reduceMotion` | bool | `false` | Shorten or skip animations. |
+| `barsRate` | 0 to 60 | `20` | How often the bars that move with the music change. More is smoother and costs more power. 0 keeps them still. |
+| `barsRateBattery` | 0 to 60 | `8` | The same while a laptop runs on its battery. 0 keeps them still. |
 | `sideWallpaper` | `"place"`, `"horizon"`, `"facets"`, `"mist"`, `"same"` | `"place"` | What other displays show. Horizon extends the wallpaper's edge in low poly; Facets mirrors it into low-poly shards; Mist fades the edge into soft, dark light; Same shows the whole wallpaper. By position uses Horizon beside the main display and Same above or below it. |
 | `wallpaperCrossing` | `"match"`, `"stretch"`, `"shards"`, `"wave"`, `"fade"`, `"together"`, `"separate"` | `"match"` | How a new wallpaper reaches the other displays. Stretch pulls the edge outward; Shards flips triangles; Wave continues the main display's transition; Fade cross-fades; All at once plays the same transition everywhere; Each on its own plays it on each display when its image is ready; Match style fits the Other displays setting. |
 | `desktopWidgets` | `"always"`, `"desktop"`, `"off"` | `"always"` | When desktop widgets appear. |
@@ -190,11 +192,11 @@ when the configuration is built:
 | `pieceGap` | 0 to 40 | `8` | Space between tiles in the wallpaper picker and launcher. The desktop shows through. |
 | `pieceRadius` | 0 to 40 | `14` | How round tile corners are. 0 is square. |
 | `motionSpeed` | 0.25 to 4 | `1` | Animation speed. 200 % is twice as fast. |
-| `colourTint` | 0 to 2.5 | `1` | How much the wallpaper color tints bar and panel backgrounds. 0 is gray. |
+| `colorTint` | 0 to 2.5 | `1` | How much the wallpaper color tints bar and panel backgrounds. 0 is gray. |
 | `groundLight` | -0.08 to 0.15 | `0` | Makes backgrounds lighter in dark mode or darker in light mode. Below 0 does the opposite. |
-| `colourRed` | text | `""` | Color for errors and recording, as #rrggbb. Leave empty for the default. |
-| `colourYellow` | text | `""` | Color for warnings, as #rrggbb. Leave empty for the default. |
-| `colourGreen` | text | `""` | Color for success, as #rrggbb. Leave empty for the default. |
+| `colorRed` | text | `""` | Color for errors and recording, as #rrggbb. Leave empty for the default. |
+| `colorYellow` | text | `""` | Color for warnings, as #rrggbb. Leave empty for the default. |
+| `colorGreen` | text | `""` | Color for success, as #rrggbb. Leave empty for the default. |
 | `pickerSize` | 0.7 to 2 | `1` | Width of the wallpaper picker. |
 | `pickerReach` | 1.5 to 7 | `4` | How many wallpapers show above and below the selected one. |
 | `pickerGap` | 0 to 400 | `48` | Space between the picker and the right edge of the screen. |

@@ -195,7 +195,7 @@ Item {
         const c = Frame.crop(info.w, info.h, screenW, screenH, frame);
         setFrame(frame.x + dx * c[2], frame.y + dy * c[3], frame.zoom);
     }
-    // Saves the frame; a centred one is just removed.
+    // Saves the frame; a centered one is just removed.
     function keepFrame() {
         const all = Object.assign({}, Config.wallpaperFrames);
         const f = frame, round = v => Math.round(v * 1000) / 1000;
@@ -291,7 +291,7 @@ Item {
             return false;
         return true;
     }
-    // The next colour family that has a picture, then all again.
+    // The next color family that has a picture, then all again.
     function nextFamily() {
         for (let i = family + 1; i < Picture.families.length; i++)
             if (paths.some(p => facts[p]?.family === i)) {
@@ -732,7 +732,7 @@ Item {
                     font.letterSpacing: -0.5
                     color: Colors.glassInk
                 }
-                // The colours that can lead the palette.
+                // The colors that can lead the palette.
                 Row {
                     id: swatches
                     anchors.right: parent.right
@@ -749,7 +749,7 @@ Item {
                             width: on ? 34 : 16
                             height: 16
                             radius: Theme.radiusChip
-                            // The accent it gives, not the raw colour of the picture.
+                            // The accent it gives, not the raw color of the picture.
                             color: Colors.accentFor(Qt.color(modelData))
                             border.width: 1
                             border.color: Colors.alpha(Colors.glassInk, on ? 0.75 : 0.25)
@@ -786,7 +786,7 @@ Item {
                             required property int index
                             required property string modelData
                             width: words.width * [0.25, 0.24, 0.23, 0.28][index]
-                            // The last one ends below the colours.
+                            // The last one ends below the colors.
                             horizontalAlignment: index === 3 ? Text.AlignRight : Text.AlignLeft
                             text: modelData || " "
                             color: Colors.glassDim
@@ -807,7 +807,7 @@ Item {
             // These words never change with the picture, so they keep their places. What changes is above.
             Flow {
                 width: parent.width
-                // Between the lines; WordKey keeps its neighbours apart.
+                // Between the lines; WordKey keeps its neighbors apart.
                 spacing: 8
                 topPadding: 6
                 Repeater {

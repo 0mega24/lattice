@@ -70,7 +70,7 @@ Every part works with the keyboard and the mouse, and nearly every look is a [se
 - [Plugins](plugins/README.md) for the bar, the launcher and the dashboard.
 - All words are in one file, so a [translation](lang/README.md) is one more file.
 
-The state of each part, with its settings: [docs/features.md](docs/features.md).
+Each part in detail, with its settings: [docs/features.md](docs/features.md). What is wrong or missing: [docs/known-issues.md](docs/known-issues.md).
 
 ## What it needs
 
@@ -249,10 +249,10 @@ y = 60
 | PAM, greetd, logind | lock screen, login screen, lock before sleep |
 | Calendars | any calendar with an iCal address, such as the secret address of a Google calendar |
 | [Open-Meteo](https://open-meteo.com) | weather, no account needed |
-| KDE Connect | sends a screenshot to a phone |
+| KDE Connect | sends a screenshot to a phone (not tested yet) |
 | Satty, Gradia | editors for screenshots |
 | GTK, libadwaita, Qt and browsers | light or dark, through the desktop portal |
-| Spotify (Spicetify), Vesktop | the colors of the wallpaper |
+| Spotify, Vesktop | the colors of the wallpaper, for a Spicetify theme named `Quickshell` and a Vesktop theme in `themes/omega24/` |
 | Ghostty, Neovim | the colors of the wallpaper, through [gowall](https://github.com/0mega24/gowall) (a fork) |
 | authix | one-time codes |
 | beads (`bd`), herdr (`hc`) | tasks that are ready and running agents, in the work piece of the dashboard |
@@ -272,10 +272,11 @@ Weather, lyrics and calendars come from the internet, each only when you turn it
 | `lock/`, `capture/` | the parts of the lock and of the screenshot tool |
 | `helper/` | `latticectl`, in Rust |
 | `examples/` | configuration to start from |
-| `docs/`, `spec/` | the design, the settings, and why things are as they are |
+| `docs/` | how it fits together, the design, each part, the settings, known issues |
 
 QML loads at run time: change a file and look. `make check` formats, lints and tests; `make help` lists the rest.
-Before changing how something looks, read [docs/design.md](docs/design.md).
+How the programs fit together: [docs/architecture.md](docs/architecture.md). Before changing how something looks, read
+[docs/design.md](docs/design.md).
 
 ## Credits
 

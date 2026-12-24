@@ -24,6 +24,8 @@ PanelWindow {
     // The readings run while the widget may show: what makes it ready can come from them.
     readonly property bool open: home !== null && (Widgets.editing || Config.desktopWidgets === "always" || (Config.desktopWidgets === "desktop" && empty))
     readonly property bool shown: open && (Widgets.editing || (body.item?.ready ?? false))
+    // Readings and music bars rest under tiled windows, once there is something to show: each change draws the words and their shadow.
+    readonly property bool awake: open && (empty || idle || Widgets.editing)
     readonly property rect place: Widgets.rect(modelData)
     readonly property int pad: entry ? Widgets.pad(entry) : 0
     readonly property bool idle: !(body.item?.ready ?? false)
@@ -111,19 +113,19 @@ PanelWindow {
     Component {
         id: systemC
         SystemWidget {
-            live: win.open
+            live: win.awake
         }
     }
     Component {
         id: storageC
         StorageWidget {
-            live: win.open
+            live: win.awake
         }
     }
     Component {
         id: mediaC
         MediaWidget {
-            live: win.shown
+            live: win.shown && win.awake
         }
     }
     Component {

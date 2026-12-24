@@ -1,5 +1,5 @@
 .pragma library
-// Wallpaper framing. A frame is { x, y, zoom }: the centre of the view in
+// Wallpaper framing. A frame is { x, y, zoom }: the center of the view in
 // image coordinates (0..1) and how far it zooms in past a cover crop.
 
 var maxZoom = 4;
