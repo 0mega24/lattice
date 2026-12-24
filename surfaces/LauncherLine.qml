@@ -44,7 +44,7 @@ Item {
 
     // The sheet above the line. The apps rise when asked, the modes with long words by themselves.
     property bool asked: false
-    readonly property bool wide: "@:?#!".includes(from.mode || " ")
+    readonly property bool wide: "@:?#!+".includes(from.mode || " ")
     readonly property bool up: many > 0 && (wide || asked && !from.mode)
     property real rise: up ? 1 : 0
     Behavior on rise {
@@ -201,7 +201,8 @@ Item {
                     "?": 4,
                     "#": 3,
                     ":": 24,
-                    "!": 6
+                    "!": 6,
+                    "+": 4
                 }[from.mode] ?? 7) * Math.min(1.5, width / 1884)))
             onPicked: i => root.run(i)
             onChosen: i => root.go(i)
@@ -508,7 +509,7 @@ Item {
                 id: modes
                 x: parent.width - width - 22
                 anchors.verticalCenter: parent.verticalCenter
-                columns: root.width < root.px(1500) ? 4 : 8
+                columns: root.width < root.px(1500) ? Math.ceil((from.modes.length + 1) / 2) : from.modes.length + 1
                 columnSpacing: 16
                 rowSpacing: 4
                 Repeater {

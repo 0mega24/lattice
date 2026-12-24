@@ -26,6 +26,7 @@ Item {
     property bool levelOn: false
     property bool trackOn: false
     property var toast: null
+    property var last: null
     // A small change of state (ShellState.tell).
     property var news: null
     property bool pinned: false
@@ -154,19 +155,22 @@ Item {
     Connections {
         target: Notifs
         function onToastsChanged() {
-            if (Notifs.toasts.length > 0 && Notifs.toasts[0] !== root.toast) {
-                root.toast = Notifs.toasts[0];
+            // The newest; when it goes, one that waits for an answer is back.
+            const now = Notifs.toasts.includes(root.toast) && Notifs.toasts[0] === root.toast ? root.toast : Notifs.toasts[0] !== root.last ? Notifs.toasts[0] : Notifs.toasts.find(t => t.stays);
+            root.last = Notifs.toasts[0];
+            if (now === root.toast)
+                return;
+            root.toast = now ?? null;
+            if (now && !now.stays)
                 toastTimer.restart();
-            }
         }
     }
     Timer {
         id: toastTimer
         interval: Config.toastTime * 1000
         onTriggered: {
-            if (root.toast)
+            if (root.toast && !root.toast.stays)
                 Notifs.dropToast(root.toast.id);
-            root.toast = null;
         }
     }
     onSongChanged: if (!song)
@@ -219,7 +223,7 @@ Item {
                 else if (root.mode === "song")
                     root.asked = true;
                 if (root.mode === "message")
-                    hovered ? toastTimer.stop() : toastTimer.restart();
+                    hovered || root.toast?.stays ? toastTimer.stop() : toastTimer.restart();
             }
         }
 
@@ -490,6 +494,7 @@ Item {
                         const words = t.body.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
                         message.told = {
                             icon: Notifs.icon(t),
+                            sign: t.sign ?? "",
                             name: t.summary || t.appName,
                             words: words || (t.summary ? t.appName : "")
                         };

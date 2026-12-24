@@ -65,7 +65,7 @@ Lean {
     Piece {
         width: root.width
         height: root.height
-        before: root.panel.alone ? 0 : Theme.tanChosen * (1 - root.t)
+        before: root.panel.alone ? root.panel.side : Theme.tanChosen * (1 - root.t)
         // The last slice of the bar runs off the screen.
         after: before
         radius: root.mix(Theme.radiusCut, Theme.radiusPiece)
@@ -104,12 +104,17 @@ Lean {
     readonly property real headTop: low ? 10 : 18
     readonly property real folded: above + (goalH - above - under - headTall) / 2
     readonly property real headY: folded + ((first ? above + 8 : headTop) - folded) * wideOpen
+    // How far what is at `y` stands to the right, in a piece whose sides lean.
+    function aside(y) {
+        return panel.side * (goalH / 2 - y);
+    }
+    readonly property real headX: aside(headY + headTall / 2)
     readonly property real words: Math.max(0, Math.min(1, (t - 0.4) / 0.6)) * (bare ? 1 - wideOpen : 1)
     Item {
         id: sign
         width: 20
         height: 20
-        x: root.mix(root.slot.w > 2 * Theme.barGroup || root.what.figure !== undefined ? Config.barPad : (root.slot.w - width) / 2, 26)
+        x: root.mix(root.slot.w > 2 * Theme.barGroup || root.what.figure !== undefined ? Config.barPad : (root.slot.w - width) / 2, 26 + root.headX)
         y: root.mix((Theme.barGroup - height) / 2, root.headY + (root.headTall - height) / 2)
         opacity: root.bare ? 1 - root.wideOpen : root.panel.alone ? root.words : 1
         Icon {
@@ -130,7 +135,7 @@ Lean {
         }
     }
     Item {
-        x: 60
+        x: 60 + root.headX
         y: root.headY
         width: figure.x - x - 12
         height: root.headTall
@@ -160,7 +165,7 @@ Lean {
     Label {
         id: figure
         readonly property bool shows: root.what.figure !== undefined && root.what.figure !== ""
-        x: root.mix(Config.barPad + 23, root.width - 22 - (shows ? implicitWidth : flip.visible ? flip.width : 0))
+        x: root.mix(Config.barPad + 23, root.width - 22 + root.headX - (shows ? implicitWidth : flip.visible ? flip.width : 0))
         y: root.mix((Theme.barGroup - height) / 2, root.headY + (root.headTall - height) / 2)
         height: 22
         opacity: root.bare ? 1 - root.wideOpen : root.panel.alone ? root.words : 1
@@ -173,7 +178,7 @@ Lean {
         id: flip
         visible: root.what.flip !== undefined && root.words > 0
         opacity: root.words * (enabled ? 1 : 0.5)
-        x: root.width - 22 - width
+        x: root.width - 22 + root.headX - width
         y: root.headY + (root.headTall - height) / 2
         enabled: root.what.flip?.can ?? false
         on: root.what.flip?.on ?? false
@@ -191,9 +196,11 @@ Lean {
     Flickable {
         id: view
         readonly property real side: root.bare ? 0 : 12
-        x: side
+        // Its rows go past it where the sides lean.
+        readonly property real lean: Math.ceil(root.panel.side * root.height / 2)
+        x: side - lean
         y: root.bare ? root.above : root.headY + root.headTall + 8
-        width: root.width - 2 * side
+        width: root.width - 2 * side + 2 * lean
         height: Math.max(0, root.height - y - (root.bare ? 0 : 12) - root.under)
         contentHeight: root.bare ? height : root.body?.implicitHeight ?? 0
         clip: contentHeight > height + 1
@@ -208,7 +215,8 @@ Lean {
         }
         Loader {
             id: content
-            width: view.width
+            x: view.lean
+            width: root.width - 2 * view.side
             active: root.open || root.wideOpen > 0.01
             sourceComponent: ({
                     network: networkC,
@@ -223,14 +231,19 @@ Lean {
                 })[root.name] ?? null
         }
     }
+    Steps {
+        column: root.bare ? null : root.body
+        slant: root.panel.side
+        middle: root.goalH / 2 - view.y + view.contentY
+    }
     // More than fits: a slim bar beside it.
     Rail {
-        x: root.width - 11
+        x: root.width - 11 + root.aside(view.y + view.height / 2)
         y: view.y
         height: view.height
         visible: view.clip && view.visible
         opacity: view.opacity
-        slant: 0
+        slant: root.panel.side
         share: view.height / Math.max(1, view.contentHeight)
         at: view.contentY / Math.max(1, view.contentHeight - view.height)
         onAsked: at => view.contentY = at * (view.contentHeight - view.height)

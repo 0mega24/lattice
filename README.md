@@ -88,7 +88,7 @@ models (a large download): `scripts/wallmap install`. The Nix package brings the
 
 | Keys | |
 |---|---|
-| `super d` | launcher; type to search, or start with `@` windows, `>` run, `=` calculate, `:` symbols, `#` clipboard, `?` shortcuts |
+| `super d` | launcher; type to search, or start with `@` windows, `>` run, `=` calculate, `:` symbols, `#` clipboard, `+` reminder, `?` shortcuts |
 | `super a` | dashboard |
 | `super .` | controls |
 | `super n` | notifications |

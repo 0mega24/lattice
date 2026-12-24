@@ -74,28 +74,28 @@ Item {
         } : undefined;
     }
 
-    // Slices of one group of Config.barBlocks that stand side by side share one ground: {start, end, names}.
+    // Slices of one group of Config.barBlocks that stand side by side share one ground: [[name, ...], ...].
     readonly property var blocks: {
         const found = [];
+        let before = -1;
         for (const name of pieceNames) {
-            const at = placeOf(name), group = at ? Config.barBlocks.findIndex(b => b.includes(name)) : -1, now = found[found.length - 1];
-            if (!at)
+            if (!(Switches.all[name]?.there ?? modules[name] !== undefined))
                 continue;
-            if (group >= 0 && now?.group === group) {
-                now.end = at.x + at.w;
-                now.names.push(name);
-            } else
-                found.push({
-                    group,
-                    start: at.x,
-                    end: at.x + at.w,
-                    names: [name]
-                });
+            const group = Config.barBlocks.findIndex(b => b.includes(name));
+            if (group >= 0 && group === before)
+                found[found.length - 1].push(name);
+            else
+                found.push([name]);
+            before = group;
         }
-        return found.filter(b => b.names.length > 1);
+        return found.filter(b => b.length > 1);
     }
     function joined(name) {
-        return blocks.some(b => b.names.includes(name));
+        return blocks.some(b => b.includes(name));
+    }
+    // Whether it is the first (0) or the last (-1) of its block.
+    function ends(name, at) {
+        return blocks.some(b => b[at < 0 ? b.length - 1 : 0] === name);
     }
 
     // Where the slice of a workspace stands: the overview grows out of it (SpaceBand.qml), and it is not here while that is out.
@@ -195,17 +195,15 @@ Item {
         model: root.blocks.length
         BarPiece {
             required property int index
-            readonly property var block: root.blocks[index] ?? {
-                start: 0,
-                end: 0
-            }
-            visible: root.out === 0
-            x: block.start
+            readonly property var first: root.placeOf(root.blocks[index]?.[0] ?? "")
+            readonly property var last: root.placeOf(root.blocks[index]?.slice(-1)[0] ?? "")
+            visible: root.out === 0 && !!first && !!last
+            x: first?.x ?? 0
             y: root.groupY
-            width: block.end - block.start
+            width: last ? last.x + last.w - x : 0
             band: root.band
-            opens: block.start <= right.x + 1
-            atRight: block.end >= right.x + right.width - 1
+            opens: x <= right.x + 1
+            atRight: x + width >= right.x + right.width - 1
         }
     }
     RowLayout {
@@ -404,12 +402,12 @@ Item {
             id: tray
             band: root.band
             shown: SystemTray.items.values.length > 0
-            implicitWidth: trayRow.implicitWidth + 12
+            implicitWidth: trayRow.implicitWidth + 2 * Config.barPad + 2
             Row {
                 id: trayRow
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: parent.nudge
-                spacing: 6
+                spacing: 12
                 Repeater {
                     model: SystemTray.items
                     Item {
@@ -476,6 +474,8 @@ Item {
                     name: modelData
                     band: root.band
                     inside: root.joined(modelData)
+                    leads: root.ends(modelData, 0)
+                    trails: root.ends(modelData, -1)
                     opens: index === 0 && status.opens
                     atRight: index === status.names.length - 1 && status.atRight
                     onPressed: root.openPiece(name, this)

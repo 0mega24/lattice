@@ -11,6 +11,9 @@ Item {
     property real value
     property bool off: false
     property bool main: false
+    property real slant: 0
+    // How far the foot stands to the left.
+    readonly property real back: slant * (height / 2 - 24)
     property string icon
     property string picture
     property string word
@@ -37,6 +40,7 @@ Item {
         tall: true
         radius: root.round
         gap: 4
+        slant: root.slant
         part: 0.62
         value: root.low / Math.max(1, root.height)
         rest: root.panel.glass
@@ -51,6 +55,7 @@ Item {
     }
     Label {
         visible: root.wide
+        x: -root.back
         y: root.height - 66
         width: root.width
         height: 20
@@ -63,7 +68,7 @@ Item {
     Item {
         width: 24
         height: 24
-        x: (root.width - width) / 2
+        x: (root.width - width) / 2 - root.back
         y: root.height - (root.wide ? 40 : 33)
         opacity: root.off ? 0.6 : 1
         Icon {

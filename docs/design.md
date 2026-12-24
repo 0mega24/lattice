@@ -31,7 +31,9 @@ A new part has to pass all of them.
    allowed is the white frame around a part of a picture (edit in the picker, the selection of a screenshot).
 5. **It belongs to an edge** and runs off the screen at both ends. The upright ones stand 48 px off the right edge (`pickerGap`).
    Pieces have 14 px corners and 8 px gaps (`pieceRadius`, `pieceGap`); inner corners share the centre of the outer ones.
-6. **The slant is a cut between neighbours.** Pieces beside each other: level tops, leaning sides, upright words. Pieces above each other:
+6. **The slant is a cut between neighbours.** Pieces beside each other: level tops, leaning sides, upright words. Whatever hangs below
+   the bar is one of these (the bar above it is level): the dashboard, a single control with the slim slice for the others beside it.
+   Pieces above each other, in the ribbon:
    upright sides, leaning tops, and the words lean with them. Never both. 5 degrees in one part (`chosenSlant`), 10 only for folded pictures
    (`pickerSlant`). A thing that stands alone is straight. Nothing small is slanted and round at once.
 7. **Quiet ground, colour in small things.** Ground: the wallpaper's base tone. Words: near white and one muted tone. Accent:

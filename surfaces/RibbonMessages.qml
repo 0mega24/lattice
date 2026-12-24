@@ -93,7 +93,7 @@ Column {
                 Icon {
                     anchors.centerIn: parent
                     visible: face.source === "" && !mark.visible
-                    name: "bell"
+                    name: one.modelData.sign ?? "bell"
                     size: 20
                     color: one.critical ? Colors.red : Colors.glassBright
                 }

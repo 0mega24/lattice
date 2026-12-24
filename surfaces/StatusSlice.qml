@@ -15,7 +15,7 @@ BarPiece {
     // Its piece is open alone, below it.
     chosen: ShellState.panel === "controls" && ShellState.alone && ShellState.section === name && ShellState.sameScreen(ShellState.screen, QsWindow.window?.screen)
     readonly property color tone: what.tone ?? Colors.ink
-    implicitWidth: Math.max(implicitHeight, line.width + 2 * Config.barPad)
+    implicitWidth: line.width + wideBefore + wideAfter
     Row {
         id: line
         anchors.centerIn: parent

@@ -49,5 +49,14 @@ for (const file of qml) {
     });
 }
 
+// Names that QtQuick declares FINAL in every Item: the shell does not load with one of them, and only then says so.
+const final = /^\s*(?:readonly )?(?:required )?property [\w<>.]+ (left|right|top|bottom|horizontalCenter|verticalCenter|baseline)\b/;
+for (const file of qml)
+    read(file).split("\n").forEach((line, i) => {
+        const m = line.match(final);
+        if (m)
+            errors.push(`${file}:${i + 1}: "${m[1]}" is a FINAL name of QtQuick`);
+    });
+
 assert.deepEqual(errors, [], `\n${errors.join("\n")}`);
 console.log(`style: ${qml.length} files ok`);

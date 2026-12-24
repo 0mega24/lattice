@@ -17,6 +17,7 @@ ShellRoot {
     // Referencing these services starts them with the shell.
     Component.onCompleted: {
         Notifs.count;
+        Agenda.reminders;
         Audio.volume;
         Changes.settled;
         Brightness.percent;
@@ -147,6 +148,11 @@ ShellRoot {
             if (mode === "light" || mode === "dark")
                 Config.mode = mode;
         }
+        // "tomorrow 15:00 call Ana", "in 20 min tea". Answers when it will be.
+        function remind(text: string): string {
+            const one = Agenda.add(text, 0);
+            return one ? (one.at ? new Date(one.at).toString() : "note") : "nothing to remind of";
+        }
         function dnd(): void {
             Config.doNotDisturb = !Config.doNotDisturb;
         }
@@ -231,6 +237,7 @@ ShellRoot {
                 focused: ShellState.focusedScreen?.name ?? null,
                 screens: Quickshell.screens.map(s => s.name),
                 mode: Config.mode,
+                awake: ShellState.caffeine,
                 accent: Colors.accent.toString()
             });
         }

@@ -50,6 +50,9 @@ Singleton {
     property string weatherUnits
     property bool lyrics
     property var workRepos
+    property string calendarFeeds
+    property int calendarNotice
+    property int calendarEvery
     property string notesFile
     property string sideWallpaper
     property string wallpaperCrossing

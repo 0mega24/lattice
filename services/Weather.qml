@@ -35,16 +35,15 @@ Singleton {
         return String(Math.round(t)).replace("-", "−") + "°";
     }
 
-    // WMO weather codes to a Nerd Font glyph and a word.
-    readonly property var kinds: [[[0], "󰖙", "clear"], [[1, 2], "󰖕", "partly"], [[3], "󰖐", "overcast"], [[45, 48], "󰖑", "fog"], [[51, 53, 55, 56, 57], "󰖗", "drizzle"], [[61, 63, 65, 66, 67, 80, 81, 82], "󰖖", "rain"], [[71, 73, 75, 77, 85, 86], "󰖘", "snow"], [[95, 96, 99], "󰖓", "storm"]]
+    // WMO weather codes to a word.
+    readonly property var kinds: [[[0], "clear"], [[1, 2], "partly"], [[3], "overcast"], [[45, 48], "fog"], [[51, 53, 55, 56, 57], "drizzle"], [[61, 63, 65, 66, 67, 80, 81, 82], "rain"], [[71, 73, 75, 77, 85, 86], "snow"], [[95, 96, 99], "storm"]]
     function kindOf(code) {
-        return kinds.find(k => k[0].includes(code)) ?? [[], "󰖐", ""];
+        return kinds.find(k => k[0].includes(code))?.[1] ?? "";
     }
-    readonly property var kind: kindOf(code)
-    readonly property string glyph: kind[1]
-    readonly property string summary: kind[2] ? Tr.t("weather." + kind[2]) : ""
+    readonly property string kind: kindOf(code)
+    readonly property string summary: kind ? Tr.t("weather." + kind) : ""
     // The same as a name in components/icons.js.
-    readonly property string icon: iconOf(kind[2], true)
+    readonly property string icon: iconOf(kind, true)
     function iconOf(word, light) {
         return !light && ["clear", "partly"].includes(word) ? "moon" : ({
                 "clear": "sun",
@@ -138,13 +137,13 @@ Singleton {
                         root.hours = h.time.map((t, i) => ({
                                     at: clock(t)[0],
                                     temperature: h.temperature_2m[i],
-                                    icon: root.iconOf(root.kindOf(h.weather_code[i])[2], h.is_day[i] === 1)
+                                    icon: root.iconOf(root.kindOf(h.weather_code[i]), h.is_day[i] === 1)
                                 }));
                         root.days = d.time.map((t, i) => ({
                                     day: new Date(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 1, Number(t.slice(8, 10))),
                                     low: d.temperature_2m_min[i],
                                     high: d.temperature_2m_max[i],
-                                    icon: root.iconOf(root.kindOf(d.weather_code[i])[2], true),
+                                    icon: root.iconOf(root.kindOf(d.weather_code[i]), true),
                                     rise: clock(d.sunrise[i]),
                                     set: clock(d.sunset[i])
                                 }));
