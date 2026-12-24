@@ -1,98 +1,115 @@
+pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell
 import qs.config
 import qs.theme
 import qs.components
 
-// The workspaces of one display on one slice of the bar. It knows nothing of the compositor: Bar.qml gives it what there is.
-BarPiece {
+// The workspaces of one display, a slice of the bar each: the current one is wide and says what is in it, the others have only their
+// name. It knows nothing of the compositor: Bar.qml gives it what there is. The overview (SpaceBand.qml) grows out of these.
+Item {
     id: root
-    // [{name, active, use}], `use` is "urgent", "used" or "free".
+    // [{name, active, use, icons, title}], `use` is "urgent", "used" or "free".
     property var spaces: []
-    // The Artix mark is its first cell.
-    property bool marked: false
+    property bool band: false
+    // As a BarPiece, for the first and the last one.
+    property bool opens: false
+    property bool atLeft: false
+    property bool closes: false
+    property bool shown: spaces.length > 0
+    // The room there is, and the most of it that a title takes.
+    property real room: 2000
+    property real most: 400
     signal picked(int index)
     signal stepped(int by)
-    signal launched
     readonly property int active: spaces.findIndex(s => s.active)
-    // Room for the joined Artix mark.
-    readonly property int lead0: root.marked ? 32 : 0
-    readonly property int pad: 3
-    implicitWidth: lead0 + cells.width + 2 * pad
-    // The ground of the active one stretches to the next and then draws in: its leading edge moves first.
-    readonly property Item now: active >= 0 && all.count > active ? all.itemAt(active) : null
-    readonly property real target: now ? now.x + now.width / 2 : 0
-    property real wide: now?.width ?? 0
-    property real lead: target
-    property real trail: target
-    Behavior on lead {
-        NumberAnimation {
-            duration: Motion.fast2
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Motion.standard
+    readonly property real gap: Theme.barInset
+    // Folded ones get narrower where there are many.
+    readonly property real fold: Math.max(20, Math.min(Theme.barGroup + 2, (room - 120) / Math.max(1, spaces.length - 1) - gap))
+    // Where each stands: {x, w} by name.
+    readonly property var places: {
+        const found = {};
+        for (let i = 0; i < slices.count; i++) {
+            const s = slices.itemAt(i);
+            if (s)
+                found[s.modelData] = {
+                    x: s.x,
+                    w: s.width
+                };
         }
+        return found;
     }
-    Behavior on trail {
-        Glide {}
-    }
-    Behavior on wide {
-        Glide {}
-    }
-    Piece {
-        visible: root.now !== null
-        x: root.pad + root.lead0 + Math.min(root.lead, root.trail) - root.wide / 2 + 1
-        y: 3
-        width: Math.abs(root.lead - root.trail) + root.wide - 2
-        height: parent.height - 6
-        before: Theme.tanChosen
-        radius: Theme.inner(Theme.radiusBar, 3)
-        color: Colors.glassChosen
-    }
-    Item {
-        visible: root.marked
-        width: root.lead0
-        height: parent.height
-        ArtixMark {
-            x: 11
-            anchors.verticalCenter: parent.verticalCenter
-            size: 16
-            color: Colors.glassBright
+    readonly property var goals: {
+        const widths = [];
+        let folded = 0;
+        for (let i = 0; i < spaces.length; i++) {
+            const w = Math.max(fold, slices.itemAt(i)?.least ?? 0);
+            widths.push(w);
+            folded += i === active ? 0 : w + gap;
         }
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.launched()
-        }
+        if (active >= 0)
+            widths[active] = Math.max(widths[active], Math.min(slices.itemAt(active)?.wanted ?? 0, room - folded));
+        return widths;
     }
-    Row {
-        id: cells
-        x: root.pad + root.lead0
-        height: parent.height
-        Repeater {
-            id: all
-            model: root.spaces.length
-            Item {
-                id: cellItem
-                readonly property var space: root.spaces[index] ?? ({})
-                required property int index
-                readonly property bool isActive: index === root.active
-                // A name gets the room it needs.
-                width: Math.max(root.height - 4, name.implicitWidth + 18)
-                height: parent.height
-                Label {
-                    id: name
-                    anchors.centerIn: parent
-                    text: cellItem.space.name ?? ""
-                    font.pixelSize: Theme.textBar
-                    weight: cellItem.isActive ? 600 : Font.Normal
-                    color: cellItem.isActive ? Colors.glassInk : cellItem.space.use === "urgent" ? Colors.red : cellItem.space.use === "used" ? Colors.glassDim : Colors.faint
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.picked(cellItem.index)
-                }
+    implicitHeight: Theme.barGroup
+    implicitWidth: goals.reduce((a, w) => a + w + gap, -gap)
+    Repeater {
+        id: slices
+        model: ScriptModel {
+            values: root.spaces.map(s => s.name)
+        }
+        BarPiece {
+            id: slice
+            required property string modelData
+            required property int index
+            readonly property var space: root.spaces[index] ?? ({})
+            readonly property bool current: index === root.active
+            readonly property bool urgent: space.use === "urgent" && !current
+            // A name gets the room it needs.
+            readonly property real least: words.head + (root.fold < 30 ? 7 : words.pad)
+            readonly property real wanted: words.head + words.strip + (words.title ? Math.min(root.most, words.wanted - words.head - words.strip) : words.pad)
+            x: root.goals.slice(0, index).reduce((a, w) => a + w + root.gap, 0)
+            width: root.goals[index] ?? 0
+            Behavior on x {
+                enabled: root.ready
+                Unfold {}
+            }
+            Behavior on width {
+                enabled: root.ready
+                Unfold {}
+            }
+            band: root.band
+            opens: root.opens && index === 0
+            atLeft: root.atLeft && index === 0
+            closes: root.closes && index === root.spaces.length - 1
+            chosen: current
+            over: hand.containsMouse
+            fill: urgent ? Colors.blend(ground, Colors.red, 0.28) : ground
+            SpaceWords {
+                id: words
+                anchors.fill: parent
+                name: slice.modelData
+                pad: root.fold < 30 ? 7 : 12
+                ink: slice.current ? Colors.glassInk : slice.urgent ? Colors.red : slice.space.use === "used" ? Colors.glassInk : Colors.faint
+                // Those of a folded one have no room; while it folds they go one by one.
+                icons: slice.space.icons ?? []
+                title: slice.space.title ?? ""
+            }
+            MouseArea {
+                id: hand
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.picked(slice.index)
             }
         }
+    }
+    // Not while the first ones come.
+    property bool ready: false
+    Timer {
+        running: root.spaces.length > 0
+        interval: 100
+        onTriggered: root.ready = true
     }
     WheelHandler {
         onWheel: e => root.stepped(e.angleDelta.y > 0 ? -1 : 1)

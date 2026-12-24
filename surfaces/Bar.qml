@@ -67,8 +67,18 @@ Item {
         } : undefined;
     }
 
-    // The mark right before the workspaces joins their group as its first cell,
-    // so it is not a lone square at the edge.
+    // Where the slice of a workspace stands: the overview grows out of it (SpaceBand.qml), and it is not here while that is out.
+    property Item spacesItem: null
+    property bool opened: false
+    function spaceAt(name) {
+        const own = spacesItem?.places[name];
+        return own ? {
+            x: spacesItem.mapToItem(root, own.x, 0).x,
+            w: own.w
+        } : undefined;
+    }
+
+    // Only for the unused workspacesC below.
     readonly property bool markJoins: {
         const l = set.left ?? [];
         const i = l.indexOf("mark");
@@ -230,29 +240,48 @@ Item {
         }
     }
 
-    // What the slices of the workspaces and the title show. With the new Shale only these two change.
+    // What the slices of the workspaces and the title show, from services/Spaces.qml.
     Component {
         id: spacesC
         BarSpaces {
-            readonly property var desktops: Shale.desktopsFor(root.screen.name)
+            id: spaces
+            readonly property var all: Spaces.on(root.screen.name)
+            // The title is in the slice of the current one where the bar has the module `window`.
+            readonly property bool titled: root.titled && root.width > 1000
             band: root.band
-            marked: root.markJoins
-            spaces: desktops.map(d => ({
-                        name: d.name,
-                        active: d.letter === d.letter.toLowerCase(),
-                        use: ({
-                                u: "urgent",
-                                o: "used"
-                            })[d.letter.toLowerCase()] ?? "free"
+            opacity: root.opened ? 0 : 1
+            spaces: all.map(s => ({
+                        name: s.name,
+                        active: s.active,
+                        use: s.use,
+                        icons: s.windows.slice(0, 5).map(w => w.icon),
+                        title: titled ? Theme.clip(Spaces.titleOf(s.front)) : ""
                     }))
-            onPicked: i => Shale.focus(root.screen.name, desktops[i].name)
+            most: root.width * Config.barTitle
+            // As far as the island, less what else is on the left.
+            room: {
+                let others = 0;
+                for (let i = 0; i < leftOnes.count; i++) {
+                    const one = leftOnes.itemAt(i);
+                    if (one?.visible && one.modelData !== "workspaces")
+                        others += one.width + Theme.barInset;
+                }
+                return centreGap.x - 2 * Theme.barInset - others;
+            }
+            Component.onCompleted: root.spacesItem = spaces
+            // The current one opens into the overview.
+            onPicked: i => i === active ? ShellState.toggleOverview(root.screen) : Spaces.go(root.screen.name, all[i].name)
             onStepped: by => {
                 const next = active + by;
-                if (next >= 0 && next < desktops.length)
-                    Shale.focus(root.screen.name, desktops[next].name);
+                if (next >= 0 && next < all.length)
+                    Spaces.go(root.screen.name, all[next].name);
             }
-            onLaunched: root.openFrom("launcher", this)
         }
+    }
+    // Both are in the bar: the title is in the slice of the workspace then.
+    readonly property bool titled: has("window") && has("workspaces")
+    function has(name) {
+        return ["left", "center", "right"].some(g => (set[g] ?? []).includes(name));
     }
     Component {
         id: titleC
@@ -260,8 +289,8 @@ Item {
             readonly property var toplevel: ToplevelManager.activeToplevel
             band: root.band
             title: toplevel?.title ?? ""
-            shown: title !== "" && root.width > 1000
-            icon: Quickshell.iconPath(DesktopEntries.heuristicLookup(toplevel?.appId ?? "")?.icon ?? "", true) || Quickshell.iconPath("application-x-executable", true)
+            shown: !root.titled && title !== "" && root.width > 1000
+            icon: Spaces.iconOf(toplevel?.appId ?? "")
             most: root.width * Config.barTitle
         }
     }
@@ -270,14 +299,17 @@ Item {
         id: markC
         BarPiece {
             band: root.band
-            shown: !root.markJoins
             implicitWidth: implicitHeight
+            over: markMouse.containsMouse
             ArtixMark {
                 anchors.centerIn: parent
-                size: 18
+                size: 16
+                color: Colors.glassBright
             }
             MouseArea {
+                id: markMouse
                 anchors.fill: parent
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.openFrom("launcher", parent)
             }

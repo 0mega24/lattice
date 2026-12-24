@@ -107,6 +107,13 @@ Singleton {
         wallpapersFrom = "";
         panel = from;
     }
+    // The display the overview is on; it stays there while the focus moves.
+    property var overviewScreen: null
+    function toggleOverview(s) {
+        if (!overview)
+            overviewScreen = screenOr(s);
+        overview = !overview;
+    }
     function tell(icon, name, about, tone) {
         news = {
             icon,
