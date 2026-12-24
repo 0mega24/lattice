@@ -1,25 +1,30 @@
 import QtQuick
-import QtQuick.Layouts
 import qs.config
 import qs.theme
 import qs.services
-import qs.components
 
-// Vertical meters that slide in from the right edge. They stay while the
-// pointer is over them and leave a moment after it goes.
-Rectangle {
+// Upright levels that come in from the right edge: the columns of the ribbon. They stay while the pointer is over
+// them and leave a moment after it goes.
+Item {
     id: root
     property bool open: false
     readonly property bool shown: open || hover.hovered
-    implicitWidth: row.implicitWidth + 2 * Theme.pad
-    implicitHeight: row.implicitHeight + 2 * Theme.pad
-    radius: Theme.radiusPanel
-    color: Colors.panel
+    // What the columns ask of the part they stand in.
+    readonly property real gap: Config.pieceGap
+    readonly property int letters: Math.round(Config.controlsText * Config.textScale)
+    readonly property color glass: Colors.glass
+    property var chosen: null
+    function choose(level) {
+        chosen = level;
+    }
+    // As far as the edge, where the pointer that called them rests.
+    implicitWidth: row.implicitWidth + 2 * root.gap
+    implicitHeight: Math.min(Math.round(0.6 * Config.controlsLevel * Config.textScale), (parent?.height ?? 900) * 0.6)
     visible: x < parent.width
-    anchors.rightMargin: shown ? 8 : -width - 2
+    anchors.rightMargin: shown ? 0 : -width - 2
     Behavior on anchors.rightMargin {
         NumberAnimation {
-            duration: root.shown ? Motion.moderate2 : Motion.fast2
+            duration: root.shown ? Motion.slow1 : Motion.moderate2
             easing.type: Easing.BezierSpline
             easing.bezierCurve: root.shown ? Motion.enter : Motion.exit
         }
@@ -37,68 +42,40 @@ Rectangle {
     onOpenChanged: if (open)
         leave.restart()
 
-    component Level: ColumnLayout {
-        id: level
-        required property string icon
-        required property string name
-        required property real value
-        property bool muted: false
-        property color tint: Colors.accent
-        signal moved(real v)
-        signal toggled
-        spacing: 8
-        Meter {
-            Layout.alignment: Qt.AlignHCenter
-            vertical: true
-            value: level.value
-            fill: level.muted ? Colors.faint : level.tint
-            onMoved: v => level.moved(v)
-        }
-        Label {
-            Layout.alignment: Qt.AlignHCenter
-            text: level.muted ? "off" : Math.round(level.value * 100)
-            weight: Font.DemiBold
-            font.pixelSize: Theme.textSmall
-        }
-        Icon {
-            Layout.alignment: Qt.AlignHCenter
-            name: level.icon
-            color: level.muted ? Colors.red : Colors.dim
-            MouseArea {
-                anchors.fill: parent
-                anchors.margins: -6
-                cursorShape: Qt.PointingHandCursor
-                onClicked: level.toggled()
-            }
-        }
-    }
-    RowLayout {
+    Row {
         id: row
-        anchors.centerIn: parent
-        spacing: 14
-        Level {
-            icon: Audio.muted ? "volume-x" : "volume"
-            name: "vol"
+        readonly property real wide: Math.round(76 * Config.textScale)
+        height: parent.height
+        spacing: root.gap
+        RibbonLevel {
+            panel: root
+            main: true
+            width: row.wide
+            height: row.height
+            icon: off ? "volume-x" : "volume"
             value: Audio.volume / 100
-            muted: Audio.muted
-            onMoved: v => Audio.setVolume(v * 100)
-            onToggled: Audio.toggleMute()
+            off: Audio.muted
+            onMoved: v => Audio.setVolume(v)
+            onUsed: Audio.toggleMute()
         }
-        Level {
+        RibbonLevel {
+            panel: root
             visible: Brightness.available
+            width: row.wide
+            height: row.height
             icon: "sun"
-            name: "sun"
             value: Brightness.percent / 100
-            tint: Brightness.percent < 30 ? Colors.yellow : Colors.accent
-            onMoved: v => Brightness.setPercent(v * 100)
+            onMoved: v => Brightness.setPercent(v)
         }
-        Level {
-            icon: Audio.micMuted ? "mic-off" : "mic"
-            name: "mic"
+        RibbonLevel {
+            panel: root
+            width: row.wide
+            height: row.height
+            icon: off ? "mic-off" : "mic"
             value: Audio.micVolume / 100
-            muted: Audio.micMuted
-            onMoved: v => Audio.setMicVolume(v * 100)
-            onToggled: Audio.toggleMic()
+            off: Audio.micMuted
+            onMoved: v => Audio.setMicVolume(v)
+            onUsed: Audio.toggleMic()
         }
     }
 }
