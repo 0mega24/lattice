@@ -104,33 +104,6 @@ Scope {
         visible: Extras.keyboard && scope.primary
     }
 
-    // Resting the pointer on the right edge opens the level meters.
-    PanelWindow {
-        screen: scope.screen
-        anchors.right: true
-        implicitWidth: 2
-        implicitHeight: Math.round(scope.screen.height * 0.4)
-        visible: !scope.interactive && !scope.fullscreenHere
-        color: "transparent"
-        exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Top
-        WlrLayershell.namespace: "quickshell-edge"
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-        MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            onContainsMouseChanged: containsMouse ? dwell.restart() : dwell.stop()
-        }
-        Timer {
-            id: dwell
-            interval: 180
-            onTriggered: {
-                ShellState.screen = scope.screen;
-                ShellState.edgeOpen = true;
-            }
-        }
-    }
-
     PanelWindow {
         id: win
         screen: scope.screen
@@ -142,7 +115,7 @@ Scope {
         // Full height only while something below the bar is shown; the size
         // changes when a panel opens or closes, never per animation frame.
         // Room for the open song is always there, so it never resizes the window.
-        readonly property bool tall: scope.interactive || scope.elsewhere || host.visible || edge.visible
+        readonly property bool tall: scope.interactive || scope.elsewhere || host.visible
         implicitHeight: tall ? scope.screen.height : Math.round(island.deep) + 16
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
@@ -155,9 +128,6 @@ Scope {
             item: scope.interactive || scope.elsewhere ? everything : scope.hides ? strip : bar
             Region {
                 item: island.visible ? island.pieces : null
-            }
-            Region {
-                item: edge.visible ? edge : null
             }
         }
 
@@ -281,12 +251,6 @@ Scope {
                 island: island
                 // The ribbons cover the bar too.
                 z: atEdge || shown === "controls" || whole ? 1 : 0
-            }
-            EdgeLevels {
-                id: edge
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                open: ShellState.edgeOpen && scope.here && !scope.interactive
             }
         }
     }
