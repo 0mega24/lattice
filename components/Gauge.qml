@@ -6,7 +6,6 @@ import qs.theme
 // and leans by `slant`; level it fills from the left.
 Item {
     id: root
-
     property real value: 0
     property bool tall: false
     property real slant: 0
@@ -26,11 +25,9 @@ Item {
     readonly property real middle: thick / 2 + (along - thick) * at
     readonly property real filled: Math.max(0, middle - thick / 2 - gap)
     readonly property real free: Math.max(0, along - middle - thick / 2 - gap)
-
     function lean(from, length) {
         return tall ? (height / 2 - from - length / 2) * slant : 0;
     }
-
     Piece {
         visible: root.filled > 1
         x: root.lean(root.along - root.filled, root.filled)
@@ -41,7 +38,6 @@ Item {
         radius: Math.min(root.radius, width / 2, height / 2)
         color: root.color
     }
-
     Piece {
         visible: root.free > 1
         x: root.tall ? root.lean(0, root.free) : root.width - width
@@ -51,7 +47,6 @@ Item {
         radius: Math.min(root.radius, width / 2, height / 2)
         color: root.rest
     }
-
     Rectangle {
         width: root.tall ? Math.round(root.width * root.part) : root.thick
         height: root.tall ? root.thick : Math.round(root.height * root.part)
@@ -60,5 +55,4 @@ Item {
         radius: 1.5
         color: root.mark
     }
-
 }

@@ -1,13 +1,12 @@
 import QtQuick
 import QtQuick.Layouts
-import qs.components
 import qs.config
 import qs.theme
+import qs.components
 
 // One reading on the wallpaper: a leaning gauge, its figure as large as the date, and what it is.
 RowLayout {
     id: root
-
     property real level: 0
     property string figure
     property string words
@@ -16,9 +15,7 @@ RowLayout {
     property color extraTone: Colors.wallDim
     property color tone: Colors.wallBright
     readonly property real k: Config.textScale
-
     spacing: Math.round(12 * k)
-
     Gauge {
         Layout.preferredWidth: Math.round(12 * root.k)
         Layout.preferredHeight: Math.round(58 * root.k)
@@ -33,32 +30,24 @@ RowLayout {
         rest: Colors.alpha(Colors.wallInk, 0.28)
         mark: Colors.wallInk
     }
-
     ColumnLayout {
         spacing: 0
-
         Words {
             text: root.figure
             bold: true
             font.pixelSize: Math.round(32 * root.k)
         }
-
         RowLayout {
             spacing: Math.round(6 * root.k)
-
             Words {
                 text: root.words
                 color: Colors.wallDim
             }
-
             Words {
                 visible: text !== ""
                 text: root.extra
                 color: root.extraTone
             }
-
         }
-
     }
-
 }

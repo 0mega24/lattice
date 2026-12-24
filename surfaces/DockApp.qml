@@ -58,7 +58,7 @@ Item {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onContainsMouseChanged: if (containsMouse)
-            root.dock.over = root;
+            root.dock.over = root
         else if (root.dock.over === root)
             root.dock.over = null
         onClicked: {
