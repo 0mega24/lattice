@@ -21,7 +21,7 @@ MenuSheet {
             told: true
             visible: ShellState.dockItem !== null
             picture: Quickshell.iconPath(root.entry?.icon ?? "", true)
-            words: root.entry?.name ?? ShellState.dockItem?.toplevel?.title ?? ""
+            words: root.entry?.name ?? ShellState.dockItem?.toplevel?.appId ?? ""
             strong: true
         }
         RibbonRow {

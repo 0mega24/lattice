@@ -1,16 +1,23 @@
 pragma Singleton
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import qs.config
 import "keynames.js" as Names
 
-// Shale's live bindings (`shalec wm --binds`), with a readable label and a
-// group for each. Refreshed every time something asks, so it never goes stale.
+// Shale's live bindings, with a readable label and a group for each. Read again after each load of its config.
 Singleton {
     id: root
-    property var binds: []
-    readonly property alias busy: proc.running
+    property var list: []
+    readonly property var binds: list.map(bind => {
+        const label = Names.plain(bind.command, Tr.t);
+        return {
+            combo: bind.keys,
+            keys: Names.keys(bind.keys, Tr.t),
+            command: bind.command,
+            group: group(bind.command),
+            label: label[0].toUpperCase() + label.slice(1)
+        };
+    })
     // Commands bound to more than one combo.
     readonly property var duplicates: {
         const seen = {};
@@ -19,9 +26,15 @@ Singleton {
         return Object.keys(seen).filter(c => seen[c].length > 1).map(c => seen[c]);
     }
 
-    function refresh() {
-        if (!proc.running)
-            proc.running = true;
+    // Empty without a connection: the next Shale can have other bindings after as many loads.
+    readonly property string version: Shale.live ? String(Shale.session.config.loads) : ""
+    onVersionChanged: read()
+    function read() {
+        if (version)
+            Shale.run(["wm", "--binds"], answer => {
+                if (answer.ok)
+                    list = JSON.parse(answer.output);
+            });
     }
     function group(command) {
         if (/^.*(?:shellctl|latticectl)"?\)?"?\s+\S/.test(command))
@@ -29,30 +42,5 @@ Singleton {
         if (/shalec"?\s+scratchpad/.test(command))
             return "scratchpads";
         return /shalec"?\s/.test(command) ? "windows" : /XF86|pactl|brightnessctl|playerctl/.test(command) ? "media" : "apps";
-    }
-    Process {
-        id: proc
-        command: [Config.ctl, "run", "shalec", "wm", "--binds"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const out = [];
-                for (const line of text.split("\n")) {
-                    const at = line.indexOf(" -- ");
-                    if (at < 0)
-                        continue;
-                    const combo = line.slice(0, at).trim();
-                    const command = line.slice(at + 4).trim();
-                    const label = Names.plain(command, Tr.t);
-                    out.push({
-                        combo,
-                        keys: Names.keys(combo, Tr.t),
-                        command,
-                        group: root.group(command),
-                        label: label[0].toUpperCase() + label.slice(1)
-                    });
-                }
-                root.binds = out;
-            }
-        }
     }
 }

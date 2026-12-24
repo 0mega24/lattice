@@ -12,5 +12,3 @@
 - Shale sends no pointer enter to a surface that opens under a still pointer: in the screenshot tool the first click counts only after
   the pointer moved.
 - On an output with no hardware cursor (a headless Shale) the pointer is part of every frame, so the screenshot tool can not hide it.
-- The old event line of Shale puts nothing between the names of workspaces: a name with an o, f, u or m in it is cut there, and a new
-  name shows only after a restart of the shell. Numbers are fine. Both end with the move to the new Shale (`docs/plans.md`).

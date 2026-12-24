@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
 import qs.config
 import qs.services
 
@@ -68,7 +67,7 @@ Item {
     readonly property string words: (mode ? query.slice(1) : query).trim()
     readonly property string lower: words.toLowerCase()
     // A list that is still being read is not an empty one.
-    readonly property bool busy: clipList.running || Keybinds.busy
+    readonly property bool busy: clipList.running
 
     function matches(text) {
         const hay = text.toLowerCase();
@@ -159,28 +158,29 @@ Item {
                 })] : []).concat(all);
     }
     function windows() {
-        return ToplevelManager.toplevels.values.filter(t => !words || matches(`${t.title} ${t.appId}`)).map(t => {
-            const entry = DesktopEntries.heuristicLookup(t.appId);
+        // A window in the scratchpad takes no focus by its id.
+        return Object.values(Shale.windows).filter(w => w.mode !== "scratch" && (!words || matches(`${w.title} ${w.app_id}`))).map(w => {
+            const entry = DesktopEntries.heuristicLookup(w.app_id), app = entry?.name ?? w.app_id, title = Shale.titleOf(w);
             return {
-                name: t.title || t.appId,
-                note: entry?.name ?? t.appId,
+                name: title || app,
+                note: app,
                 // What enter does; a long title in full, as the sheet cuts it.
-                more: t.title.length > 60 ? t.title : Tr.t("launcher.goTo", {
-                    name: entry?.name ?? t.appId
+                more: title.length > 60 ? title : Tr.t("launcher.goTo", {
+                    name: app
                 }),
                 icon: entry?.icon ?? "",
-                run: () => t.activate(),
+                run: () => Shale.focusWindow(w.id),
                 acts: () => [
                         {
                             name: Tr.t("launcher.goHere"),
                             icon: entry?.icon ?? "",
-                            run: () => t.activate()
+                            run: () => Shale.focusWindow(w.id)
                         },
                         {
                             name: Tr.t("dock.close"),
                             mark: "x",
                             stays: true,
-                            run: () => t.close()
+                            run: () => Shale.run(["node", String(w.id), "-c"])
                         }
                     ]
             };
@@ -358,12 +358,8 @@ Item {
         return plugin ? plugin.hits ?? [] : apps();
     }
 
-    onModeChanged: {
-        if (mode === "#")
-            readClips();
-        if (mode === "?")
-            Keybinds.refresh();
-    }
+    onModeChanged: if (mode === "#")
+        readClips()
     onWordsChanged: if (mode === "=")
         wait.restart()
 

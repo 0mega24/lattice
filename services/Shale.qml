@@ -1,92 +1,83 @@
 pragma Singleton
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import qs.config
+import "messages.js" as Messages
 
+// What Shale shows, from its event stream: maps by id, and a new object only for a part that changed. The
+// fields are in docs/stream.md of Shale. After a lost connection the last state stays until the next one.
 Singleton {
     id: root
-    property var monitors: []
-    property var outputs: []
-    property string lastReport: ""
-    // Raw text of the last output query / parsed monitor state. Reports
-    // usually repeat the same data; replacing the arrays anyway
-    // re-runs every binding on them and rebuilds the workspace buttons.
-    property string lastOutputs: ""
-    property string lastMonitors: ""
-    readonly property string focusedOutput: {
-        const focused = monitors.find(m => m.focused);
-        const output = focused ? outputs.find(o => o.id === focused.id) : null;
-        return output ? output.connector || output.name : "";
+    property var monitors: ({})
+    property var workspaces: ({})
+    property var subspaces: ({})
+    property var windows: ({})
+    property var focus: ({
+            window: null,
+            monitor: null,
+            subspace: null
+        })
+    property var session: ({
+            locked: false,
+            idle: null,
+            chord: null,
+            config: {
+                loads: 0,
+                errors: [],
+                error_count: 0
+            }
+        })
+    // Shale's own Overview: null while it is closed, and then there are no cards and no small workspaces (panels).
+    property var overview: null
+    property var panels: ({})
+    property var cards: ({})
+    // A window that the keys move (`shalec node --chord`), null while there is none.
+    property var move: null
+    // See summary() in messages.js.
+    property var used: ({})
+    property var covered: ({})
+
+    // The connectors, by which Quickshell names its screens. Empty while there is none.
+    property string focusedScreen: ""
+    readonly property string primaryScreen: Object.values(monitors).find(s => s.primary && s.connected)?.connector ?? ""
+    // False while there is no Shale to talk to.
+    readonly property alias live: stream.ready
+    // From the first idle stage (the dimmed screen) until the next input.
+    readonly property bool away: session.idle !== null
+
+    function screenFor(connector) {
+        return Object.values(monitors).find(s => s.connected && s.connector === connector) ?? null;
     }
-    // Shale's primary monitor, not the focused one. Empty until the first query.
-    readonly property string primaryOutput: {
-        const output = outputs.find(o => o.primary && o.enabled);
-        return output ? output.connector || output.name : "";
+    // The first screen stands in while no primary is known, so there is always exactly one.
+    function isPrimary(connector) {
+        return Quickshell.screens.length < 2 || connector === (primaryScreen || Quickshell.screens[0]?.name);
     }
-    // The first screen stands in while no primary is known (before the first query, or with the
-    // primary off), so there is always exactly one.
-    function isPrimary(name) {
-        return Quickshell.screens.length < 2 || name === (primaryOutput || Quickshell.screens[0]?.name);
+    // See shownOn() and workspacesOn() in messages.js.
+    function shownOn(connector) {
+        return Messages.shownOn(subspaces, screenFor(connector)?.id, focus.subspace);
     }
-    function parseReport(raw) {
-        const line = raw.startsWith("report ") ? raw.slice(7) : raw;
-        if (!line.startsWith("W"))
-            return;
-        const report = line.slice(1); // keeps ":L" (layout) for monocleFor()
-        if (report === lastReport)
-            return;
-        lastReport = report;
-        rebuild();
-        queryOutputs();
+    function workspacesOn(connector) {
+        return Messages.workspacesOn(subspaces, screenFor(connector)?.id, used);
     }
-    function rebuild() {
-        // Monitor IDs can contain f/F, which are also desktop state letters.
-        // Match known IDs from query -M instead of guessing where IDs end.
-        const ids = outputs.map(o => o.id.slice(2)).sort((a, b) => b.length - a.length);
-        if (ids.length === 0)
-            return;
-        const blocks = new RegExp("([Mm])(" + ids.join("|") + ")(?=[oOfFuU])([^Mm]*)", "g");
-        const parsed = [];
-        const found = [];
-        let block;
-        while ((block = blocks.exec(lastReport)) !== null)
-            found.push(block);
-        for (const [i, block] of found.entries()) {
-            // ":LM" after a monitor's desktops: its focused desktop uses the monocle layout.
-            const segment = lastReport.slice(block.index, found[i + 1]?.index ?? lastReport.length);
-            const desktops = [];
-            const regex = /([oOfFuU])([^oOfFuU]*)/g;
-            let match;
-            while ((match = regex.exec(block[3])) !== null)
-                desktops.push({
-                    letter: match[1],
-                    name: match[2].split(":")[0]
-                });
-            parsed.push({
-                id: "0x" + block[2],
-                focused: block[1] === "M",
-                monocle: /:LM/.test(segment),
-                desktops
-            });
-        }
-        const key = JSON.stringify(parsed);
-        if (key !== lastMonitors) {
-            lastMonitors = key;
-            monitors = parsed;
-        }
+    function panelsOn(connector) {
+        return Messages.panelsOn(panels, subspaces, screenFor(connector)?.id);
     }
-    // Layer-shell windows are positioned inside Shale's underscan area.
-    // Coordinates returned here are relative to the physical output.
-    function contentFor(screen) {
-        const output = outputs.find(o => o.connector === screen?.name || o.name === screen?.name);
-        const full = output?.rectangle;
-        const content = output?.content_rectangle;
-        return content && full ? {
-            x: content.x - full.x,
-            y: content.y - full.y,
-            width: content.width,
-            height: content.height
+    function cardsOn(connector) {
+        const screen = screenFor(connector);
+        return screen ? Messages.cardsOn(root, screen) : [];
+    }
+    // A tiled or full-screen window is on it; a floating one leaves the desktop visible around it.
+    function coveredOn(connector) {
+        return Messages.subspacesOn(subspaces, screenFor(connector)?.id).some(s => s.shown && covered[s.id]);
+    }
+    // Layer-shell windows are placed inside the part without the underscan: that part, from the corner of the screen.
+    function areaOf(screen) {
+        const s = screenFor(screen?.name);
+        return s ? {
+            x: s.area.x - s.box.x,
+            y: s.area.y - s.box.y,
+            width: s.area.width,
+            height: s.area.height
         } : {
             x: 0,
             y: 0,
@@ -94,110 +85,42 @@ Singleton {
             height: screen?.height ?? 1
         };
     }
-    function desktopsFor(name) {
-        const output = outputs.find(o => o.connector === name || o.name === name);
-        const monitor = output ? monitors.find(m => m.id === output.id) : null;
-        return monitor ? monitor.desktops : [];
+
+    // See run() in Stream.qml.
+    function run(args, then) {
+        stream.run(args, then);
     }
-    // Monitor IDs whose shown desktop has a tiled or full-screen window. Floating
-    // windows leave the desktop (and its widgets) visible around them.
-    property var coveredIds: []
-    function coveredFor(name) {
-        const output = outputs.find(o => o.connector === name || o.name === name);
-        return output ? coveredIds.includes(output.id) : false;
+    // One of workspacesOn(). The focus stays in it when it is there. By id: two subspaces on one screen can have the
+    // same name.
+    function showWorkspace(workspace) {
+        const subspace = workspace.subspaces.includes(focus.subspace) ? focus.subspace : workspace.subspaces[0];
+        run(["subspace", "0x" + subspace.toString(16), "-f"]);
     }
-    function monocleFor(name) {
-        const output = outputs.find(o => o.connector === name || o.name === name);
-        return monitors.find(m => m.id === output?.id)?.monocle ?? false;
+    // What may be written for a window. Empty for a private one: a recording has it black, but has the text of the
+    // shell. The caller then names the app.
+    function titleOf(window) {
+        return window?.private && Config.hidePrivateTitles ? "" : window?.title ?? "";
     }
-    function focus(screenName, desktop) {
-        Quickshell.execDetached([Config.ctl, "run", "shalec", "desktop", screenName + "/" + desktop, "-f"]);
+    function focusWindow(id) {
+        run(["node", String(id), "-f"]);
     }
-    property Process windowQuery: Process {
-        command: [Config.ctl, "run", "shalec", "query", "--windows", "--json"]
-        onExited: if (root.windowsStale)
-            root.queryWindows()
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const ids = [...new Set(JSON.parse(text).filter(w => w.visible && w.state !== "floating").map(w => w.monitor.id))].sort();
-                    if (ids.join() !== root.coveredIds.join())
-                        root.coveredIds = ids;
-                } catch (e) {}
-            }
+
+    function take(message) {
+        const parts = Messages.changes(root, message);
+        for (const part in parts)
+            root[part] = parts[part];
+        // Not a binding: between two parts of one message it would find no monitor.
+        focusedScreen = monitors[focus.monitor]?.connector ?? "";
+        if (!parts.windows)
+            return;
+        const now = Messages.summary(windows);
+        for (const part in now) {
+            if (!Messages.same(now[part], root[part]))
+                root[part] = now[part];
         }
     }
-    // A change during a query needs one more query: nothing asks again later.
-    property bool windowsStale: false
-    property bool outputsStale: false
-    function queryWindows() {
-        windowsStale = windowQuery.running;
-        windowQuery.running = true;
-    }
-    function queryOutputs() {
-        outputsStale = outputQuery.running;
-        outputQuery.running = true;
-    }
-    // Shale's idle stage: true from the dimmed screen until the next input.
-    property bool away: false
-    function take(line) {
-        const kind = line.slice(0, line.indexOf(" "));
-        if (kind === "report") {
-            parseReport(line);
-            settle.restart();
-        } else if (kind === "monitor_geometry" || kind === "monitor_connect" || kind === "monitor_disconnect" || kind === "monitor_primary")
-            queryOutputs();
-        else if (kind === "idle_state")
-            away = line !== "idle_state active";
-    }
-    // One action in Shale can send several reports: ask once, after the last.
-    property Timer settle: Timer {
-        interval: 30
-        onTriggered: root.queryWindows()
-    }
-    // Before Shale had monitor_geometry, a new mode, scale or position showed only here.
-    readonly property string geometry: Quickshell.screens.map(s => [s.name, s.x, s.y, s.width, s.height, s.devicePixelRatio].join()).join(" ")
-    onGeometryChanged: queryOutputs()
-    property Process initial: Process {
-        command: [Config.ctl, "run", "shalec", "wm", "-g"]
-        running: true
-        stdout: SplitParser {
-            onRead: line => root.parseReport(line)
-        }
-    }
-    property Process subscription: Child {
-        run: [Config.ctl, "run", "shalec", "subscribe"]
-        running: true
-        onStarted: {
-            root.queryOutputs();
-            root.queryWindows();
-        }
-        stdout: SplitParser {
-            onRead: line => root.take(line)
-        }
-        onExited: retry.restart()
-    }
-    property Timer retry: Timer {
-        interval: 5000
-        onTriggered: {
-            subscription.running = true;
-            initial.running = true;
-        }
-    }
-    property Process outputQuery: Process {
-        command: [Config.ctl, "run", "shalec", "query", "-M", "--json"]
-        onExited: if (root.outputsStale)
-            root.queryOutputs()
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (text === root.lastOutputs)
-                    return;
-                try {
-                    root.outputs = JSON.parse(text);
-                    root.lastOutputs = text;
-                    root.rebuild();
-                } catch (e) {}
-            }
-        }
+    Stream {
+        id: stream
+        onReceived: message => root.take(message)
     }
 }

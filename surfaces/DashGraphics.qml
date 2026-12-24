@@ -11,6 +11,8 @@ DashScroll {
     readonly property real k: Config.textScale
     readonly property var cards: SystemStats.hw.gpus
     readonly property var shale: SystemStats.shale
+    readonly property var effects: SystemStats.effects
+    readonly property var windows: Object.values(Shale.windows)
     spacing: 2
 
     // A name, and facts beside it.
@@ -147,16 +149,16 @@ DashScroll {
     Title {
         name: "Shale"
         about: Tr.t("graphics.shale")
-        now: root.shale ? root.shale.renderer : Tr.t("graphics.silent")
+        now: root.effects?.renderer ?? Tr.t("graphics.silent")
     }
     Facts {
         list: [[(root.shale?.fps ?? 0).toFixed(1), Tr.t("graphics.fps")], [(root.shale?.commitAvg ?? 0).toFixed(2), Tr.t("graphics.mean")], [(root.shale?.commitMax ?? 0).toFixed(1), Tr.t("graphics.longest")], [root.shale?.blurNodes ?? 0, Tr.t("graphics.blurred")]]
     }
     Facts {
         list: [[Tr.t("count.of", {
-                    n: root.shale?.visible ?? 0,
-                    all: root.shale?.windows ?? 0
-                }), Tr.t("graphics.windows")], [root.shale?.blur ? root.shale.blurStrength : Tr.t("state.off"), Tr.t("graphics.blur")], [root.shale?.corner ?? 0, Tr.t("graphics.corners")], [root.shale?.animations ? Tr.t("state.on") : Tr.t("state.off"), Tr.t("graphics.motion")]]
+                    n: root.windows.filter(w => w.visible).length,
+                    all: root.windows.length
+                }), Tr.t("graphics.windows")], [root.effects?.blur.enabled ? root.effects.blur.strength : Tr.t("state.off"), Tr.t("graphics.blur")], [root.effects?.corner.configured_radius ?? 0, Tr.t("graphics.corners")], [root.effects?.animation.enabled ? Tr.t("state.on") : Tr.t("state.off"), Tr.t("graphics.motion")]]
     }
     Item {
         width: root.width

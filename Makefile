@@ -57,6 +57,8 @@ test: helper ## Run the unit tests (pure logic only)
 	node tests/style.mjs
 	node tests/shaders.mjs
 	node tests/config.mjs
+	node tests/messages.mjs
+	node tests/shale.mjs
 	node tests/toml.mjs
 	node tests/keynames.mjs
 	node tests/soundnames.mjs

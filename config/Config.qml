@@ -92,6 +92,7 @@ Singleton {
     property string captureEnter
     property int captureWords
     property real pinSize
+    property bool hidePrivateTitles
     property string screenshotFolder
     property string recordingFolder
     property int gifRate

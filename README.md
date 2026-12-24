@@ -23,7 +23,7 @@ What is done and what is not: [docs/features.md](docs/features.md).
 
 ## What it needs
 
-- **Shale.** Windows, workspaces, displays and key binds come from Shale's own command, `shalec`. On another compositor the
+- **Shale.** Windows, workspaces, displays and key binds come from Shale's event stream (protocol 2). On another compositor the
   shell may start, but those parts stay empty.
 - **Quickshell 0.3.2** or later, with Qt 6.
 - **Nix**, to build `latticectl`, the one compiled part (or Rust, see below).
@@ -92,7 +92,7 @@ models (a large download): `scripts/wallmap install`. The Nix package brings the
 | `super a` | dashboard |
 | `super .` | controls |
 | `super n` | notifications |
-| `super tab` | overview |
+| `super tab` | all windows (the overview of Shale); a press on the current workspace in the bar shows the workspaces |
 | `super alt w` | wallpapers |
 | `super alt v` | settings |
 | `super alt e` | arrange the desktop widgets |
@@ -101,7 +101,7 @@ models (a large download): `scripts/wallmap install`. The Nix package brings the
 | `super ,` | log out, restart, power off |
 | `super /` | all shortcuts, with search |
 
-Inside a part, the lit letter of a row is its key, `esc` goes back. The keys are Shale binds that call `latticectl`; any
+Inside a part, the lit letter of a row is its key, `esc` goes back. Most of these are Shale binds that call `latticectl`; any
 function of the shell can be bound the same way (`latticectl help`).
 
 ## Configure

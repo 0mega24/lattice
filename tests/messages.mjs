@@ -1,0 +1,82 @@
+// services/messages.js against exchange.jsonl, recorded from Shale: a title, moves, a floating window, the
+// monocle layout, a window that closed. Its last line is the state that Shale gave a new client at the end.
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+
+const src = readFileSync(new URL("../services/messages.js", import.meta.url), "utf8").replace(/^\.pragma.*$/m, "");
+const { cardsOn, changes, panelsOn, summary, shownOn, workspacesOn } = new Function(`${src}; return { cardsOn, changes, panelsOn, summary, shownOn, workspacesOn };`)();
+
+const recording = name => readFileSync(new URL(name, import.meta.url), "utf8").trim().split("\n").map(JSON.parse);
+const lines = recording("exchange.jsonl");
+const { type, revision, ...end } = lines.pop();
+let state = {};
+for (const message of lines)
+    state = { ...state, ...changes(state, message) };
+assert.deepEqual(state, { ...end, panels: {}, cards: {} });
+assert.deepEqual(changes(state, { type: "full", ...end }), {}, "the same state again changes nothing");
+
+const win = more => ({ subspace: 1, monitor: 1, visible: true, mode: "tiled", fullscreen: false, maximized: false, flags: [], ...more });
+const cases = [
+    ["a floating window leaves the desktop in view", [win({ mode: "floating" })], { used: { 1: "used" }, covered: {} }],
+    ["also a fullscreen one covers it", [win({ mode: "floating", fullscreen: true })], { used: { 1: "used" }, covered: { 1: true } }],
+    ["a hidden window", [win({ visible: false, flags: ["hidden"] })], { used: { 1: "used" }, covered: {} }],
+    ["urgent wins, whatever the order", [win(), win({ flags: ["urgent"] }), win()], { used: { 1: "urgent" }, covered: { 1: true } }],
+    ["the scratchpad", [win({ subspace: null, monitor: null, mode: "scratch" })], { used: {}, covered: {} }]
+];
+for (const [name, windows, want] of cases)
+    assert.deepEqual(summary(windows), want, name);
+
+// dock.jsonl, recorded from Shale: the dock of a laptop goes, the shell goes through the workspaces, and the dock
+// comes back with a screen that no config names. What the bar of each screen has after each change: its workspaces, *
+// for a shown one, + for one with windows, then the subspace that stands for the screen.
+const bars = [];
+state = {};
+for (const message of recording("dock.jsonl")) {
+    state = { ...state, ...changes(state, message) };
+    const { used } = summary(state.windows);
+    const bar = Object.values(state.monitors).sort((a, b) => a.connector < b.connector ? -1 : 1).map(monitor => {
+        const cells = workspacesOn(state.subspaces, monitor.id, used).map(w => state.workspaces[w.id].name + (w.shown ? "*" : "") + (w.use ? "+" : ""));
+        return [...cells, shownOn(state.subspaces, monitor.id, state.focus.subspace)?.id ?? "none"].join(" ");
+    }).join(" | ");
+    if (bar !== bars.at(-1))
+        bars.push(bar);
+}
+assert.deepEqual(bars, [
+    "1*+ 2 3 5 | 1* 2 3",
+    "1*+ 2 3 5 | 1*+ 2 3",
+    "1*+ 2 3 5", // side by side: the laptop's own part has the focus, then the other one
+    "1*+ 2 3 3",
+    "1+ 2* 3 6",
+    "1+ 2 3* 7",
+    "1+ 2* 3 6",
+    "1*+ 2 3 5",
+    "1*+ 2 3 3",
+    "1+ 2* 3 6",
+    "1*+ 2 3 5",
+    "1*+ 2 3 5 | 1*+ 2 3",
+    "1*+ 2 3 5 | 1*+ 2 3 | none", // the blank screen
+    "1*+ 3 5 | 1+ 2* 4 | 2*+ 6" // a window opened there: shale gave it a workspace without windows
+]);
+
+// What the recording does not have: an urgent window in either part of a workspace, only the first part shown, an
+// order that is not the one of the ids, and a screen that shows none.
+const part = (id, more) => ({ id, workspace: 9, monitor: 1, order: id, shown: false, ...more });
+for (const used of [{ 1: "urgent", 2: "used" }, { 1: "used", 2: "urgent" }])
+    assert.deepEqual(workspacesOn({ 2: part(2), 1: part(1) }, 1, used), [{ id: 9, subspaces: [1, 2], shown: false, use: "urgent" }]);
+assert.deepEqual(workspacesOn({ 1: part(1), 2: part(2, { order: 0, shown: true }) }, 1, {}), [{ id: 9, subspaces: [2, 1], shown: true, use: "" }]);
+assert.equal(shownOn({ 1: part(1) }, 1, 1), null, "a hidden subspace does not stand for its screen");
+
+// The Overview: its cards, and `overview`, which is null when it closes. The move time comes before the new boxes.
+const shut = { monitors: {}, workspaces: {}, subspaces: { 5: part(5), 6: part(6, { monitor: 2 }) }, windows: { 7: { subspace: 5 }, 8: { subspace: 5 } }, overview: null, panels: {}, cards: {} };
+const card = (id, x, width) => ({ id, box: { x, y: 10, width, height: 60 } });
+const cards = { 7: card(7, 10, 80), 8: card(8, 90, 40) }, overview = { mode: "rows", search: "", selected: 7, move: 200 };
+const opened = changes(shut, { type: "patch", cards, overview });
+assert.deepEqual(Object.entries(opened), [["overview", overview], ["cards", cards]]);
+const left = { id: 1, box: { x: 0, y: 0, width: 100, height: 100 } }, right = { id: 2, box: { ...left.box, x: 100 } };
+const open = { ...shut, ...opened };
+assert.deepEqual([cardsOn(open, left), cardsOn(open, right)], [[7], [8]], "a card on an edge is on the screen of its middle");
+const panels = { 5: { id: 5 }, 6: { id: 6 } };
+assert.deepEqual([panelsOn(panels, shut.subspaces, 1), panelsOn(panels, shut.subspaces, 2)], [[5], [6]]);
+assert.deepEqual([cardsOn({ ...open, panels }, left), cardsOn({ ...open, panels }, right)], [[7, 8], []], "a card of a small workspace stays on its screen, also past the edge");
+assert.deepEqual(changes({ ...open, panels }, { type: "patch", overview: null, panels: { 5: null, 6: null }, cards: { 7: null, 8: null } }), { overview: null, panels: {}, cards: {} });
+console.log("messages: ok");

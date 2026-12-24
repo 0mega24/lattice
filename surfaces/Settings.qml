@@ -282,8 +282,6 @@ Item {
 
     Component.onCompleted: {
         kind = wanted;
-        // Background polling is slow: read fresh state on open.
-        Keybinds.refresh();
         Qt.callLater(seek);
     }
     // After the window gave the keys to this part.

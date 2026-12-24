@@ -1,4 +1,5 @@
 //! What Shale binds and scripts call.
+use crate::shale::Shale;
 use crate::sys::{self, Res};
 use crate::{lock, setup, watch};
 use rustix::fs::{FlockOperation, flock};
@@ -153,13 +154,24 @@ pub fn shot(file: &str, kind: &str) -> bool {
     shells().first().and_then(answer).is_some_and(|text| text.trim() == "card")
 }
 
-/// Quickshell names screens by connector, Shale by a name of its own.
-fn focused() -> Res<String> {
-    let mut shalec = sys::shalec()?;
-    let text = sys::output(shalec.args(["query", "-M", "-m", "focused", "--json"]), Duration::from_secs(2))?;
-    let answer: Value = serde_json::from_str(&text)?;
-    let screen = answer.get(0).unwrap_or(&answer);
-    Ok(screen["connector"].as_str().unwrap_or_default().to_owned())
+/// The boxes of the windows in view on all monitors, the topmost last.
+fn boxes(state: &Value) -> Vec<&Value> {
+    let front_first = state["stack"]["windows"].as_array().into_iter().flatten();
+    front_first.rev().map(|id| &state["windows"][id.to_string()]["box"]).filter(|b| b.is_object()).collect()
+}
+
+/// What the capture tool needs of Shale: the connector of the focused screen, those of the screens that are
+/// switched off (they give no picture), and the windows as JSON.
+fn view() -> Res<[(&'static str, String); 3]> {
+    let shale = Shale::connect(Duration::from_secs(1))?;
+    let dark = shale.monitors().filter(|s| s["on"] == false).filter_map(|s| s["connector"].as_str());
+    let focused = &shale.state["focus"]["monitor"];
+    let screen = shale.monitors().find(|s| s["id"] == *focused).and_then(|s| s["connector"].as_str());
+    Ok([
+        ("LATTICE_SCREEN", screen.unwrap_or_default().to_owned()),
+        ("LATTICE_DARK", dark.collect::<Vec<_>>().join(",")),
+        ("LATTICE_WINDOWS", serde_json::to_string(&boxes(&shale.state))?),
+    ])
 }
 
 /// region, window, screen and record are the capture tool (capture.qml), which ends after one capture.
@@ -176,9 +188,9 @@ fn screenshot(mode: &str) -> Res<ExitCode> {
     }
     let mut qs = sys::qs();
     qs.args(["-n", "-p"]).arg(tool);
-    qs.env("LATTICE_MODE", mode)
-        .env("LATTICE_KIND", kind)
-        .env("LATTICE_SCREEN", focused().unwrap_or_default());
+    qs.env("LATTICE_MODE", mode).env("LATTICE_KIND", kind);
+    // It can do without: then a click does not pick a window.
+    qs.envs(view().into_iter().flatten());
     sys::detach(&qs)?;
     Ok(ExitCode::SUCCESS)
 }
@@ -236,5 +248,21 @@ pub fn run(action: &str, args: &[&str]) -> Res<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
         _ => ipc(&[&["lattice", action], args].concat()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn the_order_of_the_windows_goes_over_all_monitors() {
+        let state = json!({
+            "monitors": { "1": { "stack": [5, 7] }, "2": { "stack": [6] } },
+            "windows": { "5": { "box": { "x": 5 } }, "6": { "box": { "x": 6 } }, "7": { "box": { "x": 7 } } },
+            "stack": { "windows": [5, 6, 7] },
+        });
+        assert_eq!(boxes(&state), [&json!({ "x": 7 }), &json!({ "x": 6 }), &json!({ "x": 5 })]);
     }
 }

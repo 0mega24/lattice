@@ -34,6 +34,7 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
 | Path | Content |
 |---|---|
 | `config/` | Config (layers in `layers.js`: schema defaults, `defaults.toml`, `config.toml`, `fixed.toml`; read and changed in place by `toml.js`; live reload), Store (`~/.local/state/lattice/state.json`), ShellState (open panel, origin rect, levels). |
+| `services/` | What the shell knows and does, one singleton per subject. `Shale.qml` has the whole state of Shale from its event stream (`Stream.qml`: the connection, `messages.js`: the messages as state) and sends it commands: `Shale.run(["node", "7", "-f"])`. `Spaces.qml` says it in the words of the bar and the overview. `helper/src/shale.rs` is the same for `latticectl`. Nothing starts `shalec`. |
 | `components/` | Shared parts. A surface is glass (`Piece`, `Colors.glass`) that grows out of the bar or an edge (`Unfold`); its rows are `surfaces/RibbonRow.qml`. `icons.js` is the one Lucide icon set. |
 | `widgets/` | The desktop widgets: one window each (`WidgetWindow`), one file per kind. Places, selection and edit mode are in `services/Widgets.qml`. A new kind: add it to `Widgets.kinds` and to the map in `WidgetWindow`. |
 | `surfaces/` | Bar, Island, PanelHost (container transform) and the panels it hosts. |
@@ -41,7 +42,7 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
 | `lock/`, `capture/` | The parts of the lock and login screen, and of the screenshot tool. They import shared files by relative path, never `qs.theme` or `qs.services`. PAM service: `pam_service` in `helper/src/lock.rs` (decision 0002). |
 | `helper/` | `latticectl` (decision 0007): what Shale binds and scripts call, and the helpers, which the shell starts as `[Config.ctl, "run", NAME, ...]`: stats, network, displays, windows, thumbs, spans, colours, gowall, record, screenshot, lock-capture, sleep-lock, watch (starts the shell again when it ends by itself; its log is `~/.local/state/lattice/watch.log`), child. A program that runs as long as the shell, or for minutes, is a `Child`, not a `Process`. |
 | `examples/` | `config.toml`, which `latticectl setup` installs (each line in it must be a right setting: `tests/setup.mjs`), and Shale binds and rules. |
-| `docs/` | `design.md`: the design rules, read it before a change to the look; `features.md`: state of each part; `plans.md`: the move to the new Shale. |
+| `docs/` | `design.md`: the design rules, read it before a change to the look; `features.md`: state of each part; `plans.md`: what is not there yet. |
 | `scripts/` | `wallmap` (Python: it runs a model), generators for `data/` and `docs/`, `qml-lint`, `qs`. |
 | `plugins/` | Plugins (`plugin:<name>` in `bar`, `launcherModes`, `dashboardTabs`), found by `services/Plugins.qml`, also in `~/.config/lattice/plugins`; see `plugins/README.md`. |
 | `lang/` | Every word a person reads: `en.json`, one key each; another language is one more file (`lang/README.md`). Code says `Tr.t("key", args)` (`config/Tr.qml`, also in `lock/`; `tr` in `capture/`). |

@@ -130,15 +130,6 @@ pub fn qs_client() -> Command {
     qs
 }
 
-/// Shale's own command, from PATH or from its build folder.
-pub fn shalec() -> Res<Command> {
-    let built = home().join("projects/shale/build/shalec/shalec");
-    which("shalec")
-        .or_else(|| runs(&built).then_some(built))
-        .map(Command::new)
-        .ok_or_else(|| "shalec is not there: build or install Shale's command".into())
-}
-
 pub fn exec(command: &mut Command) -> Box<dyn Error> {
     let error = command.exec();
     format!("{}: {error}", command.get_program().display()).into()

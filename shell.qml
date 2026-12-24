@@ -26,8 +26,8 @@ ShellRoot {
     }
     Connections {
         target: Shale
-        function onFocusedOutputChanged() {
-            ShellState.focusedScreen = Quickshell.screens.find(s => s.name === Shale.focusedOutput) || null;
+        function onFocusedScreenChanged() {
+            ShellState.focusedScreen = Quickshell.screens.find(s => s.name === Shale.focusedScreen) || null;
         }
     }
     // Quickshell reloads at the first changed file, so a `git pull` could load a shell with files
@@ -55,7 +55,7 @@ ShellRoot {
     // the window, which is no change of window.
     Scope {
         id: elsewhere
-        readonly property string spaces: Quickshell.screens.map(s => s.name + ":" + (Shale.desktopsFor(s.name).find(d => d.letter === d.letter.toLowerCase())?.name ?? "")).join()
+        readonly property string spaces: Quickshell.screens.map(s => s.name + ":" + (Shale.shownOn(s.name)?.workspace ?? "")).join()
         readonly property var window: ToplevelManager.activeToplevel
         property var before: null
         // A layout on trial may turn a display on or off: the question whether to keep it stays.

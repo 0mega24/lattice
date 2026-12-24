@@ -318,7 +318,7 @@ Item {
         id: titleC
         BarTitle {
             // The window in front on this display.
-            readonly property var front: Spaces.on(root.screen.name).find(s => s.active)?.front ?? null
+            readonly property var front: Spaces.frontOn(root.screen.name)
             band: root.band
             name: front ? Spaces.nameOf(front.app) : ""
             title: Spaces.titleOf(front)

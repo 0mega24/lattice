@@ -105,6 +105,7 @@ when the configuration is built:
 | `captureEnter` | `"save"`, `"copy"` | `"save"` | What Enter and double-click do with the selection: save and copy, or copy only. The other action has its own key. |
 | `captureWords` | 12 to 40 | `19` | Size of the text next to the selection. |
 | `pinSize` | 0.1 to 1 | `0.35` | Largest share of the screen a pinned screenshot uses at first. Scroll on it to resize. |
+| `hidePrivateTitles` | bool | `true` | Windows that Shale keeps out of screenshots and recordings (its rule `capture = false`) show their app name instead of their title everywhere in the shell. |
 | `screenshotFolder` | path | `""` | Where screenshots are saved. If empty, Screenshots in your Pictures folder. |
 | `recordingFolder` | path | `""` | Where recordings are saved. If empty, Recordings in your Videos folder. |
 | `gifRate` | 5 to 30 | `12` | Frames per second of a recording saved as GIF. |

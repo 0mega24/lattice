@@ -24,7 +24,7 @@ Scope {
     readonly property bool wide: panel === "widgets"
     readonly property bool primary: ShellState.sameScreen(screen, ShellState.screenOr(null))
     readonly property var activeToplevel: ToplevelManager.activeToplevel
-    readonly property bool band: Config.barStyle === "band" || (Config.barStyle === "auto" && Shale.monocleFor(screen.name))
+    readonly property bool band: Config.barStyle === "band" || (Config.barStyle === "auto" && Shale.shownOn(screen.name)?.layout === "monocle")
     readonly property bool fullscreenHere: (activeToplevel?.fullscreen ?? false) && (activeToplevel?.screens ?? []).some(s => s.name === screen.name)
 
     // Reserves the bar's height so tiled windows start below it.
@@ -61,7 +61,7 @@ Scope {
         WlrLayershell.namespace: "quickshell-recording"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         RecordingOverlay {
-            readonly property var content: Shale.contentFor(scope.screen)
+            readonly property var content: Shale.areaOf(scope.screen)
             anchors.fill: parent
             capture: Qt.rect(Recorder.region.x - scope.screen.x - content.x, Recorder.region.y - scope.screen.y - content.y, Recorder.region.width, Recorder.region.height)
             active: Recorder.recording

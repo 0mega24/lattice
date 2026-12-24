@@ -12,7 +12,7 @@ import qs.components
 // memory; it redraws once per reading, every 2 s.
 PanelWindow {
     id: win
-    readonly property bool open: DeepClock.screen !== null && Config.loadLayer !== "off" && (Widgets.editing || Config.desktopWidgets === "always" || (Config.desktopWidgets === "desktop" && !Spaces.covered(DeepClock.screen.name)))
+    readonly property bool open: DeepClock.screen !== null && Config.loadLayer !== "off" && (Widgets.editing || Config.desktopWidgets === "always" || (Config.desktopWidgets === "desktop" && !Shale.coveredOn(DeepClock.screen.name)))
     readonly property bool cut: behind.ready
 
     screen: DeepClock.screen ?? Quickshell.screens[0]

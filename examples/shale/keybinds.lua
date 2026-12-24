@@ -4,7 +4,7 @@ local L = "latticectl"
 
 bind("super+d", L .. " launcher")
 bind("super+shift+d", L .. " launcher @") -- windows
-bind("super+Tab", L .. " overview")
+bind("super+Tab", "shalec overview toggle") -- all windows; `latticectl overview` is the band of the workspaces
 bind("super+a", L .. " open dashboard")
 bind("super+period", L .. " open controls")
 bind("super+n", L .. " open notifications")

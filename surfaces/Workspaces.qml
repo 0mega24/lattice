@@ -95,7 +95,7 @@ PanelWindow {
         root.window = window.id;
     }
 
-    readonly property var spaces: Spaces.on(screenName)
+    readonly property var spaces: Spaces.filled(screenName)
     property int at: Math.max(0, spaces.findIndex(s => s.active))
     readonly property string query: search.text.trim().toLowerCase()
     // The band is the windows that match; without any it stays with the workspaces.

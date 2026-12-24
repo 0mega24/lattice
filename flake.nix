@@ -32,12 +32,13 @@
           };
           helper = pkgs.callPackage ./nix/helper.nix { };
           lattice = pkgs.callPackage ./nix/package.nix { inherit src helper; };
-          # The tools the make verbs call (qmlformat, qsb, node, python3).
+          # The tools the make verbs call (qmlformat, qsb, node, python3, and qs for tests/shale.mjs).
           devTools = with pkgs; [
             gnumake
             nixfmt
             nodejs
             python3
+            quickshell
             qt6.qtdeclarative
             qt6.qtshadertools
           ];
@@ -72,7 +73,7 @@
             } "cp -r ${src} src && chmod -R u+w src && cd src && make check HELPER=${helper} && touch $out";
           };
           devShells = {
-            default = pkgs.mkShell { packages = devTools ++ [ pkgs.quickshell ]; };
+            default = pkgs.mkShell { packages = devTools; };
             # To work on helper/.
             helper = pkgs.mkShell {
               packages = [
