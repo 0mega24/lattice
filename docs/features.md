@@ -13,7 +13,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 6 | Displays | done | a section of the settings (super+alt+p, controls → e): drag map, row keys, ⇧hjkl nudge, t test, y keep, n revert, u undo; layouts in ~/.config/lattice |
 | 7 | Dashboard | done | old tabs + work tab (agents, machines, bd ready, notes); weather in overview |
 | 8 | Notifications | done | |
-| 9 | Levels | done | island, edge drawer, controls |
+| 9 | Levels | done | island, ribbon, and the columns of the ribbon at the right edge (rest the pointer there) |
 | 10 | Capture | done | capture/ (from HyprQuickFrame, MIT) on Shale: freeze, region, window, screen; the selection stays (dots resize, a drag inside moves it) and can cover more than one screen, saved at the largest scale it touches (a recording keeps to one screen), ↵ or a double click takes it, esc clears it, then quits; c a picture, v a recording, o the options, which are remembered: pointer, wait 3 or 10 s, copy only, edit first, send to phone; for a recording sound (system, microphone, both) and GIF. A card in the corner then offers edit, pin, folder (`captureCard`; it has the keyboard for `captureKeys` seconds after the capture, while the pointer is on it, or after `latticectl shot-keys`: then its letters are lit); a pin stays on top, drag and scroll it. full and pick stay in the shell |
 | 11 | Overview | done | old overview ported with window shots; super Tab |
 | 12 | Lock | done | your session out of focus, or the sharp wallpaper with the clock behind its subject (`lockBackdrop`); dashes or your picture in a ring (`lockPrompt`); date, weather, music, notification count and battery (`lockParts`); spec/decisions/0006 |
@@ -42,7 +42,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 26d | Load on the wallpaper | done | the last 80 s of load across the wallpaper: the area behind the subject, the line in front (`loadLayer`, off by default; `g` in the widget editor) |
 | 26b | System readout | done | one line per processor, graphics card, drive and share the machine has: busy is a line over time, full is a block (yellow from 85 %, red from 95 %); on the desktop, on the dashboard's system, storage and graphics tabs, and in the bar while a part is over 80 % busy or a drive over 85 % full (`showBusy`). NVIDIA through NVML, amdgpu from sysfs, i915 from DRM fdinfo. Mount changes come from the kernel; network shares are never opened, so they show no size |
 | 27 | Lab | dropped | the user dropped the variant system |
-| 28 | Authenticator | done | old page and service ported; bar shield; latticectl authix |
+| 28 | Authenticator | done | a piece of the ribbon; alt with a digit copies, alt+e edits; bar shield; latticectl authix |
 | 30 | Password question | done | PolicyKit: the screen steps back, the ring of the lock with what is asked and what to do; a letter lights an arc, enter or a click on the ring allows, esc cancels |
 | 29 | Login screen | done | `lock/greeter.qml`: the lock screen as a greetd greeter; the host runs it in a bare compositor and keeps a text login as the fallback (spec/decisions/0003) |
 

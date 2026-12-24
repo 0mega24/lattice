@@ -52,7 +52,7 @@ Item {
     property real targetW: contentW
     property real targetH: contentH
     // A panel opened by a key has no control: it grows from a line at its own top.
-    readonly property rect originRect: loose || whole ? Qt.rect(wantX, wantY, contentW, contentH) : atEdge ? Qt.rect(width, wantY, contentW, contentH) : ShellState.origin.width > 0 ? ShellState.origin : Qt.rect(wantX + contentW / 2 - 40, wantY, 80, 2)
+    readonly property rect originRect: loose || whole ? Qt.rect(wantX, wantY, contentW, contentH) : atEdge ? Qt.rect(width, wantY, contentW, contentH) : atPointer ? Qt.rect(wantX, wantY, 80, 2) : ShellState.origin.width > 0 ? ShellState.origin : Qt.rect(wantX + contentW / 2 - 40, wantY, 80, 2)
 
     Behavior on targetX {
         enabled: root.t === 1

@@ -283,10 +283,11 @@ Item {
         MouseArea {
             anchors.fill: parent
         }
+        // A notch is about a column: less would settle back.
         WheelHandler {
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onWheel: w => {
-                const y = w.phase !== Qt.NoScrollPhase ? w.pixelDelta.y : w.angleDelta.y * 1.6;
+                const y = w.phase !== Qt.NoScrollPhase ? w.pixelDelta.y : w.angleDelta.y * 3.8 * Config.textScale;
                 if (Math.abs(w.angleDelta.y) >= Math.abs(w.angleDelta.x))
                     sheet.scroll(-y);
             }
@@ -297,7 +298,7 @@ Item {
             orientation: Qt.Horizontal
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onWheel: w => {
-                const x = w.phase !== Qt.NoScrollPhase ? w.pixelDelta.x : w.angleDelta.x * 1.6;
+                const x = w.phase !== Qt.NoScrollPhase ? w.pixelDelta.x : w.angleDelta.x * 3.8 * Config.textScale;
                 if (Math.abs(w.angleDelta.x) > Math.abs(w.angleDelta.y))
                     sheet.scroll(-x);
             }
