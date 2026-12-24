@@ -5,7 +5,7 @@ import Quickshell.Wayland
 import qs.config
 import qs.services
 
-// What each mode of the launcher finds. A hit: { name, note, more, icon | mark | glyph, run }.
+// What each mode of the launcher finds. A hit: { name, note, more, icon | mark | glyph, run }, and `open` when it can be a shortcut on the desktop.
 Item {
     id: root
     property string query: ""
@@ -50,6 +50,7 @@ Item {
                     note: a.genericName,
                     more: a.comment || a.genericName,
                     icon: a.icon,
+                    open: a.id,
                     run: () => {
                         Store.recordLaunch(a.id);
                         if (a.runInTerminal)
@@ -118,6 +119,7 @@ Item {
                     name: "",
                     more: Tr.t("launcher.run"),
                     mark: "terminal",
+                    open: ">" + words,
                     run: () => sh(words)
                 }
             ] : [];

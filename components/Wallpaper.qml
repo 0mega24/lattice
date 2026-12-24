@@ -29,6 +29,16 @@ Variants {
             z: 1
             screen: win.screen
         }
+        // Files, folders and links that are dropped on it become shortcuts.
+        DropArea {
+            id: drop
+            anchors.fill: parent
+            keys: ["text/uri-list"]
+            onDropped: d => {
+                Shortcuts.add(d.urls.map(u => u.toString()), win.screen, Qt.point(d.x - 60, d.y - 60));
+                d.accept(Qt.CopyAction);
+            }
+        }
         // Right-click on the empty desktop opens the desktop menu at the pointer.
         MouseArea {
             anchors.fill: parent
