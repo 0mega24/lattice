@@ -28,7 +28,7 @@ Scope {
     readonly property bool primary: ShellState.sameScreen(screen, ShellState.screenOr(null))
     readonly property var activeToplevel: ToplevelManager.activeToplevel
     readonly property bool band: Config.barStyle === "band" || (Config.barStyle === "auto" && Shale.shownOn(output)?.layout === "monocle")
-    readonly property bool fullscreenHere: (activeToplevel?.fullscreen ?? false) && (activeToplevel?.screens ?? []).some(s => s.name === output)
+    readonly property bool fullscreenHere: (activeToplevel?.fullscreen ?? false) && (activeToplevel?.screens ?? []).some(s => s?.name === output)
 
     // Reserves the bar's height so tiled windows start below it.
     PanelWindow {
