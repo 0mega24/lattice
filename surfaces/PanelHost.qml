@@ -24,12 +24,9 @@ Item {
             desktop: desktopC,
             wallpapers: wallpapersC
         })
-    readonly property var floating: ["polkit"]
 
     readonly property real contentW: loader.item?.implicitWidth ?? 0
     readonly property real contentH: loader.item?.implicitHeight ?? 0
-    // Where the open panel sits: under its control, or centred when floating.
-    readonly property bool isFloating: floating.includes(shown)
     // The centre the panel hangs from: its control, or without one (opened by
     // a key) the island for the dashboard and the right group for the rest.
     readonly property real anchorX: ShellState.origin.width > 0 ? ShellState.origin.x + ShellState.origin.width / 2 : shown === "dashboard" ? width / 2 : width - Theme.barInset - contentW / 2
@@ -42,12 +39,14 @@ Item {
     readonly property real reach: loose ? loader.item?.start ?? width : width
     property Item bar
     // Its pieces come out of the edges of the screen, and it draws them itself.
-    readonly property bool whole: shown === "settings"
+    readonly property bool whole: shown === "settings" || shown === "polkit"
+    // How far the screen has stepped back: the bar goes too.
+    readonly property real veiled: shown === "polkit" ? t : 0
     readonly property bool bare: atEdge || loose || whole
     // The desktop menu opens at the pointer, kept on screen.
     readonly property bool atPointer: shown === "desktop"
-    readonly property real wantX: atEdge ? width - contentW : loose || whole ? 0 : atPointer ? Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, ShellState.origin.x)) : isFloating ? (width - contentW) / 2 : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
-    readonly property real wantY: bare ? 0 : atPointer ? Math.max(Theme.barHeight + Theme.barInset, Math.min(height - contentH - Theme.barInset, ShellState.origin.y)) : isFloating ? (height - contentH) / 2 : Theme.barHeight + Theme.barInset
+    readonly property real wantX: atEdge ? width - contentW : loose || whole ? 0 : atPointer ? Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, ShellState.origin.x)) : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
+    readonly property real wantY: bare ? 0 : atPointer ? Math.max(Theme.barHeight + Theme.barInset, Math.min(height - contentH - Theme.barInset, ShellState.origin.y)) : Theme.barHeight + Theme.barInset
     property real targetX: wantX
     property real targetY: wantY
     property real targetW: contentW
@@ -182,7 +181,12 @@ Item {
     }
     Component {
         id: polkitC
-        PolkitPanel {}
+        PolkitPanel {
+            implicitWidth: root.width
+            implicitHeight: root.height
+            height: root.height
+            shown: root.t
+        }
     }
     Component {
         id: settingsC

@@ -217,6 +217,7 @@ Scope {
             }
             TopStrip {
                 id: strip
+                opacity: 1 - host.veiled
                 width: parent.width
                 band: scope.band
                 hides: scope.hides
@@ -224,6 +225,7 @@ Scope {
             }
             Bar {
                 id: bar
+                opacity: 1 - host.veiled
                 y: strip.lift
                 width: parent.width
                 screen: scope.screen
@@ -233,6 +235,7 @@ Scope {
             }
             Island {
                 id: island
+                opacity: 1 - host.veiled
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: Theme.barInset
                 solid: scope.band || scope.hides
