@@ -23,7 +23,7 @@ Item {
         const say = (what, t) => Tr.t(`sun.${what}.${now < t[0] * 60 + t[1] ? "is" : "was"}`, {
                 time: Qt.formatTime(new Date(2000, 0, 1, t[0], t[1]), Config.use24Hour ? "HH:mm" : "h:mm ap")
             });
-        return now < today.rise[0] * 60 + today.rise[1] ? say("sunrise", today.rise) : say("sunset", today.set);
+        return now < today.rise[0] * 60 + today.rise[1] ? say("rise", today.rise) : say("set", today.set);
     }
 
     readonly property Component folded: DashFold {

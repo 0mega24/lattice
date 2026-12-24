@@ -34,7 +34,7 @@ Item {
     DisplaysDraft {
         id: draft
     }
-    readonly property var groups: kind === "find" ? pages.find(words, pages.sections[section][0]) : pages.groups(kind)
+    readonly property var groups: kind === "find" ? pages.find(words, pages.sections[section][0]) : pages.groups(kind, Config.settingsAll)
 
     FontMetrics {
         id: plain
@@ -61,11 +61,11 @@ Item {
     // The groups cut into columns, with their widths from what is in them.
     readonly property var columns: {
         const found = [], scale = plain.font.pixelSize / 15;
+        const cut = [];
         for (const g of groups) {
             if (g.map) {
-                found.push({
+                cut.push({
                     map: true,
-                    w: Math.round(620 * scale),
                     cells: []
                 });
                 continue;
@@ -73,22 +73,37 @@ Item {
             const cells = [
                 {
                     head: g.head,
-                    tone: g.tone
+                    tone: g.tone,
+                    least: g.least
                 }
             ].concat(g.rows.map(row => ({
                         row
                     })));
-            // A list keeps its widths when a row goes from one column to the other.
-            for (let i = 0; i < cells.length; i += sheet.rows) {
-                const part = cells.slice(i, i + sheet.rows), rows = part.filter(c => c.row).map(c => c.row);
-                const names = wide(rows.map(r => r.name()).concat(...rows.filter(r => r.kind === "switch").map(r => r.longest ?? [])), plain);
-                const ends = Math.max(0, ...rows.map(endWide));
-                found.push({
-                    cells: part,
-                    w: Math.ceil(Math.max(200 * scale, names + (ends ? 34 + ends : 0) + 54, wide([g.head, g.least ?? ""], bold) + 60) + (found.length ? 0 : 28))
-                });
+            // A short group stands below the one before it, with a line between them.
+            const last = cut[cut.length - 1];
+            if (last && !last.map && !g.alone && !last.alone && last.cells.length + 1 + cells.length <= sheet.rows) {
+                last.cells.push({}, ...cells);
+                continue;
             }
+            for (let i = 0; i < cells.length; i += sheet.rows)
+                cut.push({
+                    alone: g.alone,
+                    cells: cells.slice(i, i + sheet.rows)
+                });
         }
+        const own = c => {
+            const rows = c.cells.filter(o => o.row).map(o => o.row);
+            // A list keeps its widths when a row goes from one column to the other.
+            const names = wide(rows.map(r => r.name()).concat(...rows.filter(r => r.kind === "switch").map(r => r.longest ?? [])), plain);
+            const ends = Math.max(0, ...rows.map(endWide));
+            return Math.max(200 * scale, names + (ends ? 34 + ends : 0) + 54, wide([].concat(...c.cells.map(o => [o.head ?? "", o.least ?? ""])), bold) + 60);
+        };
+        // All columns are as wide as the widest, so the values stand below each other from page to page.
+        const each = Math.max(0, ...cut.filter(c => !c.map).map(own));
+        for (const c of cut)
+            found.push(Object.assign(c, {
+                w: Math.ceil((c.map ? 620 * scale : each) + (found.length || c.map ? 0 : 28))
+            }));
         // Past the right side of the screen, as the first one is past the left one.
         if (found.length)
             found[found.length - 1].w += 34;
@@ -148,7 +163,10 @@ Item {
     }
     function step(by) {
         const i = rows.findIndex(r => r.id === at);
-        if (rows.length)
+        // Up from the first one: back to the sections.
+        if (i === 0 && by < 0)
+            choose("");
+        else if (rows.length)
             choose(rows[i < 0 ? by > 0 ? 0 : rows.length - 1 : Math.max(0, Math.min(rows.length - 1, i + by))].id);
     }
     // The same height in another column, or the last row of one that is shorter.
@@ -184,15 +202,17 @@ Item {
         })
 
     function moves(event) {
-        const k = event.key, control = event.modifiers & Qt.ControlModifier;
+        const k = event.key, control = event.modifiers & Qt.ControlModifier, sign = ["-", "_", "+", "="].indexOf(event.text);
         if (k === Qt.Key_Down || control && k === Qt.Key_J)
             step(1);
         else if (k === Qt.Key_Up || control && k === Qt.Key_K)
             step(-1);
+        else if (now && (k === Qt.Key_Left || k === Qt.Key_Right))
+            aside(k === Qt.Key_Right ? 1 : -1);
         else if (k === Qt.Key_PageDown || k === Qt.Key_PageUp)
             aside(k === Qt.Key_PageDown ? 1 : -1);
-        else if (now?.step && now.can() && (k === Qt.Key_Left || k === Qt.Key_Right))
-            follow(now.step(k === Qt.Key_Left ? -1 : 1, event.modifiers & Qt.ShiftModifier));
+        else if (now?.step && now.can() && sign >= 0 && !control)
+            follow(now.step(sign < 2 ? -1 : 1, false));
         else if (k === Qt.Key_Delete && now)
             undo(now);
         else if ((k === Qt.Key_Return || k === Qt.Key_Enter) && now)
@@ -222,14 +242,19 @@ Item {
             follow(now.shift([-1, 0, 0, 1][letter], [0, 1, -1, 0][letter]));
             return true;
         }
+        if (event.text === ".") {
+            Config.settingsAll = !Config.settingsAll;
+            return true;
+        }
         if (kind === "displays" && draft.handleKey(event) || moves(event))
             return true;
         if (now && k === Qt.Key_Space) {
             use(now);
             return true;
         }
-        if (now?.step && now.can() && !event.modifiers && (letter === 0 || letter === 3)) {
-            follow(now.step(letter ? 1 : -1, false));
+        // With shift, further at once.
+        if (now?.step && now.can() && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) && (letter === 0 || letter === 3)) {
+            follow(now.step(letter ? 1 : -1, shift));
             return true;
         }
         if (now && k === Qt.Key_Backspace) {
@@ -363,7 +388,7 @@ Item {
                     groups: root.groups.length
                 });
             }
-            keys: sheet.editing ? [["enter", Tr.t("key.save")], ["esc", Tr.t("key.cancel")]] : field.activeFocus ? [["↑ ↓", Tr.t("key.choose")], ["enter", Tr.t("key.use")], ["tab", Tr.t("key.toSection")], ["esc", field.text ? Tr.t("key.clear") : Tr.t("key.back")]] : root.now ? [["← →", Tr.t("key.change")], ["enter", Tr.t("key.use")]].concat(root.now.shift ? [["shift h j k l", Tr.t("key.move")]] : []).concat(root.now.changed?.() ? [["del", Tr.t("key.reset")]] : []).concat([["pgdn", Tr.t("key.nextColumn")]]) : [["← →", Tr.t("key.section")], ["↑ ↓", Tr.t("key.choose")]].concat(root.kind === "displays" ? Displays.pending ? [["y", Tr.t("key.keep")], ["n", Tr.t("key.revert")]] : draft.dirty ? [["t", Tr.t("key.test")], ["u", Tr.t("key.undo")]] : [["[ ]", Tr.t("key.screen")], ["shift h j k l", Tr.t("key.move")]] : []).concat([["/", Tr.t("key.find")], ["esc", Tr.t("key.close")]])
+            keys: sheet.editing ? [["enter", Tr.t("key.save")], ["esc", Tr.t("key.cancel")]] : field.activeFocus ? [["↑ ↓", Tr.t("key.choose")], ["enter", Tr.t("key.use")], ["tab", Tr.t("key.toSection")], ["esc", field.text ? Tr.t("key.clear") : Tr.t("key.back")]] : root.now ? (root.now.step ? [["− +", Tr.t("key.change")]] : []).concat([["enter", Tr.t("key.use")]]).concat(root.now.shift ? [["shift h j k l", Tr.t("key.move")]] : []).concat(root.now.changed?.() ? [["del", Tr.t("key.reset")]] : []) : [["← →", Tr.t("key.section")], ["↑ ↓", Tr.t("key.choose")]].concat(root.kind === "displays" ? Displays.pending ? [["y", Tr.t("key.keep")], ["n", Tr.t("key.revert")]] : draft.dirty ? [["t", Tr.t("key.test")], ["u", Tr.t("key.undo")]] : draft.draft.length > 1 ? [["[ ]", Tr.t("key.screen")], ["shift h j k l", Tr.t("key.move")]] : [] : []).concat(["displays", "keys"].includes(root.kind) ? [] : [[".", Config.settingsAll ? Tr.t("key.fewer") : Tr.t("key.all")]]).concat([["/", Tr.t("key.find")], ["esc", Tr.t("key.close")]])
         }
         Connections {
             target: line.field.Keys

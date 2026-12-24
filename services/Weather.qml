@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.config
+import "geo.js" as Geo
 
 // Current weather, the next 24 hours and the next days from open-meteo (no key). Off until
 // Config.weatherLocation names a place; the place is geocoded once per change.
@@ -22,6 +23,9 @@ Singleton {
     // From today on: {day: a Date, low, high, icon, rise, set}, the last two as [hour, minute]
     property var days: []
     property string error: ""
+    // Which of the ways to ask for the place is next.
+    property int tried: 0
+    readonly property var asks: Geo.queries(Config.weatherLocation)
     readonly property bool ready: !isNaN(temperature)
     readonly property string unit: Config.weatherUnits === "fahrenheit" ? "°F" : "°C"
     readonly property string windUnit: Config.weatherUnits === "fahrenheit" ? "mph" : "km/h"
@@ -64,6 +68,7 @@ Singleton {
         target: Config
         function onWeatherLocationChanged() {
             root.latitude = NaN;
+            root.tried = 0;
             root.refresh();
         }
         function onWeatherUnitsChanged() {
@@ -71,12 +76,17 @@ Singleton {
         }
     }
     function refresh() {
-        if (!enabled || fetch.running)
+        if (!enabled)
             return;
+        // It asks again once the one that runs is done.
+        if (fetch.running) {
+            fetch.again = true;
+            return;
+        }
         error = "";
         if (isNaN(latitude)) {
             fetch.mode = "geo";
-            fetch.command = ["curl", "-fsS", "--max-time", "10", "--get", "--data-urlencode", "name=" + Config.weatherLocation, "--data", "count=1", "https://geocoding-api.open-meteo.com/v1/search"];
+            fetch.command = ["curl", "-fsS", "--max-time", "10", "--get", "--data-urlencode", "name=" + (asks[tried] ?? ""), "--data", "count=50", "https://geocoding-api.open-meteo.com/v1/search"];
         } else {
             fetch.mode = "forecast";
             fetch.command = ["curl", "-fsS", "--max-time", "10", "--get", "--data", `latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code,apparent_temperature,wind_speed_10m&hourly=temperature_2m,weather_code,is_day&forecast_hours=24&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=6&temperature_unit=${Config.weatherUnits}&wind_speed_unit=${Config.weatherUnits === "fahrenheit" ? "mph" : "kmh"}&timezone=auto`, "https://api.open-meteo.com/v1/forecast"];
@@ -93,12 +103,18 @@ Singleton {
     Process {
         id: fetch
         property string mode: ""
+        property bool again: false
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
                     const data = JSON.parse(text);
                     if (fetch.mode === "geo") {
-                        const hit = data.results?.[0];
+                        const hit = Geo.pick(data.results, Config.weatherLocation, root.asks[root.tried]);
+                        if (!hit && ++root.tried < root.asks.length) {
+                            fetch.again = true;
+                            return;
+                        }
+                        root.tried = 0;
                         if (!hit) {
                             root.error = Tr.t("weather.unknown", {
                                 name: Config.weatherLocation
@@ -108,7 +124,7 @@ Singleton {
                         root.latitude = hit.latitude;
                         root.longitude = hit.longitude;
                         root.place = hit.name;
-                        Qt.callLater(root.refresh);
+                        fetch.again = true;
                     } else {
                         root.temperature = data.current.temperature_2m;
                         root.code = data.current.weather_code;
@@ -139,6 +155,10 @@ Singleton {
         onExited: code => {
             if (code !== 0)
                 root.error = Tr.t("weather.failed");
+            else if (again) {
+                again = false;
+                Qt.callLater(root.refresh);
+            }
         }
     }
 }

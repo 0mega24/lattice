@@ -6,39 +6,45 @@ import qs.theme
 import qs.services
 import qs.components
 
-// The song: its cover, its name and who plays it.
+// The song, as a line of the date above it: bars that move with it, its name and who plays it. With its cover if Config.songCover.
 RowLayout {
+    id: root
+    property bool live: false
     readonly property bool ready: Media.active !== null && Media.title !== ""
-    spacing: 14
+    readonly property real k: Config.textScale
+    spacing: Math.round(12 * k)
     ClippingRectangle {
-        implicitWidth: 64
-        implicitHeight: 64
+        visible: Config.songCover && Media.art !== ""
+        implicitWidth: Math.round(52 * root.k)
+        implicitHeight: implicitWidth
         radius: Theme.radiusRow
         color: Colors.alpha(Colors.wallInk, 0.12)
         Image {
             anchors.fill: parent
-            source: Media.art
+            source: Config.songCover ? Media.art : ""
             sourceSize: Qt.size(128, 128)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
         }
-        Icon {
-            anchors.centerIn: parent
-            visible: Media.art === ""
-            name: "music"
-            size: 24
-            color: Colors.wallInk
-        }
+    }
+    MusicBars {
+        visible: Config.songBars
+        live: visible && root.live
+        Layout.preferredHeight: Math.round(30 * root.k)
+        count: 9
+        thick: Math.round(4 * root.k)
+        spacing: 3
+        color: Colors.wallInk
     }
     ColumnLayout {
         spacing: 2
         Words {
-            Layout.maximumWidth: 320 * Config.textScale
+            Layout.maximumWidth: 360 * root.k
             bold: true
             text: Media.title
         }
         Words {
-            Layout.maximumWidth: 320 * Config.textScale
+            Layout.maximumWidth: 360 * root.k
             visible: text !== ""
             text: Media.artist
             color: Colors.wallDim

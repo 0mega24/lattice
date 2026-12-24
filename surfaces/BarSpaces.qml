@@ -37,11 +37,14 @@ Item {
         }
         return found;
     }
-    readonly property var goals: spaces.map((_, i) => Math.max(fold, slices.itemAt(i)?.least ?? 0))
+    // itemAt tells nobody when a slice is made: this does.
+    property int made: 0
+    readonly property var goals: made >= 0 ? spaces.map((_, i) => Math.max(fold, slices.itemAt(i)?.least ?? 0)) : []
     implicitHeight: Theme.barGroup
     implicitWidth: goals.reduce((a, w) => a + w + gap, -gap)
     Repeater {
         id: slices
+        onItemAdded: root.made++
         model: ScriptModel {
             values: root.spaces.map(s => s.name)
         }

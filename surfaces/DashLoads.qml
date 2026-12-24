@@ -5,7 +5,8 @@ import qs.theme
 import qs.services
 import qs.components
 
-// What works, over the last 80 seconds: the processor, the memory, each graphics card with its own, and the battery as a level.
+// What works, over the last 80 seconds: what Config.dashboardLoads has of the processor, the memory, the graphics
+// cards with their own, and the battery as a level.
 DashScroll {
     id: root
     readonly property real k: Config.textScale
@@ -42,7 +43,13 @@ DashScroll {
                 level: Switches.charge
             }
         ] : [];
-        return [all[0], memory].concat(all.slice(1), battery);
+        const own = {
+            processor: [all[0]],
+            memory: [memory],
+            graphics: all.slice(1),
+            battery
+        };
+        return Config.dashboardLoads.reduce((a, n) => a.concat(own[n] ?? []), []);
     }
     readonly property real each: Math.max(66 * k, Math.min(96 * k, height / Math.max(1, parts.length)))
     Repeater {
@@ -51,7 +58,7 @@ DashScroll {
         Item {
             id: row
             required property int index
-            readonly property var info: root.parts[index] ?? root.parts[0]
+            readonly property var info: root.parts[index] ?? {}
             width: root.width
             height: root.each
             Upright {
@@ -60,20 +67,20 @@ DashScroll {
                     id: name
                     height: parent.height
                     width: Math.min(implicitWidth, parent.width * 0.4)
-                    text: row.info.name
+                    text: row.info.name ?? ""
                 }
                 DashText {
                     id: value
                     x: name.width + 12
                     height: parent.height
-                    text: row.info.value
+                    text: row.info.value ?? ""
                     weight: Font.Bold
                 }
                 DashText {
                     x: value.x + value.width + 12
                     width: temp.x - x - 12
                     height: parent.height
-                    text: row.info.about
+                    text: row.info.about ?? ""
                     color: Colors.glassFaint
                 }
                 DashText {
@@ -81,7 +88,7 @@ DashScroll {
                     x: parent.width - width
                     height: parent.height
                     text: row.info.temp > 0 ? Math.round(row.info.temp) + "°" : ""
-                    color: SystemStats.heatTone(row.info.temp, Colors.glassDim)
+                    color: SystemStats.heatTone(row.info.temp ?? 0, Colors.glassDim)
                 }
             }
             Sparkline {
@@ -96,7 +103,7 @@ DashScroll {
             }
             DashBar {
                 y: Math.round(34 * root.k)
-                height: Math.round(22 * root.k)
+                height: Math.round(14 * root.k)
                 visible: row.info.level !== undefined
                 value: row.info.level ?? 0
                 tone: value * 100 < Config.batteryLow ? Colors.mix(Colors.raised, Colors.red, 0.65) : Colors.glassChosen

@@ -16,6 +16,8 @@ Item {
     property bool closes: false
     property bool atLeft: false
     property bool atRight: false
+    // An end reaches the edge of the screen: what is in it stands in the middle of all that shows.
+    readonly property real nudge: (atRight ? Theme.barInset : 0) / 2 - (atLeft ? Theme.barInset : 0) / 2
     readonly property real past: Theme.barInset + Theme.radiusBar
     property bool over: false
     property bool chosen: false

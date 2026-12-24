@@ -60,6 +60,7 @@ test: helper ## Run the unit tests (pure logic only)
 	node tests/toml.mjs
 	node tests/keynames.mjs
 	node tests/soundnames.mjs
+	node tests/geo.mjs
 	node tests/lang.mjs
 	node tests/setup.mjs
 	node tests/pam.mjs

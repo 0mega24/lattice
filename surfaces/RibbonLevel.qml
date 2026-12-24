@@ -3,7 +3,7 @@ import qs.config
 import qs.theme
 import qs.components
 
-// A level that stands: a piece cut in two where the level is, the lower part filled. A press or a drag anywhere sets it, in percent;
+// A level that stands: one piece, filled up to a bar where the level is. A press or a drag anywhere sets it, in percent;
 // the sign at its foot mutes it.
 Item {
     id: root
@@ -29,28 +29,41 @@ Item {
     readonly property real foot: Math.min(wide ? 74 : 42, height / 2)
     readonly property alias under: hand.containsMouse
     readonly property real round: Math.min(Theme.radiusPiece, width / 4)
-    readonly property bool full: value > 0.97
-    readonly property real low: full ? height : foot + (height - foot) * Math.max(0, Math.min(1, value))
+    readonly property real low: foot + (height - foot) * Math.max(0, Math.min(1, value))
     readonly property bool lit: focused || main && !panel?.chosen || hand.containsMouse || hand.pressed
 
     Piece {
-        width: root.width
-        height: root.height - root.low - root.panel.gap
-        visible: !root.full && height > 4
-        radius: Math.min(root.round, height / 2)
+        anchors.fill: parent
+        radius: root.round
         color: root.panel.glass
     }
-    Piece {
+    // The filled part is the same piece, seen as far as the level.
+    Item {
         y: root.height - height
         width: root.width
         height: root.low
-        radius: root.round
-        color: root.off ? Colors.blend(root.panel.glass, Colors.glassInk, 0.1) : root.lit ? Colors.glassChosen : Colors.glassLit
-        Behavior on color {
-            ColorAnimation {
-                duration: Motion.moderate1
+        clip: true
+        Piece {
+            y: root.low - height
+            width: root.width
+            height: root.height
+            radius: root.round
+            color: root.off ? Colors.alpha(Colors.glassInk, 0.1) : root.lit ? Colors.glassChosen : Colors.glassLit
+            Behavior on color {
+                ColorAnimation {
+                    duration: Motion.moderate1
+                }
             }
         }
+    }
+    // The bar to take hold of.
+    Rectangle {
+        x: (root.width - width) / 2
+        y: Math.max(4, root.height - root.low - height / 2)
+        width: Math.round(root.width * 0.62)
+        height: 3
+        radius: 1.5
+        color: root.off ? Colors.glassFaint : root.lit ? Colors.glassInk : Colors.glassBright
     }
     Label {
         visible: root.wide

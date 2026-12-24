@@ -264,9 +264,10 @@ Scope {
                 y: Theme.barInset
                 solid: scope.band || scope.hides
                 lift: strip.lift
-                room: Math.min(bar.rightStart, host.reach) - bar.width / 2 - Theme.barInset
+                room: Math.min(bar.rightStart, host.reach) - bar.width / 2 - Theme.barInset - bar.beside
                 given: host.band
                 show: (bar.set.center ?? []).includes("island")
+                around: [].concat(bar.set.left ?? [], bar.set.center ?? [], bar.set.right ?? [])
                 visible: show
                 screen: scope.screen
             }

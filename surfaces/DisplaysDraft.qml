@@ -70,7 +70,7 @@ Item {
             const whole = Math.abs(size.width - Math.round(size.width)) < 0.01 && Math.abs(size.height - Math.round(size.height)) < 0.01;
             return {
                 scale,
-                label: Math.round(scale * 100) + "% · " + (whole ? "" : "≈") + Math.round(size.width) + " × " + Math.round(size.height)
+                label: Math.round(scale * 100) + " %" + (scale === 1 ? "" : ", " + (whole ? "" : "≈ ") + Math.round(size.width) + " × " + Math.round(size.height))
             };
         });
     }

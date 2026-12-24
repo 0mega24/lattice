@@ -149,7 +149,7 @@ Item {
     Item {
         id: centreGap
         anchors.horizontalCenter: parent.horizontalCenter
-        width: Math.max(root.island.restWidth, 2 * root.island.reachLeft) + 2 * Theme.barInset
+        width: Math.max(root.island.restWidth, 2 * root.island.reachLeft) + 2 * Theme.barInset + (root.islandAt > 0 && middle.width > 0 ? 2 * (middle.width + Theme.barInset) : 0)
         height: parent.height
     }
     RowLayout {
@@ -190,36 +190,24 @@ Item {
         }
     }
 
-    // In the middle of the other displays; on the primary the island is there.
-    Row {
+    // In the middle. Where the island is, what comes before it in the list stands to its left and the rest to its right, and they move
+    // with it.
+    readonly property var centre: set.center ?? []
+    readonly property int islandAt: centre.indexOf("island")
+    BarMiddle {
         id: middle
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: root.groupY
-        spacing: Theme.barInset
-        Repeater {
-            id: middleOnes
-            model: (root.set.center ?? []).filter(n => n !== "island")
-            Loader {
-                id: slot
-                required property string modelData
-                required property int index
-                Binding {
-                    target: slot.item
-                    property: "opens"
-                    value: root.last(middleOnes, slot.index, -1)
-                    when: slot.item?.opens !== undefined
-                }
-                Binding {
-                    target: slot.item
-                    property: "closes"
-                    value: root.last(middleOnes, slot.index, 1)
-                    when: slot.item?.closes !== undefined
-                }
-                sourceComponent: root.modules[modelData] ?? null
-                visible: item?.shown ?? item?.visible ?? false
-            }
-        }
+        bar: root
+        names: root.islandAt < 0 ? root.centre : root.centre.slice(0, root.islandAt)
+        x: root.islandAt < 0 ? (root.width - width) / 2 : root.width / 2 - root.island.reachLeft - Theme.barInset - width
     }
+    BarMiddle {
+        id: beyond
+        bar: root
+        names: root.islandAt < 0 ? [] : root.centre.slice(root.islandAt + 1)
+        x: root.width / 2 + root.island.reachLeft + Theme.barInset
+    }
+    // What stands to the right of the island, with its gap.
+    readonly property real beside: beyond.width > 0 ? beyond.width + Theme.barInset : 0
     Component {
         id: clockC
         BarPiece {
@@ -228,6 +216,7 @@ Item {
             Label {
                 id: time
                 anchors.centerIn: parent
+                anchors.horizontalCenterOffset: parent.nudge
                 text: Qt.formatTime(Clock.date, Config.use24Hour ? "HH:mm" : "h:mm ap")
                 weight: Font.Bold
                 font.pixelSize: Math.round(Config.islandClock * Config.textScale)
@@ -282,9 +271,9 @@ Item {
             // The window in front on this display.
             readonly property var front: Spaces.on(root.screen.name).find(s => s.active)?.front ?? null
             band: root.band
+            name: front ? Spaces.nameOf(front.app) : ""
             title: Spaces.titleOf(front)
-            shown: title !== "" && root.width > 1000
-            icon: front?.icon ?? ""
+            shown: front !== null && root.width > 1000
             most: root.width * Config.barTitle
         }
     }
@@ -292,11 +281,13 @@ Item {
     Component {
         id: markC
         BarPiece {
+            id: mark
             band: root.band
             implicitWidth: implicitHeight
             over: markMouse.containsMouse
             ArtixMark {
                 anchors.centerIn: parent
+                anchors.horizontalCenterOffset: mark.nudge
                 size: 16
                 color: Colors.glassBright
             }
@@ -455,6 +446,7 @@ Item {
             RowLayout {
                 id: recRow
                 anchors.centerIn: parent
+                anchors.horizontalCenterOffset: parent.nudge
                 spacing: 6
                 Rectangle {
                     implicitWidth: 8
@@ -500,6 +492,7 @@ Item {
             Row {
                 id: trayRow
                 anchors.centerIn: parent
+                anchors.horizontalCenterOffset: parent.nudge
                 spacing: 6
                 Repeater {
                     model: SystemTray.items
@@ -584,6 +577,7 @@ Item {
             RowLayout {
                 id: weatherRow
                 anchors.centerIn: parent
+                anchors.horizontalCenterOffset: parent.nudge
                 spacing: 6
                 Glyph {
                     text: Weather.glyph
@@ -609,6 +603,7 @@ Item {
             RowLayout {
                 id: privacyRow
                 anchors.centerIn: parent
+                anchors.horizontalCenterOffset: parent.nudge
                 spacing: 8
                 Glyph {
                     visible: Privacy.mic
@@ -654,6 +649,7 @@ Item {
             RowLayout {
                 id: statsRow
                 anchors.centerIn: parent
+                anchors.horizontalCenterOffset: parent.nudge
                 spacing: 6
                 Glyph {
                     visible: stats.numbers

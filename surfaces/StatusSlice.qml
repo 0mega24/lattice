@@ -16,6 +16,7 @@ BarPiece {
     Row {
         id: line
         anchors.centerIn: parent
+        anchors.horizontalCenterOffset: root.nudge
         height: parent.height
         spacing: 6
         Item {

@@ -13,14 +13,16 @@ import qs.services
 Item {
     id: root
     required property var displays
-    readonly property var sections: [["general", Tr.t("section.general"), Tr.t("section.general.about"), "grid"], ["appearance", Tr.t("section.appearance"), Tr.t("section.appearance.about"), "image"], ["displays", Tr.t("section.displays"), Tr.t("section.displays.about"), "monitor"], ["bar", Tr.t("section.bar"), Tr.t("section.bar.about"), "maximize"], ["keys", Tr.t("section.keys"), Tr.t("section.keys.about"), "keyboard"], ["lock", Tr.t("section.lock"), Tr.t("section.lock.about"), "lock"]]
+    readonly property var sections: [["general", Tr.t("section.general"), Tr.t("section.general.about"), "grid"], ["appearance", Tr.t("section.appearance"), Tr.t("section.appearance.about"), "image"], ["displays", Tr.t("section.displays"), Tr.t("section.displays.about"), "monitor"], ["bar", Tr.t("section.bar"), Tr.t("section.bar.about"), "maximize"], ["keys", Tr.t("action.keys"), Tr.t("section.keys.about"), "keyboard"], ["lock", Tr.t("section.lock"), Tr.t("section.lock.about"), "lock"]]
 
-    function groups(section) {
+    // `whole`: all there is, or the ones most people change and those that are changed.
+    function groups(section, whole) {
         const all = [];
         if (section === "bar")
             all.push(...bars());
         const first = before[section] ?? {}, after = extra[section] ?? {};
-        for (const s of Config.schema.filter(s => s.section === section)) {
+        const shows = s => whole || s.basic || !same(Config[s.key], Config.base[s.key]);
+        for (const s of Config.schema.filter(s => s.section === section && shows(s))) {
             let group = all.find(g => g.id === s.group);
             if (!group)
                 all.push(group = {
@@ -33,9 +35,12 @@ Item {
         }
         for (const g of all)
             g.rows.push(...(after[g.id] ?? []));
-        for (const s of Config.schema.filter(s => s.section === section && s.type === "list"))
-            all.push(list(s));
-        return section === "displays" ? screens() : section === "keys" ? binds() : all;
+        for (const s of Config.schema.filter(s => s.section === section && s.type === "list" && shows(s)))
+            // Beside the group it belongs to.
+            all.splice(all.reduce((at, g, i) => g.id === s.group || g.of === s.group ? i + 1 : at, all.length), 0, Object.assign(list(s), {
+                of: s.group
+            }));
+        return section === "displays" ? screens() : section === "keys" ? binds() : all.filter(g => g.rows.length);
     }
     // Every row of every section that has the words, those of `near` first.
     function find(text, near) {
@@ -43,7 +48,7 @@ Item {
         const order = [near, ...sections.map(s => s[0]).filter(s => s !== near)];
         const found = order.map(section => {
             const title = sections.find(s => s[0] === section)[1];
-            const rows = [].concat(...groups(section).map(g => {
+            const rows = [].concat(...groups(section, true).map(g => {
                 // The words of a setting count from their start: "lock" finds "Lock after", not "24-hour clock".
                 const has = r => {
                     const hay = ` ${title} ${g.head} ${r.name()} ${r.kind === "key" ? r.shows() : ""} `.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ");
@@ -344,6 +349,7 @@ Item {
         const hidden = Object.keys(modules).filter(n => !places.some(p => (barSet[p] ?? []).includes(n)));
         const group = (id, head, place, names) => ({
                     id: "bar " + id,
+                    alone: true,
                     head,
                     rows: names.length ? names.map((name, i) => module(name, place, i, names)) : [
                         {
@@ -362,6 +368,7 @@ Item {
         return [
             {
                 id: "which",
+                alone: true,
                 head: Tr.t("bars.which"),
                 rows: [pick("", Tr.t("bars.main"), Tr.t("bars.main.help")), pick("side", Tr.t("bars.others"), Tr.t("bars.others.help"))].concat(others.map(n => pick(n, n, Tr.t("bars.one.help"))))
             },
@@ -430,59 +437,65 @@ Item {
                 step,
                 can: () => can() && able()
             });
-        const waits = Displays.pending !== null;
-        return [
-            {
-                id: "map",
-                map: true,
-                rows: []
-            },
+        const waits = Displays.pending !== null, several = d.draft.length > 1;
+        const enabled = act("enabled", "e", Tr.t("displays.enabled"), Tr.t("displays.enabled.help"), () => d.update("enabled", !d.selected.enabled), {
+            kind: "switch",
+            on: () => d.selected?.enabled ?? false,
+            can
+        });
+        const place = act("place", "", Tr.t("displays.place"), Tr.t("displays.place.help"), null, {
+            shows: () => d.selected ? d.selected.x + ", " + d.selected.y : "",
+            longest: ["-10000, -10000"],
+            shift: (dx, dy) => {
+                const by = Math.round(16 / Math.max(0.001, d.mapping.factor));
+                d.nudge(dx * by, dy * by);
+            }
+        });
+        const rate = cycles("rate", "f", Tr.t("displays.rate"), "", d.rates.map(r => r.label), () => d.rates.find(m => m.refresh === d.selected?.refresh)?.label ?? "", d.cycleRate, () => d.rates.length > 1);
+        // One line of the last column that only says something.
+        const line = (id, text, colour) => ({
+                    id,
+                    key: "",
+                    help: "",
+                    kind: "none",
+                    colour,
+                    name: () => text,
+                    can: () => false
+                });
+        // Where one display is alone there is nothing to arrange, and it cannot go off.
+        return (several ? [
+                {
+                    id: "map",
+                    map: true,
+                    rows: []
+                }
+            ] : []).concat([
             {
                 id: "screen",
                 head: d.selected ? d.selected.description || d.selected.connector : Tr.t("displays.noneChosen"),
-                rows: [act("enabled", "e", Tr.t("displays.enabled"), Tr.t("displays.enabled.help"), () => d.update("enabled", !d.selected.enabled), {
-                        kind: "switch",
-                        on: () => d.selected?.enabled ?? false,
-                        can
-                    }), cycles("resolution", "r", Tr.t("displays.resolution"), "", d.resolutions.map(r => r.label), () => d.selected ? d.selected.width + " × " + d.selected.height : "", d.cycleResolution, () => d.resolutions.length > 1), cycles("rate", "f", Tr.t("displays.rate"), "", d.rates.map(r => r.label), () => d.rates.find(m => m.refresh === d.selected?.refresh)?.label ?? "", d.cycleRate, () => d.rates.length > 1), cycles("scale", "s", Tr.t("displays.scale"), Tr.t("displays.scale.help"), d.scales.map(r => r.label), () => d.scales.find(o => Math.abs(o.scale - (d.selected?.scale ?? 1)) < 0.005)?.label ?? "", d.cycleScale, () => true), cycles("turned", "o", Tr.t("displays.turned"), "", d.orientations, () => d.orientations[d.selected?.transform ?? 0], by => d.update("transform", ((d.selected.transform ?? 0) + by + d.orientations.length) % d.orientations.length), () => true), act("place", "", Tr.t("displays.place"), Tr.t("displays.place.help"), null, {
-                        shows: () => d.selected ? d.selected.x + ", " + d.selected.y : "",
-                        longest: ["-10000, -10000"],
-                        shift: (dx, dy) => {
-                            const by = Math.round(16 / Math.max(0.001, d.mapping.factor));
-                            d.nudge(dx * by, dy * by);
-                        }
-                    })]
+                rows: (several ? [enabled] : []).concat([cycles("resolution", "r", Tr.t("displays.resolution"), Tr.t("displays.resolution.help"), d.resolutions.map(r => r.label), () => d.selected ? d.selected.width + " × " + d.selected.height : "", d.cycleResolution, () => d.resolutions.length > 1)], d.rates.some(r => r.refresh > 0) ? [rate] : [], [cycles("scale", "s", Tr.t("displays.scale"), Tr.t("displays.scale.help"), d.scales.map(r => r.label), () => d.scales.find(o => Math.abs(o.scale - (d.selected?.scale ?? 1)) < 0.005)?.label ?? "", d.cycleScale, () => true), cycles("turned", "o", Tr.t("displays.turned"), Tr.t("displays.turned.help"), d.orientations, () => d.orientations[d.selected?.transform ?? 0], by => d.update("transform", ((d.selected.transform ?? 0) + by + d.orientations.length) % d.orientations.length), () => true)], several ? [place] : [])
             },
             {
                 id: "layout",
+                alone: true,
                 head: waits ? Tr.t("displays.keepAsk", {
                     n: Displays.remaining
-                }) : Tr.t("displays.layout"),
-                tone: waits ? Colors.yellow : undefined,
+                }) : d.dirty ? Tr.t("displays.dirty") : Tr.t("displays.clean"),
+                tone: waits || d.dirty ? Colors.yellow : undefined,
                 // As wide as what it asks.
                 least: Tr.t("displays.keepAsk", {
                     n: "00"
                 }),
-                rows: (waits ? [act("keep", "y", Tr.t("displays.keep"), Tr.t("displays.keep.help"), () => Displays.keep(), {
-                            can: () => !Displays.busy
-                        }), act("revert", "n", Tr.t("displays.revert"), Tr.t("displays.revert.help"), () => Displays.revert(), {
-                            can: () => !Displays.busy
-                        })] : [act("test", "t", Displays.busy ? Tr.t("displays.applying") : Tr.t("displays.test"), Tr.t("displays.test.help"), () => Displays.test(d.draft), {
-                            can: () => d.dirty && !Displays.busy
-                        }), act("undo", "u", Tr.t("displays.undo"), Tr.t("displays.undo.help"), () => d.reset(), {
-                            can: () => d.dirty && !Displays.busy
-                        })]).concat([
-                    {
-                        id: "state",
-                        key: "",
-                        help: "",
-                        kind: "none",
-                        colour: Displays.error ? Colors.red : undefined,
-                        name: () => Displays.error || (waits ? "" : d.dirty ? Tr.t("displays.dirty") : Displays.hasSaved ? Tr.t("displays.saved") : Tr.t("displays.unsaved")),
-                        can: () => false
-                    }
-                ])
+                rows: (Displays.error ? [line("state", Displays.error, Colors.red)] : []).concat(waits ? [act("keep", "y", Tr.t("displays.keep"), Tr.t("displays.keep.help"), () => Displays.keep(), {
+                        can: () => !Displays.busy
+                    }), act("revert", "n", Tr.t("displays.revert"), Tr.t("displays.revert.help"), () => Displays.revert(), {
+                        can: () => !Displays.busy
+                    })] : d.dirty ? [act("test", "t", Displays.busy ? Tr.t("displays.applying") : Tr.t("displays.test"), Tr.t("displays.test.help"), () => Displays.test(d.draft), {
+                        can: () => !Displays.busy
+                    }), act("undo", "u", Tr.t("displays.undo"), Tr.t("displays.undo.help"), () => d.reset(), {
+                        can: () => !Displays.busy
+                    })] : [line("how1", Tr.t("displays.how1")), line("how2", Tr.t("displays.how2")), line("how3", Tr.t("displays.how3"))])
             }
-        ];
+        ]);
     }
 }

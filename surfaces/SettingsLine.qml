@@ -123,7 +123,7 @@ Item {
                 }
                 Item {
                     id: words
-                    readonly property real wide: (flat ? name.implicitWidth + 12 + note.implicitWidth : Math.max(name.implicitWidth, note.implicitWidth)) + 34
+                    readonly property real wide: (root.tight ? name.implicitWidth : flat ? name.implicitWidth + 12 + note.implicitWidth : Math.max(name.implicitWidth, note.implicitWidth)) + 34
                     // One line of words, or two where the line is set that tall.
                     readonly property bool flat: root.height < 3.4 * root.letters
                     x: Math.round(60 * Config.textScale) - 2
@@ -143,6 +143,7 @@ Item {
                     }
                     Label {
                         id: note
+                        visible: !root.tight
                         x: parent.flat ? name.implicitWidth + 12 : 0
                         y: parent.flat ? name.y : parent.height / 2 - root.letters * 0.02
                         height: name.height

@@ -15,10 +15,11 @@ Singleton {
     readonly property int step: Config.widgetGrid
     readonly property bool editing: ShellState.panel === "widgets"
 
-    // The known entries, each with an id that lasts while the list only grows or moves: item:nth.
+    // The known entries, one of each kind for a display, each with an id that lasts while the list only grows or moves: item:nth.
     readonly property var list: {
-        const seen = {};
-        return (Config.widgets ?? []).filter(w => kinds.some(k => k[0] === w?.item)).map(w => {
+        const seen = {}, known = (Config.widgets ?? []).filter(w => kinds.some(k => k[0] === w?.item));
+        const same = (a, b) => a.item === b.item && (a.screen || "primary") === (b.screen || "primary");
+        return known.filter((w, i) => known.findIndex(o => same(o, w)) === i).map(w => {
             seen[w.item] = (seen[w.item] ?? 0) + 1;
             return {
                 id: w.item + ":" + seen[w.item],
@@ -74,9 +75,17 @@ Singleton {
             y: dy ? settle(pixel(w.y, sh, s.height, roof) + dy, sh, s.height, roof) : w.y
         });
     }
-    // The date stands below the big clock and moves with it.
+    // The date stands below the big clock and moves with it, and the song below the clock, the big one or the small one.
+    function clockOf(w) {
+        return list.find(o => o.item === "clock" && screenFor(o.screen)?.name === screenFor(w.screen)?.name) ?? null;
+    }
+    function has(item, screen) {
+        return list.some(w => w.item === item && screenFor(w.screen)?.name === screen?.name);
+    }
     function follows(w) {
-        return w.item === "clock" && Config.clockDate === "clock" && DeepClock.on && DeepClock.screen.name === screenFor(w.screen)?.name;
+        if (w?.item === "media")
+            return Config.songPlace === "clock" && clockOf(w) !== null;
+        return w?.item === "clock" && Config.clockDate === "clock" && DeepClock.on && DeepClock.screen.name === screenFor(w.screen)?.name;
     }
     // Where the widget is on its screen, a drag included.
     function rect(id) {
@@ -87,6 +96,10 @@ Singleton {
         if (!s)
             return Qt.rect(0, 0, 0, 0);
         if (follows(w)) {
+            if (w.item === "media") {
+                const c = rect(clockOf(w).id), below = c.y + c.height - step / 2;
+                return Qt.rect(pixel(c.x, sw, s.width, 0), below + sh < s.height ? below : Math.max(roof, c.y - sh), sw, sh);
+            }
             const d = rect("deep"), under = d.y + d.height + step;
             return Qt.rect(pixel(d.x + 0.02 * d.height, sw, s.width, step), under + sh < s.height ? under : Math.max(roof, d.y - sh - step), sw, sh);
         }
@@ -153,7 +166,8 @@ Singleton {
     }
     // Adds the widget to the screen, or takes it away.
     function toggle(item, screen) {
-        const there = on(screen).filter(w => w.item === item).map(w => w.id);
+        // What follows the clock is there too.
+        const there = list.filter(w => w.item === item && screenFor(w.screen)?.name === screen?.name).map(w => w.id);
         selected = [];
         if (there.length) {
             save(list.filter(w => !there.includes(w.id)));
