@@ -9,19 +9,32 @@ Column {
     id: root
     property var panel
     spacing: panel.gap
+    readonly property real wish: Math.max(0, ...[...children].map(c => c.wish ?? 0))
     readonly property var devices: (Bt.adapter?.devices.values ?? []).filter(d => d.paired || d.name).sort((a, b) => b.connected - a.connected || b.paired - a.paired)
     Component.onDestruction: if (Bt.adapter?.discovering)
         Bt.adapter.discovering = false
 
-    ControlRow {
+    ControlPack {
         panel: root.panel
-        key: "r"
-        icon: "bluetooth"
-        words: "Bluetooth"
-        about: Bt.adapter ? Bt.enabled ? "on" : "off" : "no adapter"
-        live: Bt.enabled
-        enabled: Bt.adapter !== null && !Bt.pending
-        onUsed: Bt.toggle()
+        ControlRow {
+            panel: root.panel
+            key: "r"
+            icon: "bluetooth"
+            words: "Bluetooth"
+            about: Bt.adapter ? Bt.enabled ? "on" : "off" : "no adapter"
+            live: Bt.enabled
+            enabled: Bt.adapter !== null && !Bt.pending
+            onUsed: Bt.toggle()
+        }
+        ControlRow {
+            panel: root.panel
+            key: "s"
+            icon: "search"
+            words: Bt.adapter?.discovering ? "Scanning" : "Scan"
+            live: Bt.adapter?.discovering ?? false
+            enabled: Bt.enabled
+            onUsed: Bt.adapter.discovering = !Bt.adapter.discovering
+        }
     }
     Repeater {
         model: root.devices
@@ -46,14 +59,5 @@ Column {
                     modelData.pair();
             }
         }
-    }
-    ControlRow {
-        panel: root.panel
-        key: "s"
-        icon: "search"
-        words: Bt.adapter?.discovering ? "Scanning" : "Scan for devices"
-        live: Bt.adapter?.discovering ?? false
-        enabled: Bt.enabled
-        onUsed: Bt.adapter.discovering = !Bt.adapter.discovering
     }
 }

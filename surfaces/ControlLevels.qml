@@ -11,6 +11,7 @@ Item {
     id: root
     property var panel
     readonly property real edge: 8
+    readonly property real wish: levels.length * (panel.fold + 8) + 2 * edge
     height: panel.levelTall + 2 * edge
     transform: Translate {
         x: root.panel.lean(root)

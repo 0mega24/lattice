@@ -27,7 +27,14 @@ Item {
         if (enabled)
             used();
     }
-    width: parent?.width ?? 0
+    // Whether it is in the list at all.
+    property bool there: true
+    visible: there
+    // Beside others on one line (ControlPack).
+    readonly property Item pack: parent?.parent?.packs ? parent.parent : null
+    // What its words need.
+    readonly property real wish: fold + 26 + Math.ceil(label.implicitWidth) + (about ? 18 + Math.ceil(value.implicitWidth) : 0) + (drops ? 32 : 0)
+    width: pack ? wish + pack.spare : parent?.width ?? 0
     height: panel?.rowTall ?? 0
     enabled: !told
     transform: Translate {
@@ -89,6 +96,7 @@ Item {
         height: parent.height
         spacing: 10
         Label {
+            id: value
             visible: text !== ""
             height: parent.height
             text: root.about

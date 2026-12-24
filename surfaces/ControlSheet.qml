@@ -2,36 +2,47 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.config
 import qs.theme
+import qs.services
 import qs.components
 
-// What the open icon has: slices of glass below the group, on its slant and as wide as it. They come out from under
-// the bar and get longer with it. Open, the width never changes; the depth does, on the way.
+// The section of one icon: slices of glass that come out of it. Its right side goes on where that of the icon ends, on the one slant,
+// and it is as wide as its content needs, never wider than Config.controlsWidth. Another icon: this one goes back into its own.
 Item {
     id: root
+    required property string modelData
     property var panel
-    readonly property string goal: panel.open
-    readonly property real gap: Config.pieceGap
-    readonly property real tan: panel.tan
+    readonly property string name: modelData
+    readonly property bool open: panel.open === name
     readonly property int letters: panel.letters
     readonly property int fold: panel.fold
     readonly property int rowTall: Math.round(panel.rowTall * 0.86)
     readonly property int levelTall: Math.round(Config.controlsLevel * Config.textScale)
+    readonly property real gap: Config.pieceGap
+    readonly property real tan: panel.tan
     readonly property var chosen: panel.chosen
-    readonly property Item body: {
-        for (let i = 0; i < bodies.count; i++)
-            if (bodies.itemAt(i)?.modelData === goal)
-                return bodies.itemAt(i).item;
-        return null;
-    }
-    // Half a row at the end of a long list says that there is more.
-    readonly property real room: Math.min(8.5 * (rowTall + gap), panel.height - panel.high - panel.head - Theme.barInset - gap)
-    property real tall: body ? Math.min(body.height, room) + gap : 0
-    Behavior on tall {
+    readonly property Item body: loader.item
+
+    property real there: open ? 1 : 0
+    Behavior on there {
         enabled: root.panel.shown === 1
         Glide {}
     }
-    readonly property real deep: tall * panel.shown
-    height: deep
+    readonly property real out: there * panel.shown
+    readonly property var icon: panel.places[name] ?? ({
+            x: 0,
+            w: 0
+        })
+    readonly property real wide: Math.min(Math.max(body?.wish ?? 0, icon.w), Config.controlsWidth * Config.textScale)
+    readonly property real place: Math.max(Theme.barInset, icon.x + icon.w - wide)
+    // Half a row at the end of a long list says that there is more.
+    readonly property real room: Math.min(8.5 * (rowTall + gap), panel.height - panel.high - panel.head - Theme.barInset - gap)
+    property real tall: Math.min(body?.height ?? 0, room)
+    Behavior on tall {
+        enabled: root.out === 1
+        Glide {}
+    }
+    y: panel.high + panel.head + gap
+    visible: out > 0.01
 
     // How far an item of the list is to the side at its height now.
     function lean(item) {
@@ -41,7 +52,7 @@ Item {
         return panel.lean(y);
     }
     function choose(row) {
-        panel.at = goal;
+        panel.at = name;
         panel.chosen = row;
     }
     function reveal(item) {
@@ -52,39 +63,72 @@ Item {
         const y = item.mapToItem(view.contentItem, 0, 0).y;
         view.contentY = Math.max(0, Math.min(Math.max(0, view.contentHeight - view.height), Math.max(y + item.height - view.height, Math.min(view.contentY, y))));
     }
-    onGoalChanged: view.contentY = 0
 
+    // Clicks between the slices stay here.
+    MouseArea {
+        x: view.x
+        width: view.width
+        height: view.height
+        enabled: root.open
+        onWheel: w => w.accepted = true
+    }
     Flickable {
         id: view
-        // No longer than the group while that grows.
-        x: root.panel.reach - root.x + root.panel.lean(root.panel.head + root.deep)
-        y: root.gap
-        width: root.width - x
-        height: Math.max(0, root.deep - root.gap)
+        // It gets as wide on the way down as it gets deep.
+        x: root.panel.mix(root.icon.x, root.place, root.out) + root.panel.lean(root.panel.head + root.gap + height)
+        width: root.icon.x + root.icon.w - x
+        height: root.tall * root.out
         contentHeight: root.body?.height ?? 0
         clip: true
-        interactive: contentHeight > height + 1 && root.panel.shown === 1
+        interactive: contentHeight > height + 1 && root.out === 1
         boundsBehavior: Flickable.StopAtBounds
-        opacity: root.panel.shown
-        Repeater {
-            id: bodies
-            model: root.panel.names.filter(n => root.panel.pieces[n].sheet)
-            Loader {
-                id: one
-                required property string modelData
-                property real there: modelData === root.goal ? 1 : 0
-                Behavior on there {
-                    enabled: root.panel.shown === 1
-                    Glide {}
-                }
-                x: -view.x
-                width: root.width
-                active: there > 0.01
-                sourceComponent: root.panel.pieces[modelData].sheet
-                // The old one is gone before the new one is there.
-                opacity: Math.max(0, 2 * there - 1)
-                enabled: modelData === root.goal
-            }
+        // The one that goes makes room at once.
+        opacity: Math.max(0, root.open ? 2 * root.out : 3 * root.out - 2)
+        enabled: root.open
+        Loader {
+            id: loader
+            x: root.place - view.x
+            width: root.wide
+            active: root.there > 0.01
+            sourceComponent: ({
+                    network: networkC,
+                    bluetooth: bluetoothC,
+                    source: sourceC,
+                    levels: levelsC,
+                    battery: batteryC
+                })[root.name] ?? null
+        }
+    }
+
+    Component {
+        id: networkC
+        ListNetwork {
+            panel: root
+            onDone: root.panel.parent.forceActiveFocus()
+        }
+    }
+    Component {
+        id: bluetoothC
+        ListBluetooth {
+            panel: root
+        }
+    }
+    Component {
+        id: sourceC
+        ListSource {
+            panel: root
+        }
+    }
+    Component {
+        id: levelsC
+        ControlLevels {
+            panel: root
+        }
+    }
+    Component {
+        id: batteryC
+        ListBattery {
+            panel: root
         }
     }
 }

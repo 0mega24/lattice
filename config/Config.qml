@@ -119,6 +119,9 @@ Singleton {
     property int launcherRows
     property int launcherHeight
     property int controlsWidth
+    property int barText
+    property int barPad
+    property var barStatus
     property int controlsHeight
     property int controlsText
     property int controlsFold

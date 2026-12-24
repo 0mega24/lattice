@@ -10,45 +10,49 @@ Column {
     id: root
     property var panel
     spacing: panel.gap
-    readonly property var battery: panel.panel.battery
-    readonly property bool charging: panel.panel.charging
+    readonly property real wish: Math.max(0, ...[...children].map(c => c.wish ?? 0))
+    readonly property var battery: Switches.battery
+    readonly property bool charging: Switches.charging
     readonly property real seconds: charging ? battery.timeToFull : battery.timeToEmpty
 
-    ControlRow {
+    ControlPack {
         panel: root.panel
-        told: true
-        icon: "battery"
-        tone: Qt.colorEqual(root.panel.panel.chargeTone, Colors.ink) ? Colors.glassBright : root.panel.panel.chargeTone
-        words: root.charging ? "Charging" : "Battery"
-        about: Math.round(root.panel.panel.charge * 100) + " %"
-    }
-    ControlRow {
-        panel: root.panel
-        told: true
-        visible: root.seconds > 0
-        icon: "clock"
-        words: root.charging ? "Full in" : "Lasts"
-        about: Math.floor(root.seconds / 3600) + " h " + Math.floor(root.seconds / 60) % 60 + " min"
-    }
-    ControlRow {
-        panel: root.panel
-        told: true
-        visible: Math.abs(root.battery.changeRate) > 0.05
-        icon: "activity"
-        words: root.charging ? "Loads with" : "Uses"
-        about: Math.abs(root.battery.changeRate).toFixed(1) + " W"
-    }
-    Repeater {
-        model: !Extras.hasPowerProfiles ? [] : [[PowerProfile.PowerSaver, "Power saver"], [PowerProfile.Balanced, "Balanced"]].concat(PowerProfiles.hasPerformanceProfile ? [[PowerProfile.Performance, "Performance"]] : [])
         ControlRow {
-            required property var modelData
-            required property int index
             panel: root.panel
-            key: String(index + 1)
-            live: PowerProfiles.profile === modelData[0]
-            icon: live ? "check" : ""
-            words: modelData[1]
-            onUsed: PowerProfiles.profile = modelData[0]
+            told: true
+            icon: "battery"
+            tone: Qt.colorEqual(Switches.chargeTone, Colors.ink) ? Colors.glassBright : Switches.chargeTone
+            words: Math.round(Switches.charge * 100) + " %"
+        }
+        ControlRow {
+            panel: root.panel
+            told: true
+            there: root.seconds > 0
+            icon: "clock"
+            words: Math.floor(root.seconds / 3600) + " h " + Math.floor(root.seconds / 60) % 60 + " min" + (root.charging ? " to full" : " left")
+        }
+        ControlRow {
+            panel: root.panel
+            told: true
+            there: Math.abs(root.battery.changeRate) > 0.05
+            icon: "activity"
+            words: Math.abs(root.battery.changeRate).toFixed(1) + " W"
+        }
+    }
+    ControlPack {
+        panel: root.panel
+        Repeater {
+            model: !Extras.hasPowerProfiles ? [] : [[PowerProfile.PowerSaver, "Power saver"], [PowerProfile.Balanced, "Balanced"]].concat(PowerProfiles.hasPerformanceProfile ? [[PowerProfile.Performance, "Performance"]] : [])
+            ControlRow {
+                required property var modelData
+                required property int index
+                panel: root.panel
+                key: String(index + 1)
+                live: PowerProfiles.profile === modelData[0]
+                icon: live ? "check" : ""
+                words: modelData[1]
+                onUsed: PowerProfiles.profile = modelData[0]
+            }
         }
     }
 }
