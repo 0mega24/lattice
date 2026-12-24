@@ -724,14 +724,10 @@ Item {
         }
     }
 
-    component Slice: StatusSlice {
-        band: root.band
-        shown: what.there ?? true
-        onPressed: root.openPiece(name, this)
-    }
     Component {
         id: authixC
-        Slice {
+        PieceSlice {
+            bar: root
             name: "authix"
             // The second button locks the vault.
             TapHandler {
@@ -742,13 +738,15 @@ Item {
     }
     Component {
         id: notificationsC
-        Slice {
+        PieceSlice {
+            bar: root
             name: "notifications"
         }
     }
     Component {
         id: powerC
-        Slice {
+        PieceSlice {
+            bar: root
             name: "power"
         }
     }

@@ -99,7 +99,7 @@ Item {
             anchors.fill: parent
             before: root.tan
             radius: root.mix(root.slot.radius, Theme.radiusPiece)
-            readonly property color ground: Colors.blend(root.band.barBand ? Colors.alpha(Colors.bar, 0) : Colors.bar, Colors.glass, root.u)
+            readonly property color ground: Colors.blend(root.band.barBand ? Colors.alpha(Colors.bar, 0) : Colors.bar, Colors.glassBand, root.u)
             readonly property color calm: Colors.blend(ground, Colors.glassChosen, root.wideOpen)
             color: root.band.over === root.index && !root.open ? Colors.blend(calm, Colors.accent, 0.18) : calm
         }

@@ -16,14 +16,6 @@ ColumnLayout {
         on: root.live
         count: by => SystemStats.users += by
     }
-    component Graph: Sparkline {
-        anchors.fill: parent
-        capacity: SystemStats.points
-        color: Colors.wallBright
-        filled: false
-        // No glide: it would redraw this surface every frame, all day.
-        interval: 0
-    }
     Repeater {
         // By number: the readings are a new list each time, the lines stay.
         model: root.shown.length
@@ -37,17 +29,13 @@ ColumnLayout {
             tone: load.asleep ? Colors.wallDim : Colors.wallInk
             extra: load.temp > 0 ? Math.round(load.temp) + "°" : ""
             extraTone: SystemStats.heatTone(load.temp, Colors.wallDim)
-            Graph {
-                values: SystemStats.history[line.load.key] ?? []
-            }
+            values: SystemStats.history[line.load.key] ?? []
         }
     }
     Reading {
         name: "memory"
         figure: Math.round(100 * SystemStats.memPercent)
         extra: Math.round(SystemStats.memUsed) + "G"
-        Graph {
-            values: SystemStats.history.ram ?? []
-        }
+        values: SystemStats.history.ram ?? []
     }
 }

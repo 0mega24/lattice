@@ -45,7 +45,7 @@ Singleton {
     }
     // The title of a window; that of the one with the keys follows it at once.
     function titleOf(window) {
-        return window?.focused && toplevel && toplevel === known && toplevel.appId === window.app ? toplevel.title : window?.title ?? "";
+        return window?.focused && toplevel && toplevel === known && toplevel.appId === window.app ? toplevel.title : window ? window.title || nameOf(window.app) : "";
     }
     function iconOf(app) {
         return Quickshell.iconPath(DesktopEntries.heuristicLookup(app)?.icon ?? "", true) || Quickshell.iconPath("application-x-executable", true);
