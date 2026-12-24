@@ -129,6 +129,8 @@ Singleton {
     property int controlsText
     property int controlsFold
     property int controlsLevel
+    property real overviewSize
+    property real overviewDim
     property var controlsLevels
     property real launcherGlass
     property real bandGlass

@@ -67,10 +67,17 @@ Scope {
         }
     }
 
+    // It stays until its pieces are back in the bar.
     LazyLoader {
-        active: ShellState.overview && ShellState.sameScreen(scope.screen, ShellState.screenOr(null))
-        Overview {
+        id: overview
+        readonly property bool asked: ShellState.overview && ShellState.sameScreen(scope.screen, ShellState.overviewScreen)
+        onAskedChanged: if (asked)
+            active = true
+        Workspaces {
             screen: scope.screen
+            bar: bar
+            asked: overview.asked
+            onGone: overview.active = false
         }
     }
 
@@ -229,7 +236,7 @@ Scope {
                 width: parent.width
                 band: scope.band
                 hides: scope.hides
-                held: island.mode !== "clock" || scope.interactive
+                held: island.mode !== "clock" || scope.interactive || overview.asked
             }
             Bar {
                 id: bar
@@ -239,6 +246,7 @@ Scope {
                 island: island
                 band: scope.band || scope.hides
                 out: host.out
+                opened: overview.item?.out ?? false
             }
             Island {
                 id: island

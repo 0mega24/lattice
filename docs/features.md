@@ -43,6 +43,7 @@ Status: done, partial, todo, dropped. Each item is checked against the old shell
 | 26b | System readout | done | one line per processor, graphics card, drive and share the machine has: busy is a line over time, full is a block (yellow from 85 %, red from 95 %); on the desktop, in the system and storage pieces of the dashboard, and in the bar while a part is over 80 % busy or a drive over 85 % full (`showBusy`). NVIDIA through NVML, amdgpu from sysfs, i915 from DRM fdinfo. Mount changes come from the kernel; network shares are never opened, so they show no size |
 | 27 | Lab | dropped | the user dropped the variant system |
 | 28 | Authenticator | done | old page and service ported; bar shield; latticectl authix |
+| 11a | Overview, new look | done | super Tab, or a press on the slice of the current workspace: the slices of the bar open into a band of leaning pictures, drawn from the wallpaper and the windows at their places (`overviewSize`, `overviewDim`); arrows, tab, wheel and digits; letters look for a window of this display |
 | 29 | Login screen | done | `lock/greeter.qml`: the lock screen as a greetd greeter; the host runs it in a bare compositor and keeps a text login as the fallback (spec/decisions/0003) |
 
 Old shell parity: tray menus (done), on-screen keyboard (done), recording overlay (done),

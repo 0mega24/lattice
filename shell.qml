@@ -171,7 +171,7 @@ ShellRoot {
         }
         function overview(): void {
             ShellState.close();
-            ShellState.overview = !ShellState.overview;
+            ShellState.toggleOverview();
         }
         function screenshot(mode: string): void {
             ShellState.screenshot(mode);
