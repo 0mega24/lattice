@@ -3,10 +3,9 @@ import qs.config
 import qs.theme
 import qs.components
 
-// One row below an open piece of the controls (ControlPiece): a sign, a name, a value at the end.
+// One slice below the controls (ControlSheet): a sign, a name, a value at the end.
 Item {
     id: root
-    // The piece it hangs from.
     property var panel
     property string key: ""
     property string icon: ""
@@ -15,6 +14,9 @@ Item {
     // It is in use: its sign has the accent.
     property bool live: false
     property bool drops: false
+    // It only tells something: neither the keys nor a click go there.
+    property bool told: false
+    property color tone: live ? Colors.glassBright : Colors.glassDim
     readonly property bool focused: panel?.chosen === root
     // Only a row that can be dropped takes the key.
     readonly property var dismiss: drops ? () => dropped() : null
@@ -27,47 +29,41 @@ Item {
     }
     width: parent?.width ?? 0
     height: panel?.rowTall ?? 0
-    opacity: enabled ? 1 : 0.5
+    enabled: !told
+    transform: Translate {
+        x: root.panel?.lean(root) ?? 0
+    }
+    opacity: enabled || told ? 1 : 0.5
 
     readonly property real fold: panel?.fold ?? 40
 
-    // What its words need.
-    readonly property real wish: fold + 16 + Math.ceil(label.implicitWidth)
-    readonly property real from: panel?.from(root) ?? 0
-    readonly property real to: panel?.to(root) ?? width
     Piece {
-        x: root.from + 6
-        width: root.to - x - 6
-        height: parent.height
-        before: root.panel?.before ?? 0
-        after: root.panel?.after ?? 0
-        radius: Math.max(0, Theme.radiusPiece - 6)
-        color: Colors.glassChosen
-        visible: root.focused
+        anchors.fill: parent
+        before: root.panel?.tan ?? 0
+        // Rounder, and a slice this low has no slant left to see.
+        radius: Math.min(Theme.radiusGroup, height / 4)
+        color: root.focused ? Colors.glassChosen : Colors.glass
     }
     MouseArea {
-        x: root.from
-        width: root.to - x
-        height: parent.height
-        hoverEnabled: true
+        anchors.fill: parent
+        hoverEnabled: root.enabled
         cursorShape: Qt.PointingHandCursor
         // A real movement, not a row that slides under a resting pointer.
         onPositionChanged: root.panel.choose(root)
         onClicked: root.activate()
     }
     Icon {
-        x: root.from + (root.fold - width) / 2
+        x: (root.fold - width) / 2
         anchors.verticalCenter: parent.verticalCenter
         visible: !mark.visible
         name: root.icon
         size: 16
-        color: root.live ? Colors.glassBright : Colors.glassDim
+        color: root.tone
     }
     // While alt is held each row shows its key in the place of its sign.
     Label {
         id: mark
         visible: ShellState.altHeld && root.key !== ""
-        x: root.from
         width: root.fold
         height: parent.height
         horizontalAlignment: Text.AlignHCenter
@@ -78,7 +74,7 @@ Item {
     }
     KeyText {
         id: label
-        x: root.from + root.fold + 2
+        x: root.fold + 2
         width: end.x - x - 8
         height: parent.height
         words: root.words
@@ -89,7 +85,7 @@ Item {
     }
     Row {
         id: end
-        x: root.to - 14 - width
+        x: root.width - 14 - width
         height: parent.height
         spacing: 10
         Label {
