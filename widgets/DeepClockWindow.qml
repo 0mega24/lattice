@@ -90,7 +90,9 @@ PanelWindow {
             on: DeepClock.masked
             source: flat
             screen: win.screen
-            place: Qt.vector4d(win.margins.left / win.screen.width, win.margins.top / win.screen.height, win.width / win.screen.width, win.height / win.screen.height)
+            // An unplugged screen is null for a moment.
+            readonly property size whole: Qt.size(win.screen?.width || 1, win.screen?.height || 1)
+            place: Qt.vector4d(win.margins.left / whole.width, win.margins.top / whole.height, win.width / whole.width, win.height / whole.height)
         }
         Brackets {
             anchors.fill: parent

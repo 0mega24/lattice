@@ -12,11 +12,14 @@ Scope {
     id: scope
     required property var modelData
     readonly property var screen: modelData
+    // The name of the screen. It stays when the screen is unplugged: that is null here before its windows go.
+    readonly property var kept: ({})
+    readonly property string output: kept.name = screen?.name ?? kept.name ?? ""
     readonly property bool here: ShellState.sameScreen(ShellState.screen, screen)
     readonly property string panel: polkitHere ? "polkit" : here && ShellState.panel !== "launcher" ? ShellState.panel : ""
     readonly property bool polkitHere: (ShellState.polkit?.isActive ?? false) && ShellState.sameScreen(screen, ShellState.screenOr(null))
     // The bar takes no room here and comes over the window at the top edge.
-    readonly property bool hides: Config.barHide.includes("monocle") && band || Config.barHide.includes("side") && !Shale.isPrimary(screen.name)
+    readonly property bool hides: Config.barHide.includes("monocle") && band || Config.barHide.includes("side") && !Shale.isPrimary(output)
     readonly property bool interactive: panel !== ""
     // Something is open on another screen: a click here closes it.
     readonly property bool elsewhere: !here && ShellState.panel !== "" && !polkitHere
@@ -24,8 +27,8 @@ Scope {
     readonly property bool wide: panel === "widgets"
     readonly property bool primary: ShellState.sameScreen(screen, ShellState.screenOr(null))
     readonly property var activeToplevel: ToplevelManager.activeToplevel
-    readonly property bool band: Config.barStyle === "band" || (Config.barStyle === "auto" && Shale.shownOn(screen.name)?.layout === "monocle")
-    readonly property bool fullscreenHere: (activeToplevel?.fullscreen ?? false) && (activeToplevel?.screens ?? []).some(s => s.name === screen.name)
+    readonly property bool band: Config.barStyle === "band" || (Config.barStyle === "auto" && Shale.shownOn(output)?.layout === "monocle")
+    readonly property bool fullscreenHere: (activeToplevel?.fullscreen ?? false) && (activeToplevel?.screens ?? []).some(s => s.name === output)
 
     // Reserves the bar's height so tiled windows start below it.
     PanelWindow {
@@ -63,7 +66,7 @@ Scope {
         RecordingOverlay {
             readonly property var content: Shale.areaOf(scope.screen)
             anchors.fill: parent
-            capture: Qt.rect(Recorder.region.x - scope.screen.x - content.x, Recorder.region.y - scope.screen.y - content.y, Recorder.region.width, Recorder.region.height)
+            capture: Qt.rect(Recorder.region.x - (scope.screen?.x ?? 0) - content.x, Recorder.region.y - (scope.screen?.y ?? 0) - content.y, Recorder.region.width, Recorder.region.height)
             active: Recorder.recording
         }
     }
@@ -85,7 +88,7 @@ Scope {
     // A window of its own, over everything, on the main screen. It stays until it has gone down again.
     LazyLoader {
         id: launcher
-        readonly property bool asked: ShellState.panel === "launcher" && !(ShellState.polkit?.isActive ?? false) && Shale.isPrimary(scope.screen.name)
+        readonly property bool asked: ShellState.panel === "launcher" && !(ShellState.polkit?.isActive ?? false) && Shale.isPrimary(scope.output)
         onAskedChanged: if (asked)
             active = true
         Launcher {
@@ -116,7 +119,7 @@ Scope {
         // changes when a panel opens or closes, never per animation frame.
         // Room for the open song is always there, so it never resizes the window.
         readonly property bool tall: scope.interactive || scope.elsewhere || host.visible
-        implicitHeight: tall ? scope.screen.height : Math.round(island.deep) + 16
+        implicitHeight: (tall ? scope.screen?.height : undefined) ?? Math.round(island.deep) + 16
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         visible: !scope.fullscreenHere || scope.interactive
@@ -139,7 +142,7 @@ Scope {
         Item {
             id: everything
             width: win.width
-            height: scope.screen.height
+            height: scope.screen?.height ?? 0
             focus: true
             Keys.onReleased: event => {
                 if (event.key === Qt.Key_Alt)
@@ -224,6 +227,7 @@ Scope {
                 y: strip.lift
                 width: parent.width
                 screen: scope.screen
+                output: scope.output
                 island: island
                 band: scope.band || scope.hides
                 out: host.out

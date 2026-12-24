@@ -17,6 +17,8 @@ import qs.components
 Item {
     id: root
     required property var screen
+    // Its name.
+    required property string output
     required property Item island
     required property bool band
     implicitHeight: Theme.barHeight
@@ -43,12 +45,12 @@ Item {
     }
 
     // Only Shale's primary has the full bar; the others show the workspaces, centred.
-    readonly property bool primary: Shale.isPrimary(screen.name)
+    readonly property bool primary: Shale.isPrimary(output)
     // Where the right groups begin: the island ends before it.
     readonly property alias rightStart: right.x
 
     // Each display has its own modules: the primary Config.bar, the others Config.barScreens by the name of the output, or what is for all of them.
-    readonly property var set: primary ? Config.bar : Config.barScreens[screen.name] ?? Config.barScreens.side ?? {}
+    readonly property var set: primary ? Config.bar : Config.barScreens[output] ?? Config.barScreens.side ?? {}
 
     // How far the ribbon is out of the bar (Ribbon.qml): its pieces stand for these slices then.
     property real out: 0
@@ -293,7 +295,7 @@ Item {
         id: spacesC
         BarSpaces {
             id: spaces
-            readonly property var all: Spaces.on(root.screen.name)
+            readonly property var all: Spaces.on(root.output)
             band: root.band
             block: Config.barBlocks.some(b => b.includes("workspaces"))
             opacity: root.opened ? 0 : 1
@@ -306,11 +308,11 @@ Item {
             room: root.roomFor("workspaces")
             Component.onCompleted: root.spacesItem = spaces
             // The current one opens into the overview.
-            onPicked: i => i === active ? ShellState.toggleOverview(root.screen) : Spaces.go(root.screen.name, all[i].name)
+            onPicked: i => i === active ? ShellState.toggleOverview(root.screen) : Spaces.go(root.output, all[i].name)
             onStepped: by => {
                 const next = active + by;
                 if (next >= 0 && next < all.length)
-                    Spaces.go(root.screen.name, all[next].name);
+                    Spaces.go(root.output, all[next].name);
             }
         }
     }
@@ -318,7 +320,7 @@ Item {
         id: titleC
         BarTitle {
             // The window in front on this display.
-            readonly property var front: Spaces.frontOn(root.screen.name)
+            readonly property var front: Spaces.frontOn(root.output)
             band: root.band
             name: front ? Spaces.nameOf(front.app) : ""
             title: Spaces.titleOf(front)

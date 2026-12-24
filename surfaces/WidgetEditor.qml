@@ -32,7 +32,7 @@ Item {
             })[Config.loadLayer];
     }
     // The big clock is on this screen, or could be.
-    readonly property bool big: DeepClock.wanted && DeepClock.screen.name === screen.name
+    readonly property bool big: DeepClock.wanted && ShellState.sameScreen(DeepClock.screen, screen)
 
     function handleKey(event) {
         const k = event.key, by = event.modifiers & Qt.ShiftModifier ? 10 : 1;
@@ -67,7 +67,7 @@ Item {
             DeepClock.widen(-1);
         else if (big && k === Qt.Key_0)
             DeepClock.reset();
-        else if (k === Qt.Key_G && screen.name === DeepClock.screen?.name)
+        else if (k === Qt.Key_G && ShellState.sameScreen(DeepClock.screen, screen))
             turnGraph();
         else if (kind)
             Widgets.toggle(kind[0], screen);
@@ -130,7 +130,7 @@ Item {
                             id: tile
                             required property int index
                             required property var modelData
-                            readonly property bool here: modelData.name === root.screen.name
+                            readonly property bool here: ShellState.sameScreen(modelData, root.screen)
                             x: (modelData.x - map.west) * map.unit
                             y: (modelData.y - map.north) * map.unit
                             width: modelData.width * map.unit - 2
@@ -161,7 +161,7 @@ Item {
                 width: done.x - x
                 height: parent.height
                 // The graph lies on the first screen only.
-                readonly property bool graph: root.screen.name === DeepClock.screen?.name
+                readonly property bool graph: ShellState.sameScreen(DeepClock.screen, root.screen)
                 readonly property real part: width / (Widgets.kinds.length + (graph ? 1 : 0))
                 Repeater {
                     model: Widgets.kinds
