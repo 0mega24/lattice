@@ -18,8 +18,8 @@ Singleton {
     // [key, label, name]
     readonly property bool filed: video || card?.kind === "saved"
     readonly property var actions: {
-        const file = [["f", "Folder", "folder"], ["d", "Delete", "delete"]];
-        return video ? [["o", "Open", "open"]].concat(file) : [["e", "Edit", "edit"], ["p", "Pin", "pin"]].concat(reads && card?.kind !== "text" ? [["t", "Text", "text"]] : [], filed ? file : [["s", "Save", "save"]]);
+        const file = [["f", Tr.t("shot.folder"), "folder"], ["d", Tr.t("shot.delete"), "delete"]];
+        return video ? [["o", Tr.t("shot.open"), "open"]].concat(file) : [["e", Tr.t("shot.edit"), "edit"], ["p", Tr.t("shot.pin"), "pin"]].concat(reads && card?.kind !== "text" ? [["t", Tr.t("shot.text"), "text"]] : [], filed ? file : [["s", Tr.t("shot.save"), "save"]]);
     }
     property bool reads: false // tesseract is there
     Process {

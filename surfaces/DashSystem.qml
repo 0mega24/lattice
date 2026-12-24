@@ -19,7 +19,7 @@ Item {
 
     readonly property Component folded: DashFold {
         id: fold
-        name: "processor"
+        name: Tr.t("dash.processor")
         large: Math.round(SystemStats.cpu) + " %"
         readonly property var cards: SystemStats.top(SystemStats.loads.slice(1), 2, l => SystemStats.mean(l.key))
         Item {
@@ -47,8 +47,8 @@ Item {
                 bottomPadding: Math.round(13 * root.k)
                 DashPair {
                     height: Math.round(26 * root.k)
-                    name: line.index === 0 ? "memory" : fold.cards.length > 1 ? line.card?.name ?? "" : "graphics"
-                    value: line.index === 0 ? Math.round(100 * SystemStats.memPercent) : line.card?.asleep ? "asleep" : Math.round(line.card?.load ?? 0)
+                    name: line.index === 0 ? Tr.t("dash.memory") : fold.cards.length > 1 ? line.card?.name ?? "" : Tr.t("dash.graphics")
+                    value: line.index === 0 ? Math.round(100 * SystemStats.memPercent) : line.card?.asleep ? Tr.t("state.asleep") : Math.round(line.card?.load ?? 0)
                 }
                 DashBar {
                     value: line.index === 0 ? SystemStats.memPercent : (line.card?.load ?? 0) / 100
@@ -57,12 +57,12 @@ Item {
         }
         DashPair {
             visible: root.warmest > 0
-            name: "heat"
+            name: Tr.t("dash.heat")
             value: Math.round(root.warmest) + "°"
             tone: SystemStats.heatTone(root.warmest, Colors.glassInk)
         }
         DashPair {
-            name: "up"
+            name: Tr.t("dash.up")
             value: SystemStats.formatUptime().replace(/ \d+m$/, "")
         }
     }
@@ -99,11 +99,13 @@ Item {
         }
         DashHead {
             id: head
-            name: "System"
+            name: Tr.t("dash.System")
             pages: sheet.fit < 3 ? sheet.pages : []
             page: root.page
             onChosen: name => root.page = name
-            about: "up " + SystemStats.formatUptime().replace(sheet.width < 600 * root.k ? / \d+m$/ : "", "")
+            about: Tr.t("dash.upFor", {
+                time: SystemStats.formatUptime().replace(sheet.width < 600 * root.k ? / \d+m$/ : "", "")
+            })
         }
         readonly property real column: (width - (fit - 1) * between) / fit
         readonly property real below: head.height + 8 * root.k

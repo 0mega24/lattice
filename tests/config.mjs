@@ -92,7 +92,7 @@ for (const s of schema) {
 // Each group is on the settings page: SettingsPages makes them all from the schema, section by section, so a section it does not have
 // has rows nobody can find. What it adds by hand to a group must name one that exists.
 const page = read("surfaces/SettingsPages.qml");
-const sections = [...page.match(/property var sections: (\[\[.*\]\])$/m)[1].matchAll(/\["([^"]+)", "[^"]+", "[^"]+", "([^"]+)"\]/g)];
+const sections = [...page.match(/property var sections: (\[\[.*\]\])$/m)[1].matchAll(/\["([^"]+)", Tr\.t\("[^"]+"\), Tr\.t\("[^"]+"\), "([^"]+)"\]/g)];
 for (const s of schema.filter(s => s.section))
     assert.ok(sections.some(m => m[1] === s.section), `SettingsPages.qml: no section ${s.section} (${s.key})`);
 for (const [, name, icon] of sections)

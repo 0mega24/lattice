@@ -31,7 +31,7 @@ Column {
             key: index < 9 ? String(index + 1) : ""
             picture: modelData.icon
             words: modelData.tooltipTitle || modelData.title || modelData.id
-            about: modelData.tooltipDescription.replace(/<[^>]*>/g, "") || (modelData.onlyMenu ? "menu" : "")
+            about: modelData.tooltipDescription.replace(/<[^>]*>/g, "") || (modelData.onlyMenu ? Tr.t("tray.menu") : "")
             onUsed: {
                 if (modelData.onlyMenu)
                     ShellState.trayItem = modelData;
@@ -54,7 +54,7 @@ Column {
         panel: root.panel
         visible: root.item !== null
         icon: "chevron-left"
-        words: root.path.length > 0 ? root.menu?.text ?? "" : root.item?.tooltipTitle || root.item?.title || "Menu"
+        words: root.path.length > 0 ? root.menu?.text ?? "" : root.item?.tooltipTitle || root.item?.title || Tr.t("tray.Menu")
         onUsed: root.path.length > 0 ? root.path = root.path.slice(0, -1) : ShellState.trayItem = null
     }
     Repeater {

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import qs.config
 import qs.theme
 import qs.services
 import qs.components
@@ -24,8 +25,8 @@ ColumnLayout {
             required property int index
             readonly property var load: root.shown[index] ?? SystemStats.loads[0]
             // Two graphics cards need their names.
-            name: root.shown.filter(l => l.role === load.role).length > 1 || !load.role ? load.name : load.role
-            figure: load.asleep ? "asleep" : Math.round(load.load)
+            name: root.shown.filter(l => l.role === load.role).length > 1 || !load.role ? load.name : Tr.t("role." + load.role)
+            figure: load.asleep ? Tr.t("state.asleep") : Math.round(load.load)
             tone: load.asleep ? Colors.wallDim : Colors.wallInk
             extra: load.temp > 0 ? Math.round(load.temp) + "°" : ""
             extraTone: SystemStats.heatTone(load.temp, Colors.wallDim)
@@ -33,7 +34,7 @@ ColumnLayout {
         }
     }
     Reading {
-        name: "memory"
+        name: Tr.t("dash.memory")
         figure: Math.round(100 * SystemStats.memPercent)
         extra: Math.round(SystemStats.memUsed) + "G"
         values: SystemStats.history.ram ?? []

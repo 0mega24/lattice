@@ -11,7 +11,7 @@ Singleton {
     id: root
 
     // Name, label and the key that adds or removes it.
-    readonly property var kinds: [["clock", "Clock", "o"], ["system", "System", "s"], ["storage", "Storage", "r"], ["media", "Media", "m"], ["weather", "Weather", "w"], ["date", "Date", "d"], ["calendar", "Calendar", "c"]]
+    readonly property var kinds: [["clock", Tr.t("widget.clock"), "o"], ["system", Tr.t("widget.system"), "s"], ["storage", Tr.t("widget.storage"), "r"], ["media", Tr.t("widget.media"), "m"], ["weather", Tr.t("widget.weather"), "w"], ["date", Tr.t("widget.date"), "d"], ["calendar", Tr.t("widget.calendar"), "c"]]
     readonly property int step: Config.widgetGrid
     readonly property bool editing: ShellState.panel === "widgets"
 

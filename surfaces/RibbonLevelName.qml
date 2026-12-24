@@ -35,7 +35,7 @@ Item {
         id: figure
         x: parent.width - 14 - width
         height: parent.height
-        text: root.level?.off ? "off" : Math.round(100 * (root.level?.value ?? 0))
+        text: root.level?.off ? Tr.t("level.muted") : Math.round(100 * (root.level?.value ?? 0))
         weight: Font.Bold
         font.pixelSize: root.panel?.letters ?? 15
         color: root.level?.off ? Colors.glassFaint : Colors.glassInk

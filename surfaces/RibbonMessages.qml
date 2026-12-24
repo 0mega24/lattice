@@ -14,14 +14,16 @@ Column {
     property int at: Notifs.history[0]?.id ?? -1
     function ago(time) {
         const m = Math.floor((Clock.date.getTime() - time) / 60000);
-        return m < 1 ? "now" : m < 60 ? m + " min" : Qt.formatDateTime(new Date(time), m < 1200 ? "HH:mm" : "ddd HH:mm");
+        return m < 1 ? Tr.t("time.now") : m < 60 ? Tr.t("time.minutes", {
+            n: m
+        }) : Tr.date(new Date(time), m < 1200 ? "HH:mm" : "ddd HH:mm");
     }
     RibbonRow {
         panel: root.panel
         visible: Notifs.count === 0
         told: true
         icon: Config.doNotDisturb ? "bell-off" : "bell"
-        words: Config.doNotDisturb ? "Quiet: new ones wait here" : "Nothing new"
+        words: Config.doNotDisturb ? Tr.t("notifications.silent") : Tr.t("notifications.none")
     }
     Repeater {
         model: Notifs.history
@@ -111,7 +113,7 @@ Column {
                 y: 10
                 height: 21
                 width: Math.min(implicitWidth, parent.width - x - when.width - 26)
-                text: one.modelData.summary || one.modelData.appName || "message"
+                text: one.modelData.summary || one.modelData.appName || Tr.t("notifications.untitled")
                 textFormat: Text.PlainText
                 maximumLineCount: 1
                 weight: Font.Bold
@@ -150,7 +152,7 @@ Column {
                     model: one.acts.map(a => [a.text, () => {
                                 a.invoke();
                                 Notifs.remove(one.modelData.id);
-                            }]).concat([["Dismiss", () => one.dismiss()]])
+                            }]).concat([[Tr.t("notifications.dismiss"), () => one.dismiss()]])
                     Label {
                         required property var modelData
                         height: 24
@@ -176,7 +178,7 @@ Column {
         visible: Notifs.count > 0
         key: "c"
         icon: "trash"
-        words: "Clear all"
+        words: Tr.t("notifications.clear")
         onUsed: Notifs.clear()
     }
 }

@@ -75,7 +75,7 @@ Item {
                 x: input.x + 4
                 height: parent.height
                 visible: !input.text
-                text: "find a setting"
+                text: Tr.t("settings.find")
                 font.pixelSize: root.letters
                 color: Colors.glassFaint
             }

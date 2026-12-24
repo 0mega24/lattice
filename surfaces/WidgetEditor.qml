@@ -107,7 +107,7 @@ Item {
                             id: title
                             x: root.past + 20
                             height: parent.height
-                            text: "Widgets"
+                            text: Tr.t("widgets.title")
                             weight: Font.Bold
                             font.pixelSize: root.letters
                             color: Colors.glassInk
@@ -173,7 +173,7 @@ Item {
                     height: parent.height
                     past: root.past
                     letters: root.letters
-                    keys: [["tab", "next", () => Widgets.next(1, root.screen)], ["x", "remove", () => Widgets.remove()], ["esc", "done", () => ShellState.close()]]
+                    keys: [["tab", Tr.t("key.next"), () => Widgets.next(1, root.screen)], ["x", Tr.t("key.remove"), () => Widgets.remove()], ["esc", Tr.t("key.done"), () => ShellState.close()]]
                 }
             }
             Item {
@@ -187,9 +187,9 @@ Item {
                         visible: root.big
                         past: root.past
                         letters: root.letters
-                        words: "Big clock"
+                        words: Tr.t("widgets.clock")
                         key: "b"
-                        choices: [["auto", "Behind"], ["front", "In front"], ["off", "Off"]]
+                        choices: [["auto", Tr.t("widgets.behind")], ["front", Tr.t("widgets.front")], ["off", Tr.t("widgets.off")]]
                         current: DeepClock.layer
                         onPicked: name => DeepClock.set({
                                 layer: name
@@ -199,9 +199,9 @@ Item {
                         visible: root.screen.name === DeepClock.screen?.name
                         past: root.big ? 0 : root.past
                         letters: root.letters
-                        words: "Graph of load"
+                        words: Tr.t("widgets.graph")
                         key: "g"
-                        choices: [["behind", "Behind"], ["front", "In front"], ["off", "Off"]]
+                        choices: [["behind", Tr.t("widgets.behind")], ["front", Tr.t("widgets.front")], ["off", Tr.t("widgets.off")]]
                         current: Config.loadLayer
                         onPicked: name => Config.loadLayer = name
                     }
@@ -214,8 +214,8 @@ Item {
                     past: root.past
                     before: alone ? root.past : 0
                     letters: root.letters
-                    note: root.big && DeepClock.why || (layers.width > 0 && Config.loadLayer === "behind" && !DeepClock.hasMap ? "no clear subject in this picture" : "")
-                    keys: [["h j k l", "move"], ["shift", "further"]].concat(Widgets.screens.length > 1 ? [["1-" + Widgets.screens.length, "screen"]] : []).concat(root.big ? [["+ −", "clock size"], ["0", "clock back", () => DeepClock.reset()]] : [])
+                    note: root.big && DeepClock.why || (layers.width > 0 && Config.loadLayer === "behind" && !DeepClock.hasMap ? Tr.t("clock.noSubject") : "")
+                    keys: [["h j k l", Tr.t("key.move")], ["shift", Tr.t("key.further")]].concat(Widgets.screens.length > 1 ? [["1-" + Widgets.screens.length, Tr.t("key.screen")]] : []).concat(root.big ? [["+ −", Tr.t("key.clockSize")], ["0", Tr.t("key.clockReset"), () => DeepClock.reset()]] : [])
                 }
             }
         }

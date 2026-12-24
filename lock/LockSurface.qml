@@ -157,7 +157,7 @@ Item {
         spacing: 4
         LockWords {
             visible: LockTheme.parts.includes("date")
-            text: Qt.formatDate(day.date, "dddd, d MMMM")
+            text: Tr.date(day.date, Tr.t("date.long"))
             font.pixelSize: root.words
             strong: true
             color: scene.ink
@@ -205,7 +205,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 leftPadding: 10
                 rightPadding: 10
-                text: "F1 for the text login"
+                text: Tr.t("lock.console")
                 color: scene.ink
             }
             LockPower {

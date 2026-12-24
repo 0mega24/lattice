@@ -15,7 +15,9 @@ Item {
     readonly property real gap: panel.gap
     implicitHeight: Config.controlsLevel * Config.textScale
     // The names keep their room: many columns get thinner.
-    readonly property real thin: Math.min(Config.controlsColumn * Config.textScale, (width - 180 * Config.textScale) / Math.max(1, levels.length) - gap)
+    readonly property real thin: Math.min(Config.controlsColumn * Config.textScale, Math.max(20, (width - 180 * Config.textScale) / Math.max(1, levels.length) - gap))
+    // As many columns as fit; the list has all of them, and the wheel works there too.
+    readonly property int fits: Math.min(levels.length, Math.floor((width - 180 * Config.textScale) / (thin + gap) + 0.01))
     readonly property var levels: {
         const all = [];
         for (const name of Config.controlsLevels) {
@@ -24,7 +26,7 @@ Item {
             else if (name !== "brightness" || Brightness.available)
                 all.push(name);
         }
-        return all.slice(0, 8);
+        return all;
     }
     Row {
         id: columns
@@ -36,7 +38,9 @@ Item {
                 required property var modelData
                 readonly property var program: typeof modelData === "string" ? null : modelData
                 readonly property string app: program ? program.properties["application.name"] || program.description || program.name : ""
+                required property int index
                 panel: root.panel
+                visible: index < root.fits
                 main: modelData === "volume"
                 width: root.thin
                 height: root.height
@@ -44,7 +48,7 @@ Item {
                 off: program ? program.audio?.muted ?? false : modelData === "volume" ? Audio.muted : modelData === "microphone" && Audio.micMuted
                 icon: program ? "" : modelData === "volume" ? (off ? "volume-x" : "volume") : modelData === "microphone" ? (off ? "mic-off" : "mic") : "sun"
                 picture: program ? Quickshell.iconPath(DesktopEntries.heuristicLookup(app)?.icon ?? "", true) : ""
-                readonly property string words: program ? app : modelData === "volume" ? "Sound" : modelData === "microphone" ? "Microphone" : "Brightness"
+                readonly property string words: program ? app : modelData === "volume" ? Tr.t("level.volume") : modelData === "microphone" ? Tr.t("level.microphone") : Tr.t("level.brightness")
                 // A program without an icon has the start of its name.
                 word: app.slice(0, 2)
                 onMoved: v => {
@@ -62,7 +66,7 @@ Item {
             }
         }
     }
-    readonly property real from: levels.length * (thin + gap)
+    readonly property real from: fits * (thin + gap)
     RibbonSheet {
         id: names
         panel: root.panel

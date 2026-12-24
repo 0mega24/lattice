@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import qs.config
 import qs.theme
 import qs.services
 import qs.components
@@ -27,7 +28,7 @@ ColumnLayout {
             readonly property real total: Math.max(1, volumes.reduce((a, v) => a + v.total, 0))
             name: root.shown[index]?.name ?? ""
             figure: SystemStats.size(volumes.reduce((a, v) => a + v.total - v.used, 0))
-            extra: "free"
+            extra: Tr.t("storage.free")
             Row {
                 id: bar
                 anchors.verticalCenter: parent.verticalCenter

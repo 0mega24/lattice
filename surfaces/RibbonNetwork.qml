@@ -49,7 +49,7 @@ Column {
             key: index === 0 ? "v" : ""
             icon: "shield"
             words: modelData.name
-            about: modelData.active ? "on" : "off"
+            about: modelData.active ? Tr.t("state.on") : Tr.t("state.off")
             live: !!modelData.active
             enabled: !Network.busy
             onUsed: Network.run({
@@ -76,7 +76,7 @@ Column {
                 icon: one.modelData.strength > 66 ? "wifi" : one.modelData.strength > 33 ? "wifi-2" : "wifi-1"
                 live: one.modelData.active
                 words: one.modelData.ssid
-                about: root.tried?.ssid === one.modelData.ssid && Network.busy ? "joining" : one.modelData.strength + " %" + (one.modelData.security === "open" && !one.modelData.active ? ", open" : "")
+                about: root.tried?.ssid === one.modelData.ssid && Network.busy ? Tr.t("state.connecting") : one.modelData.strength + " %" + (one.modelData.security === "open" && !one.modelData.active ? ", " + Tr.t("network.open") : "")
                 enabled: !Network.busy
                 drops: one.modelData.active && root.wifi !== null
                 onDropped: Network.run({
@@ -100,7 +100,7 @@ Column {
                 visible: one.asks
                 panel: root.panel
                 password: true
-                placeholder: "password"
+                placeholder: Tr.t("network.password")
                 onVisibleChanged: if (visible)
                     focusInput()
                 onAccepted: {
@@ -120,7 +120,7 @@ Column {
         panel: root.panel
         key: "s"
         icon: "rotate"
-        words: Network.busy ? "Working" : "Look for networks"
+        words: Network.busy ? Tr.t("network.scanning") : Tr.t("network.scan")
         visible: Network.status.wifi === true
         enabled: !Network.busy
         onUsed: root.scan()

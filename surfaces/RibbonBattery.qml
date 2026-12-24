@@ -51,7 +51,7 @@ Column {
                 required property int index
                 x: 14 + index * (line.width - width) / 2
                 y: 118
-                text: index === 2 ? "now" : Qt.formatTime(new Date(Date.now() - root.span * (1 - index / 2)), "HH:mm")
+                text: index === 2 ? Tr.t("time.now") : Qt.formatTime(new Date(Date.now() - root.span * (1 - index / 2)), "HH:mm")
                 font.pixelSize: root.panel.letters
                 color: Colors.glassFaint
             }
@@ -63,7 +63,7 @@ Column {
         visible: Math.abs(root.battery.changeRate) > 0.05
         icon: "activity"
         words: Math.abs(root.battery.changeRate).toFixed(1) + " W"
-        about: Switches.charging ? "go in" : "are drawn now"
+        about: Switches.charging ? Tr.t("battery.in") : Tr.t("battery.out")
     }
     RibbonRow {
         panel: root.panel
@@ -71,10 +71,10 @@ Column {
         visible: root.battery.healthSupported
         icon: "battery"
         words: Math.round(root.battery.healthPercentage) + " %"
-        about: "of its first capacity"
+        about: Tr.t("battery.health")
     }
     Repeater {
-        model: !Extras.hasPowerProfiles ? [] : [[PowerProfile.PowerSaver, "Power saver"], [PowerProfile.Balanced, "Balanced"]].concat(PowerProfiles.hasPerformanceProfile ? [[PowerProfile.Performance, "Performance"]] : [])
+        model: !Extras.hasPowerProfiles ? [] : [[PowerProfile.PowerSaver, Tr.t("profile.Saver")], [PowerProfile.Balanced, Tr.t("profile.Balanced")]].concat(PowerProfiles.hasPerformanceProfile ? [[PowerProfile.Performance, Tr.t("profile.Performance")]] : [])
         RibbonRow {
             required property var modelData
             required property int index

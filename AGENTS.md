@@ -41,6 +41,7 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
 | `helper/` | `latticectl` (decision 0007): what Shale binds and scripts call, and the helpers, which the shell starts as `[Config.ctl, "run", NAME, ...]`: stats, network, displays, windows, thumbs, spans, colours, gowall, record, screenshot, lock-capture, sleep-lock, child. A program that runs as long as the shell, or for minutes, is a `Child`, not a `Process`. |
 | `scripts/` | `wallmap` (Python: it runs a model), generators for `data/` and `docs/`, `qs`. |
 | `plugins/` | Scoped plugins (`plugin:<name>` in Config.bar); see `plugins/README.md`. |
+| `lang/` | Every word a person reads: `en.json`, one key each; another language is one more file (`lang/README.md`). Code says `Tr.t("key", args)` (`config/Tr.qml`, also in `lock/`; `tr` in `capture/`). |
 | `data/` | `settings.json`: every setting (type, default, label, row key, help); the settings panel rows and `docs/config.md` come from it. `tools.json`: each external command, its nixpkgs package and the feature it enables (the package and `latticectl doctor` read it). `symbols.json`. |
 
 ## Rules for this repo
@@ -53,6 +54,8 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
 - Colours: only red, green and yellow are fixed. All other roles come from Colors.qml.
 - Shapes: rows r6, chips r4, groups r12, panels r14 by default (`radiusPanel` sets all four), nested corners concentric (`Theme.inner`); the slanted pieces r14 with an 8 px gap (`pieceRadius`, `pieceGap`). No pills;
   focus is a 2 px accent ring. Icons are Lucide names from `components/icons.js`. `tests/style.mjs` checks this.
+- No words in the code: a new text is a key in `lang/en.json`, sorted (`tests/lang.mjs` checks). A setting keeps its English in
+  `data/settings.json`. Names are the usual desktop ones: Wi-Fi, Do not disturb, Quick settings, CPU. American spelling, sentence case.
 - A new setting goes in `data/settings.json` and as a typed property with no default in `Config.qml`
   (`tests/config.mjs` checks both), then `make docs`. The home-manager option comes from the schema too (`nix/hm-module.nix`). A setting with a section gets its settings row from the
   schema; hand-made rows are only for actions (keep awake, screens off) and editors (bar, displays).

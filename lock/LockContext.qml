@@ -7,7 +7,9 @@ QtObject {
     signal unlocked
     // Fires on every failed attempt (the status text alone may not change).
     signal failed
-    property string status: "Enter your password to unlock"
+    property string status: Tr.t("lock.unlock")
+    // Why the last try did not work: wrong, error or nothing.
+    property string trouble: ""
     property string pendingResponse: ""
     property bool pending: false
     // What the password does instead of unlocking: suspend, restart, logout or poweroff (LockPower).
@@ -19,7 +21,7 @@ QtObject {
     readonly property bool responseVisible: pam.responseVisible
     function begin() {
         if (!pam.active && !pam.start())
-            status = "Could not start authentication";
+            status = Tr.t("lock.noStart");
     }
     function submit(value) {
         checking = true;
@@ -32,7 +34,7 @@ QtObject {
                 pendingResponse = "";
                 pending = false;
                 checking = false;
-                status = "Could not start authentication";
+                status = Tr.t("lock.noStart");
             }
         }
     }
@@ -42,7 +44,8 @@ QtObject {
         checking = false;
         if (pam.active)
             pam.abort();
-        status = "Enter your password to unlock";
+        trouble = "";
+        status = Tr.t("lock.unlock");
     }
     property PamContext pam: PamContext {
         // latticectl picks the service (pam_service in helper/src/lock.rs); without it, the shipped one.
@@ -56,7 +59,8 @@ QtObject {
             if (result === PamResult.Success)
                 root.unlocked();
             else if (result !== PamResult.Error) {
-                root.status = "Authentication failed. Try again.";
+                root.trouble = "wrong";
+                root.status = Tr.t("lock.wrong");
                 root.failed();
             }
         }
@@ -64,7 +68,10 @@ QtObject {
             root.pendingResponse = "";
             root.pending = false;
             root.checking = false;
-            root.status = "Authentication error: " + PamError.toString(error);
+            root.trouble = "error";
+            root.status = Tr.t("lock.error", {
+                error: PamError.toString(error)
+            });
             root.failed();
         }
         onResponseRequiredChanged: {
@@ -76,7 +83,8 @@ QtObject {
             }
         }
         onPamMessage: {
-            root.status = message || "Password";
+            root.status = message || Tr.t("lock.password");
+            root.trouble = "";
             // Another question, such as a one-time code.
             if (!root.pending)
                 root.checking = false;

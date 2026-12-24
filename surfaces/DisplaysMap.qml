@@ -51,7 +51,9 @@ Item {
                 Label {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
-                    text: monitor.mirrorOf ? "mirrors " + monitor.mirrorOf : monitor.output.width + " × " + monitor.output.height
+                    text: monitor.mirrorOf ? Tr.t("displays.mirrors", {
+                        name: monitor.mirrorOf
+                    }) : monitor.output.width + " × " + monitor.output.height
                     font.pixelSize: root.letters
                     color: Colors.glassDim
                 }
@@ -85,7 +87,7 @@ Item {
     Label {
         anchors.centerIn: parent
         visible: root.draft.draft.length === 0
-        text: Displays.refreshing ? "reading displays" : "no displays"
+        text: Displays.refreshing ? Tr.t("displays.reading") : Tr.t("displays.none")
         font.pixelSize: root.letters
         color: Colors.glassDim
     }

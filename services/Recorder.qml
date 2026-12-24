@@ -73,9 +73,9 @@ Singleton {
         command: [Config.ctl, "run", "record", "stop"]
         onExited: (code, exitStatus) => {
             if (code !== 0)
-                root.error = "Could not stop recording. Try latticectl run record stop in a terminal.";
+                root.error = Tr.t("record.stuck");
             if (root.error)
-                Quickshell.execDetached(["notify-send", "-u", "critical", "Recording", root.error]);
+                Quickshell.execDetached(["notify-send", "-u", "critical", Tr.t("told.recording"), root.error]);
             state.reload();
         }
     }

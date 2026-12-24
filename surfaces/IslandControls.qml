@@ -99,7 +99,7 @@ Item {
             Label {
                 anchors.centerIn: parent
                 width: Math.min(implicitWidth, parent.width - 20)
-                text: root.more ? root.player?.identity ?? "" : root.timed ? Media.format(root.player.position) + " / " + Media.format(root.player.length) : Media.playing ? "playing" : "paused"
+                text: root.more ? root.player?.identity ?? "" : root.timed ? Media.format(root.player.position) + " / " + Media.format(root.player.length) : Media.playing ? Tr.t("music.playing") : Tr.t("music.paused")
                 font.pixelSize: root.letters
                 color: Colors.glassDim
             }

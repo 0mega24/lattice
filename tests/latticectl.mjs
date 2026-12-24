@@ -46,6 +46,9 @@ echo "$*" >> "${log}"
 
     // stop ends that shell, not the lock and not the shell of another display.
     assert.equal(ctl("stop").status, 0);
+    // The kernel may need a moment to end it.
+    for (let i = 0; i < 100 && alive(old); i++)
+        spawnSync("sleep", ["0.02"]);
     assert.deepEqual([old, nested, lock].map(alive), [false, true, true]);
     console.log("latticectl: ok");
 } finally {

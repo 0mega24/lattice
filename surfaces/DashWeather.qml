@@ -10,7 +10,7 @@ Item {
     id: root
     readonly property real k: Config.textScale
     readonly property var days: Weather.days.slice(1, 6)
-    readonly property string about: Weather.ready ? Weather.summary : Weather.error || "asking"
+    readonly property string about: Weather.ready ? Weather.summary : Weather.error || Tr.t("weather.loading")
     function hour(at) {
         return Config.use24Hour ? String(at).padStart(2, "0") : (at % 12 || 12) + (at < 12 ? " am" : " pm");
     }
@@ -63,7 +63,11 @@ Item {
         DashHead {
             id: head
             name: Weather.ready ? Weather.degrees(Weather.temperature) + ", " + Weather.summary : root.about
-            about: Weather.ready ? [Weather.place, "feels like " + Weather.degrees(Weather.feels), "wind " + Math.round(Weather.wind) + " " + Weather.windUnit].filter(w => w).join(", ") : ""
+            about: Weather.ready ? [Weather.place, Tr.t("weather.feels", {
+                    degrees: Weather.degrees(Weather.feels)
+                }), Tr.t("weather.wind", {
+                    speed: Math.round(Weather.wind) + " " + Weather.windUnit
+                })].filter(w => w).join(", ") : ""
         }
         Column {
             y: head.height + 6 * root.k
@@ -107,7 +111,7 @@ Item {
                     height: list.each
                     DashText {
                         height: parent.height
-                        text: Qt.formatDate(day.modelData.day, "ddd")
+                        text: Tr.date(day.modelData.day, "ddd")
                         weight: Font.Bold
                     }
                     Icon {

@@ -344,7 +344,7 @@ Item {
                     }
                     IslandText {
                         visible: text !== ""
-                        text: Config.islandDate ? Qt.formatDate(Clock.date, Config.islandDate).toLowerCase() : ""
+                        text: Config.islandDate ? Tr.date(Clock.date, Config.islandDate).toLowerCase() : ""
                         color: root.quiet
                     }
                     // Bars that move with the music while something plays, from a still baseline.
@@ -449,7 +449,7 @@ Item {
                     width: number.x - 24
                     height: Math.round(root.letters * 1.4)
                     opacity: Math.max(0, 2 * root.grow - 1)
-                    text: level.dims ? "Screen" : level.node?.description || level.node?.nickname || level.node?.name || ""
+                    text: level.dims ? Tr.t("level.brightness") : level.node?.description || level.node?.nickname || level.node?.name || ""
                 }
                 Rectangle {
                     id: groove
@@ -479,7 +479,7 @@ Item {
                     anchors.right: parent.right
                     anchors.rightMargin: 15
                     reserve: "100"
-                    text: level.off ? "off" : Math.round(level.value * 100)
+                    text: level.off ? Tr.t("state.off") : Math.round(level.value * 100)
                     weight: Font.Bold
                     font.pixelSize: Math.round((Config.islandClock + 6 * root.grow) * Config.textScale)
                     color: root.ink

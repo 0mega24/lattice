@@ -31,7 +31,7 @@ Upright {
         width: parent.width - x
         visible: root.says && width > 40
         height: parent.height
-        text: root.now === "blocked" ? "waits for you" : root.now
+        text: Tr.has("agent." + root.now) ? Tr.t("agent." + root.now) : root.now
         color: Colors.glassFaint
     }
 }

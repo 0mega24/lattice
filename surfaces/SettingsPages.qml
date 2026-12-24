@@ -13,7 +13,7 @@ import qs.services
 Item {
     id: root
     required property var displays
-    readonly property var sections: [["general", "General", "Time, widgets, panels, capture", "grid"], ["appearance", "Appearance", "Look, fonts, colour, surfaces", "image"], ["displays", "Displays", "Place, size and scale", "monitor"], ["bar", "Bar", "Pieces, size, island, warnings", "maximize"], ["keys", "Keys", "What each key does", "keyboard"], ["lock", "Lock", "When it locks, what it shows", "lock"]]
+    readonly property var sections: [["general", Tr.t("section.general"), Tr.t("section.general.about"), "grid"], ["appearance", Tr.t("section.appearance"), Tr.t("section.appearance.about"), "image"], ["displays", Tr.t("section.displays"), Tr.t("section.displays.about"), "monitor"], ["bar", Tr.t("section.bar"), Tr.t("section.bar.about"), "maximize"], ["keys", Tr.t("section.keys"), Tr.t("section.keys.about"), "keyboard"], ["lock", Tr.t("section.lock"), Tr.t("section.lock.about"), "lock"]]
 
     function groups(section) {
         const all = [];
@@ -25,7 +25,7 @@ Item {
             if (!group)
                 all.push(group = {
                     id: s.group,
-                    head: s.group[0].toUpperCase() + s.group.slice(1),
+                    head: Tr.t("settings.group." + s.group),
                     rows: [...(first[s.group] ?? [])]
                 });
             if (s.type !== "list" && (!s.when || Config[s.when] && !missing(s)))
@@ -60,12 +60,18 @@ Item {
         return found.length ? found : [
             {
                 id: "none",
-                head: "Nothing by that name",
+                head: Tr.t("settings.none"),
                 rows: []
             }
         ];
     }
 
+    // Set in Nix as final (Config.fixed).
+    function titled(name, fixed) {
+        return fixed ? Tr.t("settings.fixed", {
+            name
+        }) : name;
+    }
     function missing(s) {
         return s.needs ? !(Extras["has" + s.needs[0].toUpperCase() + s.needs.slice(1)] ?? true) : false;
     }
@@ -79,23 +85,27 @@ Item {
         };
         // Steps land on the grid of `step`, so 0.05 steps never drift to 0.8500000001.
         const clamp = v => Math.max(s.min, Math.min(s.max, Number((Math.round(v / s.step) * s.step).toFixed(4))));
-        const word = v => s.type === "choice" ? (s.choices.find(c => c[0] === v) ?? [v, String(v)])[1] : s.percent ? Math.round(v * 100) + " %" : v + (s.unit ?? "");
+        const word = v => s.type === "choice" ? Tr.choice(s, v) : s.percent ? Math.round(v * 100) + " %" : v + (Tr.setting(s, "unit") ?? "");
         const row = {
             id: key,
             key: s.row ?? "",
-            help: s.help,
+            help: Tr.setting(s, "help"),
             // Set in Nix as final (Config.fixed): shown, but not changed here.
-            name: () => s.label + (fixed ? " · set in nix" : ""),
+            name: () => titled(Tr.setting(s, "label"), fixed),
             can: () => !fixed && !lacks,
             changed: () => !fixed && !same(Config[key], Config.base[key]),
             reset: () => set(Config.base[key]),
-            usual: () => s.type === "bool" ? (Config.base[key] ? "on" : "off") : word(Config.base[key]) || "nothing"
+            usual: () => s.type === "bool" ? (Config.base[key] ? Tr.t("state.on") : Tr.t("state.off")) : word(Config.base[key]) || Tr.t("state.nothing")
         };
         if (lacks)
             return Object.assign(row, {
                 kind: "word",
-                longest: ["needs " + s.needs],
-                shows: () => "needs " + s.needs
+                longest: [Tr.t("state.needs", {
+                        name: s.needs
+                    })],
+                shows: () => Tr.t("state.needs", {
+                        name: s.needs
+                    })
             });
         if (s.type === "bool")
             return Object.assign(row, {
@@ -109,7 +119,7 @@ Item {
             const step = by => set(values[(values.indexOf(Config[key]) + by + values.length) % values.length]);
             return Object.assign(row, {
                 kind: "word",
-                longest: s.choices.map(c => c[1]),
+                longest: values.map(word),
                 shows: () => word(Config[key]),
                 press: () => step(1),
                 step
@@ -128,7 +138,7 @@ Item {
         return Object.assign(row, {
             kind: "text",
             shows: () => Config[key],
-            holder: s.placeholder ?? "",
+            holder: Tr.setting(s, "placeholder") ?? "",
             tone: /^colour/.test(key) ? () => ({
                         colourRed: Colors.red,
                         colourYellow: Colors.yellow,
@@ -151,7 +161,7 @@ Item {
         };
         return {
             id: key,
-            head: s.label + (fixed ? " · set in nix" : ""),
+            head: titled(Tr.setting(s, "label"), fixed),
             rows: names(now()).map((_, i) => {
                 const name = () => names(now())[i];
                 const shift = (dx, dy) => {
@@ -166,10 +176,10 @@ Item {
                     list: key,
                     place: i,
                     key: "",
-                    help: s.help,
+                    help: Tr.setting(s, "help"),
                     kind: "switch",
-                    name: () => (s.choices.find(c => c[0] === name()) ?? [name(), name()])[1],
-                    longest: s.choices.map(c => c[1]),
+                    name: () => Tr.choice(s, name()),
+                    longest: s.choices.map(c => Tr.choice(s, c[0])),
                     can: () => !fixed,
                     on: () => now().includes(name()),
                     press: () => {
@@ -209,15 +219,15 @@ Item {
     }
     readonly property var before: ({
             appearance: {
-                look: [act("wallpaper", "w", "Wallpaper", "The picker, a ribbon of all pictures in the folder. Closing it comes back here.", () => {
+                look: [act("wallpaper", "w", "", Tr.t("act.wallpaper.help"), () => {
                         ShellState.wallpapersFrom = "settings";
                         ShellState.go("wallpapers");
                     }, {
-                        name: () => "Wallpaper" + (Config.fixed.includes("wallpaper") ? " · set in nix" : ""),
+                        name: () => titled(Tr.t("act.wallpaper"), Config.fixed.includes("wallpaper")),
                         shows: () => Config.wallpaper.split("/").pop(),
                         can: () => !Config.fixed.includes("wallpaper")
                     })],
-                colour: [act("tones", "", "From the wallpaper", "The colours in use. All but red, yellow and green come from the wallpaper.", null, {
+                colour: [act("tones", "", Tr.t("act.colors"), Tr.t("act.colors.help"), null, {
                         kind: "tones",
                         tones: () => [Colors.raised, Colors.glassChosen, Colors.accent, Colors.glassBright, Colors.red, Colors.yellow, Colors.green]
                     })]
@@ -225,33 +235,39 @@ Item {
         })
     readonly property var extra: ({
             general: {
-                "time and screen": [act("awake", "a", "Keep awake", "The session does not lock and the screens stay on, until you turn it off or log out.", () => {
+                "time and screen": [act("awake", "a", Tr.t("switch.awake"), Tr.t("act.awake.help"), () => {
                         ShellState.caffeine = !ShellState.caffeine;
                     }, {
                         kind: "switch",
                         on: () => ShellState.caffeine
-                    }), act("keyboard", "i", "On-screen keyboard", "A keyboard at the bottom of the screen that types into the window in use.", () => {
+                    }), act("keyboard", "i", Tr.t("switch.keyboard"), Tr.t("act.keyboard.help"), () => {
                         Extras.keyboard = !Extras.keyboard;
                     }, Extras.hasWtype ? {
                         kind: "switch",
                         on: () => Extras.keyboard
                     } : {
-                        shows: () => "needs wtype",
+                        shows: () => Tr.t("state.needs", {
+                                name: "wtype"
+                            }),
                         can: () => false
-                    }), act("dark", "x", "Turn screens off", "They come back with a key or the pointer.", () => {
+                    }), act("dark", "x", Tr.t("act.dark"), Tr.t("act.dark.help"), () => {
                         ShellState.close();
                         Extras.screenOff();
                     }, {
-                        shows: () => Extras.hasWlopm ? "" : "needs wlopm",
+                        shows: () => Extras.hasWlopm ? "" : Tr.t("state.needs", {
+                                name: "wlopm"
+                            }),
                         can: () => Extras.hasWlopm
                     })]
             },
             appearance: {
-                desktop: [act("arrange", "j", "Arrange widgets", "Move, add and remove what stands on the desktop.", () => {
+                desktop: [act("arrange", "j", "", Tr.t("act.widgets.help"), () => {
                         ShellState.open("widgets");
                     }, {
-                        name: () => "Arrange widgets" + (Config.fixed.includes("widgets") ? " · set in nix" : ""),
-                        shows: () => Widgets.list.length + " now",
+                        name: () => titled(Tr.t("menu.widgets"), Config.fixed.includes("widgets")),
+                        shows: () => Tr.t("count.widgets", {
+                                n: Widgets.list.length
+                            }),
                         can: () => !Config.fixed.includes("widgets")
                     })]
             }
@@ -266,20 +282,20 @@ Item {
     readonly property var barSet: barOf ? Config.barScreens[barOf] ?? Config.barScreens.side ?? {} : Config.bar
     // shortcut: must follow Bar.modules by hand; add a name there and here.
     readonly property var modules: ({
-            mark: ["Mark", "The sign at the start of the bar. It opens the launcher."],
-            workspaces: ["Workspaces", "The workspaces of this display, with the signs of their windows."],
-            window: ["Window title", "The name of the window in use."],
-            island: ["Island", "The clock, the song and what just happened."],
-            clock: ["Clock", "The time and the date, without the rest of the island."],
-            privacy: ["Privacy", "Shows while a program uses the microphone, the camera or the screen."],
-            stats: ["Load", "What is busy or nearly full."],
-            recording: ["Recording", "Shows while the screen is recorded, and stops it."],
-            tray: ["Tray", "The signs of programs that run in the background."],
-            authix: ["Codes", "The authenticator."],
-            status: ["Status", "Network, Bluetooth, sound, battery: the rows are under Status icons."],
-            notifications: ["Messages", "How many wait."],
-            weather: ["Weather", "The weather now."],
-            power: ["Power", "Lock, sleep, log out, restart, power off."]
+            mark: [Tr.t("module.mark"), Tr.t("module.mark.help")],
+            workspaces: [Tr.t("module.workspaces"), Tr.t("module.workspaces.help")],
+            window: [Tr.t("module.window"), Tr.t("module.window.help")],
+            island: [Tr.t("module.island"), Tr.t("module.island.help")],
+            clock: [Tr.t("module.clock"), Tr.t("module.clock.help")],
+            privacy: [Tr.t("module.privacy"), Tr.t("module.privacy.help")],
+            stats: [Tr.t("module.stats"), Tr.t("module.stats.help")],
+            recording: [Tr.t("module.recording"), Tr.t("module.recording.help")],
+            tray: [Tr.t("module.tray"), Tr.t("module.tray.help")],
+            authix: [Tr.t("module.authix"), Tr.t("module.authix.help")],
+            status: [Tr.t("module.status"), Tr.t("module.status.help")],
+            notifications: [Tr.t("module.notifications"), Tr.t("module.notifications.help")],
+            weather: [Tr.t("module.weather"), Tr.t("module.weather.help")],
+            power: [Tr.t("module.power"), Tr.t("module.power.help")]
         })
     function putBar(set) {
         if (barFixed)
@@ -308,10 +324,10 @@ Item {
                 return "bar " + of;
             }, {
                 live: () => root.barOf === of,
-                shows: () => !of || of === "side" ? "" : Config.barScreens[of] ? "own" : "as all others",
-                longest: ["as all others"],
+                shows: () => !of || of === "side" ? "" : Config.barScreens[of] ? Tr.t("bars.own") : Tr.t("bars.shared"),
+                longest: [Tr.t("bars.shared")],
                 changed: () => of ? !Config.fixed.includes("barScreens") && !same(Config.barScreens[of], Config.base.barScreens[of]) : !Config.fixed.includes("bar") && !same(Config.bar, Config.base.bar),
-                usual: () => !of || of === "side" ? "as it came" : "as all others",
+                usual: () => !of || of === "side" ? Tr.t("bars.usual") : Tr.t("bars.shared"),
                 reset: () => {
                     if (!of) {
                         Config.bar = Config.base.bar;
@@ -338,7 +354,7 @@ Item {
                             place: 0,
                             module: "",
                             of: place,
-                            name: () => "nothing here",
+                            name: () => Tr.t("bars.empty"),
                             can: () => false
                         }
                     ]
@@ -346,17 +362,17 @@ Item {
         return [
             {
                 id: "which",
-                head: "Bar of",
-                rows: [pick("", "Main display", "The bar of the display with the island and the launcher."), pick("side", "All others", "The bar of each display that has none of its own.")].concat(others.map(n => pick(n, n, "This display alone. Moving a piece gives it a bar of its own.")))
+                head: Tr.t("bars.which"),
+                rows: [pick("", Tr.t("bars.main"), Tr.t("bars.main.help")), pick("side", Tr.t("bars.others"), Tr.t("bars.others.help"))].concat(others.map(n => pick(n, n, Tr.t("bars.one.help"))))
             },
-            group("left", "Left", "left", barSet.left ?? []), group("center", "Middle", "center", barSet.center ?? []), group("right", "Right", "right", barSet.right ?? []), group("hidden", "Not shown", "", hidden)];
+            group("left", Tr.t("bars.left"), "left", barSet.left ?? []), group("center", Tr.t("bars.center"), "center", barSet.center ?? []), group("right", Tr.t("bars.right"), "right", barSet.right ?? []), group("hidden", Tr.t("bars.hidden"), "", hidden)];
     }
     function module(name, place, i, names) {
-        const plain = modules[name] ?? [name, "A piece of a plugin."];
+        const plain = modules[name] ?? [name, Tr.t("module.plugin.help")];
         return {
             id: "module " + name,
             key: "",
-            help: plain[1] + " Drag it to another place, or shift with h j k l.",
+            help: plain[1] + " " + Tr.t("module.move.help"),
             kind: "switch",
             name: () => plain[0],
             longest: Object.keys(modules).map(n => modules[n][0]),
@@ -389,14 +405,16 @@ Item {
                 twice[c] = l.filter(o => o !== c);
         return ["shell", "windows", "scratchpads", "apps", "media"].map(group => ({
                     id: group,
-                    head: group[0].toUpperCase() + group.slice(1),
-                    rows: Keybinds.binds.filter(b => b.group === group).map((b, i) => act("bind " + group + i, "", b.label[0].toUpperCase() + b.label.slice(1), "", () => {
+                    head: Tr.t("binds." + group),
+                    rows: Keybinds.binds.filter(b => b.group === group).map((b, i) => act("bind " + group + i, "", b.label, "", () => {
                             ShellState.close();
                             Quickshell.execDetached(["sh", "-c", b.command]);
                         }, {
                             kind: "key",
                             twice: !!twice[b.combo],
-                            help: twice[b.combo] ? "Another key does the same: " + Keybinds.binds.filter(o => twice[b.combo].includes(o.combo)).map(o => o.keys).join(", ") : "Enter or a click does it now. The keys are set in the configuration of Shale.",
+                            help: twice[b.combo] ? Tr.t("binds.twice", {
+                                keys: Keybinds.binds.filter(o => twice[b.combo].includes(o.combo)).map(o => o.keys).join(", ")
+                            }) : Tr.t("binds.help"),
                             shows: () => b.keys,
                             longest: [b.keys]
                         }))
@@ -421,12 +439,12 @@ Item {
             },
             {
                 id: "screen",
-                head: d.selected ? d.selected.description || d.selected.connector : "No screen",
-                rows: [act("enabled", "e", "In use", "Off: windows go to the others.", () => d.update("enabled", !d.selected.enabled), {
+                head: d.selected ? d.selected.description || d.selected.connector : Tr.t("displays.noneChosen"),
+                rows: [act("enabled", "e", Tr.t("displays.enabled"), Tr.t("displays.enabled.help"), () => d.update("enabled", !d.selected.enabled), {
                         kind: "switch",
                         on: () => d.selected?.enabled ?? false,
                         can
-                    }), cycles("resolution", "r", "Resolution", "", d.resolutions.map(r => r.label), () => d.selected ? d.selected.width + " × " + d.selected.height : "", d.cycleResolution, () => d.resolutions.length > 1), cycles("rate", "f", "Refresh rate", "", d.rates.map(r => r.label), () => d.rates.find(m => m.refresh === d.selected?.refresh)?.label ?? "", d.cycleRate, () => d.rates.length > 1), cycles("scale", "s", "Scale", "How large things are, and the room that is left.", d.scales.map(r => r.label), () => d.scales.find(o => Math.abs(o.scale - (d.selected?.scale ?? 1)) < 0.005)?.label ?? "", d.cycleScale, () => true), cycles("turned", "o", "Orientation", "", d.orientations, () => d.orientations[d.selected?.transform ?? 0], by => d.update("transform", ((d.selected.transform ?? 0) + by + d.orientations.length) % d.orientations.length), () => true), act("place", "", "Position", "Drag the display on the map, or shift with h j k l.", null, {
+                    }), cycles("resolution", "r", Tr.t("displays.resolution"), "", d.resolutions.map(r => r.label), () => d.selected ? d.selected.width + " × " + d.selected.height : "", d.cycleResolution, () => d.resolutions.length > 1), cycles("rate", "f", Tr.t("displays.rate"), "", d.rates.map(r => r.label), () => d.rates.find(m => m.refresh === d.selected?.refresh)?.label ?? "", d.cycleRate, () => d.rates.length > 1), cycles("scale", "s", Tr.t("displays.scale"), Tr.t("displays.scale.help"), d.scales.map(r => r.label), () => d.scales.find(o => Math.abs(o.scale - (d.selected?.scale ?? 1)) < 0.005)?.label ?? "", d.cycleScale, () => true), cycles("turned", "o", Tr.t("displays.turned"), "", d.orientations, () => d.orientations[d.selected?.transform ?? 0], by => d.update("transform", ((d.selected.transform ?? 0) + by + d.orientations.length) % d.orientations.length), () => true), act("place", "", Tr.t("displays.place"), Tr.t("displays.place.help"), null, {
                         shows: () => d.selected ? d.selected.x + ", " + d.selected.y : "",
                         longest: ["-10000, -10000"],
                         shift: (dx, dy) => {
@@ -437,17 +455,21 @@ Item {
             },
             {
                 id: "layout",
-                head: waits ? `Keep this layout? Back in ${Displays.remaining} s` : "Layout",
+                head: waits ? Tr.t("displays.keepAsk", {
+                    n: Displays.remaining
+                }) : Tr.t("displays.layout"),
                 tone: waits ? Colors.yellow : undefined,
                 // As wide as what it asks.
-                least: "Keep this layout? Back in 00 s",
-                rows: (waits ? [act("keep", "y", "Keep it", "It comes back when the same displays are connected.", () => Displays.keep(), {
+                least: Tr.t("displays.keepAsk", {
+                    n: "00"
+                }),
+                rows: (waits ? [act("keep", "y", Tr.t("displays.keep"), Tr.t("displays.keep.help"), () => Displays.keep(), {
                             can: () => !Displays.busy
-                        }), act("revert", "n", "Go back", "To the layout before the test.", () => Displays.revert(), {
+                        }), act("revert", "n", Tr.t("displays.revert"), Tr.t("displays.revert.help"), () => Displays.revert(), {
                             can: () => !Displays.busy
-                        })] : [act("test", "t", Displays.busy ? "Applying" : "Test it", "Shows the layout. It goes back by itself unless you keep it.", () => Displays.test(d.draft), {
+                        })] : [act("test", "t", Displays.busy ? Tr.t("displays.applying") : Tr.t("displays.test"), Tr.t("displays.test.help"), () => Displays.test(d.draft), {
                             can: () => d.dirty && !Displays.busy
-                        }), act("undo", "u", "Undo", "Back to the layout in use.", () => d.reset(), {
+                        }), act("undo", "u", Tr.t("displays.undo"), Tr.t("displays.undo.help"), () => d.reset(), {
                             can: () => d.dirty && !Displays.busy
                         })]).concat([
                     {
@@ -456,7 +478,7 @@ Item {
                         help: "",
                         kind: "none",
                         colour: Displays.error ? Colors.red : undefined,
-                        name: () => Displays.error || (waits ? "" : d.dirty ? "changed, not in use yet" : Displays.hasSaved ? "kept, back on reconnect" : "not kept for these displays"),
+                        name: () => Displays.error || (waits ? "" : d.dirty ? Tr.t("displays.dirty") : Displays.hasSaved ? Tr.t("displays.saved") : Tr.t("displays.unsaved")),
                         can: () => false
                     }
                 ])

@@ -96,11 +96,16 @@ DashScroll {
             }
             Title {
                 name: card.info.name
-                about: card.info.role
-                now: card.now.asleep ? "asleep" : card.now.freq > 0 ? card.now.freq + " of " + card.now.maxFreq + " MHz" : "idle"
+                about: card.info.role ? Tr.t("role." + card.info.role) : ""
+                now: card.now.asleep ? Tr.t("state.asleep") : card.now.freq > 0 ? Tr.t("size.mhzOf", {
+                    used: card.now.freq,
+                    total: card.now.maxFreq
+                }) : Tr.t("state.idle")
             }
             Facts {
-                list: [[card.percent(card.now.load), "busy"], [card.percent(card.now.video), "video"]].concat(card.now.temp > 0 ? [[Math.round(card.now.temp) + "°", "heat", SystemStats.heatTone(card.now.temp, Colors.glassInk)]] : []).concat(card.now.memTotal > 0 ? [[card.now.memUsed.toFixed(1), "of " + Math.round(card.now.memTotal) + " GB"]] : [])
+                list: [[card.percent(card.now.load), Tr.t("graphics.busy")], [card.percent(card.now.video), Tr.t("graphics.video")]].concat(card.now.temp > 0 ? [[Math.round(card.now.temp) + "°", Tr.t("graphics.heat"), SystemStats.heatTone(card.now.temp, Colors.glassInk)]] : []).concat(card.now.memTotal > 0 ? [[card.now.memUsed.toFixed(1), Tr.t("size.ofGb", {
+                            total: Math.round(card.now.memTotal)
+                        })]] : [])
             }
             Repeater {
                 // By number, so the rows stay and only their bars move.
@@ -141,14 +146,17 @@ DashScroll {
     }
     Title {
         name: "Shale"
-        about: "draws the windows"
-        now: root.shale ? root.shale.renderer : "no answer"
+        about: Tr.t("graphics.shale")
+        now: root.shale ? root.shale.renderer : Tr.t("graphics.silent")
     }
     Facts {
-        list: [[(root.shale?.fps ?? 0).toFixed(1), "frames/s"], [(root.shale?.commitAvg ?? 0).toFixed(2), "ms mean"], [(root.shale?.commitMax ?? 0).toFixed(1), "ms longest"], [root.shale?.blurNodes ?? 0, "blurred"]]
+        list: [[(root.shale?.fps ?? 0).toFixed(1), Tr.t("graphics.fps")], [(root.shale?.commitAvg ?? 0).toFixed(2), Tr.t("graphics.mean")], [(root.shale?.commitMax ?? 0).toFixed(1), Tr.t("graphics.longest")], [root.shale?.blurNodes ?? 0, Tr.t("graphics.blurred")]]
     }
     Facts {
-        list: [[(root.shale?.visible ?? 0) + " of " + (root.shale?.windows ?? 0), "windows"], [root.shale?.blur ? root.shale.blurStrength : "no", "blur"], [root.shale?.corner ?? 0, "px corners"], [root.shale?.animations ? "with" : "no", "motion"]]
+        list: [[Tr.t("count.of", {
+                    n: root.shale?.visible ?? 0,
+                    all: root.shale?.windows ?? 0
+                }), Tr.t("graphics.windows")], [root.shale?.blur ? root.shale.blurStrength : Tr.t("state.off"), Tr.t("graphics.blur")], [root.shale?.corner ?? 0, Tr.t("graphics.corners")], [root.shale?.animations ? Tr.t("state.on") : Tr.t("state.off"), Tr.t("graphics.motion")]]
     }
     Item {
         width: root.width

@@ -75,7 +75,7 @@ Singleton {
     // The lock screen and the load graph use the subject without the clock.
     readonly property bool needed: wanted || Config.loadLayer === "behind" || Config.lockBackdrop === "wallpaper"
     // What the edit bar says about this picture.
-    readonly property string why: layer === "off" ? "off for this picture" : layer === "front" ? "over the whole picture" : !hasMap ? "no clear subject in this picture" : on ? "behind the subject" : "the subject leaves no good place: drag it, or put it in front"
+    readonly property string why: layer === "off" ? Tr.t("clock.off") : layer === "front" ? Tr.t("clock.front") : !hasMap ? Tr.t("clock.noSubject") : on ? Tr.t("clock.behind") : Tr.t("clock.noRoom")
 
     // The digits' box on the screen, moved by a number of pixels.
     function rect(dx, dy) {

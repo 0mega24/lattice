@@ -216,7 +216,9 @@ PanelWindow {
                 name: s.name,
                 use: s.use,
                 title: s.front ? Spaces.titleOf(s.front) : "",
-                note: s.windows.length === 0 ? "empty" : s.windows.length + (s.windows.length > 1 ? " windows" : " window") + (s.mono ? ", one at a time" : ""),
+                note: s.windows.length === 0 ? Tr.t("overview.empty") : Tr.t("count.windows", {
+                    n: s.windows.length
+                }) + (s.mono ? ", " + Tr.t("overview.monocle") : ""),
                 box,
                 // The one with the keys is on top in monocle, those that float are above.
                 windows: windows.sort((a, b) => a.floats - b.floats || (a === front) - (b === front)),
@@ -347,7 +349,10 @@ PanelWindow {
             anchors.rightMargin: Theme.radiusPiece + 20
             height: parent.height
             readonly property int most: root.spaces.reduce((n, s) => n + s.windows.length, 0)
-            text: root.matches.length === 0 ? "no window has this" : root.matches.length + " of " + most + (most > 1 ? " windows" : " window")
+            text: root.matches.length === 0 ? Tr.t("overview.noMatch") : Tr.t("count.of", {
+                n: root.matches.length,
+                all: most
+            })
             font.pixelSize: search.font.pixelSize
             color: Colors.glassDim
         }

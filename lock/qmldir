@@ -11,3 +11,5 @@ LockRing 1.0 LockRing.qml
 GreeterContext 1.0 GreeterContext.qml
 LockScene 1.0 LockScene.qml
 LockPrompt 1.0 LockPrompt.qml
+singleton Tr 1.0 Tr.qml
+Speech 1.0 Speech.qml

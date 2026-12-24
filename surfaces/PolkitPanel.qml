@@ -24,7 +24,7 @@ Item {
             return;
         // "Authentication is needed to do this" is "Do this".
         const what = flow.message.replace(/^Authentication is (?:required|needed) (?:to|for) /i, "").replace(/\.$/, "");
-        message = what ? what[0].toUpperCase() + what.slice(1) : "Something asks for your password";
+        message = what ? what[0].toUpperCase() + what.slice(1) : Tr.t("ask.title");
         action = flow.actionId;
     }
     onFlowChanged: {
@@ -154,7 +154,9 @@ Item {
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
                 textFormat: Text.PlainText
-                text: root.sent ? "One moment" : root.wrong ? "That was wrong, try again" : root.flow?.responseVisible && field.text ? field.text : field.text ? "Enter to allow" : root.flow?.supplementaryMessage || (/^password$/i.test(root.prompt) || !root.prompt ? root.who ? "Type the password of " + root.who : "Type your password" : root.prompt)
+                text: root.sent ? Tr.t("ask.checking") : root.wrong ? Tr.t("ask.wrong") : root.flow?.responseVisible && field.text ? field.text : field.text ? Tr.t("ask.enter") : root.flow?.supplementaryMessage || (/^password$/i.test(root.prompt) || !root.prompt ? root.who ? Tr.t("ask.passwordOf", {
+                        name: root.who
+                    }) : Tr.t("ask.password") : root.prompt)
                 font.pixelSize: root.letters
                 color: root.wrong || root.flow?.supplementaryIsError && !field.text ? Colors.redOnDark : root.ink
             }
@@ -186,7 +188,7 @@ Item {
                 color: Colors.light ? root.ink : Colors.glassBright
             }
             Label {
-                text: "cancel"
+                text: Tr.t("key.cancel")
                 font.pixelSize: root.letters
                 color: Colors.alpha(root.ink, back.containsMouse ? 1 : 0.8)
             }

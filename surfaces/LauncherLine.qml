@@ -394,7 +394,10 @@ Item {
                             Label {
                                 id: name
                                 use: "title"
-                                width: parent.two && parent.flat ? Math.min(implicitWidth, parent.width) : parent.width
+                                // Not implicitWidth: that one follows the width of an elided text.
+                                reserve: text
+                                horizontalAlignment: Text.AlignLeft
+                                width: parent.two && parent.flat ? Math.min(reserved, parent.width) : parent.width
                                 height: Math.round(root.letters * 1.4)
                                 y: (parent.height - height) / 2 - (parent.two && !parent.flat ? root.letters * 0.68 : 0)
                                 visible: text !== "" && !root.up
@@ -426,7 +429,10 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             // Seen as a whole or not at all.
                             opacity: root.up && row.fold > 0.9 && slice.n > 0.9 ? 1 : 0
-                            text: `${slice.index + 1} of ${root.many}`
+                            text: Tr.t("count.of", {
+                                n: slice.index + 1,
+                                all: root.many
+                            })
                             color: Colors.glassFaint
                             font.pixelSize: root.letters
                         }
@@ -474,7 +480,7 @@ Item {
                         id: nothing
                         x: 24
                         anchors.verticalCenter: parent.verticalCenter
-                        text: from.mode === "=" || from.mode === ">" ? "" : from.words ? "nothing by that name" : from.mode === "#" ? (from.keeps ? "nothing copied yet" : "install cliphist to keep what you copy") : from.busy ? "" : "nothing here"
+                        text: from.mode === "=" || from.mode === ">" ? "" : from.words ? Tr.t("find.none") : from.mode === "#" ? (from.keeps ? Tr.t("launcher.noClips") : Tr.t("launcher.noCliphist")) : from.busy ? "" : Tr.t("launcher.empty")
                         color: Colors.glassInk
                     }
                 }

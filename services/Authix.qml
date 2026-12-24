@@ -56,7 +56,7 @@ Singleton {
     function fail(code, err, fallback) {
         if (code === 127) {
             available = false;
-            error = "authix is not installed";
+            error = Tr.t("codes.missing");
             return;
         }
         // Locked and missing vault are states the page shows, not errors.
@@ -80,7 +80,7 @@ Singleton {
     function refresh(light) {
         run(["status", "--json"], null, (code, out, err) => {
             if (code !== 0)
-                return fail(code, err, "Cannot read authix status");
+                return fail(code, err, Tr.t("codes.noStatus"));
             available = true;
             try {
                 const s = JSON.parse(out);
@@ -89,7 +89,7 @@ Singleton {
                 accountCount = s.accounts ?? 0;
                 expiresAt = s.expires_in === null || s.expires_in === undefined ? 0 : Date.now() / 1000 + s.expires_in;
             } catch (e) {
-                error = "Unexpected authix status output";
+                error = Tr.t("codes.noStatus");
                 return;
             }
             if (locked) {
@@ -103,19 +103,19 @@ Singleton {
     function refreshAccounts() {
         run(["list", "--json"], null, (code, out, err) => {
             if (code !== 0)
-                return fail(code, err, "Cannot list accounts");
+                return fail(code, err, Tr.t("codes.noList"));
             try {
                 accounts = JSON.parse(out);
                 accountCount = accounts.length;
             } catch (e) {
-                error = "Unexpected authix list output";
+                error = Tr.t("codes.noList");
             }
         });
     }
     function after(okMessage) {
         return (code, out, err) => {
             if (code !== 0) {
-                fail(code, err, "authix failed");
+                fail(code, err, Tr.t("codes.failed"));
             } else {
                 error = "";
                 // add/import report "added NAME" on stderr.
@@ -127,7 +127,7 @@ Singleton {
 
     function init(passphrase) {
         error = "";
-        run(["init", "--passphrase-stdin"], passphrase + "\n", after("Vault created"));
+        run(["init", "--passphrase-stdin"], passphrase + "\n", after(Tr.t("codes.created")));
     }
     // timeout: "" uses the authix config default (unlock_timeout).
     function unlock(passphrase, timeout) {
@@ -135,16 +135,16 @@ Singleton {
         const args = ["unlock", "--passphrase-stdin"];
         if (timeout)
             args.push("--timeout", timeout);
-        run(args, passphrase + "\n", after("Unlocked"));
+        run(args, passphrase + "\n", after(""));
     }
     function lock() {
         clearSecrets();
-        run(["lock"], null, after("Locked"));
+        run(["lock"], null, after(""));
     }
     function copy(name) {
         run(["copy", name, "--json"], null, (code, out, err) => {
             if (code !== 0)
-                return fail(code, err, "Cannot copy code");
+                return fail(code, err, Tr.t("codes.noCopy"));
             error = "";
             try {
                 const c = JSON.parse(out);
@@ -164,7 +164,7 @@ Singleton {
     function copyFromIpc(name) {
         run(["copy", name, "--json"], null, (code, out, err) => {
             if (code !== 0) {
-                fail(code, err, "Cannot copy code");
+                fail(code, err, Tr.t("codes.noCopy"));
                 if (code === 5 || code === 4)
                     ShellState.authixQuery = name;
                 if (ShellState.panel !== "authix")
@@ -179,7 +179,7 @@ Singleton {
                 if (c.type === "hotp")
                     refreshAccounts();
             } catch (e) {}
-            ShellState.tell("check", label, "code copied");
+            ShellState.tell("check", label, Tr.t("codes.copied"));
         });
     }
     // source: "clipboard" (QR image or URI text). Screen capture uses scan().
@@ -206,7 +206,7 @@ Singleton {
         onTriggered: root.run(["add", "--image", "-"], null, (code, out, err) => {
             root.after()(code, out, err);
             if (code !== 0)
-                root.error = /QR|decode|barcode|not found/i.test(err) ? "No QR code found on screen" : root.lastLine(err) || "Scan failed";
+                root.error = /QR|decode|barcode|not found/i.test(err) ? Tr.t("codes.noQr") : root.lastLine(err) || Tr.t("codes.noScan");
             if (ShellState.panel !== "authix")
                 ShellState.open("authix");
         }, root.scanOutput)
@@ -232,11 +232,15 @@ Singleton {
         run(["edit", name, "--stdin"], JSON.stringify({
             name: newName,
             tags: tags
-        }), after("Saved " + newName));
+        }), after(Tr.t("codes.saved", {
+            name: newName
+        })));
     }
     function remove(name) {
         error = "";
-        run(["rm", name], null, after("Removed " + name));
+        run(["rm", name], null, after(Tr.t("codes.removed", {
+            name
+        })));
     }
 
     // Display helpers.

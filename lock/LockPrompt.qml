@@ -22,7 +22,7 @@ Item {
     implicitHeight: stack.height
     readonly property int typed: password.text.length
     readonly property bool busy: context.checking ?? (context.busy && !context.responseRequired)
-    readonly property bool failed: context.status.startsWith("Authentication failed") || context.status.startsWith("Authentication error")
+    readonly property bool failed: (context.trouble ?? "") !== ""
     readonly property bool echo: context.responseVisible
     property bool caps: false
     property bool ctrl: false
@@ -111,21 +111,28 @@ Item {
             id: hint
             font.pixelSize: Math.max(15, Math.round(root.words * 0.72))
             anchors.horizontalCenter: parent.horizontalCenter
-            width: parent.width
+            // A sentence is wider than the ring: it hangs over on both sides, and takes a second line after that.
+            width: Math.min(sentence.advanceWidth + 2, parent.width * 1.8)
+            wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
+            TextMetrics {
+                id: sentence
+                font: hint.font
+                text: hint.text
+            }
             readonly property bool bad: root.failed && root.typed === 0 && !root.busy
             text: {
                 if (root.busy)
-                    return "Checking";
+                    return Tr.t("lock.checking");
                 if (root.caps && root.typed > 0)
-                    return "Caps Lock is on";
+                    return Tr.t("lock.caps");
                 if (root.typed > 0)
-                    return "Enter to " + (root.act ? root.act[2].toLowerCase() : root.greeter ? "log in" : "unlock");
+                    return Tr.t("lock.enter." + (root.act ? root.act[0] : root.greeter ? "login" : "unlock"));
                 if (root.failed)
-                    return root.context.status.startsWith("Authentication failed") ? "Wrong, try again" : root.context.status;
+                    return root.context.status;
                 if (root.act)
-                    return "Password to " + root.act[2].toLowerCase();
-                return root.echo ? root.context.status : root.preview ? "Preview, not locked" : "Type your password";
+                    return Tr.t("lock.ask." + root.act[0]);
+                return root.echo ? root.context.status : root.preview ? Tr.t("lock.preview") : Tr.t("lock.type");
             }
             color: bad ? LockTheme.red : root.ink
             shaded: root.shaded

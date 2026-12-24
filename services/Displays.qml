@@ -73,7 +73,7 @@ Singleton {
                 root.lastResponse = text;
                 try {
                     const response = JSON.parse(text);
-                    root.error = response.error || "";
+                    root.error = Tr.said(response.error || "");
                     if (!response.outputs)
                         return;
                     const changed = root.topology !== "" && root.topology !== response.signature;
@@ -86,7 +86,9 @@ Singleton {
                     if (changed && !response.pending)
                         reconnect.restart();
                 } catch (e) {
-                    root.error = "Could not read display information: " + e;
+                    root.error = Tr.t("displays.unread", {
+                        error: e
+                    });
                 }
             }
         }
@@ -95,7 +97,7 @@ Singleton {
         }
         onExited: (code, status) => {
             if (code !== 0 && !root.error)
-                root.error = workerErrors.text.trim() || "Display operation failed";
+                root.error = Tr.said(workerErrors.text) || Tr.t("displays.failed");
         }
     }
     Timer {

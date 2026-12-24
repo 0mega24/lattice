@@ -11,25 +11,31 @@ DashScroll {
     readonly property real k: Config.textScale
     readonly property var parts: {
         const all = SystemStats.loads.map((l, i) => {
-            const g = SystemStats.gpus[l.key], own = g?.memTotal > 0 ? g.memUsed.toFixed(1) + " of " + Math.round(g.memTotal) + " GB" : "";
+            const g = SystemStats.gpus[l.key], own = g?.memTotal > 0 ? Tr.t("size.gbOf", {
+                used: g.memUsed.toFixed(1),
+                total: Math.round(g.memTotal)
+            }) : "";
             return {
-                name: i === 0 ? "processor" : SystemStats.loads.length > 2 ? l.name : "graphics",
-                value: l.asleep ? "asleep" : Math.round(l.load) + " %",
+                name: i === 0 ? Tr.t("dash.processor") : SystemStats.loads.length > 2 ? l.name : Tr.t("dash.graphics"),
+                value: l.asleep ? Tr.t("state.asleep") : Math.round(l.load) + " %",
                 about: [i === 0 || SystemStats.loads.length < 3 ? l.name : "", own].filter(w => w).join(", "),
                 temp: l.temp,
                 line: SystemStats.history[l.key] ?? []
             };
         });
         const memory = {
-            name: "memory",
-            value: SystemStats.memUsed.toFixed(1) + " of " + Math.round(SystemStats.memTotal) + " GB",
+            name: Tr.t("dash.memory"),
+            value: Tr.t("size.gbOf", {
+                used: SystemStats.memUsed.toFixed(1),
+                total: Math.round(SystemStats.memTotal)
+            }),
             about: "",
             temp: 0,
             line: SystemStats.history.ram ?? []
         };
         const battery = Switches.hasBattery ? [
             {
-                name: "battery",
+                name: Tr.t("dash.battery"),
                 value: Switches.percent + " %",
                 about: Switches.lasts,
                 temp: 0,

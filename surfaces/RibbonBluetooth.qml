@@ -23,7 +23,9 @@ Column {
             icon: /head|ear|bud/i.test(modelData.icon) ? "headphones" : /keyboard/.test(modelData.icon) ? "keyboard" : /audio|speaker/.test(modelData.icon) ? "speaker" : /computer|display|video/.test(modelData.icon) ? "monitor" : "bluetooth"
             live: modelData.connected
             words: modelData.name || modelData.address
-            about: modelData.state === BluetoothDeviceState.Connecting ? "joining" : modelData.connected ? (modelData.batteryAvailable ? Math.round(modelData.battery * 100) + " % left" : "on") : modelData.paired ? "known" : "new"
+            about: modelData.state === BluetoothDeviceState.Connecting ? Tr.t("state.connecting") : modelData.connected ? (modelData.batteryAvailable ? Tr.t("bluetooth.battery", {
+                    n: Math.round(modelData.battery * 100)
+                }) : Tr.t("state.connected")) : modelData.paired ? Tr.t("bluetooth.paired") : Tr.t("bluetooth.new")
             enabled: Bt.enabled
             drops: modelData.paired
             onDropped: modelData.forget()
@@ -41,7 +43,7 @@ Column {
         panel: root.panel
         key: "s"
         icon: "search"
-        words: Bt.adapter?.discovering ? "Looking" : "Look for new devices"
+        words: Bt.adapter?.discovering ? Tr.t("bluetooth.scanning") : Tr.t("bluetooth.scan")
         live: Bt.adapter?.discovering ?? false
         visible: Bt.enabled
         onUsed: Bt.adapter.discovering = !Bt.adapter.discovering
@@ -51,6 +53,6 @@ Column {
         visible: !Bt.enabled
         told: true
         icon: "bluetooth"
-        words: Bt.adapter ? "Bluetooth is off" : "No adapter"
+        words: Bt.adapter ? Tr.t("bluetooth.off") : Tr.t("bluetooth.none")
     }
 }
