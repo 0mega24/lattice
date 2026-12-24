@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import qs.config
 import qs.theme
 
 // Modules of the bar in its middle: all of them on a display without the island, else those on one side of it.

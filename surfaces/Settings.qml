@@ -3,7 +3,6 @@ import QtQuick
 import qs.config
 import qs.theme
 import qs.services
-import qs.components
 
 // The settings: the line and the sheet of the launcher. The line has the sections, the sheet the rows of the open one in columns, or
 // what was found in all of them. SettingsPages has the rows, SettingsSheet and SettingsLine draw them; here are the keys.

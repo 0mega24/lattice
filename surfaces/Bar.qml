@@ -219,20 +219,20 @@ Item {
             onItemAdded: made++
             model: root.set.right ?? []
             Loader {
-                id: slot
+                id: place
                 required property string modelData
                 required property int index
                 Binding {
-                    target: slot.item
+                    target: place.item
                     property: "opens"
-                    value: root.last(rightOnes, slot.index, -1)
-                    when: slot.item?.opens !== undefined
+                    value: root.last(rightOnes, place.index, -1)
+                    when: place.item?.opens !== undefined
                 }
                 Binding {
-                    target: slot.item
+                    target: place.item
                     property: "atRight"
-                    value: root.last(rightOnes, slot.index, 1)
-                    when: slot.item?.atRight !== undefined
+                    value: root.last(rightOnes, place.index, 1)
+                    when: place.item?.atRight !== undefined
                 }
                 sourceComponent: root.modules[modelData] ?? null
                 // "plugin:<name>" loads plugins/<name>/Bar.qml (see plugins/README.md).

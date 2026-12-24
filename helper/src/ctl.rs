@@ -114,7 +114,9 @@ fn screenshot(mode: &str) -> Res<ExitCode> {
     }
     let mut qs = sys::qs();
     qs.args(["-n", "-p"]).arg(tool);
-    qs.env("HQF_MODE", mode).env("HQF_KIND", kind).env("HQF_SCREEN", focused().unwrap_or_default());
+    qs.env("LATTICE_MODE", mode)
+        .env("LATTICE_KIND", kind)
+        .env("LATTICE_SCREEN", focused().unwrap_or_default());
     sys::detach(&qs)?;
     Ok(ExitCode::SUCCESS)
 }

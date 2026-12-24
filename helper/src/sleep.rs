@@ -10,7 +10,6 @@ use std::io;
 use std::os::unix::fs::MetadataExt;
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
-use std::process::Stdio;
 use std::time::{Duration, Instant};
 use zbus::blocking::{Connection, Proxy};
 use zbus::zvariant::OwnedFd;
@@ -44,11 +43,7 @@ fn lock(limit: Duration) {
 
 fn start(action: &str) -> Res {
     let mut own = sys::myself()?;
-    own.arg(action)
-        .env("QS_LOCK_INSTANT", "1")
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
+    own.arg(action).env("QS_LOCK_INSTANT", "1");
     sys::detach(&own)
 }
 

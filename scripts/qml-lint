@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""qmllint over the shell, for what parsing alone does not find: imports nobody uses, an id or a name that is there twice.
+
+Quickshell finds `qs.<folder>` by itself and qmllint does not, so it reads a copy with a qmldir in each folder.
+Most of its other warnings are about the types of Quickshell, which it cannot see whole; they are left out.
+"""
+import os, re, shutil, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+RULES = ("unused-imports", "duplicate-ids", "duplicated-name", "duplicate-property-binding", "syntax")
+FOLDERS = ("components", "config", "services", "surfaces", "theme", "widgets")
+root = Path(__file__).resolve().parent.parent
+
+with tempfile.TemporaryDirectory() as made:
+    copy = Path(made)
+    for folder in (*FOLDERS, "lock", "capture", "plugins", "lang"):
+        shutil.copytree(root / folder, copy / folder)
+    for file in root.glob("*.qml"):
+        shutil.copy(file, copy)
+    (copy / "qs").mkdir()
+    for folder in FOLDERS:
+        (copy / "qs" / folder).symlink_to(copy / folder)
+        lines = [f"module qs.{folder}"]
+        for file in sorted((copy / folder).glob("*.qml")):
+            single = "singleton " if re.search(r"^pragma Singleton", file.read_text(), re.M) else ""
+            lines.append(f"{single}{file.stem} 1.0 {file.name}")
+        (copy / folder / "qmldir").write_text("\n".join(lines) + "\n")
+    files = [str(f.relative_to(copy)) for f in copy.rglob("*.qml") if "qs" not in f.relative_to(copy).parts]
+    size = -(-len(files) // (os.cpu_count() or 4))
+    lint = lambda part: subprocess.run([os.environ.get("QMLLINT", "qmllint"), "-I", ".", "--unused-imports", "warning", *part], cwd=copy, capture_output=True, text=True)
+    with ThreadPoolExecutor() as pool:
+        runs = list(pool.map(lint, [files[i:i + size] for i in range(0, len(files), size)]))
+    said = "\n".join(r.stdout + r.stderr for r in runs)
+
+found = sorted({line for line in said.splitlines() if re.search(rf"\[(syntax\.)?({'|'.join(RULES)})\S*\]$", line)})
+print("\n".join(found) or f"qmllint: {len(files)} files ok")
+sys.exit(bool(found))

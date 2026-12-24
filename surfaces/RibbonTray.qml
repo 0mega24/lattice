@@ -4,8 +4,6 @@ import Quickshell
 import Quickshell.Services.SystemTray
 import qs.config
 import qs.services
-import qs.theme
-import qs.components
 
 // The programs in the background. A press does what the program wants, the second button or `x` opens its menu in the place of the list.
 Column {

@@ -4,9 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import qs.config
-import qs.theme
 import qs.services
-import qs.components
 
 // On-screen keyboard. It never takes keyboard focus, so keys go to the
 // focused window through wtype.

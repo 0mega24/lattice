@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell
 import qs.config
 import qs.theme
-import qs.services
 import qs.components
 
 // An app in the dock: a press goes to its window or starts it. A slanted slice lies behind the one that has the keys, a mark below

@@ -7,7 +7,7 @@ use crate::sys::{self, Res};
 use rustix::process::{Pid, Signal};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const USAGE: &str = "usage: run record start \"X,Y WxH\" [none|system|mic|both] [mp4|gif] | stop | status";
@@ -54,7 +54,7 @@ fn start(area: &str, sound: &str, format: &str) -> Res {
     let base = folder.join(format!("Recording_{}", sys::date("%Y-%m-%d_%H-%M-%S")?));
     let mut own = sys::myself()?;
     own.args(["run", "record", "take", area, sound, format]).arg(base);
-    own.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn()?;
+    sys::quiet(&mut own).spawn()?;
     Ok(())
 }
 
@@ -105,7 +105,7 @@ fn take(area: &str, sound: &str, format: &str, base: &Path) -> Res {
     if let Some(source) = source {
         recorder.arg(format!("--audio={source}"));
     }
-    recorder.arg("-f").arg(&raw).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    sys::quiet(recorder.arg("-f").arg(&raw));
     let started = recorder.spawn().map_err(Into::into).and_then(|mut recorder| {
         let time = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
         let text = format!("{}\n{time}\n{}\n{area}\n", recorder.id(), raw.display());
@@ -133,7 +133,7 @@ fn take(area: &str, sound: &str, format: &str, base: &Path) -> Res {
         } else {
             ffmpeg.args(["-c", "copy", "-movflags", "+faststart"]);
         }
-        ffmpeg.arg(&made).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+        sys::quiet(ffmpeg.arg(&made));
         if ffmpeg.status().is_ok_and(|s| s.success()) {
             fs::remove_file(&raw)?;
             result = made;

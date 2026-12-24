@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Effects
 import qs.config
-import qs.theme
 import qs.services
 import "../components/frame.js" as Frame
 

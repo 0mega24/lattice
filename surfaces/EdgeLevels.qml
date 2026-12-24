@@ -2,7 +2,6 @@ import QtQuick
 import qs.config
 import qs.theme
 import qs.services
-import qs.components
 
 // Levels that come in from the right edge: the columns of the sound piece, straight as all that stands alone. They stay while the pointer is over
 // them and leave a moment after it goes.

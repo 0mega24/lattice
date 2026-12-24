@@ -18,6 +18,15 @@ pub fn run(args: &[&str]) -> Res {
     let handles = wayland::windows()?;
     let named: Vec<_> = handles.iter().map(|h| (h.app_id.as_str(), h.title.as_str())).collect();
     let pairs = pair(&list, &named);
+    // The folder is in memory: a picture of a window that is gone would stay until the end of the session.
+    for old in std::fs::read_dir(dir)?.flatten() {
+        let path = old.path();
+        if path.extension().is_some_and(|e| e == "png")
+            && !handles.iter().any(|h| path.file_stem().is_some_and(|name| *name == *h.identifier))
+        {
+            let _ = std::fs::remove_file(path);
+        }
+    }
     let mut jobs = Vec::new();
     for (window, at) in list.iter_mut().zip(pairs) {
         window["shot"] = "".into();

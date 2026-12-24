@@ -160,15 +160,24 @@ Singleton {
             }
         });
     }
-    // IPC copy: no page is open, so report through a notification.
+    // Opens and closes its piece. Without the program there is none to open: that is said, and looked for again.
+    function toggle() {
+        if (available) {
+            ShellState.open("authix");
+            return;
+        }
+        ShellState.tell("shield", Tr.t("codes.missing"));
+        refresh(true);
+    }
+    // IPC copy: no page is open, so the island tells it.
     function copyFromIpc(name) {
         run(["copy", name, "--json"], null, (code, out, err) => {
             if (code !== 0) {
                 fail(code, err, Tr.t("codes.noCopy"));
                 if (code === 5 || code === 4)
                     ShellState.authixQuery = name;
-                if (ShellState.panel !== "authix")
-                    ShellState.open("authix");
+                if (!ShellState.shows("authix"))
+                    toggle();
                 return;
             }
             error = "";
@@ -189,8 +198,7 @@ Singleton {
         run(["add", "--" + source], null, after());
     }
     // Hide the shell, capture the screen with grim and decode any QR code
-    // on it, then show the page again with the result. (slurp's selection
-    // overlay does not appear on Shale, so there is no region step.)
+    // on it, then show the page again with the result.
     function scan() {
         error = "";
         message = "";

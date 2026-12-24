@@ -39,7 +39,7 @@ fn show(file: &str, kind: &str, picture: &str, title: &str) -> Res {
     // It waits for the user's choice.
     let mut own = sys::myself()?;
     own.args(["run", "screenshot", "notify", file, picture, title]);
-    own.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn()?;
+    sys::quiet(&mut own).spawn()?;
     Ok(())
 }
 

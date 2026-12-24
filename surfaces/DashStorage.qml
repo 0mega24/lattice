@@ -138,7 +138,7 @@ Item {
                                 Repeater {
                                     model: drive.info.volumes.length
                                     Column {
-                                        id: volume
+                                        id: part
                                         required property int index
                                         readonly property var info: drive.info.volumes[index] ?? {
                                             mount: "",
@@ -154,7 +154,7 @@ Item {
                                                 id: name
                                                 width: Math.min(implicitWidth, parent.width * 0.5)
                                                 height: parent.height
-                                                text: root.nameOf(volume.info)
+                                                text: root.nameOf(part.info)
                                                 weight: Font.Bold
                                             }
                                             DashText {
@@ -162,9 +162,9 @@ Item {
                                                 width: percent.x - x - 12
                                                 height: parent.height
                                                 text: Tr.t("storage.volume", {
-                                                    used: SystemStats.size(volume.info.used),
-                                                    total: SystemStats.size(volume.info.total),
-                                                    fs: volume.info.fs
+                                                    used: SystemStats.size(part.info.used),
+                                                    total: SystemStats.size(part.info.total),
+                                                    fs: part.info.fs
                                                 })
                                                 color: Colors.glassDim
                                             }
@@ -172,14 +172,14 @@ Item {
                                                 id: percent
                                                 x: parent.width - width
                                                 height: parent.height
-                                                text: Math.round(100 * root.part(volume.info)) + " %"
+                                                text: Math.round(100 * root.part(part.info)) + " %"
                                                 weight: Font.Bold
-                                                color: SystemStats.fullTone(volume.info, Colors.glassInk)
+                                                color: SystemStats.fullTone(part.info, Colors.glassInk)
                                             }
                                         }
                                         DashBar {
-                                            value: root.part(volume.info)
-                                            tone: root.tone(volume.info)
+                                            value: root.part(part.info)
+                                            tone: root.tone(part.info)
                                         }
                                     }
                                 }

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import qs.theme
 import qs.services
 
 // The time and the date straight on the wallpaper. With the big clock on, only the date: it stands below the digits.
