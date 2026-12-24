@@ -107,6 +107,16 @@ Item {
                 return false;
         return true;
     }
+    // What is left up to the island for one module of the left side. The title gives way to all the others.
+    function roomFor(name) {
+        let others = 0;
+        for (let i = 0; i < leftOnes.count && leftOnes.made >= 0; i++) {
+            const one = leftOnes.itemAt(i);
+            if (one && one.modelData !== name && one.modelData !== "window" && one.visible)
+                others += one.width + Theme.barInset;
+        }
+        return centreGap.x - 2 * Theme.barInset - others;
+    }
     RowLayout {
         anchors.left: parent.left
         anchors.leftMargin: Theme.barInset
@@ -116,6 +126,9 @@ Item {
         spacing: Theme.barInset
         Repeater {
             id: leftOnes
+            // itemAt tells nobody when a slice is made: this does.
+            property int made: 0
+            onItemAdded: made++
             model: root.set.left ?? []
             Loader {
                 id: slot
@@ -246,15 +259,7 @@ Item {
                         use: s.use
                     }))
             // As far as the island, less what else is on the left.
-            room: {
-                let others = 0;
-                for (let i = 0; i < leftOnes.count; i++) {
-                    const one = leftOnes.itemAt(i);
-                    if (one?.visible && one.modelData !== "workspaces")
-                        others += one.width + Theme.barInset;
-                }
-                return centreGap.x - 2 * Theme.barInset - others;
-            }
+            room: root.roomFor("workspaces")
             Component.onCompleted: root.spacesItem = spaces
             // The current one opens into the overview.
             onPicked: i => i === active ? ShellState.toggleOverview(root.screen) : Spaces.go(root.screen.name, all[i].name)
@@ -273,8 +278,8 @@ Item {
             band: root.band
             name: front ? Spaces.nameOf(front.app) : ""
             title: Spaces.titleOf(front)
-            shown: front !== null && root.width > 1000
-            most: root.width * Config.barTitle
+            shown: front !== null && root.width > 1000 && most > 70
+            most: Math.min(root.width * Config.barTitle, root.roomFor("window"))
         }
     }
 
@@ -516,7 +521,7 @@ Item {
                                     item.activate();
                                 } else if (item.hasMenu) {
                                     ShellState.trayItem = item;
-                                    root.openPiece("tray", trayItem);
+                                    root.openFrom("traymenu", trayItem);
                                 }
                             }
                         }

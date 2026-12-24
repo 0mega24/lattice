@@ -11,15 +11,26 @@ BarPiece {
     property real most: 400
     // Programs put a sign of what they do before their title, and their own name into it: neither says anything here.
     readonly property string rest: {
-        const words = title.replace(/^[^\p{L}\p{N}(\[/~"']+/u, "").trim();
+        const words = title.replace(/^[\u2000-\u2bff\u2800-\u28ff*·\s]+/, "").trim();
         return words.toLowerCase() === name.toLowerCase() ? "" : words;
     }
-    implicitWidth: Math.min(16 + who.implicitWidth + (rest ? 8 + Math.ceil(what.implicitWidth) : 0), most)
+    implicitWidth: Math.min(16 + Math.ceil(whoWide.advanceWidth) + 1 + (rest ? 9 + Math.ceil(whatWide.advanceWidth) : 0), most)
+    // Measured apart: the labels are cut at the width that comes from this.
+    TextMetrics {
+        id: whoWide
+        font: who.font
+        text: root.name
+    }
+    TextMetrics {
+        id: whatWide
+        font: what.font
+        text: root.rest
+    }
     Label {
         id: who
         x: 8 + root.nudge
         height: parent.height
-        width: Math.min(implicitWidth, root.width - 16)
+        width: Math.min(Math.ceil(whoWide.advanceWidth) + 1, root.width - 16)
         verticalAlignment: Text.AlignVCenter
         text: root.name
         weight: Font.Bold
