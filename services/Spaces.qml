@@ -49,8 +49,7 @@ Singleton {
         return Object.values(Shale.windows).filter(w => space.subspaces.includes(Shale.homeOf(w)));
     }
     function frontIn(space) {
-        const own = windowsIn(space);
-        return own.find(w => w.id === last[Shale.homeOf(w)]) ?? own[0] ?? null;
+        return Shale.frontOf(windowsIn(space), last);
     }
     // {id, app, title, icon, x, y, w, h, floats, space}. The place is on its display.
     function describe(window, space) {

@@ -102,6 +102,10 @@ Singleton {
         const subspace = workspace.subspaces.includes(focus.subspace) ? focus.subspace : workspace.subspaces[0];
         run(["subspace", "0x" + subspace.toString(16), "-f"]);
     }
+    // See frontOf() in messages.js.
+    function frontOf(own, last) {
+        return Messages.frontOf(own, subspaces, last);
+    }
     // What may be written for a window. Empty for a private one: a recording has it black, but has the text of the
     // shell. The caller then names the app.
     function titleOf(window) {
@@ -122,7 +126,7 @@ Singleton {
             xwaylandEnded();
         if (!parts.windows && !parts.subspaces)
             return;
-        const now = Messages.summary(windows, subspaces);
+        const now = Messages.summary(windows, subspaces, monitors);
         for (const part in now) {
             if (!Messages.same(now[part], root[part]))
                 root[part] = now[part];

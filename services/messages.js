@@ -46,8 +46,9 @@ function homeOf(window, subspaces) {
 
 // What the bar and the desktop widgets need of the windows, so that a new title or box changes nothing there.
 // By subspace: used is "urgent" or "used", covered true with a window in it that does not float. Not by the `visible` of the
-// window, which stays true on the old workspace while a switch moves.
-function summary(windows, subspaces) {
+// window, which stays true on the old workspace while a switch moves. A column of a row can lie over the edge of two monitors: it
+// covers the desktop of both.
+function summary(windows, subspaces, monitors) {
     const used = {}, covered = {};
     for (const id in windows) {
         const w = windows[id], home = homeOf(w, subspaces);
@@ -55,10 +56,26 @@ function summary(windows, subspaces) {
             continue;
         if (used[home] !== "urgent")
             used[home] = w.flags.includes("urgent") ? "urgent" : "used";
-        if (!w.flags.includes("hidden") && (w.mode !== "floating" || w.fullscreen || w.maximized))
-            covered[home] = true;
+        if (w.flags.includes("hidden") || (w.mode === "floating" && !w.fullscreen && !w.maximized))
+            continue;
+        covered[home] = true;
+        for (const s of w.visible ? Object.values(subspaces) : []) {
+            if (s.shown && s.monitor !== w.monitor && s.workspace === subspaces[home]?.workspace && meets(w.box, monitors[s.monitor]?.box))
+                covered[s.id] = true;
+        }
     }
     return { used, covered };
+}
+
+function meets(a, b) {
+    return !!a && !!b && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+// The window that stands for a workspace: the one that had the keys last, by subspace in `last`, or the first. One in view goes
+// before one that a row has moved out of view; on a hidden workspace none is in view.
+function frontOf(windows, subspaces, last) {
+    const seen = windows.filter(w => w.visible), own = seen.length ? seen : windows;
+    return own.find(w => w.id === last[homeOf(w, subspaces)]) ?? own[0] ?? null;
 }
 
 // The subspaces of a monitor, in their order.
