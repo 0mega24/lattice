@@ -95,14 +95,12 @@ Column {
                     });
                 }
             }
-            Field {
+            RibbonField {
                 id: secret
                 visible: one.asks
-                width: root.width
+                panel: root.panel
                 password: true
                 placeholder: "password"
-                color: Colors.alpha(Colors.glassInk, 0.1)
-                border.width: 0
                 onVisibleChanged: if (visible)
                     focusInput()
                 onAccepted: {

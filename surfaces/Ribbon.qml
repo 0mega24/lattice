@@ -49,7 +49,7 @@ Item {
         const n = names.length, at = names.indexOf(open), first = past - 16, last = past - 16;
         const room = height + 2 * past - (n - 1) * gap - (at > 0 ? first : 0) - (at < n - 1 ? last : 0);
         const most = room - (n - 1) * foldTall;
-        const tall = Math.min(most, (pieces_.itemAt(at)?.natural ?? 300) + (at === 0 ? first : 0) + (at === n - 1 ? last : 0));
+        const tall = Math.min(most, (pieces_.itemAt(at)?.natural ?? 300) + (at === 0 ? first : 0) + (at === n - 1 ? past + rise * wide / 2 : 0)); // its left side hangs lower
         // No piece gets lower than foldTall: the rest is what is shared.
         const share = names.map((_, i) => i === at ? 0 : Math.pow(0.92, Math.abs(i - at) - 1)), sum = share.reduce((a, b) => a + b, 0);
         const rest = Math.max(0, room - tall - (n - 1) * foldTall);
