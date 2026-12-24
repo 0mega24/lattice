@@ -22,6 +22,7 @@ Item {
             dashboard: dashboardC,
             settings: settingsC,
             desktop: desktopC,
+            traymenu: trayC,
             wallpapers: wallpapersC
         })
 
@@ -211,6 +212,10 @@ Item {
             shown: root.t
             band: root.bar?.band ?? false
         }
+    }
+    Component {
+        id: trayC
+        TrayMenu {}
     }
     Component {
         id: desktopC
