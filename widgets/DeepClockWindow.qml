@@ -41,7 +41,7 @@ PanelWindow {
         anchors.fill: parent
         readonly property bool open: Widgets.editing || Config.desktopWidgets === "always" || (Config.desktopWidgets === "desktop" && !Shale.coveredFor(win.screen?.name ?? ""))
         // Steps out while a new wallpaper comes in.
-        opacity: open && DeepClock.on && !Wallpapers.changing && ShellState.panel !== "session" ? Config.clockOpacity : 0
+        opacity: open && DeepClock.on && !Wallpapers.changing ? Config.clockOpacity : 0
         Behavior on opacity {
             NumberAnimation {
                 duration: Motion.slow1
@@ -107,7 +107,7 @@ PanelWindow {
             color: "transparent"
             radius: Theme.radiusPanel
             border.width: win.selected ? Theme.focusWidth : 1
-            border.color: win.selected ? Colors.accent : Colors.alpha(Colors.ink, 0.3)
+            border.color: win.selected ? Colors.accent : Colors.alpha(Colors.wallInk, 0.5)
         }
     }
 }

@@ -8,52 +8,41 @@ import qs.components
 
 // The weather now and in the next hours, when a place is set (settings, general).
 ColumnLayout {
-    id: root
     readonly property bool ready: Weather.ready
-    spacing: 8
-    Heading {
-        Layout.preferredWidth: 208 * Config.textScale
-        text: Weather.place || "Weather"
-    }
+    spacing: 6
     RowLayout {
         spacing: 12
-        Label {
-            text: Weather.ready ? Math.round(Weather.temperature) + "°" : "–"
-            font.pixelSize: 34
-            weight: Font.DemiBold
-        }
-        Label {
-            Layout.fillWidth: true
-            text: Weather.ready ? Weather.summary : "no place is set"
-            color: Colors.dim
-        }
         Glyph {
             text: Weather.glyph
-            size: 26
-            color: Colors.accent
+            size: 28
+            color: Colors.wallBright
+        }
+        Words {
+            text: Weather.ready ? Math.round(Weather.temperature) + "°" : ""
+            bold: true
+            font.pixelSize: 28 * Config.textScale
+        }
+        Words {
+            text: Weather.summary + (Weather.place ? ", " + Weather.place : "")
         }
     }
     RowLayout {
-        Layout.fillWidth: true
+        spacing: 16
         visible: Weather.next.length > 0
         Repeater {
             model: Weather.next
-            ColumnLayout {
+            RowLayout {
                 id: hour
                 required property real modelData
                 required property int index
-                Layout.fillWidth: true
-                spacing: 0
-                Label {
-                    Layout.alignment: Qt.AlignHCenter
+                spacing: 6
+                Words {
                     text: "+" + (hour.index + 1) + "h"
-                    font.pixelSize: Theme.textHint
-                    color: Colors.faint
+                    color: Colors.wallDim
                 }
-                Label {
-                    Layout.alignment: Qt.AlignHCenter
+                Words {
+                    bold: true
                     text: Math.round(hour.modelData) + "°"
-                    font.pixelSize: Theme.textSmall
                 }
             }
         }

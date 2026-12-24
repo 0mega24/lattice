@@ -39,7 +39,7 @@ PanelWindow {
     Item {
         id: face
         anchors.fill: parent
-        opacity: win.open && line !== "" && !Wallpapers.changing && ShellState.panel !== "session" ? 1 : 0
+        opacity: win.open && line !== "" && !Wallpapers.changing ? 1 : 0
         Behavior on opacity {
             NumberAnimation {
                 duration: Motion.slow1
@@ -48,7 +48,7 @@ PanelWindow {
 
         // The busiest part at each point, or the processor.
         readonly property var values: {
-            const all = Config.loadSource === "processor" ? [SystemStats.history.cpu ?? []] : Object.values(SystemStats.history);
+            const all = Config.loadSource === "processor" ? [SystemStats.history.cpu ?? []] : SystemStats.loads.map(l => SystemStats.history[l.key] ?? []);
             const n = SystemStats.points;
             // From zero until there are 80 s of readings.
             return all.some(h => h.length > 1) ? Array.from({

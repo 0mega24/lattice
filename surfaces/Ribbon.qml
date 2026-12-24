@@ -1,0 +1,187 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import qs.config
+import qs.theme
+import qs.services
+import qs.components
+
+// The right side of the bar, open: its slices turn the corner into a ribbon from the top of the screen to its bottom, as the pictures of
+// the picker. The slice that was pressed is open, its neighbours stay folded above and below it, in the order of the bar: the last
+// one is on top. It covers the window, so the places are those of the bar.
+Item {
+    id: root
+    // How far it is out of the bar, 0 to 1.
+    property real shown: 1
+    property Item bar
+    readonly property int letters: Math.round(Config.controlsText * Config.textScale)
+    readonly property int rowTall: Math.round(Config.controlsHeight * Config.textScale)
+    readonly property int foldTall: Math.round(Config.controlsFold * Config.textScale)
+    readonly property real gap: Config.pieceGap
+    readonly property real wide: Math.min(Config.controlsWidth * Config.textScale, width - 2 * Config.pickerGap)
+    readonly property real start: width - Config.pickerGap - wide
+    readonly property real high: (bar?.y ?? 0) + (bar?.groupY ?? 0)
+    readonly property bool band: bar?.band ?? false
+    readonly property color glass: band ? Colors.glassFull : Colors.glassBand
+    readonly property real rise: Theme.tanChosen
+    // How far the first and the last piece go on past the screen: their slant and their corners do not show there.
+    readonly property real past: rise * wide / 2 + 2 * Theme.radiusPiece
+
+    // From the top down. What the bar does not have comes last and grows out of the edge.
+    readonly property var pieces: Switches.all
+    readonly property var names: {
+        const all = ["power", "notifications", "battery", "levels", "bluetooth", "network", "switches", "authix", "tray"].filter(n => pieces[n].there ?? true);
+        const here = [...(bar?.pieceNames ?? [])].reverse().filter(n => all.includes(n));
+        return here.concat(all.filter(n => !here.includes(n)));
+    }
+    readonly property string open: names.includes(ShellState.section) ? ShellState.section : names.includes("levels") ? "levels" : names[0]
+    onOpenChanged: chosen = null
+    // Where the slice of each stands in the bar: {x, w}.
+    function slot(name) {
+        return bar?.placeOf(name) ?? {
+            x: width,
+            w: Theme.barGroup
+        };
+    }
+
+    // Where each piece of the ribbon is: {y, h}. The open one is as tall as its content, the others share the rest and get
+    // lower the further they are from it.
+    readonly property var goals: {
+        const n = names.length, at = names.indexOf(open), first = past - 16, last = past - 16;
+        const room = height + 2 * past - (n - 1) * gap - (at > 0 ? first : 0) - (at < n - 1 ? last : 0);
+        const most = room - (n - 1) * foldTall;
+        const tall = Math.min(most, (pieces_.itemAt(at)?.natural ?? 300) + (at === 0 ? first : 0) + (at === n - 1 ? past + rise * wide / 2 : 0)); // its left side hangs lower
+        // No piece gets lower than foldTall: the rest is what is shared.
+        const share = names.map((_, i) => i === at ? 0 : Math.pow(0.92, Math.abs(i - at) - 1)), sum = share.reduce((a, b) => a + b, 0);
+        const rest = Math.max(0, room - tall - (n - 1) * foldTall);
+        const found = [];
+        let y = -past;
+        for (let i = 0; i < n; i++) {
+            const h = i === at ? tall : foldTall + rest * share[i] / Math.max(1, sum) + (i === 0 ? first : 0) + (i === n - 1 ? last : 0);
+            found.push({
+                y,
+                h
+            });
+            y += h + gap;
+        }
+        return found;
+    }
+    Repeater {
+        id: pieces_
+        model: root.names
+        RibbonPiece {
+            panel: root
+        }
+    }
+    readonly property Item piece: {
+        for (let i = 0; i < pieces_.count; i++)
+            if (pieces_.itemAt(i)?.name === open)
+                return pieces_.itemAt(i);
+        return null;
+    }
+
+    function show(name) {
+        chosen = null;
+        ShellState.section = name;
+    }
+    function step(d) {
+        show(names[(names.indexOf(open) + d + names.length) % names.length]);
+    }
+
+    // The chosen row or column of the open piece; none, and the keys are for the ribbon.
+    property var chosen: null
+    function choose(row) {
+        chosen = row;
+    }
+    function targets(from) {
+        const found = [];
+        function walk(item) {
+            for (const child of item.children) {
+                if (!child.visible)
+                    continue;
+                if (typeof child.activate === "function")
+                    found.push(child);
+                else
+                    walk(child);
+            }
+        }
+        if (from)
+            walk(from);
+        return found.filter(t => t.enabled);
+    }
+    function handleRelease(event) {
+        if (!event.isAutoRepeat)
+            piece?.body?.letGo?.();
+    }
+    function handleKey(event) {
+        const k = event.key, control = event.modifiers & Qt.ControlModifier, alt = event.modifiers & Qt.AltModifier;
+        // A piece with fields of its own (the codes) takes its keys first.
+        if (piece?.body?.handleKey?.(event))
+            return true;
+        const all = targets(piece?.body);
+        const columns = all.length > 0 && !!all[0].tall;
+        const now = all.includes(chosen) ? chosen : columns ? all[0] : null;
+        const up = k === Qt.Key_Up || control && k === Qt.Key_K, down = k === Qt.Key_Down || control && k === Qt.Key_J;
+        const back = k === Qt.Key_Left, next = k === Qt.Key_Right;
+        const press = k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space;
+        if (k === Qt.Key_Tab || k === Qt.Key_Backtab) {
+            step(k === Qt.Key_Tab ? 1 : -1);
+        } else if (now?.tall && (up || down || !control && ["h", "l", "-", "+", "="].includes(event.text))) {
+            chosen = now;
+            now.adjusted(down || event.text === "h" || event.text === "-" ? -1 : 1);
+        } else if (columns && (back || next)) {
+            chosen = all[(all.indexOf(now) + (next ? 1 : -1) + all.length) % all.length];
+        } else if (up || down) {
+            // Past the rows to the next piece.
+            const to = now ? all.indexOf(now) + (up ? -1 : 1) : up ? -1 : 0;
+            to < 0 || to >= all.length ? step(up ? -1 : 1) : chosen = all[to];
+            piece?.reveal(chosen);
+        } else if (press) {
+            if (now?.startHold)
+                event.isAutoRepeat || now.startHold();
+            else if (now)
+                now.activate();
+            else
+                chosen = all[0] ?? null;
+        } else if (now?.dismiss && event.text.toLowerCase() === "x" && now.drops) {
+            now.dismiss();
+        } else if (event.text.length === 1 && !control && !alt) {
+            // The open piece first: its letters may stand elsewhere too. Caps Lock turns the letters around.
+            const other = event.text === event.text.toLowerCase() ? event.text.toUpperCase() : event.text.toLowerCase();
+            const row = all.find(t => t.key === event.text), act = letter(event.text) ?? letter(other);
+            if (row) {
+                chosen = row;
+                if (row.startHold)
+                    event.isAutoRepeat || row.startHold();
+                else
+                    row.activate();
+            } else if (event.text === "r" && pieces[open].flip?.can)
+                pieces[open].flip.act();
+            else if (act)
+                act();
+            else
+                return false;
+        } else
+            return false;
+        return true;
+    }
+    readonly property var others: ({
+            v: () => Audio.toggleMute(),
+            m: () => Audio.toggleMic(),
+            u: () => show("levels"),
+            g: () => show("levels"),
+            e: () => settings(2),
+            C: () => Notifs.clear(),
+            X: () => Notifs.clear(),
+            W: () => pieces.network.flip.can && pieces.network.flip.act(),
+            B: () => pieces.bluetooth.flip.can && pieces.bluetooth.flip.act()
+        })
+    // The letters work whether or not their row is in the switches.
+    function letter(text) {
+        const name = Object.keys(pieces).find(n => pieces[n].key === text && (pieces[n].there ?? true) && (!pieces[n].sheet || names.includes(n)));
+        return name ? () => pieces[name].sheet ? show(name) : pieces[name].act() : others[text];
+    }
+    function settings(tab) {
+        ShellState.settingsTab = tab;
+        ShellState.go("settings");
+    }
+}

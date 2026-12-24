@@ -74,6 +74,10 @@ assert.ok(valid(tabs, ["b", "a"]));
 assert.ok(!valid(tabs, ["a", "typo"]), "an unknown name");
 assert.ok(!valid(tabs, []), "fewer than min");
 assert.ok(valid({ type: "list" }, ["anything"]));
+// A name from an older version becomes what it is now, once each.
+const older = { ...tabs, was: { old: ["a", "b"] } };
+assert.deepEqual(layer([older], "/home/u", { tabs: ["b", "old"] }).tabs, ["b", "a"]);
+assert.ok(!valid(older, ["old", "typo"]));
 
 // Config.qml declares each setting with the QML type of the schema and no default of its own.
 const qml = read("config/Config.qml");
@@ -85,11 +89,23 @@ for (const s of schema) {
     assert.equal(m[2], undefined, `Config.qml: ${s.key} has a default; it belongs in data/settings.json`);
 }
 
-// Each group is on the settings page: a group nobody placed has rows nobody can find.
-const page = read("surfaces/Settings.qml");
-const placed = new Set([...page.matchAll(/section: "([^"]+)"\s+group: "([^"]+)"/g)].map(m => m[1] + "/" + m[2]));
+// Each group is on the settings page: SettingsPages makes them all from the schema, section by section, so a section it does not have
+// has rows nobody can find. What it adds by hand to a group must name one that exists.
+const page = read("surfaces/SettingsPages.qml");
+const sections = [...page.match(/property var sections: (\[\[.*\]\])$/m)[1].matchAll(/\["([^"]+)", "[^"]+", "[^"]+", "([^"]+)"\]/g)];
 for (const s of schema.filter(s => s.section))
-    assert.ok(placed.has(s.section + "/" + s.group), `Settings.qml: no group "${s.group}" in ${s.section} (${s.key})`);
+    assert.ok(sections.some(m => m[1] === s.section), `SettingsPages.qml: no section ${s.section} (${s.key})`);
+for (const [, name, icon] of sections)
+    assert.ok(icons[icon], `SettingsPages.qml: icon ${icon} of ${name} is not in components/icons.js`);
+for (const [, block] of page.matchAll(/readonly property var (?:before|extra): \(\{\n([\s\S]*?)\n        \}\)/g)) {
+    let section = "";
+    for (const line of block.split("\n")) {
+        section = line.match(/^ {12}(\w+): \{$/)?.[1] ?? section;
+        const group = line.match(/^ {16}"?([^":]+)"?: \[/)?.[1];
+        if (group)
+            assert.ok(schema.some(s => s.section === section && s.group === group), `SettingsPages.qml: no group "${group}" in ${section}`);
+    }
+}
 
 // An object setting keeps the default of each key it does not set: `bar.left` alone leaves the right side.
 const bar = [{ key: "bar", type: "object", default: { left: ["a"], right: ["b"] } }];

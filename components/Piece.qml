@@ -21,9 +21,11 @@ Item {
         property color fill: root.color
         property color edge: root.edge
         property real thick: 1
+        // One px of room around it, so an edge that leans is as smooth as the others.
         x: -lean
+        y: -1
         width: root.width + 2 * lean
-        height: root.height
+        height: root.height + 2
         visible: root.width > 1 && root.height > 1
         fragmentShader: Qt.resolvedUrl("shaders/pane.frag.qsb")
     }

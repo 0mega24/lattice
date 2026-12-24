@@ -15,16 +15,13 @@ pub fn run(args: &[&str]) -> Res {
     std::fs::create_dir_all(dir)?;
     let text = sys::output(sys::shalec()?.args(["query", "--windows"]), Duration::from_secs(3))?;
     let mut list: Vec<Value> = serde_json::from_str(&text).unwrap_or_default();
-    let mut handles = wayland::windows()?;
+    let handles = wayland::windows()?;
+    let named: Vec<_> = handles.iter().map(|h| (h.app_id.as_str(), h.title.as_str())).collect();
+    let pairs = pair(&list, &named);
     let mut jobs = Vec::new();
-    for window in &mut list {
+    for (window, at) in list.iter_mut().zip(pairs) {
         window["shot"] = "".into();
-        let (app, title) =
-            (window["app_id"].as_str().unwrap_or_default(), window["title"].as_str().unwrap_or_default());
-        // Shale and the window list have no number in common.
-        let exact = handles.iter().position(|h| h.app_id == app && h.title == title);
-        let Some(at) = exact.or_else(|| handles.iter().position(|h| h.app_id == app)) else { continue };
-        let handle = handles.remove(at);
+        let Some(handle) = at.map(|at| &handles[at]) else { continue };
         let file = dir.join(format!("{}.png", handle.identifier));
         let grim = Command::new("grim")
             .args(["-T", &handle.identifier, "-s", scale, "-l", "1"])
@@ -46,4 +43,40 @@ pub fn run(args: &[&str]) -> Res {
     }
     println!("{}", Value::from(list));
     Ok(())
+}
+
+/// Which of `handles` (app and title, the newest first) each window is. Shale and the window list have no number in common: the
+/// app and the title decide, then the app alone, and between equals the age, which Shale's ids count.
+fn pair(list: &[Value], handles: &[(&str, &str)]) -> Vec<Option<usize>> {
+    let text = |at: usize, key: &str| list[at][key].as_str().unwrap_or_default();
+    let age = |at: usize| u64::from_str_radix(text(at, "id").trim_start_matches("0x"), 16).unwrap_or(0);
+    let mut newest: Vec<usize> = (0..list.len()).collect();
+    newest.sort_by_key(|&at| std::cmp::Reverse(age(at)));
+    let mut found = vec![None; list.len()];
+    for with_title in [true, false] {
+        for &at in &newest {
+            if found[at].is_none() {
+                found[at] = (0..handles.len()).find(|&h| {
+                    !found.contains(&Some(h))
+                        && handles[h].0 == text(at, "app_id")
+                        && (!with_title || handles[h].1 == text(at, "title"))
+                });
+            }
+        }
+    }
+    found
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn windows_with_one_title_keep_their_own_picture() {
+        let window = |id: &str, title: &str| json!({ "id": id, "app_id": "term", "title": title });
+        let list = [window("0x9", ""), window("0x10", ""), window("0xa", "notes"), window("0xb", "changed")];
+        let handles = [("term", ""), ("term", "since then"), ("term", "notes"), ("term", "")];
+        assert_eq!(pair(&list, &handles), [Some(3), Some(0), Some(2), Some(1)]);
+    }
 }

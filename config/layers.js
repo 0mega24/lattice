@@ -21,9 +21,14 @@ function valid(spec, value) {
     case "object":
         return isObject(value);
     case "list":
-        return Array.isArray(value) && !(value.length < spec.min) && (!spec.choices || value.every(v => spec.choices.some(c => c[0] === v)));
+        return Array.isArray(value) && !(value.length < spec.min) && (!spec.choices || value.every(v => spec.choices.some(c => c[0] === v) || (spec.was && v in spec.was)));
     }
     return false;
+}
+
+// Names a list had in an older version (`was` in the schema: {old: [new, ...]}) become what they are now.
+function renamed(spec, value) {
+    return spec.was ? value.reduce((all, v) => all.concat(spec.was[v] ?? [v]), []).filter((v, i, all) => all.indexOf(v) === i) : value;
 }
 
 // "~/x" in a path setting is the home folder.
@@ -40,7 +45,7 @@ function layer(schema, home, ...sources) {
         for (const source of sources)
             if (source && valid(spec, source[spec.key]))
                 value = spec.type === "object" ? Object.assign({}, spec.default, source[spec.key]) : source[spec.key];
-        out[spec.key] = expand(spec, value, home);
+        out[spec.key] = renamed(spec, expand(spec, value, home));
     }
     return out;
 }

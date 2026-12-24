@@ -81,6 +81,14 @@ Singleton {
     readonly property color raised: light ? shade(glassSat * 1.4, 0.945 - lift) : shade(glassSat, 0.12 + lift)
     // Light glass over dark windows turns grey: it is denser.
     readonly property color glass: alpha(raised, light ? (1 + Config.launcherGlass) / 2 : Config.launcherGlass)
+    // The bands the bar opens into: more words on them than on the launcher.
+    readonly property color glassBand: alpha(raised, light ? (1 + Config.bandGlass) / 2 : Config.bandGlass)
+    // What lies over the screen when it steps back behind a part: dark in both looks.
+    readonly property color veil: shade(glassSat, 0.05)
+    // Over one full window it is denser: the page below may be white.
+    readonly property color glassFull: alpha(raised, Math.max(glassBand.a, Config.glassSolid))
+    // The filled part of a level that is not the chosen one.
+    readonly property color glassLit: blend(glassBand, glassBright, light ? 0.18 : 0.28)
     readonly property color glassInk: ink
     readonly property color glassDim: shade(glassSat, light ? 0.26 : 0.84)
     readonly property color glassFaint: mix(glassDim, raised, 0.08)
@@ -91,5 +99,9 @@ Singleton {
 
     readonly property color panel: alpha(layer1, Config.panelOpacity)
     readonly property color bar: alpha(raised, light ? (1 + Config.barOpacity) / 2 : Config.barOpacity)
+    // Words straight on the wallpaper: light in both modes, with a shadow (widgets/Words.qml).
+    readonly property color wallInk: shade(baseSat * 0.6, 0.96)
+    readonly property color wallDim: shade(baseSat * 0.8, 0.86)
+    readonly property color wallBright: Qt.hsla(Math.max(0, accent.hslHue), Math.min(0.85, accent.hslSaturation * 1.5), 0.76, 1)
     readonly property color barHover: alpha(mix(raised, glassInk, 0.14), Math.max(Config.barOpacity, 0.6))
 }

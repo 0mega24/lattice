@@ -17,6 +17,7 @@ PanelWindow {
     property var actions: []
     readonly property bool open: Shots.card !== null
     readonly property bool low: Config.captureCorner.startsWith("bottom")
+    readonly property int letters: Math.round(Config.controlsText * Config.textScale)
     readonly property bool west: Config.captureCorner.endsWith("left")
     readonly property bool keyed: open && (Shots.keys || hover.hovered)
     screen: shot?.screen ?? Quickshell.screens[0]
@@ -165,7 +166,7 @@ PanelWindow {
                                 blank: "No text found"
                             })[win.shot?.kind] ?? ""
                         weight: Font.Bold
-                        font.pixelSize: Theme.textTitle
+                        font.pixelSize: win.letters
                         color: Colors.glassInk
                     }
                     Label {
@@ -173,6 +174,7 @@ PanelWindow {
                         anchors.baseline: heading.baseline
                         width: Math.min(implicitWidth, parent.width - heading.width - 16)
                         text: win.shot?.kind === "saved" || win.shot?.kind === "recorded" ? win.shot.file.split("/").slice(-2, -1)[0] : ""
+                        font.pixelSize: win.letters
                         color: Colors.glassDim
                     }
                 }
@@ -185,6 +187,7 @@ PanelWindow {
                             required property var modelData
                             key: modelData[0]
                             words: modelData[1].toLowerCase()
+                            font.pixelSize: win.letters
                             live: win.keyed
                             run: () => Shots.run(modelData[2])
                             rightPadding: 8

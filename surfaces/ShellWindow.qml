@@ -20,7 +20,7 @@ Scope {
     readonly property bool hides: Config.barHide.includes("monocle") && band || Config.barHide.includes("side") && !Shale.isPrimary(screen.name)
     readonly property bool interactive: panel !== ""
     // These take the whole screen; the others grow in the PanelHost.
-    readonly property bool wide: panel === "widgets" || panel === "session"
+    readonly property bool wide: panel === "widgets"
     readonly property bool primary: ShellState.sameScreen(screen, ShellState.screenOr(null))
     readonly property var activeToplevel: ToplevelManager.activeToplevel
     readonly property bool band: Config.barStyle === "band" || (Config.barStyle === "auto" && Shale.monocleFor(screen.name))
@@ -67,10 +67,17 @@ Scope {
         }
     }
 
+    // It stays until its pieces are back in the bar.
     LazyLoader {
-        active: ShellState.overview && ShellState.sameScreen(scope.screen, ShellState.screenOr(null))
-        Overview {
+        id: overview
+        readonly property bool asked: ShellState.overview && ShellState.sameScreen(scope.screen, ShellState.overviewScreen)
+        onAskedChanged: if (asked)
+            active = true
+        Workspaces {
             screen: scope.screen
+            bar: bar
+            asked: overview.asked
+            onGone: overview.active = false
         }
     }
 
@@ -166,7 +173,7 @@ Scope {
             Keys.onReleased: event => {
                 if (event.key === Qt.Key_Alt)
                     ShellState.altHeld = false;
-                full.item?.handleRelease?.(event);
+                host.handleRelease(event);
             }
             Keys.onPressed: event => {
                 ShellState.altHeld = event.key === Qt.Key_Alt || (event.modifiers & Qt.AltModifier) !== 0;
@@ -178,7 +185,7 @@ Scope {
                     event.accepted = true;
                     return;
                 }
-                if (scope.wide ? full.item.handleKey(event) : host.handleKey(event)) {
+                if (scope.wide ? full.item?.handleKey(event) : host.handleKey(event)) {
                     event.accepted = true;
                     return;
                 }
@@ -203,48 +210,63 @@ Scope {
                 enabled: scope.interactive && !scope.polkitHere
                 onClicked: ShellState.close()
             }
+            // The rest of the screen steps back behind the dashboard. Shale blurs below each pixel that is there, however thin (GlassRule), so
+            // a fade would blur the screen at once: it comes down with the band.
+            Rectangle {
+                width: parent.width
+                height: parent.height * host.band
+                visible: height > 0 && opacity > 0
+                opacity: Config.dashboardDim
+                color: Colors.veil
+            }
             Loader {
                 id: full
                 anchors.fill: parent
-                // The session menu covers the bar too.
-                z: scope.panel === "session" ? 1 : 0
-                active: scope.wide
-                sourceComponent: scope.panel === "session" ? sessionMenu : widgetEditor
-            }
-            Component {
-                id: sessionMenu
-                SessionMenu {}
+                active: false
+                // It stays until its lines are back in the bar.
+                readonly property bool wanted: scope.wide
+                onWantedChanged: if (wanted)
+                    active = true
+                sourceComponent: widgetEditor
             }
             Component {
                 id: widgetEditor
                 WidgetEditor {
+                    shown: scope.wide
+                    onOutChanged: if (out === 0 && !shown)
+                        full.active = false
                     screen: scope.screen
                 }
             }
             TopStrip {
                 id: strip
+                opacity: 1 - host.veiled
                 width: parent.width
                 band: scope.band
                 hides: scope.hides
-                held: island.mode !== "clock" || scope.interactive
+                held: island.mode !== "clock" || scope.interactive || overview.asked
             }
             Bar {
                 id: bar
+                opacity: 1 - host.veiled
                 y: strip.lift
                 width: parent.width
                 screen: scope.screen
                 island: island
                 band: scope.band || scope.hides
                 out: host.out
+                opened: overview.item?.out ?? false
             }
             Island {
                 id: island
+                opacity: 1 - host.veiled
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: Theme.barInset
                 solid: scope.band || scope.hides
                 lift: strip.lift
                 room: Math.min(bar.rightStart, host.reach) - bar.width / 2 - Theme.barInset
-                show: Shale.isPrimary(scope.screen.name)
+                given: host.band
+                show: (bar.set.center ?? []).includes("island")
                 visible: show
                 screen: scope.screen
             }
@@ -253,8 +275,9 @@ Scope {
                 anchors.fill: parent
                 panel: scope.wide ? "" : scope.panel
                 bar: bar
-                // The wallpaper ribbon covers the bar too.
-                z: atEdge ? 1 : 0
+                island: island
+                // The ribbons cover the bar too.
+                z: atEdge || shown === "controls" || whole ? 1 : 0
             }
             EdgeLevels {
                 id: edge

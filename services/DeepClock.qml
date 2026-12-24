@@ -30,7 +30,7 @@ Singleton {
     // The width of the time against the height of its digits, and that height against the font size.
     readonly property real cap: digits.tightBoundingRect.height / 100
     readonly property real aspect: metrics.advanceWidth / Math.max(1, digits.tightBoundingRect.height)
-    readonly property string text: Qt.formatTime(Clock.date, Config.use24Hour ? "HH:mm" : "h:mm")
+    readonly property string text: Qt.formatTime(Clock.date, Config.use24Hour ? "HH:mm" : "h:mm ap").split(" ")[0]
     readonly property font face: ({
             family: Theme.faces.clock.family,
             weight: Theme.faces.clock.weight,

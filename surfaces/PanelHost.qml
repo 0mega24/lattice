@@ -18,44 +18,45 @@ Item {
 
     readonly property var components: ({
             controls: controlsC,
-            notifications: notificationsC,
             polkit: polkitC,
-            keys: keysC,
             dashboard: dashboardC,
-            authix: authixC,
             settings: settingsC,
-            tray: trayC,
             desktop: desktopC,
             wallpapers: wallpapersC
         })
-    readonly property var floating: ["polkit", "keys", "authix", "settings"]
 
     readonly property real contentW: loader.item?.implicitWidth ?? 0
     readonly property real contentH: loader.item?.implicitHeight ?? 0
-    // Where the open panel sits: under its control, or centred when floating.
-    readonly property bool isFloating: floating.includes(shown)
     // The centre the panel hangs from: its control, or without one (opened by
-    // a key) the island for the dashboard and the right group for the rest.
-    readonly property real anchorX: ShellState.origin.width > 0 ? ShellState.origin.x + ShellState.origin.width / 2 : shown === "dashboard" ? width / 2 : width - Theme.barInset - contentW / 2
+    // a key) the right group.
+    readonly property real anchorX: ShellState.origin.width > 0 ? ShellState.origin.x + ShellState.origin.width / 2 : width - Theme.barInset - contentW / 2
     // The wallpaper ribbon has no frame: it slides in from the right edge and has its gap (pickerGap) in itself, as tall as the screen.
     readonly property bool atEdge: shown === "wallpapers"
-    // The controls are pieces of glass with no frame around them: they take the whole window and grow out of the bar.
-    readonly property bool loose: shown === "controls"
-    // What the bar and the island must know: how far the controls are out, and where they begin.
-    readonly property real out: loose ? t : 0
-    readonly property real reach: loose ? loader.item?.reach ?? width : width
+    // The ribbon is of pieces of glass with no frame around them: it takes the whole window and grows out of the bar.
+    readonly property var solo: ["controls", "dashboard"]
+    readonly property bool loose: solo.includes(shown)
+    // What the bar and the island must know: how far the ribbon is out, and where it begins.
+    readonly property real out: shown === "controls" ? t : 0
+    readonly property real reach: shown === "controls" ? loader.item?.start ?? width : width
+    // How far the island has opened into the dashboard.
+    readonly property real band: shown === "dashboard" ? t : 0
     property Item bar
-    readonly property bool bare: atEdge || loose
+    property Item island
+    // Its pieces come out of the edges of the screen, and it draws them itself.
+    readonly property bool whole: shown === "settings" || shown === "polkit"
+    // How far the screen has stepped back: the bar goes too.
+    readonly property real veiled: shown === "polkit" ? t : 0
+    readonly property bool bare: atEdge || loose || whole
     // The desktop menu opens at the pointer, kept on screen.
     readonly property bool atPointer: shown === "desktop"
-    readonly property real wantX: atEdge ? width - contentW : loose ? 0 : atPointer ? Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, ShellState.origin.x)) : isFloating ? (width - contentW) / 2 : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
-    readonly property real wantY: bare ? 0 : atPointer ? Math.max(Theme.barHeight + Theme.barInset, Math.min(height - contentH - Theme.barInset, ShellState.origin.y)) : isFloating ? (height - contentH) / 2 : Theme.barHeight + Theme.barInset
+    readonly property real wantX: atEdge ? width - contentW : loose || whole ? 0 : atPointer ? Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, ShellState.origin.x)) : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
+    readonly property real wantY: bare ? 0 : atPointer ? Math.max(Theme.barHeight + Theme.barInset, Math.min(height - contentH - Theme.barInset, ShellState.origin.y)) : Theme.barHeight + Theme.barInset
     property real targetX: wantX
     property real targetY: wantY
     property real targetW: contentW
     property real targetH: contentH
     // A panel opened by a key has no control: it grows from a line at its own top.
-    readonly property rect originRect: loose ? Qt.rect(wantX, wantY, contentW, contentH) : atEdge ? Qt.rect(width, wantY, contentW, contentH) : ShellState.origin.width > 0 ? ShellState.origin : Qt.rect(wantX + contentW / 2 - 40, wantY, 80, 2)
+    readonly property rect originRect: loose || whole ? Qt.rect(wantX, wantY, contentW, contentH) : atEdge ? Qt.rect(width, wantY, contentW, contentH) : atPointer ? Qt.rect(wantX, wantY, 80, 2) : ShellState.origin.width > 0 ? ShellState.origin : Qt.rect(wantX + contentW / 2 - 40, wantY, 80, 2)
 
     Behavior on targetX {
         enabled: root.t === 1
@@ -95,6 +96,12 @@ Item {
             closeAnim.restart();
             return;
         }
+        // Those that grow out of the bar go back into it before the next one comes.
+        if (shown !== "" && t > 0 && shown !== panel && (loose || solo.includes(panel))) {
+            openAnim.stop();
+            closeAnim.restart();
+            return;
+        }
         if (shown !== "" && t > 0) {
             shown = panel;
             // The old panel was still closing: turn back, or the new one shrinks away with it.
@@ -115,7 +122,7 @@ Item {
         to: 1
         duration: root.bare ? Motion.slow1 : Motion.moderate2
         easing.type: Easing.BezierSpline
-        easing.bezierCurve: Motion.enter
+        easing.bezierCurve: root.loose ? Motion.expressive : Motion.enter
     }
     SequentialAnimation {
         id: closeAnim
@@ -123,17 +130,25 @@ Item {
             target: root
             property: "t"
             to: 0
-            duration: root.loose ? Motion.moderate2 : Motion.fast2 + 40
+            duration: root.loose ? Motion.slow1 : root.whole ? Motion.moderate2 : Motion.fast2 + 40
             easing.type: Easing.BezierSpline
-            easing.bezierCurve: root.loose ? Motion.standard : Motion.exit
+            easing.bezierCurve: root.loose ? Motion.expressive : Motion.exit
         }
         ScriptAction {
-            script: root.shown = ""
+            script: {
+                root.shown = root.panel;
+                if (root.shown !== "")
+                    openAnim.restart();
+            }
         }
     }
 
     function handleKey(event) {
-        return root.t > 0 && loader.item?.handleKey ? loader.item.handleKey(event) : false;
+        return root.t > 0 && shown === panel && loader.item?.handleKey ? loader.item.handleKey(event) : false;
+    }
+
+    function handleRelease(event) {
+        loader.item?.handleRelease?.(event);
     }
 
     visible: shown !== ""
@@ -147,15 +162,15 @@ Item {
         y: root.lerp(root.originRect.y, root.targetY)
         width: root.lerp(root.originRect.width, root.targetW)
         height: root.lerp(root.originRect.height, root.targetH)
-        radius: root.bare ? 0 : root.lerp(Math.min(Theme.radiusRow, root.originRect.height / 2), Theme.radiusPanel)
-        color: root.bare ? "transparent" : Colors.panel
+        radius: root.bare ? 0 : root.lerp(Math.min(Theme.radiusRow, root.originRect.height / 2), root.atPointer ? Theme.radiusPiece : Theme.radiusPanel)
+        color: root.bare ? "transparent" : root.atPointer ? Colors.glass : Colors.panel
         // The ribbon opens its picture to the left, out of its own width.
         clip: !root.bare
-        opacity: root.loose ? 1 : Math.min(1, root.t * 4)
+        opacity: root.loose || root.whole ? 1 : Math.min(1, root.t * 4)
         // Clicks inside the panel must not reach the outside-click catcher.
         MouseArea {
             anchors.fill: parent
-            enabled: !root.loose
+            enabled: !root.loose && !root.whole
         }
         Loader {
             id: loader
@@ -170,7 +185,7 @@ Item {
 
     Component {
         id: controlsC
-        Controls {
+        Ribbon {
             implicitWidth: root.width
             implicitHeight: root.height
             height: root.height
@@ -179,20 +194,23 @@ Item {
         }
     }
     Component {
-        id: notificationsC
-        NotificationsPanel {}
-    }
-    Component {
         id: polkitC
-        PolkitPanel {}
-    }
-    Component {
-        id: keysC
-        KeysPanel {}
+        PolkitPanel {
+            implicitWidth: root.width
+            implicitHeight: root.height
+            height: root.height
+            shown: root.t
+        }
     }
     Component {
         id: settingsC
-        Settings {}
+        Settings {
+            implicitWidth: root.width
+            implicitHeight: root.height
+            height: root.height
+            shown: root.t
+            band: root.bar?.band ?? false
+        }
     }
     Component {
         id: desktopC
@@ -207,57 +225,14 @@ Item {
         }
     }
     Component {
-        id: trayC
-        Item {
-            implicitWidth: menu.width + 2 * Theme.gap
-            implicitHeight: menu.implicitHeight + 2 * Theme.gap
-            TrayPage {
-                id: menu
-                x: Theme.gap
-                y: Theme.gap
-            }
-        }
-    }
-    Component {
-        id: authixC
-        AuthixPage {}
-    }
-    Component {
         id: dashboardC
-        Panel {
-            title: "dashboard"
-            shortcut: "super a"
-            implicitWidth: Theme.panelWide
-            keys: [["1-" + dash.tabs.length, "tab"], ["tab", "next"]].concat(dash.tabName === "overview" ? [["space", "play"], ["[ ]", "track"]] : []).concat(dash.folds ? [["o", dash.unfolded ? "fold" : "all parts"]] : []).concat(dash.scrolls ? [["j k", "scroll"]] : []).concat([["esc", "close"]])
-            // Tab / Shift+Tab, Left / Right and 1-6 switch tabs; on the overview, space and [ ] drive the player.
-            function handleKey(event) {
-                const last = dash.tabs.length - 1;
-                const k = event.key;
-                if (k === Qt.Key_Tab || k === Qt.Key_Right || k === Qt.Key_L)
-                    ShellState.dashTab = Math.min(last, ShellState.dashTab + 1);
-                else if (k === Qt.Key_Backtab || k === Qt.Key_Left || k === Qt.Key_H)
-                    ShellState.dashTab = Math.max(0, ShellState.dashTab - 1);
-                else if (k >= Qt.Key_1 && k <= Qt.Key_1 + last)
-                    ShellState.dashTab = k - Qt.Key_1;
-                else if (dash.scrolls && (k === Qt.Key_J || k === Qt.Key_Down))
-                    dash.scroll(1);
-                else if (dash.scrolls && (k === Qt.Key_K || k === Qt.Key_Up))
-                    dash.scroll(-1);
-                else if (dash.folds && k === Qt.Key_O)
-                    dash.unfolded = !dash.unfolded;
-                else if (dash.tabName === "overview" && Media.active && k === Qt.Key_Space)
-                    Media.active.togglePlaying();
-                else if (dash.tabName === "overview" && Media.active && k === Qt.Key_BracketLeft)
-                    Media.active.previous();
-                else if (dash.tabName === "overview" && Media.active && k === Qt.Key_BracketRight)
-                    Media.active.next();
-                else
-                    return false;
-                return true;
-            }
-            Dashboard {
-                id: dash
-            }
+        Dashboard {
+            implicitWidth: root.width
+            implicitHeight: root.height
+            height: root.height
+            shown: root.t
+            solid: root.bar?.band ?? false
+            island: root.island
         }
     }
 }

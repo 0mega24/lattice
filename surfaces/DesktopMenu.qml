@@ -6,117 +6,146 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Right-click on an empty desktop: most of the shell, one key away.
+// Right-click on an empty desktop: most of the shell, one key away, in the rows of the ribbon.
 Item {
     id: root
-    implicitWidth: Math.round(300 * Config.panelScale)
-    implicitHeight: panel.implicitHeight
-    readonly property string latticectl: Config.ctl
+    readonly property int letters: Math.round(Config.controlsText * Config.textScale)
+    readonly property int rowTall: Math.round(Config.controlsHeight * Config.textScale) - 4
+    implicitWidth: Math.round(280 * Config.textScale)
+    implicitHeight: rows.implicitHeight + 24
 
+    // The row the keys are for.
+    property var chosen: null
+    function choose(row) {
+        chosen = row;
+    }
     function handleKey(event) {
-        return panel.handleKey(event);
+        const k = event.key, all = rows.children.filter(r => r.visible && r.enabled && typeof r.activate === "function");
+        const up = k === Qt.Key_Up || k === Qt.Key_Backtab, down = k === Qt.Key_Down || k === Qt.Key_Tab;
+        if (up || down) {
+            const at = all.indexOf(chosen);
+            chosen = all[at < 0 ? up ? all.length - 1 : 0 : (at + (up ? -1 : 1) + all.length) % all.length];
+        } else if (chosen && (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space)) {
+            chosen.activate();
+        } else {
+            const text = event.modifiers & (Qt.ControlModifier | Qt.AltModifier) ? "" : event.text;
+            const hit = text && (all.find(r => r.key === text) ?? all.find(r => r.key.toLowerCase() === text.toLowerCase()));
+            if (!hit)
+                return false;
+            hit.activate();
+        }
+        return true;
     }
     function settings(section) {
         ShellState.settingsTab = section;
         ShellState.go("settings");
     }
 
-    Panel {
-        id: panel
-        width: root.width
-        crumb: "desktop"
-        title: Shale.desktopsFor(ShellState.screen?.name ?? "").find(d => d.letter === d.letter.toLowerCase())?.name ?? ""
-        shortcut: "right click"
-        keys: [["↑↓", "move"], ["esc", "close"]]
-
-        Entry {
+    Column {
+        id: rows
+        x: 10
+        y: 12
+        width: parent.width - 20
+        Label {
+            x: 14
+            height: root.rowTall
+            text: Shale.desktopsFor(ShellState.screen?.name ?? "").find(d => d.letter === d.letter.toLowerCase())?.name || "Desktop"
+            weight: Font.Bold
+            font.pixelSize: root.letters
+            color: Colors.glassInk
+        }
+        RibbonRow {
+            panel: root
             key: "d"
             icon: "search"
-            label: "Launch"
-            value: "super d"
-            onActivated: ShellState.go("launcher")
+            words: "Launch"
+            onUsed: ShellState.go("launcher")
         }
-        Entry {
+        RibbonRow {
+            panel: root
             key: "t"
             icon: "terminal"
-            label: "Terminal"
-            onActivated: {
+            words: "Terminal"
+            onUsed: {
                 ShellState.close();
                 Quickshell.execDetached([Config.terminal]);
             }
         }
-        Heading {
-            text: "this desktop"
+        Item {
+            width: 1
+            height: 10
         }
-        Entry {
+        RibbonRow {
+            panel: root
             key: "w"
             icon: "image"
-            label: "Wallpapers"
-            onActivated: ShellState.open("wallpapers")
+            words: "Wallpapers"
+            onUsed: ShellState.open("wallpapers")
         }
-        Entry {
+        RibbonRow {
+            panel: root
             key: "e"
             icon: "grid"
-            label: "Edit widgets"
-            onActivated: ShellState.open("widgets")
+            words: "Edit widgets"
+            onUsed: ShellState.open("widgets")
         }
-        Entry {
+        RibbonRow {
+            panel: root
             key: "c"
             icon: "camera"
-            label: "Screenshot"
+            words: "Screenshot"
             // After the menu has gone, so it is not in the frozen frame.
-            onActivated: {
+            onUsed: {
                 ShellState.close();
-                Quickshell.execDetached(["sh", "-c", 'sleep 0.25; exec "$1" screenshot region', "sh", root.latticectl]);
+                Quickshell.execDetached(["sh", "-c", 'sleep 0.25; exec "$1" screenshot region', "sh", Config.ctl]);
             }
         }
-        Heading {
-            text: "shell"
+        Item {
+            width: 1
+            height: 10
         }
-        Entry {
+        RibbonRow {
+            panel: root
             key: "s"
             icon: "settings"
-            label: "Settings"
-            onActivated: root.settings(0)
+            words: "Settings"
+            onUsed: root.settings(0)
         }
-        Entry {
+        RibbonRow {
+            panel: root
             key: "p"
             icon: "monitor"
-            label: "Displays"
-            onActivated: root.settings(2)
+            words: "Displays"
+            onUsed: root.settings(2)
         }
-        Entry {
+        RibbonRow {
+            panel: root
             key: "n"
             icon: "moon"
-            label: "Night light"
-            chip: Config.nightLight ? 1 : 0
+            words: "Night light"
+            about: Extras.hasWlsunset ? Config.nightLight ? "on" : "off" : "needs wlsunset"
+            tone: Config.nightLight ? Colors.accent : Colors.glassBright
             enabled: Extras.hasWlsunset
-            onActivated: Config.nightLight = !Config.nightLight
+            onUsed: Config.nightLight = !Config.nightLight
         }
-        Entry {
+        RibbonRow {
+            panel: root
             key: "a"
             icon: "coffee"
-            label: "Keep awake"
-            chip: ShellState.caffeine ? 1 : 0
-            onActivated: ShellState.caffeine = !ShellState.caffeine
+            words: "Keep awake"
+            about: ShellState.caffeine ? "on" : "off"
+            tone: ShellState.caffeine ? Colors.accent : Colors.glassBright
+            onUsed: ShellState.caffeine = !ShellState.caffeine
         }
-        Entry {
+        RibbonRow {
+            panel: root
             key: "L"
             icon: "lock"
-            label: "Lock"
-            onActivated: {
+            words: "Lock"
+            onUsed: {
                 ShellState.close();
                 Session.lock();
             }
         }
-    }
-
-    component Heading: Label {
-        leftPadding: Theme.gap + 2
-        topPadding: Theme.gap
-        bottomPadding: Theme.mini
-        text: ""
-        font.pixelSize: Theme.textHint
-        color: Colors.faint
     }
 }

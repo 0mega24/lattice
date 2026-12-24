@@ -6,7 +6,7 @@ import Quickshell
 Singleton {
     id: root
 
-    // controls, notifications, session, launcher, polkit, keys, dashboard, authix, settings, tray, desktop, wallpapers, widgets
+    // controls (the ribbon, see `sections`), launcher, polkit, dashboard, settings, desktop, wallpapers, widgets
     property string panel: ""
     property var screen: null
     property var focusedScreen: null
@@ -28,12 +28,23 @@ Singleton {
     property int trackPeekSerial: 0
     property int islandSerial: 0 // `latticectl island`
     property bool edgeOpen: false
-    property int dashTab: 0
+    // The piece of the dashboard that is open, by its name in Config.dashboardTabs.
+    property string dash: "today"
     // Search text the authenticator starts with (IPC `authix search`).
     property string authixQuery: ""
     // The tray item whose menu the tray panel shows.
     property var trayItem: null
     property int settingsTab: 0
+    // Settings open with the cursor in the words to find.
+    property bool settingsFind: false
+    // The keys are a section of the settings.
+    function keysToo(name) {
+        if (name !== "keys")
+            return name;
+        settingsTab = 4;
+        settingsFind = true;
+        return "settings";
+    }
     // Full-screen workspace and window overview.
     property bool overview: false
     readonly property bool wallpapers: panel === "wallpapers"
@@ -47,12 +58,20 @@ Singleton {
         shotSerial++;
     }
 
-    // The controls: which piece of them is open. The first names are those that keys and scripts ask for.
+    // The ribbon at the right (panel "controls"): which piece of it is open. The first names are those that keys and scripts ask for.
     readonly property var sections: ({
             wifi: "network",
             bluetooth: "bluetooth",
-            audio: "levels"
+            audio: "levels",
+            notifications: "notifications",
+            session: "power",
+            tray: "tray",
+            authix: "authix"
         })
+    // Whether that panel, or that piece of the ribbon, is what is open.
+    function shows(name) {
+        return panel === (sections[name] ? "controls" : name) && (!sections[name] || section === sections[name]);
+    }
     property string section: "levels"
     readonly property bool anyOpen: panel !== ""
     // Alt is down while a panel has the keyboard: key labels show then (Config.keyLabels "alt").
@@ -67,6 +86,11 @@ Singleton {
     }
     function open(name, s, rect) {
         const target = screenOr(s);
+        // From another section to the keys, not closed.
+        const turns = name === "keys" && panel === "settings" && settingsTab !== 4 && sameScreen(screen, target);
+        name = keysToo(name);
+        if (turns)
+            return;
         const part = sections[name];
         if (part) {
             name = "controls";
@@ -90,12 +114,22 @@ Singleton {
     }
     // Moves to a related page without closing, keeping the origin.
     function go(name) {
-        panel = name;
+        name = keysToo(name);
+        if (sections[name])
+            section = sections[name];
+        panel = sections[name] ? "controls" : name;
     }
     function close() {
         const from = wallpapers ? wallpapersFrom : "";
         wallpapersFrom = "";
         panel = from;
+    }
+    // The display the overview is on; it stays there while the focus moves.
+    property var overviewScreen: null
+    function toggleOverview(s) {
+        if (!overview)
+            overviewScreen = screenOr(s);
+        overview = !overview;
     }
     function tell(icon, name, about, tone) {
         news = {

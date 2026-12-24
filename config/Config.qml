@@ -60,9 +60,12 @@ Singleton {
     property bool nightLight
     property int nightLightTemp
     property var bar
+    property var barScreens
     property var controls
     property var launcherModes
     property var dashboardTabs
+    property int dashboardHeight
+    property real dashboardDim
     property string lockBackdrop
     property string lockPrompt
     property real lockRingSize
@@ -126,15 +129,18 @@ Singleton {
     property int controlsText
     property int controlsFold
     property int controlsLevel
+    property real overviewSize
+    property real overviewDim
     property var controlsLevels
     property real launcherGlass
+    property real bandGlass
+    property real glassSolid
     property bool launcherBlur
     property string glassShows
     property real glassBlur
     property int launcherText
     property int launcherGap
     property int sessionHold
-    property real sessionDim
     property var widgets
     property string loadLayer
     property string loadSource
@@ -144,6 +150,7 @@ Singleton {
     property real loadStroke
     property int widgetGrid
     property real widgetOpacity
+    property string clockDate
     property bool deepClock
     property real clockSize
     property real clockCover

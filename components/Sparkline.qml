@@ -16,6 +16,9 @@ Item {
     property int interval: 2000          // sampling period, for the scroll
     property color color: Colors.accent
     property real stroke: 2
+    property bool filled: true // the area below the line
+    // The ground below the line in one tone, not one that fades down.
+    property bool even: false
     property real scaleMax: max
     readonly property real step: width / Math.max(1, capacity - 2)
     property real offset: 0
@@ -77,11 +80,11 @@ Item {
                 y2: root.height
                 GradientStop {
                     position: 0
-                    color: Colors.alpha(root.color, 0.35)
+                    color: Colors.alpha(root.color, !root.filled ? 0 : root.even ? 0.17 : 0.35)
                 }
                 GradientStop {
                     position: 1
-                    color: Colors.alpha(root.color, 0)
+                    color: Colors.alpha(root.color, root.even ? 0.17 : 0)
                 }
             }
             PathSvg {

@@ -6,23 +6,17 @@ import qs.config
 import qs.theme
 
 // The machine, part by part: one entry for each processor, graphics card, drive and share it really has.
-// One long-lived sampler (`latticectl run stats`) feeds it. `users` (bar, desktop widget) want a reading every
-// 2 s, `detailUsers` (the dashboard) also what its open tab shows. With only `watchers` (the bar's
+// One long-lived sampler (`latticectl run stats`) feeds it. `users` (bar, desktop widget, dashboard) want a reading every
+// 2 s, `detail` is what the open piece of the dashboard shows beside the loads. With only `watchers` (the bar's
 // busy and full parts) there is a reading every 10 s.
 Singleton {
     id: root
     property int users: 0
-    property int detailUsers: 0
     property int watchers: 0
-    readonly property bool active: users + detailUsers + watchers > 0 && !Shale.away
-    // What each dashboard tab needs on top of the loads; see the words in helper/src/stats/mod.rs.
-    readonly property var tabWants: ({
-            system: " drives",
-            storage: " drives",
-            graphics: " clients shale",
-            processes: " procs"
-        })
-    readonly property string want: users + detailUsers === 0 ? "" : "fast" + (detailUsers > 0 ? tabWants[Config.dashboardTabs[ShellState.dashTab]] ?? "" : "")
+    readonly property bool active: users + watchers > 0 && !Shale.away
+    // More words of helper/src/stats/mod.rs: drives, clients, shale, procs.
+    property string detail: ""
+    readonly property string want: users === 0 ? "" : ("fast " + detail).trim()
     onWantChanged: sampler.sendWant()
 
     property real cpu: 0
@@ -43,7 +37,7 @@ Singleton {
     // Readings per graphics card and per drive, by key.
     property var gpus: ({})
     property var traffic: ({})
-    // The last 80 s of each load, by key, one point every 2 s.
+    // The last 80 s of each load and of the memory ("ram"), by key, one point every 2 s.
     property var history: ({})
     readonly property int points: 40
     // Seconds left of a part's graph: a minute after it was last over 15 % busy.
@@ -157,7 +151,8 @@ Singleton {
         if (d.hw)
             hw = d.hw;
         const now = {}, seen = {
-            cpu: d.cpu
+            cpu: d.cpu,
+            ram: 100 * d.memUsed / Math.max(1, d.memTotal)
         };
         for (const g of d.gpus) {
             now[g.key] = g;

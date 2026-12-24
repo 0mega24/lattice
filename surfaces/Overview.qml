@@ -11,6 +11,9 @@ import qs.theme
 import qs.services
 import qs.components
 
+// Not in use: Workspaces.qml is the overview now. This and services/Snapshots.qml stay as they were until the move to the new Shale,
+// because branch `stream` changes them; then they go, and services/Spaces.qml takes the data from there.
+//
 // Full-screen overview: workspace cards on top, then every window on this
 // screen, captured individually (including windows on hidden workspaces).
 // Type to filter, arrows to choose, Enter or click to go there, Escape to

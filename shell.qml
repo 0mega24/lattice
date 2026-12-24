@@ -147,9 +147,9 @@ ShellRoot {
         function media(action: string): void {
             Media.command(action);
         }
-        // Open the dashboard on a tab, by its index in Config.dashboardTabs (0 is the first).
+        // Open the dashboard on a piece, by its index in Config.dashboardTabs (0 is the first).
         function dashboard(tab: int): void {
-            ShellState.dashTab = tab;
+            ShellState.dash = Config.dashboardTabs[tab] ?? ShellState.dash;
             if (ShellState.panel !== "dashboard")
                 ShellState.open("dashboard");
         }
@@ -171,7 +171,7 @@ ShellRoot {
         }
         function overview(): void {
             ShellState.close();
-            ShellState.overview = !ShellState.overview;
+            ShellState.toggleOverview();
         }
         function screenshot(mode: string): void {
             ShellState.screenshot(mode);
@@ -227,17 +227,17 @@ ShellRoot {
             ShellState.open("authix");
         }
         function open(): void {
-            if (ShellState.panel !== "authix")
+            if (!ShellState.shows("authix"))
                 ShellState.open("authix");
         }
         function close(): void {
-            if (ShellState.panel === "authix")
+            if (ShellState.shows("authix"))
                 ShellState.close();
         }
         // Open the page with the search field filled in.
         function search(query: string): void {
             ShellState.authixQuery = query;
-            if (ShellState.panel === "authix")
+            if (ShellState.shows("authix"))
                 ShellState.close();
             ShellState.open("authix");
         }

@@ -24,7 +24,7 @@
   { "command": "shalec", "nix": null, "required": false, "feature": "Shale control: windows, displays, keybinds (comes with Shale)" },
   { "command": "authix", "nix": null, "required": false, "feature": "authenticator panel" },
   { "command": "kdeconnect-cli", "nix": null, "required": false, "feature": "send a capture to a phone" },
-  { "command": "bd", "nix": null, "required": false, "feature": "dashboard work tab (ready tasks)" },
-  { "command": "hc", "nix": null, "required": false, "feature": "dashboard work tab (agent terminals)" },
+  { "command": "bd", "nix": null, "required": false, "feature": "work piece of the dashboard (ready tasks)" },
+  { "command": "hc", "nix": null, "required": false, "feature": "work piece of the dashboard (agent terminals)" },
   { "command": "rembg", "nix": null, "required": false, "path": "$XDG_DATA_HOME/wallmap/venv/bin/rembg", "feature": "outline wallpaper transition maps (install: scripts/wallmap install)" }
 ]
