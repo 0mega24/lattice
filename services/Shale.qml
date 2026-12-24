@@ -92,6 +92,10 @@ Singleton {
     function run(args, then) {
         stream.run(args, then);
     }
+    // See homeOf() in messages.js.
+    function homeOf(window) {
+        return Messages.homeOf(window, subspaces);
+    }
     // One of workspacesOn(). The focus stays in it when it is there. By id: two subspaces on one screen can have the
     // same name.
     function showWorkspace(workspace) {
@@ -116,9 +120,9 @@ Singleton {
         // Not live yet: the first state of a connection has the count of before. An older Shale has none.
         if (live && session.xwayland_hangs > hangs)
             xwaylandEnded();
-        if (!parts.windows)
+        if (!parts.windows && !parts.subspaces)
             return;
-        const now = Messages.summary(windows);
+        const now = Messages.summary(windows, subspaces);
         for (const part in now) {
             if (!Messages.same(now[part], root[part]))
                 root[part] = now[part];

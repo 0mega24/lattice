@@ -34,19 +34,29 @@ function changes(state, message) {
     return out;
 }
 
+// The id of the subspace whose place a window has. In a row over two monitors a window can be in view while its own subspace is on
+// the other monitor or not shown: then the one of the same workspace that its monitor shows counts. Null in the scratchpad.
+function homeOf(window, subspaces) {
+    const own = subspaces[window.subspace];
+    if (!own || own.monitor === window.monitor && (own.shown || !window.visible))
+        return window.subspace;
+    const there = subspacesOn(subspaces, window.monitor).filter(s => s.workspace === own.workspace);
+    return (there.find(s => s.shown) ?? (own.monitor === window.monitor ? own : there[0]) ?? own).id;
+}
+
 // What the bar and the desktop widgets need of the windows, so that a new title or box changes nothing there.
 // By subspace: used is "urgent" or "used", covered true with a window in it that does not float. Not by the `visible` of the
 // window, which stays true on the old workspace while a switch moves.
-function summary(windows) {
+function summary(windows, subspaces) {
     const used = {}, covered = {};
     for (const id in windows) {
-        const w = windows[id];
-        if (w.subspace === null)
+        const w = windows[id], home = homeOf(w, subspaces);
+        if (home === null)
             continue;
-        if (used[w.subspace] !== "urgent")
-            used[w.subspace] = w.flags.includes("urgent") ? "urgent" : "used";
+        if (used[home] !== "urgent")
+            used[home] = w.flags.includes("urgent") ? "urgent" : "used";
         if (!w.flags.includes("hidden") && (w.mode !== "floating" || w.fullscreen || w.maximized))
-            covered[w.subspace] = true;
+            covered[home] = true;
     }
     return { used, covered };
 }
@@ -74,7 +84,7 @@ function cardsOn(state, monitor) {
     const own = panelsOn(state.panels, state.subspaces, monitor.id), box = monitor.box;
     return Object.keys(state.cards).filter(id => {
         if (Object.keys(state.panels).length)
-            return own.includes(state.windows[id]?.subspace);
+            return id in state.windows && own.includes(homeOf(state.windows[id], state.subspaces));
         const c = state.cards[id].box, x = c.x + c.width / 2, y = c.y + c.height / 2;
         return x >= box.x && x < box.x + box.width && y >= box.y && y < box.y + box.height;
     }).map(Number);

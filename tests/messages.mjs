@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const src = readFileSync(new URL("../services/messages.js", import.meta.url), "utf8").replace(/^\.pragma.*$/m, "");
-const { cardsOn, changes, panelsOn, summary, shownOn, workspacesOn } = new Function(`${src}; return { cardsOn, changes, panelsOn, summary, shownOn, workspacesOn };`)();
+const { cardsOn, changes, homeOf, panelsOn, summary, shownOn, workspacesOn } = new Function(`${src}; return { cardsOn, changes, homeOf, panelsOn, summary, shownOn, workspacesOn };`)();
 
 const recording = name => readFileSync(new URL(name, import.meta.url), "utf8").trim().split("\n").map(JSON.parse);
 const lines = recording("exchange.jsonl");
@@ -24,7 +24,7 @@ const cases = [
     ["the scratchpad", [win({ subspace: null, monitor: null, mode: "scratch" })], { used: {}, covered: {} }]
 ];
 for (const [name, windows, want] of cases)
-    assert.deepEqual(summary(windows), want, name);
+    assert.deepEqual(summary(windows, {}), want, name);
 
 // dock.jsonl, recorded from Shale: the dock of a laptop goes, the shell goes through the workspaces, and the dock
 // comes back with a screen that no config names. What the bar of each screen has after each change: its workspaces, *
@@ -33,7 +33,7 @@ const bars = [];
 state = {};
 for (const message of recording("dock.jsonl")) {
     state = { ...state, ...changes(state, message) };
-    const { used } = summary(state.windows);
+    const { used } = summary(state.windows, state.subspaces);
     const bar = Object.values(state.monitors).sort((a, b) => a.connector < b.connector ? -1 : 1).map(monitor => {
         const cells = workspacesOn(state.subspaces, monitor.id, used).map(w => state.workspaces[w.id].name + (w.shown ? "*" : "") + (w.use ? "+" : ""));
         return [...cells, shownOn(state.subspaces, monitor.id, state.focus.subspace)?.id ?? "none"].join(" ");
@@ -79,4 +79,13 @@ const panels = { 5: { id: 5 }, 6: { id: 6 } };
 assert.deepEqual([panelsOn(panels, shut.subspaces, 1), panelsOn(panels, shut.subspaces, 2)], [[5], [6]]);
 assert.deepEqual([cardsOn({ ...open, panels }, left), cardsOn({ ...open, panels }, right)], [[7, 8], []], "a card of a small workspace stays on its screen, also past the edge");
 assert.deepEqual(changes({ ...open, panels }, { type: "patch", overview: null, panels: { 5: null, 6: null }, cards: { 7: null, 8: null } }), { overview: null, panels: {}, cards: {} });
+
+// A row over two monitors: its windows belong to subspace 1, and that on the other monitor counts for subspace 2 there.
+const row = { 1: { id: 1, workspace: 9, monitor: 1, order: 0, shown: true }, 2: { id: 2, workspace: 9, monitor: 2, order: 1, shown: true }, 3: { id: 3, workspace: 8, monitor: 2, order: 0, shown: false } };
+assert.deepEqual([win(), win({ monitor: 2 }), win({ monitor: 3 }), win({ subspace: null, monitor: null }), win({ subspace: 3, monitor: 1 })].map(w => homeOf(w, row)), [1, 2, 1, null, 3]);
+const hidden = { 1: { ...row[1], shown: false }, 2: { ...row[1], id: 2 } };
+assert.deepEqual([homeOf(win(), hidden), homeOf(win({ visible: false }), hidden), homeOf(win(), { 1: hidden[1] })], [2, 1, 1], "in view, but its own subspace is not shown");
+assert.deepEqual(summary([win({ mode: "floating" }), win({ monitor: 2 })], row), { used: { 1: "used", 2: "used" }, covered: { 2: true } });
+const across = { subspaces: row, windows: [win(), win({ monitor: 2 })], panels: { 1: {}, 2: {} }, cards: { 0: { box: left.box }, 1: { box: left.box } } };
+assert.deepEqual([cardsOn(across, left), cardsOn(across, right)], [[0], [1]], "a card of the row is on the monitor of its window");
 console.log("messages: ok");

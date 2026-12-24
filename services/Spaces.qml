@@ -46,11 +46,11 @@ Singleton {
         };
     }
     function windowsIn(space) {
-        return Object.values(Shale.windows).filter(w => space.subspaces.includes(w.subspace));
+        return Object.values(Shale.windows).filter(w => space.subspaces.includes(Shale.homeOf(w)));
     }
     function frontIn(space) {
         const own = windowsIn(space);
-        return own.find(w => w.id === last[w.subspace]) ?? own[0] ?? null;
+        return own.find(w => w.id === last[Shale.homeOf(w)]) ?? own[0] ?? null;
     }
     // {id, app, title, icon, x, y, w, h, floats, space}. The place is on its display.
     function describe(window, space) {
@@ -146,9 +146,12 @@ Singleton {
     }
     function remember() {
         const window = Shale.windows[Shale.focus.window];
-        if (window && last[window.subspace] !== window.id)
+        if (!window)
+            return;
+        const home = Shale.homeOf(window);
+        if (last[home] !== window.id)
             last = Object.assign({}, last, {
-                [window.subspace]: window.id
+                [home]: window.id
             });
     }
     Component.onCompleted: remember()
