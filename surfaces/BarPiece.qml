@@ -3,13 +3,20 @@ import qs.config
 import qs.theme
 import qs.components
 
-// One slice of the bar: glass as the island has it, cut on both sides by the one slant. On the solid bar of monocle it is a part of
+// One slice of the bar: glass as the island has it. The slant is a cut between two neighbours: a side that faces nothing is straight,
+// and the last one of the line runs off the screen, as the launcher does. On the solid bar of monocle it is a part of
 // that and shows only what is chosen or under the pointer.
 Item {
     id: root
     property bool band: false
     // Whether the module shows; the Loader follows it, so a hidden module leaves no gap.
     property bool shown: true
+    // There is nothing before it, after it; or the edge of the screen is there.
+    property bool opens: false
+    property bool closes: false
+    property bool atLeft: false
+    property bool atRight: false
+    readonly property real past: Theme.barInset + Theme.radiusBar
     property bool over: false
     property bool chosen: false
     readonly property color ground: chosen ? Colors.glassChosen : band ? Colors.alpha(Colors.glassInk, over ? 0.12 : 0) : over ? Colors.barHover : Colors.bar
@@ -19,7 +26,16 @@ Item {
     Piece {
         z: -1
         anchors.fill: parent
-        before: Theme.tanChosen
+        anchors.leftMargin: root.atLeft ? -root.past : 0
+        anchors.rightMargin: root.atRight ? -root.past : 0
+        before: root.opens || root.atLeft ? 0 : Theme.tanChosen
+        after: root.closes || root.atRight ? 0 : Theme.tanChosen
+        Behavior on before {
+            Glide {}
+        }
+        Behavior on after {
+            Glide {}
+        }
         radius: Theme.radiusBar
         color: root.fill
         Behavior on color {

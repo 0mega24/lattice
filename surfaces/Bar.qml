@@ -62,6 +62,13 @@ Item {
             power: powerC
         })
 
+    // Whether no slice that shows is before (-1) or after (1) this one of the group.
+    function last(group, index, step) {
+        for (let i = index + step; i >= 0 && i < group.count; i += step)
+            if (group.itemAt(i)?.visible)
+                return false;
+        return true;
+    }
     RowLayout {
         anchors.left: parent.left
         anchors.leftMargin: Theme.barInset
@@ -70,9 +77,24 @@ Item {
         anchors.right: centreGap.left
         spacing: Theme.barInset
         Repeater {
+            id: leftOnes
             model: root.primary ? Config.bar.left ?? [] : []
             Loader {
+                id: slot
                 required property string modelData
+                required property int index
+                Binding {
+                    target: slot.item
+                    property: "atLeft"
+                    value: root.last(leftOnes, slot.index, -1)
+                    when: slot.item?.atLeft !== undefined
+                }
+                Binding {
+                    target: slot.item
+                    property: "closes"
+                    value: root.last(leftOnes, slot.index, 1)
+                    when: slot.item?.closes !== undefined
+                }
                 sourceComponent: root.modules[modelData] ?? null
                 // "plugin:<name>" loads plugins/<name>/Bar.qml (see plugins/README.md).
                 source: modelData.startsWith("plugin:") ? Qt.resolvedUrl("../plugins/" + modelData.slice(7) + "/Bar.qml") : ""
@@ -100,10 +122,24 @@ Item {
         anchors.topMargin: root.groupY
         spacing: Theme.barInset
         Repeater {
+            id: rightOnes
             model: root.primary ? Config.bar.right ?? [] : []
             Loader {
+                id: slot
                 required property string modelData
                 required property int index
+                Binding {
+                    target: slot.item
+                    property: "opens"
+                    value: root.last(rightOnes, slot.index, -1) && !(slot.index === root.statusAt && root.out > 0)
+                    when: slot.item?.opens !== undefined
+                }
+                Binding {
+                    target: slot.item
+                    property: "atRight"
+                    value: root.last(rightOnes, slot.index, 1)
+                    when: slot.item?.atRight !== undefined
+                }
                 sourceComponent: root.modules[modelData] ?? null
                 // "plugin:<name>" loads plugins/<name>/Bar.qml (see plugins/README.md).
                 source: modelData.startsWith("plugin:") ? Qt.resolvedUrl("../plugins/" + modelData.slice(7) + "/Bar.qml") : ""
@@ -130,6 +166,9 @@ Item {
             readonly property var desktops: Shale.desktopsFor(root.screen.name)
             band: root.band
             marked: root.markJoins
+            // Alone in the middle of another display.
+            opens: !root.primary
+            closes: !root.primary
             spaces: desktops.map(d => ({
                         name: d.name,
                         active: d.letter === d.letter.toLowerCase(),
@@ -404,6 +443,9 @@ Item {
         Row {
             id: status
             property bool shown: true
+            // As a BarPiece, for its first and its last one.
+            property bool opens: false
+            property bool atRight: false
             Component.onCompleted: root.statusItem = status
             spacing: Theme.barInset
             readonly property var names: Config.barStatus.filter(n => Switches.all[n]?.sheet && (Switches.all[n].there ?? true))
@@ -425,8 +467,11 @@ Item {
                 model: status.names
                 StatusSlice {
                     required property string modelData
+                    required property int index
                     name: modelData
                     band: root.band
+                    opens: index === 0 && status.opens
+                    atRight: index === status.names.length - 1 && status.atRight
                     awake: root.out > 0
                     chosen: awake && ShellState.panel === "controls" && ShellState.section === name
                     onPressed: {

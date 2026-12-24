@@ -3,7 +3,8 @@ import qs.config
 import qs.theme
 import qs.components
 
-// One slice below the controls (ControlSheet): a sign, a name, a value at the end.
+// One line below the controls (ControlSheet): a slice with a sign and a name, and one with its value, cut from it. Beside others on one line
+// (ControlPack) it is one slice.
 Item {
     id: root
     property var panel
@@ -32,24 +33,43 @@ Item {
     visible: there
     // Beside others on one line (ControlPack).
     readonly property Item pack: parent?.parent?.packs ? parent.parent : null
+    readonly property bool first: !pack || pack.used[0] === root
+    readonly property bool last: !pack || pack.used[pack.used.length - 1] === root
+    readonly property bool valued: !pack && about !== ""
+    // The room of the value, the same in the whole list (`cut`).
+    readonly property real ends: valued ? Math.ceil(value.implicitWidth) + 28 : 0
+    property real cut: 0
+    readonly property real tail: valued ? Math.max(cut, ends) : 0
+    readonly property real gap: panel?.gap ?? 0
+    readonly property real past: panel?.past ?? 0
     // What its words need.
-    readonly property real wish: fold + 26 + Math.ceil(label.implicitWidth) + (about ? 18 + Math.ceil(value.implicitWidth) : 0) + (drops ? 32 : 0)
+    readonly property real wish: fold + 18 + Math.ceil(label.implicitWidth) + (valued ? gap + tail : about ? 16 + Math.ceil(value.implicitWidth) : 0)
     width: pack ? wish + pack.spare : parent?.width ?? 0
     height: panel?.rowTall ?? 0
     enabled: !told
-    transform: Translate {
-        x: root.panel?.lean(root) ?? 0
-    }
     opacity: enabled || told ? 1 : 0.5
 
     readonly property real fold: panel?.fold ?? 40
 
     Piece {
-        anchors.fill: parent
-        before: root.panel?.tan ?? 0
-        // Rounder, and a slice this low has no slant left to see.
-        radius: Math.min(Theme.radiusGroup, height / 4)
+        id: ground
+        width: root.valued ? root.width - root.tail - root.gap : root.width + (root.last ? root.past : 0)
+        height: parent.height
+        before: root.first ? 0 : Theme.tanChosen
+        after: root.last && !root.valued ? 0 : Theme.tanChosen
+        radius: Theme.radiusBar
         color: root.focused ? Colors.glassChosen : Colors.glass
+    }
+    Piece {
+        id: back
+        visible: root.valued
+        x: root.width - root.tail
+        width: root.tail + root.past
+        height: parent.height
+        before: Theme.tanChosen
+        after: 0
+        radius: Theme.radiusBar
+        color: ground.color
     }
     MouseArea {
         anchors.fill: parent
@@ -82,7 +102,7 @@ Item {
     KeyText {
         id: label
         x: root.fold + 2
-        width: end.x - x - 8
+        width: (root.valued ? ground.width : root.width) - x - (root.about && !root.valued ? value.implicitWidth + 24 : 8)
         height: parent.height
         words: root.words
         key: root.key
@@ -90,35 +110,31 @@ Item {
         color: Colors.glassInk
         litColor: Colors.glassBright
     }
-    Row {
-        id: end
-        x: root.width - 14 - width
+    Label {
+        id: value
+        readonly property bool goes: root.drops && root.focused
+        visible: text !== "" && !goes
+        x: root.valued ? back.x + (root.tail - width) / 2 : root.width - width - 12
         height: parent.height
-        spacing: 10
-        Label {
-            id: value
-            visible: text !== ""
-            height: parent.height
-            text: root.about
-            textFormat: Text.PlainText
-            font.pixelSize: root.letters
-            color: Colors.glassDim
-        }
-        Item {
-            visible: root.drops && root.focused
-            width: 22
-            height: parent.height
-            Icon {
-                anchors.centerIn: parent
-                name: "x"
-                size: 15
-                color: Colors.glassBright
-            }
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.dropped()
-            }
+        text: root.about
+        textFormat: Text.PlainText
+        font.pixelSize: root.letters
+        color: Colors.glassDim
+    }
+    // What is in use can be left: under the hand the value makes room for that.
+    Icon {
+        visible: value.goes
+        x: back.x + (root.tail - width) / 2
+        anchors.verticalCenter: parent.verticalCenter
+        name: "x"
+        size: 16
+        color: Colors.glassBright
+        MouseArea {
+            anchors.centerIn: parent
+            width: root.tail
+            height: root.height
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.dropped()
         }
     }
 }
