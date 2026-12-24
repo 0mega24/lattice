@@ -13,6 +13,10 @@ RowLayout {
     readonly property bool ready: Media.active !== null && Media.title !== ""
     readonly property real k: Config.textScale
     spacing: Math.round(12 * k)
+    Uses {
+        on: root.live && Config.songBars && Media.playing
+        count: by => Audio.meterUsers += by
+    }
     ClippingRectangle {
         visible: Config.songCover && Media.art !== ""
         implicitWidth: Math.round(52 * root.k)
@@ -28,7 +32,7 @@ RowLayout {
         }
     }
     MusicBars {
-        visible: Config.songBars
+        visible: Config.songBars && Audio.here
         live: visible && root.live
         Layout.preferredHeight: Math.round(30 * root.k)
         count: 9

@@ -7,13 +7,14 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Auto-hiding dock on the bottom edge: the most launched apps, then running
-// apps that are not among them. Rest the pointer on the edge to show it.
-// Off by default (Config.dock).
+// Auto-hiding dock on the bottom edge: the most launched apps, then in a piece of their own the running
+// ones that are not among them, cut from each other as the slices of the bar are. Rest the pointer on the
+// edge to show it. Off by default (Config.dock).
 PanelWindow {
     id: root
     required property var screen
     property bool open: false
+    property var over: null
 
     // Most launched first; at most Config.dockApps of them.
     readonly property var pinned: {
@@ -43,7 +44,7 @@ PanelWindow {
         left: true
         right: true
     }
-    implicitHeight: Config.dockSize + 32
+    implicitHeight: Config.dockSize + 60
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Top
@@ -86,14 +87,13 @@ PanelWindow {
         onTriggered: root.open = false
     }
 
-    Piece {
+    Item {
         id: dock
         visible: root.items.length > 0
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.open ? parent.height - height - Config.pieceGap : parent.height + 4
-        width: row.implicitWidth + 12
+        width: parts.width
         height: Config.dockSize + 12
-        color: Colors.glass
         Behavior on y {
             NumberAnimation {
                 duration: root.open ? Motion.slow1 : Motion.moderate2
@@ -102,51 +102,56 @@ PanelWindow {
             }
         }
         Row {
-            id: row
-            anchors.centerIn: parent
-            spacing: Theme.mini
+            id: parts
+            height: parent.height
+            spacing: Config.pieceGap
             Repeater {
-                model: root.items
+                model: [root.items.slice(0, root.pinned.length), root.items.slice(root.pinned.length)].filter(l => l.length)
                 Item {
-                    id: cell
+                    id: part
                     required property var modelData
-                    width: Config.dockSize
-                    height: Config.dockSize
-                    Rectangle {
+                    required property int index
+                    readonly property bool first: index === 0
+                    readonly property bool last: x + width >= parts.width - 1
+                    width: row.width + 24
+                    height: dock.height
+                    Piece {
                         anchors.fill: parent
-                        radius: Theme.radiusBar
-                        color: Colors.alpha(Colors.accent, cellMouse.containsMouse ? 0.16 : 0)
+                        before: part.first ? 0 : Theme.tanChosen
+                        after: part.last ? 0 : Theme.tanChosen
+                        radiusBefore: part.first ? Theme.radiusPiece : Theme.radiusCut
+                        radiusAfter: part.last ? Theme.radiusPiece : Theme.radiusCut
+                        color: Colors.glass
                     }
-                    AppIcon {
+                    Row {
+                        id: row
                         anchors.centerIn: parent
-                        size: Math.round(Config.dockSize * 0.68)
-                        source: Quickshell.iconPath(cell.modelData.entry?.icon ?? "", true) || Quickshell.iconPath("application-x-executable", true)
-                    }
-                    Rectangle {
-                        visible: cell.modelData.toplevel !== null
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.bottom: parent.bottom
-                        width: cell.modelData.toplevel?.activated ? 14 : 5
-                        height: 3
-                        radius: 2
-                        color: Colors.glassBright
-                    }
-                    MouseArea {
-                        id: cellMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (cell.modelData.toplevel)
-                                cell.modelData.toplevel.activate();
-                            else if (cell.modelData.entry) {
-                                Store.recordLaunch(cell.modelData.entry.id);
-                                cell.modelData.entry.execute();
-                            }
+                        spacing: Theme.mini
+                        Repeater {
+                            model: part.modelData
+                            DockApp {}
                         }
                     }
                 }
             }
+        }
+    }
+    // The name of the app under the pointer.
+    Piece {
+        readonly property var cell: root.over
+        visible: cell !== null && root.open
+        width: name.implicitWidth + 24
+        height: 28
+        radius: Theme.radiusRow
+        x: cell ? Math.max(8, Math.min(parent.width - width - 8, cell.mapToItem(null, cell.width / 2, 0).x - width / 2)) : 0
+        y: dock.y - height - Config.pieceGap
+        before: Theme.tanChosen
+        color: Colors.glass
+        Label {
+            id: name
+            anchors.centerIn: parent
+            text: root.over?.name ?? ""
+            color: Colors.glassInk
         }
     }
 }

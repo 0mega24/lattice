@@ -2,6 +2,7 @@ import QtQuick
 import qs.config
 import qs.theme
 import qs.services
+import qs.components
 
 // Upright levels that come in from the right edge: the columns of the ribbon. They stay while the pointer is over
 // them and leave a moment after it goes.
@@ -42,40 +43,45 @@ Item {
     onOpenChanged: if (open)
         leave.restart()
 
-    Row {
-        id: row
-        readonly property real wide: Math.round(Math.max(48, Config.controlsColumn) * Config.textScale)
+    Lean {
+        rise: Theme.tanChosen
+        width: row.width
         height: parent.height
-        spacing: root.gap
-        RibbonLevel {
-            panel: root
-            main: true
-            width: row.wide
-            height: row.height
-            icon: off ? "volume-x" : "volume"
-            value: Audio.volume / 100
-            off: Audio.muted
-            onMoved: v => Audio.setVolume(v)
-            onUsed: Audio.toggleMute()
-        }
-        RibbonLevel {
-            panel: root
-            visible: Brightness.available
-            width: row.wide
-            height: row.height
-            icon: "sun"
-            value: Brightness.percent / 100
-            onMoved: v => Brightness.setPercent(v)
-        }
-        RibbonLevel {
-            panel: root
-            width: row.wide
-            height: row.height
-            icon: off ? "mic-off" : "mic"
-            value: Audio.micVolume / 100
-            off: Audio.micMuted
-            onMoved: v => Audio.setMicVolume(v)
-            onUsed: Audio.toggleMic()
+        Row {
+            id: row
+            readonly property real wide: Math.round(Math.max(44, Config.controlsColumn) * Config.textScale)
+            height: parent.height
+            spacing: root.gap
+            RibbonLevel {
+                panel: root
+                main: true
+                width: row.wide
+                height: row.height
+                icon: off ? "volume-x" : "volume"
+                value: Audio.volume / 100
+                off: Audio.muted
+                onMoved: v => Audio.setVolume(v)
+                onUsed: Audio.toggleMute()
+            }
+            RibbonLevel {
+                panel: root
+                visible: Brightness.available
+                width: row.wide
+                height: row.height
+                icon: "sun"
+                value: Brightness.percent / 100
+                onMoved: v => Brightness.setPercent(v)
+            }
+            RibbonLevel {
+                panel: root
+                width: row.wide
+                height: row.height
+                icon: off ? "mic-off" : "mic"
+                value: Audio.micVolume / 100
+                off: Audio.micMuted
+                onMoved: v => Audio.setMicVolume(v)
+                onUsed: Audio.toggleMic()
+            }
         }
     }
 }

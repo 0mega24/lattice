@@ -115,7 +115,8 @@ Item {
             if (one && one.modelData !== name && one.modelData !== "window" && one.visible)
                 others += one.width + Theme.barInset;
         }
-        return centreGap.x - 2 * Theme.barInset - others;
+        // The two sides never touch the middle.
+        return centreGap.x - 2 * Theme.barInset - 28 - others;
     }
     RowLayout {
         anchors.left: parent.left

@@ -173,7 +173,6 @@
   "dash.page.processes": "processes",
   "dash.page.tasks": "agents and tasks",
   "dash.processor": "CPU",
-  "dash.storage": "storage",
   "dash.up": "uptime",
   "dash.upFor": "up {time}",
   "date.day": "d MMMM",
@@ -614,6 +613,7 @@
   "state.off": "off",
   "state.on": "on",
   "storage.free": "free",
+  "storage.freeOf": "free of {size}",
   "storage.freeOn": {
     "one": "{size} free",
     "other": "{size} free on {n} drives"

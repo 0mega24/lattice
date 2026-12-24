@@ -182,6 +182,7 @@ when the configuration is built:
 | `clockShadow` | 0 to 1 | `0.35` | The soft shadow under the big clock. 0 turns it off. |
 | `widgetOpacity` | 0 to 1 | `0` | Opacity of the background behind desktop widgets. 0 puts text right on the wallpaper. |
 | `clockDate` | `"clock"`, `"place"` | `"clock"` | Where the date appears when the big clock is on: below its digits, or in its own widget spot. |
+| `widgetStyle` | `"gauges"`, `"lines"` | `"gauges"` | How the system and storage widgets show their values: large gauges side by side, or a small table with graphs. |
 | `songPlace` | `"clock"`, `"place"` | `"clock"` | Where the current song appears when the big clock is on: below its date, or in its own widget spot. |
 | `songCover` | bool | `false` | Shows the album cover in the music widget. |
 | `songBars` | bool | `true` | Shows bars that move with the music in the music widget. |
