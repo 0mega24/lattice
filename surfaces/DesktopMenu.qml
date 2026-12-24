@@ -53,6 +53,14 @@ MenuSheet {
         }
         RibbonRow {
             panel: root
+            key: "h"
+            icon: "plus"
+            words: Tr.t("menu.shortcut")
+            enabled: !Config.fixed.includes("shortcuts")
+            onUsed: ShellState.pick("desktop")
+        }
+        RibbonRow {
+            panel: root
             key: "c"
             icon: "camera"
             words: Tr.t("menu.screenshot")

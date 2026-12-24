@@ -134,7 +134,7 @@ y = 60
 
 - All settings with their values and defaults: [docs/config.md](docs/config.md).
 - Another language, or other words: [lang/README.md](lang/README.md).
-- Your own parts of the bar: [plugins/README.md](plugins/README.md).
+- Your own parts of the bar, the launcher and the dashboard: [plugins/README.md](plugins/README.md).
 
 ## The code
 

@@ -11,6 +11,9 @@ Item {
     property real radiusBefore: radius
     property real radiusAfter: radius
     readonly property bool there: picture.status === Image.Ready
+    readonly property real wide: picture.implicitWidth
+    readonly property real tall: picture.implicitHeight
+    readonly property real shape: tall > 0 ? wide / tall : 0
     Image {
         id: picture
         visible: false

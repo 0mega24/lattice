@@ -19,6 +19,10 @@ Item {
     readonly property int letters: Math.round(Config.launcherText * Config.textScale)
     signal picked(int i)
     signal chosen(int i)
+    signal asked(int i)
+    function laneX(lane) {
+        return side + (lane - pos) * wide + body * Theme.tanChosen;
+    }
 
     readonly property int rows: Math.max(1, Math.min(most, results.length))
     readonly property int lanes: Math.ceil(results.length / rows)
@@ -130,7 +134,7 @@ Item {
                 readonly property bool on: place === root.index
                 readonly property bool keys: root.mode === "?"
                 readonly property bool sign: root.mode === ":"
-                readonly property bool words: keys || root.mode === "#" && !hit?.clip
+                readonly property bool words: keys || root.mode === "#" && !hit?.clip && !hit?.icon
                 visible: hit !== null && there > 0
                 opacity: there
                 width: root.wide
@@ -171,12 +175,22 @@ Item {
                     use: root.mode === "#" ? "code" : "words"
                     anchors.verticalCenter: parent.verticalCenter
                     x: one.keys ? root.keyWide + 8 : one.words ? 14 : 46
-                    width: one.width - x - (nth.visible ? 48 : 24)
+                    width: one.width - x - (nth.visible || badge.visible ? 48 : 24)
                     text: one.hit?.name ?? ""
                     textFormat: Text.PlainText
                     maximumLineCount: 1
                     font.pixelSize: root.letters
                     color: Colors.glassInk
+                }
+                Icon {
+                    id: badge
+                    visible: name !== "" && !nth.visible
+                    anchors.right: parent.right
+                    anchors.rightMargin: 26
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: one.hit?.badge ?? ""
+                    size: 16
+                    color: Colors.glassBright
                 }
                 Label {
                     id: nth
@@ -194,7 +208,14 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.picked(one.place)
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: m => {
+                        if (m.button === Qt.RightButton) {
+                            root.chosen(one.place);
+                            root.asked(one.place);
+                        } else
+                            root.picked(one.place);
+                    }
                 }
             }
         }

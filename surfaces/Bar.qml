@@ -173,8 +173,8 @@ Item {
                     when: slot.item?.closes !== undefined
                 }
                 sourceComponent: root.modules[modelData] ?? null
-                // "plugin:<name>" loads plugins/<name>/Bar.qml (see plugins/README.md).
-                source: modelData.startsWith("plugin:") ? Qt.resolvedUrl("../plugins/" + modelData.slice(7) + "/Bar.qml") : ""
+                // "plugin:<name>" loads Bar.qml of that plugin (see plugins/README.md).
+                source: modelData.startsWith("plugin:") ? Plugins.url(modelData, "Bar") : ""
                 // A hidden module must not leave a gap in the row.
                 visible: item?.shown ?? item?.visible ?? false
                 Layout.maximumWidth: modelData === "window" ? root.width * Config.barTitle : -1
@@ -235,8 +235,8 @@ Item {
                     when: place.item?.atRight !== undefined
                 }
                 sourceComponent: root.modules[modelData] ?? null
-                // "plugin:<name>" loads plugins/<name>/Bar.qml (see plugins/README.md).
-                source: modelData.startsWith("plugin:") ? Qt.resolvedUrl("../plugins/" + modelData.slice(7) + "/Bar.qml") : ""
+                // "plugin:<name>" loads Bar.qml of that plugin (see plugins/README.md).
+                source: modelData.startsWith("plugin:") ? Plugins.url(modelData, "Bar") : ""
                 // A hidden module must not leave a gap in the row.
                 // The pieces of the ribbon stand where these were; the rest makes room.
                 opacity: root.pieceNames.includes(modelData) || modelData === "status" ? (root.out > 0 ? 0 : 1) : Math.max(0, 1 - 3 * root.out)

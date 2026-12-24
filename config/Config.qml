@@ -66,6 +66,7 @@ Singleton {
     property var barScreens
     property var controls
     property var launcherModes
+    property int launcherPreview
     property var dashboardTabs
     property var dashboardLoads
     property bool settingsAll

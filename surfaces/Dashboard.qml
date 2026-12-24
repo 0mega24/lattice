@@ -24,7 +24,7 @@ Item {
     readonly property real past: Theme.tanChosen * high / 2 + 1.5 * Theme.radiusPiece
 
     readonly property var names: Config.dashboardTabs
-    readonly property var here: names.filter(n => n === "music" ? Media.active !== null : n === "weather" ? Weather.enabled : n === "work" ? Work.there || Config.notesFile !== "" : true)
+    readonly property var here: names.filter(n => n === "music" ? Media.active !== null : n === "weather" ? Weather.enabled : n.startsWith("plugin:") ? Plugins.url(n, "Dash") !== "" : n === "work" ? Work.there || Config.notesFile !== "" : true)
     readonly property string open: here.includes(ShellState.dash) ? ShellState.dash : here.includes("today") ? "today" : here[0] ?? ""
     onOpenChanged: chosen = null
 
@@ -37,16 +37,19 @@ Item {
             storage: [156, 206],
             work: [168, 214]
         })
+    function sizeOf(name) {
+        return sizes[name] ?? [156, 206];
+    }
     // Where each piece is: {x, w}, and how wide it is folded and open. On a narrow screen the folded ones make room, on a wide one they
     // take a part of what the open one has too much.
     readonly property var goals: {
         const folded = here.filter(n => n !== open), first = here[0], last = here[here.length - 1];
-        const sum = i => folded.reduce((a, n) => a + sizes[n][i] * k, 0);
+        const sum = i => folded.reduce((a, n) => a + sizeOf(n)[i] * k, 0);
         // The ends of the band are past the screen, and not a part of what is shared.
         const room = width - (here.length - 1) * gap, least = 600 * k, most = 1060 * k;
         const tight = Math.max(0, Math.min(1, (room - least - sum(0)) / Math.max(1, sum(1) - sum(0))));
         const more = Math.max(0, Math.min(0.35, (room - most - sum(1)) / Math.max(1, sum(1))));
-        const size = n => (sizes[n][0] + (sizes[n][1] - sizes[n][0]) * tight) * k * (1 + more);
+        const size = n => (sizeOf(n)[0] + (sizeOf(n)[1] - sizeOf(n)[0]) * tight) * k * (1 + more);
         const wide = room - folded.reduce((a, n) => a + size(n), 0);
         const found = {};
         let x = -past;

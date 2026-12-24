@@ -124,7 +124,7 @@ Item {
             Loader {
                 anchors.fill: parent
                 active: parent.visible
-                sourceComponent: content.item?.folded ?? null
+                sourceComponent: root.said?.folded ?? null
             }
             // The key of the piece, while alt is down.
             Upright {
@@ -159,12 +159,18 @@ Item {
                 id: sheet
                 anchors.fill: parent
                 active: root.open || root.wideOpen > 0
-                sourceComponent: content.item?.opened ?? null
+                sourceComponent: root.said?.opened ?? null
             }
         }
     }
     function handleKey(event) {
         return sheet.item?.handleKey?.(event) ?? false;
+    }
+    readonly property Item said: plugged.item ?? content.item
+    // The piece of a plugin.
+    Loader {
+        id: plugged
+        source: root.name.startsWith("plugin:") ? Plugins.url(root.name, "Dash") : ""
     }
     // What is said, apart from where: an item with the components `folded` and `opened`.
     Loader {

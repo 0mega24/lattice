@@ -13,7 +13,7 @@ Rectangle {
         id: text
         anchors.centerIn: parent
         text: "hello"
-        mono: true
+        use: "code"
         font.pixelSize: Theme.textBar
     }
 }

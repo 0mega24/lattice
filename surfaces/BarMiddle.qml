@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.theme
+import qs.services
 
 // Modules of the bar in its middle: all of them on a display without the island, else those on one side of it.
 Row {
@@ -31,8 +32,8 @@ Row {
                 when: slot.item?.closes !== undefined
             }
             sourceComponent: root.bar.modules[modelData] ?? null
-            // "plugin:<name>" loads plugins/<name>/Bar.qml (see plugins/README.md).
-            source: modelData.startsWith("plugin:") ? Qt.resolvedUrl("../plugins/" + modelData.slice(7) + "/Bar.qml") : ""
+            // "plugin:<name>" loads Bar.qml of that plugin (see plugins/README.md).
+            source: modelData.startsWith("plugin:") ? Plugins.url(modelData, "Bar") : ""
             // A hidden module must not leave a gap in the row.
             visible: item?.shown ?? item?.visible ?? false
         }

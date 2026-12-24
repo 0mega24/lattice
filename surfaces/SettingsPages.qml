@@ -44,9 +44,12 @@ Item {
             g.rows.push(...(after[g.id] ?? []));
         for (const s of Config.schema.filter(s => s.section === section && s.type === "list" && shows(s)))
             // Beside the group it belongs to.
-            all.splice(all.reduce((at, g, i) => g.id === s.group || g.of === s.group ? i + 1 : at, all.length), 0, Object.assign(list(s), {
+            all.splice(all.reduce((at, g, i) => g.id === s.group || g.of === s.group ? i + 1 : at, all.length), 0, Object.assign(list(plugged(s)), {
                 of: s.group
             }));
+        const dock = all.findIndex(g => g.id === "dock");
+        if (section === "appearance" && dock >= 0 && Config.dock)
+            all.splice(dock + 1, 0, docked());
         return section === "displays" ? screens() : section === "keys" ? binds() : all.filter(g => g.rows.length);
     }
     // Every row of every section that has the words, those of `near` first.
@@ -158,6 +161,28 @@ Item {
                     })[key] : null,
             save: text => set(text)
         });
+    }
+
+    // The names of plugins are choices too.
+    function plugged(s) {
+        return s.plugins ? Object.assign({}, s, {
+            choices: s.choices.concat(Plugins.choices(s.key === "launcherModes" ? "Launcher" : "Dash", Config[s.key]))
+        }) : s;
+    }
+    // The apps of the dock: the pinned ones, those that are there because they are used most, and a way to more.
+    function docked() {
+        const own = DockApps.pinned, often = DockApps.often, spec = Config.schema.find(s => s.key === "dockPinned");
+        const made = list(Object.assign({}, spec, {
+            label: Tr.t("dock.apps"),
+            choices: own.concat(often).map(e => [e.id, e.name])
+        }));
+        made.rows.forEach((r, i) => {
+            r.help = i < own.length ? Tr.t("dock.pinned.help") : Tr.t("dock.often.help");
+        });
+        made.rows.push(act("dockAdd", "", Tr.t("dock.add"), Tr.t("dock.add.help"), () => ShellState.pick("dock"), {
+            can: () => !DockApps.fixed
+        }));
+        return made;
     }
 
     // A list with choices: a row for each, the chosen ones first, in their order.
