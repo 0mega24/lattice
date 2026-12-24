@@ -27,8 +27,9 @@ Singleton {
                 error_count: 0
             }
         })
-    // Shale's own Overview: null while it is closed, and then there are no cards.
+    // Shale's own Overview: null while it is closed, and then there are no cards and no small workspaces (panels).
     property var overview: null
+    property var panels: ({})
     property var cards: ({})
     // See summary() in messages.js.
     property var used: ({})
@@ -56,9 +57,12 @@ Singleton {
     function workspacesOn(connector) {
         return Messages.workspacesOn(subspaces, screenFor(connector)?.id, used);
     }
+    function panelsOn(connector) {
+        return Messages.panelsOn(panels, subspaces, screenFor(connector)?.id);
+    }
     function cardsOn(connector) {
         const screen = screenFor(connector);
-        return screen ? Messages.cardsIn(cards, screen.box) : [];
+        return screen ? Messages.cardsOn(root, screen) : [];
     }
     function coveredOn(connector) {
         return covered[screenFor(connector)?.id] ?? false;

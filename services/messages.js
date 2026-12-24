@@ -3,7 +3,7 @@
 // tests/messages.mjs.
 
 // In the order in which they are set: what a card moves by (overview.move) is there before its new box.
-const kinds = ["monitors", "workspaces", "subspaces", "windows", "focus", "session", "overview", "cards"];
+const kinds = ["monitors", "workspaces", "subspaces", "windows", "focus", "session", "overview", "panels", "cards"];
 const single = ["focus", "session", "overview"];
 
 function same(a, b) {
@@ -60,10 +60,19 @@ function shownOn(subspaces, monitor, focused) {
     return shown.find(s => s.id === focused) ?? shown[0] ?? null;
 }
 
-// The ids of the cards of the open Overview with their middle in this box.
-function cardsIn(cards, box) {
-    return Object.keys(cards).filter(id => {
-        const c = cards[id].box, x = c.x + c.width / 2, y = c.y + c.height / 2;
+// The ids of the small workspaces (panels) of a monitor in the open Overview.
+function panelsOn(panels, subspaces, monitor) {
+    return Object.keys(panels).filter(id => subspaces[id]?.monitor === monitor).map(Number);
+}
+
+// The ids of the cards of a monitor in the open Overview: those of its small workspaces, which can be past its edge
+// and over the next monitor. With none, those with their middle on it.
+function cardsOn(state, monitor) {
+    const own = panelsOn(state.panels, state.subspaces, monitor.id), box = monitor.box;
+    return Object.keys(state.cards).filter(id => {
+        if (Object.keys(state.panels).length)
+            return own.includes(state.windows[id]?.subspace);
+        const c = state.cards[id].box, x = c.x + c.width / 2, y = c.y + c.height / 2;
         return x >= box.x && x < box.x + box.width && y >= box.y && y < box.y + box.height;
     }).map(Number);
 }
