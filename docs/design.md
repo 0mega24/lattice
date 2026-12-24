@@ -25,7 +25,7 @@ A new part has to pass all of them.
    around them is a slice, an icon or one quiet line.
 2. **The thing itself is the interface.** Pictures, icons and digits carry the part. Few words; no line explains the tool.
 3. **Glass only where it is needed.** Words over live windows stand on a piece of glass: the terminal's dark tone at 40 %
-   (`launcherGlass`; 56 % for the bands, `bandGlass`; 76 % over one full window, `glassSolid`) over a blur of the windows really below (`glassShows`, `glassBlur`). Where the screen has stepped back,
+   (`launcherGlass`; 56 % for the panels, `panelOpacity`, which the others follow; 76 % over one full window, `glassSolid`) over a blur of the windows really below (`glassShows`, `glassBlur`). Where the screen has stepped back,
    blurred (lock) or dimmed (screenshot tool), words stand on it plainly.
 4. **No outlines, no shade over a picture,** no gradient either. A gap, a tone and size set things apart. The one line
    allowed is the white frame around a part of a picture (edit in the picker, the selection of a screenshot).

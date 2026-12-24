@@ -79,7 +79,7 @@ Singleton {
     // Light glass over dark windows turns gray: it is denser.
     readonly property color glass: alpha(raised, light ? (1 + Config.launcherGlass) / 2 : Config.launcherGlass)
     // The bands the bar opens into: more words on them than on the launcher.
-    readonly property color glassBand: alpha(raised, light ? (1 + Config.bandGlass) / 2 : Config.bandGlass)
+    readonly property color glassBand: alpha(raised, light ? (1 + Config.panelOpacity) / 2 : Config.panelOpacity)
     // What lies over the screen when it steps back behind a part: dark in both looks.
     readonly property color veil: shade(glassSat, 0.05)
     // Over one full window it is denser: the page below may be white.

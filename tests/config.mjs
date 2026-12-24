@@ -11,7 +11,7 @@ const load = (f, names) => new Function(`${read(f).replace(/^\.pragma.*$/m, "")}
 const schema = JSON.parse(read("data/settings.json"));
 const tools = JSON.parse(read("data/tools.json")).map(t => t.command);
 const { icons } = load("components/icons.js", "icons");
-const { layer, changes, valid, fixedKeys } = load("config/layers.js", "layer, changes, valid, fixedKeys");
+const { layer, changes, valid, fixedKeys, standard } = load("config/layers.js", "layer, changes, valid, fixedKeys, standard");
 
 // The schema.
 const types = ["bool", "number", "choice", "text", "path", "object", "list"];
@@ -25,6 +25,8 @@ for (const s of schema) {
     if (s.when)
         for (const [key, value] of s.when.split("|").map(w => w.split("=")))
             assert.equal(byKey[key]?.type, value === undefined ? "bool" : "text", `${s.key}: when ${key} is not a setting that can be asked`);
+    if (s.follows)
+        assert.ok([s, byKey[s.follows]].every(o => o?.type === "number" && o.min === 0 && o.max === 1 && o.default > 0 && o.default < 1) && !byKey[s.follows].follows, `${s.key}: can not follow ${s.follows}`);
     if (s.needs)
         assert.ok(tools.includes(s.needs), `${s.key}: needs ${s.needs} is not in data/tools.json`);
     if (!s.section)
@@ -54,6 +56,17 @@ assert.deepEqual(values, { on: true, n: 7, pick: "a", dir: "/home/u/y", bar: { l
 // config.toml keeps only what differs from the base.
 assert.deepEqual(changes(spec, values, base), { on: true, dir: "/home/u/y" });
 assert.deepEqual(changes(spec, base, base), {});
+
+// A setting that follows another: its default at the other's default, 0 and 1 at the ends, its own value when it has one.
+const led = [{ key: "all", type: "number", default: 0.56, min: 0, max: 1 }, { key: "bar", type: "number", default: 0.82, min: 0, max: 1, follows: "all" }];
+assert.deepEqual(layer(led, ""), { all: 0.56, bar: 0.82 });
+assert.deepEqual([0, 0.5, 1].map(all => layer(led, "", {}, { all }).bar), [0, 0.79, 1]);
+assert.equal(layer(led, "", { bar: 0.3 }, { all: 0.5 }).bar, 0.3);
+// What only follows is not written to config.toml.
+for (const user of [{ all: 0.5 }, { all: 0.5, bar: 0.5 }]) {
+    const now = layer(led, "", {}, user);
+    assert.deepEqual(changes(led, now, standard(led, "", {}, now), [], user), user);
+}
 
 // fixed.toml wins over config.toml. Saving keeps what config.toml held for a fixed setting, so the
 // user's own value is back when the setting is no longer fixed.

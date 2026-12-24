@@ -145,7 +145,8 @@ when the configuration is built:
 | `fontKeyWeight` | 300 to 1000 | `640` | How bold keys are, from 300 to 1000. |
 | `fontCodeWeight` | 300 to 1000 | `400` | How bold code and one-time codes are, from 300 to 1000. |
 | `wallpaperDirectory` | path | `"~/Pictures"` | The folder the wallpaper picker shows. |
-| `barOpacity` | 0 to 1 | `0.82` | Opacity of the floating bar groups and the island. 0 leaves only the blur. |
+| `panelOpacity` | 0 to 1 | `0.56` | How see-through everything is: panels take this value, and the bar, launcher, island and dock follow it, each a little lighter or denser. 0 leaves only the blur, 1 is solid. In light mode, surfaces stay denser. |
+| `barOpacity` | 0 to 1 | `0.82` | Opacity of the floating bar groups. It follows Opacity until you set it. 0 leaves only the blur. |
 | `barStyle` | `"auto"`, `"float"`, `"band"` | `"auto"` | Floating: separate groups. Full width: one edge-to-edge bar. Auto: full width while Shale's monocle layout is on. |
 | `barSolid` | 0 to 1 | `1` | Opacity of the full-width bar, in monocle and where it auto-hides. 1 is fully opaque. |
 | `barHide` | `"monocle"`, `"side"` | `[]` | Where the bar stays hidden until the pointer reaches the top edge. It hides again after the hide delay. |
@@ -202,9 +203,8 @@ when the configuration is built:
 | `pickerGap` | 0 to 400 | `48` | Space between the picker and the right edge of the screen. |
 | `wallpaperGlide` | 0 to 4000 | `900` | How long the wallpaper takes to pan and zoom to the crop saved in the picker. 0 is instant. |
 | `pickerLean` | bool | `true` | Captions below the selected wallpaper slant with its tile. When off, they stay level. |
-| `launcherGlass` | 0.2 to 1 | `0.4` | Background opacity of the launcher and the wallpaper picker captions. The blur shows through the rest. In light mode, the effect is halved. |
-| `bandGlass` | 0.2 to 1 | `0.56` | Background opacity of what the bar opens (control center, dashboard, overview) and of Settings. |
-| `glassSolid` | 0.2 to 1 | `0.76` | Background opacity when one window fills the screen (monocle), where the window behind may be white. |
+| `launcherGlass` | 0 to 1 | `0.4` | Background opacity of the launcher, island, dock, pop-ups, on-screen keyboard and wallpaper picker. It follows Opacity until you set it. |
+| `glassSolid` | 0 to 1 | `0.76` | Background opacity of panels when one window fills the screen (monocle), where the window behind may be white. Never less than Opacity. It follows Opacity until you set it. |
 | `launcherBlur` | bool | `true` | Blurs what is behind the launcher. When off, windows stay sharp, so raise launcher opacity. |
 | `glassShows` | `"windows"`, `"wallpaper"` | `"windows"` | What the bar, panels, launcher and dock blur: the windows behind them, or only the wallpaper. |
 | `glassBlur` | 0 to 10 | `3` | How strongly the bar, panels, launcher and dock blur what's behind them, up to Shale's blur.strength (10 matches it). Needs a Shale with the blur_strength rule; older versions use their own strength. |
