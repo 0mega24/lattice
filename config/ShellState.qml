@@ -6,7 +6,7 @@ import Quickshell
 Singleton {
     id: root
 
-    // controls (the ribbon, see `sections`), launcher, polkit, keys, dashboard, settings, desktop, wallpapers, widgets
+    // controls (the ribbon, see `sections`), launcher, polkit, dashboard, settings, desktop, wallpapers, widgets
     property string panel: ""
     property var screen: null
     property var focusedScreen: null
@@ -34,6 +34,16 @@ Singleton {
     // The tray item whose menu the tray panel shows.
     property var trayItem: null
     property int settingsTab: 0
+    // Settings open with the cursor in the words to find.
+    property bool settingsFind: false
+    // The keys are a section of the settings.
+    function keysToo(name) {
+        if (name !== "keys")
+            return name;
+        settingsTab = 4;
+        settingsFind = true;
+        return "settings";
+    }
     // Full-screen workspace and window overview.
     property bool overview: false
     readonly property bool wallpapers: panel === "wallpapers"
@@ -75,6 +85,11 @@ Singleton {
     }
     function open(name, s, rect) {
         const target = screenOr(s);
+        // From another section to the keys, not closed.
+        const turns = name === "keys" && panel === "settings" && settingsTab !== 4 && sameScreen(screen, target);
+        name = keysToo(name);
+        if (turns)
+            return;
         const part = sections[name];
         if (part) {
             name = "controls";
@@ -98,6 +113,7 @@ Singleton {
     }
     // Moves to a related page without closing, keeping the origin.
     function go(name) {
+        name = keysToo(name);
         if (sections[name])
             section = sections[name];
         panel = sections[name] ? "controls" : name;

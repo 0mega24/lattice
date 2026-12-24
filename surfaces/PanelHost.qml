@@ -19,13 +19,12 @@ Item {
     readonly property var components: ({
             controls: controlsC,
             polkit: polkitC,
-            keys: keysC,
             dashboard: dashboardC,
             settings: settingsC,
             desktop: desktopC,
             wallpapers: wallpapersC
         })
-    readonly property var floating: ["polkit", "keys", "settings"]
+    readonly property var floating: ["polkit"]
 
     readonly property real contentW: loader.item?.implicitWidth ?? 0
     readonly property real contentH: loader.item?.implicitHeight ?? 0
@@ -42,17 +41,19 @@ Item {
     readonly property real out: loose ? t : 0
     readonly property real reach: loose ? loader.item?.start ?? width : width
     property Item bar
-    readonly property bool bare: atEdge || loose
+    // Its pieces come out of the edges of the screen, and it draws them itself.
+    readonly property bool whole: shown === "settings"
+    readonly property bool bare: atEdge || loose || whole
     // The desktop menu opens at the pointer, kept on screen.
     readonly property bool atPointer: shown === "desktop"
-    readonly property real wantX: atEdge ? width - contentW : loose ? 0 : atPointer ? Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, ShellState.origin.x)) : isFloating ? (width - contentW) / 2 : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
+    readonly property real wantX: atEdge ? width - contentW : loose || whole ? 0 : atPointer ? Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, ShellState.origin.x)) : isFloating ? (width - contentW) / 2 : Math.max(Theme.barInset, Math.min(width - contentW - Theme.barInset, anchorX - contentW / 2))
     readonly property real wantY: bare ? 0 : atPointer ? Math.max(Theme.barHeight + Theme.barInset, Math.min(height - contentH - Theme.barInset, ShellState.origin.y)) : isFloating ? (height - contentH) / 2 : Theme.barHeight + Theme.barInset
     property real targetX: wantX
     property real targetY: wantY
     property real targetW: contentW
     property real targetH: contentH
     // A panel opened by a key has no control: it grows from a line at its own top.
-    readonly property rect originRect: loose ? Qt.rect(wantX, wantY, contentW, contentH) : atEdge ? Qt.rect(width, wantY, contentW, contentH) : ShellState.origin.width > 0 ? ShellState.origin : Qt.rect(wantX + contentW / 2 - 40, wantY, 80, 2)
+    readonly property rect originRect: loose || whole ? Qt.rect(wantX, wantY, contentW, contentH) : atEdge ? Qt.rect(width, wantY, contentW, contentH) : ShellState.origin.width > 0 ? ShellState.origin : Qt.rect(wantX + contentW / 2 - 40, wantY, 80, 2)
 
     Behavior on targetX {
         enabled: root.t === 1
@@ -120,7 +121,7 @@ Item {
             target: root
             property: "t"
             to: 0
-            duration: root.loose ? Motion.slow1 : Motion.fast2 + 40
+            duration: root.loose ? Motion.slow1 : root.whole ? Motion.moderate2 : Motion.fast2 + 40
             easing.type: Easing.BezierSpline
             easing.bezierCurve: root.loose ? Motion.expressive : Motion.exit
         }
@@ -152,11 +153,11 @@ Item {
         color: root.bare ? "transparent" : Colors.panel
         // The ribbon opens its picture to the left, out of its own width.
         clip: !root.bare
-        opacity: root.loose ? 1 : Math.min(1, root.t * 4)
+        opacity: root.loose || root.whole ? 1 : Math.min(1, root.t * 4)
         // Clicks inside the panel must not reach the outside-click catcher.
         MouseArea {
             anchors.fill: parent
-            enabled: !root.loose
+            enabled: !root.loose && !root.whole
         }
         Loader {
             id: loader
@@ -184,12 +185,14 @@ Item {
         PolkitPanel {}
     }
     Component {
-        id: keysC
-        KeysPanel {}
-    }
-    Component {
         id: settingsC
-        Settings {}
+        Settings {
+            implicitWidth: root.width
+            implicitHeight: root.height
+            height: root.height
+            shown: root.t
+            band: root.bar?.band ?? false
+        }
     }
     Component {
         id: desktopC

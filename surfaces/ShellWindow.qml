@@ -248,7 +248,7 @@ Scope {
                 panel: scope.wide ? "" : scope.panel
                 bar: bar
                 // The ribbons cover the bar too.
-                z: atEdge || loose ? 1 : 0
+                z: bare ? 1 : 0
             }
             EdgeLevels {
                 id: edge
