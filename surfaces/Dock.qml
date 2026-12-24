@@ -86,17 +86,17 @@ PanelWindow {
         onTriggered: root.open = false
     }
 
-    Rectangle {
+    Piece {
         id: dock
+        visible: root.items.length > 0
         anchors.horizontalCenter: parent.horizontalCenter
-        y: root.open ? parent.height - height - Theme.barInset * 2 : parent.height + 4
-        width: row.implicitWidth + 2 * Theme.gap
+        y: root.open ? parent.height - height - Config.pieceGap : parent.height + 4
+        width: row.implicitWidth + 12
         height: Config.dockSize + 12
-        radius: Theme.radiusPanel + 4
-        color: Colors.bar
+        color: Colors.glass
         Behavior on y {
             NumberAnimation {
-                duration: Motion.moderate2
+                duration: root.open ? Motion.slow1 : Motion.moderate2
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: root.open ? Motion.enter : Motion.exit
             }
@@ -114,8 +114,8 @@ PanelWindow {
                     height: Config.dockSize
                     Rectangle {
                         anchors.fill: parent
-                        radius: Theme.radiusRow
-                        color: cellMouse.containsMouse ? Colors.barHover : "transparent"
+                        radius: Theme.radiusBar
+                        color: Colors.alpha(Colors.accent, cellMouse.containsMouse ? 0.16 : 0)
                     }
                     AppIcon {
                         anchors.centerIn: parent
@@ -129,7 +129,7 @@ PanelWindow {
                         width: cell.modelData.toplevel?.activated ? 14 : 5
                         height: 3
                         radius: 2
-                        color: Colors.accent
+                        color: Colors.glassBright
                     }
                     MouseArea {
                         id: cellMouse
