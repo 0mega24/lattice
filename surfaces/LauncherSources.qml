@@ -160,7 +160,7 @@ Item {
     function windows() {
         // A window in the scratchpad takes no focus by its id.
         return Object.values(Shale.windows).filter(w => w.mode !== "scratch" && (!words || matches(`${w.title} ${w.app_id}`))).map(w => {
-            const entry = DesktopEntries.heuristicLookup(w.app_id), app = entry?.name ?? w.app_id, title = Shale.titleOf(w);
+            const entry = Spaces.entryOf(w.app_id), app = entry?.name ?? w.app_id, title = Shale.titleOf(w);
             return {
                 name: title || app,
                 note: app,

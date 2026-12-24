@@ -11,7 +11,7 @@ import qs.components
 MenuSheet {
     id: root
     readonly property var entry: ShellState.dockItem?.entry ?? null
-    readonly property var windows: ToplevelManager.toplevels.values.filter(t => entry ? DesktopEntries.heuristicLookup(t.appId)?.id === entry.id : ShellState.dockItem !== null && t === ShellState.dockItem.toplevel)
+    readonly property var windows: ToplevelManager.toplevels.values.filter(t => entry ? Spaces.entryOf(t.appId)?.id === entry.id : ShellState.dockItem !== null && t === ShellState.dockItem.toplevel)
     readonly property bool pinned: entry !== null && DockApps.has(entry.id)
     Column {
         width: parent.width

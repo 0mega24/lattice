@@ -1,7 +1,7 @@
 // The store (services/Shale.qml) in a real Quickshell, against a Shale that this test plays: refused, dropped in
 // the middle of a line, back with another state.
 import { spawn } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -46,11 +46,14 @@ const session = { locked: false, idle: null, chord: null, config: { loads: 1, er
 const full = { type: "full", revision: 1, monitors: { 1: monitor }, workspaces: {}, subspaces: { 2: subspace }, windows: { 7: win }, focus: { window: 7, monitor: 1, subspace: 2 } };
 
 mkdirSync(join(dir, "services"));
-for (const file of ["Shale.qml", "Stream.qml", "messages.js", "GlassRule.qml"])
+for (const file of ["Shale.qml", "Spaces.qml", "Stream.qml", "messages.js", "GlassRule.qml"])
     cpSync(join(repo, "services", file), join(dir, "services", file));
 cpSync(join(repo, "tests/shale"), dir, { recursive: true });
+// The only program that is installed. It names no StartupWMClass, as most do.
+mkdirSync(join(dir, "applications"));
+writeFileSync(join(dir, "applications/mixer.desktop"), "[Desktop Entry]\nType=Application\nName=Volume Control\nExec=true\n");
 // No Shale yet: the first connection is refused.
-const qs = spawn(join(repo, "scripts/qs"), ["-p", dir], { env: { ...process.env, SHALE_STREAM: path, XDG_RUNTIME_DIR: dir, XDG_CACHE_HOME: dir, QT_QPA_PLATFORM: "offscreen" } });
+const qs = spawn(join(repo, "scripts/qs"), ["-p", dir], { env: { ...process.env, SHALE_STREAM: path, XDG_RUNTIME_DIR: dir, XDG_CACHE_HOME: dir, XDG_DATA_HOME: dir, XDG_DATA_DIRS: dir, QT_QPA_PLATFORM: "offscreen" } });
 const log = [];
 const loaded = new Promise(resolve => {
     for (const out of [qs.stdout, qs.stderr])
@@ -94,6 +97,13 @@ try {
         const now = { ...win, title: "bank", private: hidden };
         assert.deepEqual(await changes({ type: "patch", windows: { 7: now } }), { windows: { 7: now }, written });
     }
+    // The name of a program. Quickshell reads the desktop files by itself, so the first answers can be without them.
+    const called = async (app_id, n) => (await changes({ type: "patch", windows: { 7: { ...win, app_id, title: `called ${n}` } } })).called;
+    for (let n = 0; await called("mixer", n) !== "Volume Control"; n++) {
+        assert.ok(n < 100, "the desktop file is not read");
+        await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    assert.deepEqual([await called("other", 0), await called("", 0)], ["other", ""]);
     // A patch that repeats what is there.
     assert.deepEqual(await changes({ type: "patch", revision: 3, subspaces: { 2: subspace } }), {});
     assert.deepEqual(await changes({ type: "patch", revision: 4, windows: { 7: null } }), { windows: {}, used: {}, covered: {} });

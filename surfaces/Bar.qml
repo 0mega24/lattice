@@ -324,7 +324,7 @@ Item {
             // The window in front on this display.
             readonly property var front: Spaces.frontOn(root.output)
             band: root.band
-            name: front ? Spaces.nameOf(front.app) : ""
+            name: front ? Spaces.nameOf(front.app) || Spaces.titleOf(front) : ""
             title: Spaces.titleOf(front)
             shown: front !== null && root.width > 1000 && most > 70
             most: Math.min(root.width * Config.barTitle, root.roomFor("window"))

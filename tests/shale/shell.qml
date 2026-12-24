@@ -24,6 +24,8 @@ ShellRoot {
             if ("private" in (Shale.windows[7] ?? {}))
                 root.say("written", Shale.titleOf(Shale.windows[7]));
             const title = Shale.windows[7]?.title ?? "";
+            if (title.startsWith("called "))
+                root.say("called", Spaces.nameOf(Shale.windows[7].app_id));
             if (title.startsWith("run "))
                 Shale.run(title.slice(4).split(" "), answer => root.say("answer", answer));
             if (title.startsWith("blur ")) {

@@ -71,8 +71,12 @@ Singleton {
     function titleOf(window) {
         return window ? window.title || nameOf(window.app) : "";
     }
+    // The desktop file of a program. A window can have no app id (GLFW on Wayland), and for "" the lookup finds any file.
+    function entryOf(app) {
+        return app ? DesktopEntries.heuristicLookup(app) : null;
+    }
     function iconOf(app) {
-        return Quickshell.iconPath(DesktopEntries.heuristicLookup(app)?.icon ?? "", true);
+        return Quickshell.iconPath(entryOf(app)?.icon ?? "", true);
     }
     // The icon a program names, "" when there is none: Qt draws a chequered square for those. A folder that the program brings
     // (?path=) counts only for a name the theme does not have, and only if the file is there.
@@ -113,7 +117,7 @@ Singleton {
         }
     }
     function nameOf(app) {
-        return DesktopEntries.heuristicLookup(app)?.name || app;
+        return entryOf(app)?.name || app;
     }
     // The workspace that comes next on a display: it counts as the active one until Shale has it, and at most a second.
     property var aimed: null

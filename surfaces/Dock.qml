@@ -55,11 +55,11 @@ PanelWindow {
     readonly property var items: {
         const out = pinned.map(entry => ({
                     entry,
-                    toplevel: running.find(t => DesktopEntries.heuristicLookup(t.appId)?.id === entry.id) ?? null
+                    toplevel: running.find(t => Spaces.entryOf(t.appId)?.id === entry.id) ?? null
                 }));
         for (const t of running) {
-            const entry = DesktopEntries.heuristicLookup(t.appId);
-            if (!out.some(i => i.entry?.id === entry?.id))
+            const entry = Spaces.entryOf(t.appId);
+            if (!entry || !out.some(i => i.entry?.id === entry?.id))
                 out.push({
                     entry,
                     toplevel: t
