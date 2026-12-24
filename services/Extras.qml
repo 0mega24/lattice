@@ -19,6 +19,8 @@ Singleton {
     // power-profiles-daemon owns this bus name while it runs.
     property bool hasPowerProfiles: false
     property bool keyboard: false
+    // What it takes of the foot of the screen.
+    readonly property int keyboardTall: 268 + Config.pieceGap
     property bool screensOff: false
 
     Process {

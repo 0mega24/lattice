@@ -6,6 +6,7 @@ import qs.config
 import qs.theme
 import qs.services
 import qs.components
+import "../components/apart.js" as Apart
 
 // The last capture, in a corner for a while: two slices, as the dock and the ribbon have them. The left one is the picture, the right one
 // says what became of it and has what can be done with it, over a line for the time left. It takes the keyboard only if it
@@ -33,11 +34,39 @@ PanelWindow {
         left: west
         right: !west
     }
+    // Its corner, or the nearest place to it that nothing else has.
+    readonly property var at: {
+        const s = screen, gap = Config.launcherGap, x = west ? gap : s.width - gap - implicitWidth, y = low ? s.height - gap - implicitHeight : gap;
+        return Apart.apart({
+            x,
+            y,
+            w: implicitWidth,
+            h: implicitHeight
+        }, Cover.on(s.name), {
+            x: Config.pieceGap,
+            y: Theme.barHeight + Config.pieceGap,
+            w: s.width - 2 * Config.pieceGap,
+            h: s.height - Theme.barHeight - 2 * Config.pieceGap
+        }, Config.pieceGap);
+    }
+    Binding {
+        target: Cover
+        property: "card"
+        value: win.open ? {
+            screen: win.screen.name,
+            box: {
+                x: win.at.x,
+                y: win.at.y,
+                w: win.implicitWidth,
+                h: win.implicitHeight
+            }
+        } : null
+    }
     margins {
-        top: Config.launcherGap
-        bottom: Config.launcherGap
-        left: Config.launcherGap
-        right: Config.launcherGap
+        top: at.y
+        bottom: screen.height - at.y - implicitHeight
+        left: at.x
+        right: screen.width - at.x - implicitWidth
     }
     readonly property int margin: 8
     readonly property int headTall: Math.round(38 * Config.textScale)

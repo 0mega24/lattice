@@ -13,7 +13,15 @@ import qs.components
 PanelWindow {
     id: root
     property bool hovered: false
-    readonly property bool open: hovered || ShellState.panel === "dock" && ShellState.sameScreen(ShellState.screen, screen) || carried !== null
+    // Only when nothing else is open: it would show from behind that.
+    readonly property bool alone: !(ShellState.overview || Extras.keyboard) && (ShellState.panel === "" || ShellState.panel === "dock" || !ShellState.sameScreen(ShellState.screen, screen))
+    readonly property bool open: alone && (hovered || ShellState.panel === "dock" && ShellState.sameScreen(ShellState.screen, screen) || carried !== null)
+    Covers {
+        name: "dock"
+        screen: root.screen
+        on: root.visible && root.open && root.items.length > 0
+        area: Qt.rect(dock.x, (root.screen?.height ?? 0) - dock.height - Config.pieceGap, dock.width, dock.height)
+    }
     property var over: null
     // The app that is dragged: {id, icon, x, y}, and the place it would go to: a number, or -1 above the dock, which unpins it.
     property var carried: null
@@ -201,7 +209,7 @@ PanelWindow {
     // The name of the app under the pointer.
     Piece {
         readonly property var cell: root.over
-        visible: cell !== null && root.open && root.carried === null
+        visible: cell !== null && root.open && root.carried === null && ShellState.panel !== "dock"
         width: name.implicitWidth + 24
         height: 28
         radius: Theme.radiusRow

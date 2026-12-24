@@ -103,6 +103,7 @@ Item {
         delayed: true
     }
     // Where each piece of the ribbon is: {y, h}.
+    readonly property rect covers: Qt.rect(start - over, 0, alone ? wide + 2 * over : width - start + over, alone ? Math.max(0, ...Object.values(goals).map(g => g.y + g.h)) : height)
     readonly property var goals: {
         if (alone)
             return [

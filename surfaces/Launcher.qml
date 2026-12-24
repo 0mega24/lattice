@@ -3,6 +3,8 @@ import Quickshell
 import Quickshell.Wayland
 import qs.config
 import qs.theme
+import qs.services
+import qs.components
 
 // The launcher: one line at the bottom of the main screen, see-through to a blur of what is below it. What does
 // not fit a line rises out of it as a sheet of slanted columns. ShellWindow keeps this window until `gone`.
@@ -57,11 +59,24 @@ PanelWindow {
         anchors.fill: parent
         onClicked: ShellState.close()
     }
+    Covers {
+        name: "launcher"
+        screen: root.screen
+        on: root.asked
+        area: Qt.rect(0, line.height - line.reach, root.width, line.reach)
+    }
+    Covers {
+        name: "peek"
+        screen: root.screen
+        on: root.asked && line.peek.width > 0
+        area: line.peek
+    }
     LauncherLine {
         id: line
         // From one side of the screen to the other, off its bottom.
         anchors.fill: parent
-        anchors.bottomMargin: Config.launcherGap
+        // Above the keyboard on the screen.
+        anchors.bottomMargin: Config.launcherGap + (Extras.keyboard ? Extras.keyboardTall : 0)
         open: 0
     }
 }

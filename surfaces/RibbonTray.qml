@@ -23,6 +23,12 @@ Column {
     }
     onItemChanged: path = []
     Component.onDestruction: ShellState.trayItem = null
+    // A sign for the usual entries whose icon is not in the theme here.
+    readonly property var usual: [[/bluetooth/, "bluetooth"], [/headset|headphone/, "headphones"], [/^audio|speaker/, "speaker"], [/exit|quit|log-?out/, "log-out"], [/find|search/, "search"], [/preferences|properties|settings|configure/, "settings"], [/recent|history/, "clock"], [/addon|plugin|extension/, "plug"], [/send|folder|document/, "folder"], [/network|wifi|wireless/, "wifi"], [/keyboard/, "keyboard"], [/phone/, "monitor"], [/refresh|reload|sync/, "rotate"], [/close|cancel|stop/, "x"], [/add|new/, "plus"], [/delete|remove/, "trash"]]
+    function signOf(source) {
+        const name = Spaces.iconName(source);
+        return name ? usual.find(u => u[0].test(name))?.[1] ?? "" : "";
+    }
     readonly property var menu: path.length > 0 ? path[path.length - 1] : item?.menu ?? null
     QsMenuOpener {
         id: opener
@@ -80,7 +86,7 @@ Column {
             enabled: modelData.enabled && !modelData.isSeparator
             opacity: modelData.isSeparator ? 0 : enabled ? 1 : 0.55
             picture: Spaces.themed(modelData.icon)
-            icon: modelData.buttonType !== QsMenuButtonType.None && modelData.checkState === Qt.Checked ? "check" : modelData.hasChildren ? "chevron-right" : ""
+            icon: modelData.buttonType !== QsMenuButtonType.None && modelData.checkState === Qt.Checked ? "check" : modelData.hasChildren ? "chevron-right" : root.signOf(modelData.icon)
             words: modelData.text.replace(/_(?!_)/g, "")
             onUsed: {
                 if (modelData.hasChildren)

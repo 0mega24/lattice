@@ -7,15 +7,12 @@ Item {
     property bool on: false
     anchors.fill: parent
     visible: opacity > 0
-    opacity: on ? 1 : 0
-    Behavior on opacity {
-        SequentialAnimation {
-            PauseAnimation {
-                duration: root.on ? Motion.fast2 : 0
-            }
-            NumberAnimation {
-                duration: Motion.fast2
-            }
+    // Gone at the half of it, there from the half on: never two of them over each other.
+    property real shown: on ? 1 : 0
+    opacity: Math.max(0, 2 * shown - 1)
+    Behavior on shown {
+        NumberAnimation {
+            duration: 2 * Motion.fast2
         }
     }
 }

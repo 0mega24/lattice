@@ -245,6 +245,7 @@ Scope {
             }
             PanelHost {
                 id: host
+                screen: scope.screen
                 anchors.fill: parent
                 panel: scope.wide ? "" : scope.panel
                 bar: bar

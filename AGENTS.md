@@ -64,6 +64,9 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
   schema; hand-made rows are only for actions (keep awake, screens off) and editors (bar, displays).
 - A list of parts (controls chips, launcher modes, dashboard pieces) is a `list` setting with
   `choices`; the surface keeps a name-to-part map, as `Bar.modules` does. A new part: add it to both.
+- Nothing half covers something else: a surface that opens over the desktop says what it takes with a `Covers` (`services/Cover.qml`), widgets
+  under it step out, and what comes by itself (the screenshot pop-up) or was put on a larger screen (widgets) goes to the nearest free place
+  (`components/apart.js`). An icon that a program names goes through `Spaces.themed`.
 - Every new row has a key and works with the mouse too. Alt shows the keys of the rows.
 - Motion uses the Motion tokens only. No literal durations.
 - Never stop a shell with `pkill -f <path>`. Use `bin/latticectl stop` (it stops by PID).
