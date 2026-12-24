@@ -89,7 +89,7 @@ check: fmt-check lint test ## Merge gate
 run: ## Run Lattice in the foreground
 	scripts/qs -p "$(CURDIR)"
 
-docs: ## Regenerate docs/config.md from data/settings.json
+docs: ## Regenerate docs/config.md and the tools in README.md from data/
 	@node scripts/gen-config-docs.mjs
 
 symbols: ## Regenerate data/symbols.json

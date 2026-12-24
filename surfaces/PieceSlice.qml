@@ -9,4 +9,5 @@ StatusSlice {
     leads: bar.ends(name, 0)
     trails: bar.ends(name, -1)
     onPressed: bar.openPiece(name, this)
+    onPressedTwice: bar.openRibbon(name, this, false)
 }
