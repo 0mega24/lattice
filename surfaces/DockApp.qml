@@ -12,7 +12,7 @@ Item {
     required property var modelData
     readonly property var entry: modelData.entry
     readonly property var toplevel: modelData.toplevel
-    readonly property string name: entry?.name ?? toplevel?.appId ?? ""
+    readonly property string name: entry?.name ?? (toplevel?.appId || toplevel?.title || "")
     readonly property bool chosen: toplevel?.activated ?? false
     readonly property var dock: QsWindow.window
     width: Config.dockSize + 8
