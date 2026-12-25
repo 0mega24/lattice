@@ -178,7 +178,7 @@ Lean {
         y: root.mix((Theme.barGroup - height) / 2, root.headY + (root.headTall - height) / 2)
         height: 22
         opacity: root.bare ? 1 - root.wideOpen : root.hangs ? 0 : 1
-        text: shows ? root.what.figure : ""
+        text: shows ? Theme.digits(root.what.figure) : ""
         weight: root.t > 0.5 ? Font.Bold : Font.Normal
         font.pixelSize: root.mix(Theme.textBar, root.panel.letters)
         color: root.what.tone ?? Colors.glassInk

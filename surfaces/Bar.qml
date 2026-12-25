@@ -590,7 +590,7 @@ Item {
                 }
                 Label {
                     visible: stats.numbers
-                    text: Math.round(SystemStats.cpu) + "%"
+                    text: Theme.digits(Math.round(SystemStats.cpu) + "%")
                     font.pixelSize: Theme.textBar
                 }
                 Icon {

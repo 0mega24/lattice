@@ -69,6 +69,12 @@ Singleton {
     function clip(text) {
         return text.length > 18 ? text.slice(0, 17).replace(/\s+$/, "") + "…" : text;
     }
+    // A number of two digits at least, for one that changes in its place: a faint 0 stands where a digit can come, so nothing beside
+    // it moves and no empty space is left.
+    function digits(value, faint = Colors.faint) {
+        const text = String(value);
+        return /^\d(?=$|[%°G])/.test(text) ? `<font color="${faint}">0</font>${text}` : text;
+    }
     function inner(outer, inset) {
         return Math.max(radiusChip, outer - inset);
     }

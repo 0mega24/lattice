@@ -471,8 +471,8 @@ Item {
                     id: number
                     anchors.right: parent.right
                     anchors.rightMargin: 15
-                    reserve: "100"
-                    text: level.off ? Tr.t("level.muted") : Math.round(level.value * 100)
+                    textFormat: Text.StyledText
+                    text: level.off ? Tr.t("level.muted") : Theme.digits(Math.round(level.value * 100))
                     weight: Font.Bold
                     font.pixelSize: Math.round((Config.islandClock + 6 * root.grow) * Config.textScale)
                     color: root.ink

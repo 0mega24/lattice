@@ -47,7 +47,7 @@ BarPiece {
             // The names beside the open columns have the number.
             opacity: root.chosen && root.name === "levels" ? 0 : 1
             height: parent.height
-            text: root.what.figure ?? ""
+            text: Theme.digits(root.what.figure ?? "")
             font.pixelSize: Theme.textBar
             color: root.tone
         }
