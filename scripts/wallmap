@@ -450,10 +450,13 @@ def fine(img, cut):
     count, labels, stats, _ = cv2.connectedComponentsWithStats((out > 0.15).astype(np.uint8), connectivity=8)
     for n in range(1, count):
         x, y, w, h, area = stats[n]
-        if area > (size / 64) ** 2:
-            continue
         box = np.s_[y : y + h, x : x + w]
         piece = labels[box] == n
+        if area > (size / 64) ** 2:
+            # Something of the same color farther away, that the depth model never saw here.
+            if (cut[box][piece] > 0.3).mean() < 0.3:
+                out[box][piece] = 0
+            continue
         whole = was[box][piece].max()
         if whole == 0 or sizes[whole] > 3 * area and busy[box][piece].mean() < 0.6:
             out[box][piece] = 0
@@ -581,6 +584,13 @@ def build(path, force=False):
     # Line art has no depth that a model can see.
     if cut is None or cut[0] is cut[1]:
         found = layers(img)
+        if cut is not None:
+            # The figure is one thing: a layer has all of it or nothing, and one with nothing else is no layer.
+            figure = cut[0] > 0.5
+            for name in [n for n, near in found.items() if (near > 0.5)[figure].mean() > 0.5]:
+                found[name] = np.maximum(found[name], cut[0])
+                if ((found[name] > 0.5) & ~figure).sum() < 0.15 * figure.sum():
+                    del found[name]
         for name, file in zip(LAYERS, more):
             if os.path.exists(file):
                 found[name] = np.asarray(Image.open(file).convert("L").resize(img.size, Image.LANCZOS), np.float32) / 255.0

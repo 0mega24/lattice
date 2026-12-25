@@ -55,7 +55,8 @@ Item {
 
     // A new reading comes in from the right.
     property real slid: 0
-    onValuesChanged: if (Config.loadGlide && Stage.rate > 0 && visible)
+    // Under a window or the lock nobody sees it.
+    onValuesChanged: if (Config.loadGlide && Stage.rate > 0 && visible && !Shale.away && !Shale.session.locked && !Shale.coveredOn(screen?.name ?? ""))
         slide.restart()
     NumberAnimation {
         id: slide
