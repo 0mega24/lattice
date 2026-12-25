@@ -131,3 +131,13 @@ assert.deepEqual(layer(bar, "/home/u", { bar: { left: ["c"] } }).bar, { left: ["
 assert.equal(read("docs/config.md"), render(schema), "docs/config.md is stale: run make docs");
 assert.equal(read("README.md"), withTools(read("README.md"), JSON.parse(read("data/tools.json"))), "the tools in README.md are stale: run make docs");
 console.log(`config: ${schema.length} settings ok`);
+
+// Once on the screen (docs/design.md): in one section no two settings have the same name, and none has that of its heading.
+const words = JSON.parse(read("lang/en.json"));
+for (const [, section] of sections) {
+    const rows = schema.filter(s => s.section === section);
+    for (const s of rows) {
+        assert.notEqual(s.label, words[`settings.group.${s.group}`], `data/settings.json: ${s.key} has the name of its group`);
+        assert.ok(!rows.some(o => o !== s && o.label === s.label), `data/settings.json: two settings of ${section} are called "${s.label}"`);
+    }
+}

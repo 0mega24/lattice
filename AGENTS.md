@@ -65,6 +65,7 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
   schema; hand-made rows are only for actions (keep awake, screens off) and editors (bar, displays).
 - A list of parts (controls chips, launcher modes, dashboard pieces) is a `list` setting with
   `choices`; the surface keeps a name-to-part map, as `Bar.modules` does. A new part: add it to both.
+- Once on the screen: no fact, button, number or icon of the shell shows twice at a time; the big clock and widgets are exempt (`docs/design.md`).
 - Nothing half covers something else: a surface that opens over the desktop says what it takes with a `Covers` (`services/Cover.qml`), widgets
   under it step out, and what comes by itself (the screenshot pop-up) or was put on a larger screen (widgets) goes to the nearest free place
   (`components/apart.js`). An icon that a program names goes through `Spaces.themed`.
