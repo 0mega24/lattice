@@ -78,6 +78,12 @@ function frontOf(windows, subspaces, last) {
     return own.find(w => w.id === last[homeOf(w, subspaces)]) ?? own[0] ?? null;
 }
 
+// The scratchpad window that shows over all others on a monitor, or null: with its dialogs, the one that has the keys.
+function calledOn(windows, monitor, focused) {
+    const own = Object.values(windows).filter(w => monitor && w.scratchpad_monitor === monitor.id);
+    return own.find(w => w.id === focused) ?? own[0] ?? null;
+}
+
 // The subspaces of a monitor, in their order.
 function subspacesOn(subspaces, monitor) {
     return Object.values(subspaces).filter(s => s.monitor === monitor).sort((a, b) => a.order - b.order);
