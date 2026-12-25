@@ -71,7 +71,6 @@ Column {
         visible: root.item !== null
         told: root.alone && root.path.length === 0
         icon: told ? "" : "chevron-left"
-        picture: told ? Spaces.themed(root.item?.icon ?? "") : ""
         strong: true
         words: root.path.length > 0 ? root.menu?.text ?? "" : root.item?.tooltipTitle || root.item?.title || Tr.t("tray.Menu")
         onUsed: root.back()

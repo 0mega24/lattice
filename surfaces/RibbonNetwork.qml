@@ -10,6 +10,8 @@ Column {
     id: root
     property var panel
     spacing: 2
+    // For the head of the piece: a cable has no row here.
+    readonly property string said: Network.wired || Network.status.hasWifi !== true ? Switches.all.network.about : ""
     // The password gives the keys back to the panel.
     signal done
     // The network that waits for a password, if any.
@@ -38,13 +40,6 @@ Column {
             wrapMode: Text.Wrap
             font.pixelSize: root.panel.letters
         }
-    }
-    RibbonRow {
-        panel: root.panel
-        visible: !Network.status.wifi && trouble.text === ""
-        told: true
-        icon: "wifi-off"
-        words: Tr.t("network.wifiOff")
     }
     // Saved VPN and WireGuard profiles. Only the first has a key; the arrows reach the rest.
     Repeater {

@@ -103,10 +103,6 @@ Item {
             pages: sheet.three ? [] : [["a", "tasks"], ["e", "notes"]]
             page: sheet.page
             onChosen: name => sheet.page = name
-            about: Tr.t("work.about", {
-                working: Work.working,
-                ready: Work.ready.length
-            })
         }
         Item {
             id: first

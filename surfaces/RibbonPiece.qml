@@ -19,6 +19,10 @@ Lean {
     readonly property bool first: index === 0
     readonly property bool last: index === panel.names.length - 1
     readonly property Item body: content.item
+    // The slice of the bar above a piece that is open alone has the icon and the figure. With all pieces open the switch for do not
+    // disturb is one of them, and says it.
+    readonly property bool hangs: panel.alone
+    readonly property bool plain: name === "notifications" && !hangs && Config.doNotDisturb
     // As tall as it wants to be: its head, its content, and a little room below.
     readonly property bool bare: name === "levels" // the columns are the pieces
     readonly property real head: bare ? 0 : headTop + headTall + 8
@@ -116,11 +120,11 @@ Lean {
         height: 20
         x: root.mix(root.slot.w > 2 * Theme.barGroup || root.what.figure !== undefined ? Config.barPad : (root.slot.w - width) / 2, 26 + root.headX)
         y: root.mix((Theme.barGroup - height) / 2, root.headY + (root.headTall - height) / 2)
-        opacity: root.bare ? 1 - root.wideOpen : root.panel.alone ? root.words : 1
+        opacity: root.bare ? 1 - root.wideOpen : root.hangs && !ShellState.altHeld ? 0 : 1
         Icon {
             anchors.centerIn: parent
             visible: !(key.visible)
-            name: root.what.icon
+            name: root.plain ? "bell" : root.what.icon
             size: root.mix(17, 21)
             color: root.t > 0.5 && !root.what.tone ? Colors.glassBright : root.what.tone ?? Colors.ink
         }
@@ -135,7 +139,7 @@ Lean {
         }
     }
     Item {
-        x: 60 + root.headX
+        x: (root.hangs ? 26 : 60) + root.headX
         y: root.headY
         width: figure.x - x - 12
         height: root.headTall
@@ -155,7 +159,8 @@ Lean {
             y: root.low ? 0 : 21
             width: parent.width - x
             height: root.low ? parent.height : 21
-            text: root.what.about ?? ""
+            // Folded what there is to say; open the content says that, and here is only what the rows do not have.
+            text: root.open ? root.name === "battery" ? root.what.about : root.body?.said ?? "" : root.plain && Notifs.count === 0 ? Tr.t("ribbon.notifications.none") : root.what.about ?? ""
             textFormat: Text.PlainText
             maximumLineCount: 1
             font.pixelSize: root.panel.letters
@@ -168,7 +173,7 @@ Lean {
         x: root.mix(Config.barPad + 23, root.width - 22 + root.headX - (shows ? implicitWidth : flip.visible ? flip.width : 0))
         y: root.mix((Theme.barGroup - height) / 2, root.headY + (root.headTall - height) / 2)
         height: 22
-        opacity: root.bare ? 1 - root.wideOpen : root.panel.alone ? root.words : 1
+        opacity: root.bare ? 1 - root.wideOpen : root.hangs ? 0 : 1
         text: shows ? root.what.figure : ""
         weight: root.t > 0.5 ? Font.Bold : Font.Normal
         font.pixelSize: root.mix(Theme.textBar, root.panel.letters)

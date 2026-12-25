@@ -50,9 +50,8 @@ Column {
     }
     RibbonRow {
         panel: root.panel
-        visible: !Bt.enabled
+        visible: !Bt.adapter
         told: true
-        icon: "bluetooth"
-        words: Bt.adapter ? Tr.t("bluetooth.off") : Tr.t("bluetooth.none")
+        words: Tr.t("bluetooth.none")
     }
 }

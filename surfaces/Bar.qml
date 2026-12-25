@@ -54,6 +54,11 @@ Item {
     // Each display has its own modules: the primary Config.bar, the others Config.barScreens by the name of the output, or what is for all of them.
     readonly property var set: primary ? Config.bar : Config.barScreens[output] ?? Config.barScreens.side ?? {}
 
+    // What is left of a slice while the open dashboard has a piece for the same.
+    function told(piece) {
+        return Config.dashboardTabs.includes(piece) ? 1 - island.given : 1;
+    }
+
     // How far the ribbon is out of the bar (Ribbon.qml): its pieces stand for these slices then.
     property real out: 0
     property Item statusItem: null
@@ -321,7 +326,8 @@ Item {
     Component {
         id: titleC
         BarTitle {
-            // The window in front on this display.
+            // The window in front on this display. Its picture in the overview has the title too.
+            opacity: root.opened ? 0 : 1
             readonly property var front: Spaces.frontOn(root.output)
             band: root.band
             name: front ? Spaces.nameOf(front.app) || Spaces.titleOf(front) : ""
@@ -476,6 +482,7 @@ Item {
                     required property string modelData
                     required property int index
                     name: modelData
+                    bar: root
                     band: root.band
                     inside: root.joined(modelData)
                     leads: root.ends(modelData, 0)
@@ -495,6 +502,8 @@ Item {
         BarPiece {
             band: root.band
             shown: Weather.ready
+            // The dashboard has a piece for it.
+            opacity: root.told("weather")
             implicitWidth: weatherRow.implicitWidth + 20
             RowLayout {
                 id: weatherRow
@@ -509,6 +518,14 @@ Item {
                 Label {
                     text: Math.round(Weather.temperature) + "°"
                     font.pixelSize: Theme.textBar
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    ShellState.dash = "weather";
+                    root.openFrom("dashboard", parent);
                 }
             }
         }
@@ -549,6 +566,7 @@ Item {
         BarPiece {
             id: stats
             band: root.band
+            opacity: root.told("system")
             readonly property bool numbers: Config.showStats && root.width > 1100
             readonly property bool watched: Config.showBusy
             readonly property var parts: watched ? SystemStats.attention.slice(0, 2) : []

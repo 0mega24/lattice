@@ -159,22 +159,14 @@ Item {
                                             }
                                             DashText {
                                                 x: name.width + 12
-                                                width: percent.x - x - 12
+                                                width: parent.width - x
                                                 height: parent.height
                                                 text: Tr.t("storage.volume", {
                                                     used: SystemStats.size(part.info.used),
                                                     total: SystemStats.size(part.info.total),
                                                     fs: part.info.fs
                                                 })
-                                                color: Colors.glassDim
-                                            }
-                                            DashText {
-                                                id: percent
-                                                x: parent.width - width
-                                                height: parent.height
-                                                text: Math.round(100 * root.part(part.info)) + " %"
-                                                weight: Font.Bold
-                                                color: SystemStats.fullTone(part.info, Colors.glassInk)
+                                                color: SystemStats.fullTone(part.info, Colors.glassDim)
                                             }
                                         }
                                         DashBar {

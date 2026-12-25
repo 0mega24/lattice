@@ -66,7 +66,11 @@ Item {
             tone
         };
     }
-    readonly property string mode: !show ? "clock" : levelOn ? "level" : toast ? "message" : news ? "news" : song && !lent && (asked || trackOn) ? "song" : song && !lent && Lyrics.line && Media.playing ? "lyrics" : "clock"
+    // A message is not here while the list of them is open, and what is coming up not while the day is.
+    readonly property bool listed: ShellState.shows("notifications") || lent && ShellState.dash === "today" && (toast?.stays ?? false)
+    readonly property string mode: !show ? "clock" : levelOn ? "level" : toast && !listed ? "message" : news ? "news" : song && !lent && (asked || trackOn) ? "song" : song && !lent && Lyrics.line && Media.playing ? "lyrics" : "clock"
+    // The icon of what it tells now, or nothing: a slice of the bar with the same one steps back until it is over (StatusSlice.qml).
+    readonly property string sign: mode === "level" ? level.sign : mode === "news" ? news.icon : mode === "message" && face.status !== Image.Ready ? toast.sign ?? "bell" : ""
     // What the bar around it shows already, so it is not here once more.
     property var around: []
     readonly property var told: [["messages", "notifications"], ["weather", "weather"], ["battery", "status"]].filter(k => around.includes(k[1])).map(k => k[0])
@@ -283,7 +287,7 @@ Item {
             Icon {
                 anchors.centerIn: parent
                 visible: !sign.told || face.status !== Image.Ready
-                name: sign.told ? message.told?.sign ?? "bell" : level.dims ? "sun" : level.kind === "mic" ? (level.off ? "mic-off" : "mic") : level.off ? "volume-x" : "volume"
+                name: sign.told ? message.told?.sign ?? "bell" : level.sign
                 color: sign.told && message.told?.tone || Colors.glassBright
             }
         }
@@ -410,6 +414,7 @@ Item {
                 readonly property var node: dims ? null : mic ? Audio.source : Audio.sink
                 // As it is now, also while a hand is on it.
                 readonly property real value: dims ? ShellState.levelValue : (mic ? Audio.micVolume : Audio.volume) / 100
+                readonly property string sign: dims ? "sun" : mic ? (off ? "mic-off" : "mic") : off ? "volume-x" : "volume"
                 readonly property bool off: !dims && (mic ? Audio.micMuted : Audio.muted)
                 function set(percent) {
                     dims ? Brightness.setPercent(percent) : mic ? Audio.setMicVolume(percent) : Audio.setVolume(percent);

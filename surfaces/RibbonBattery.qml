@@ -78,7 +78,6 @@ Column {
         panel: root.panel
         told: true
         visible: root.cell.healthSupported
-        icon: "battery"
         words: Math.round(root.cell.healthPercentage) + " %"
         about: Tr.t("battery.health")
     }

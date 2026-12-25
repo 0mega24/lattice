@@ -136,6 +136,8 @@ Singleton {
                 title: Tr.t("switch.record"),
                 about: Recorder.recording ? Tr.t("switch.record.stop") : Tr.t("switch.record.about"),
                 on: Recorder.recording,
+                // The bar has the button that stops it.
+                there: !Recorder.recording || !ShellState.inBar("recording"),
                 act: () => {
                     if (Recorder.recording)
                         return Recorder.stop();

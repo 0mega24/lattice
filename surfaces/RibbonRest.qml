@@ -36,7 +36,7 @@ Item {
         x: (root.panel.slim - width) / 2
         anchors.verticalCenter: parent.verticalCenter
         visible: !ShellState.altHeld
-        name: "layers"
+        name: "maximize"
         size: 18
         color: Colors.glassBright
     }

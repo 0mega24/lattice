@@ -16,8 +16,16 @@ Singleton {
         interval: 5000
         onTriggered: root.settled = true
     }
+    // The piece of the ribbon that shows a change of that kind itself.
+    readonly property var pieces: ({
+            network: "network",
+            bluetooth: "bluetooth",
+            power: "battery",
+            output: "levels",
+            switches: "switches"
+        })
     function tell(kind, icon, name, about, tone) {
-        if (settled && Config.islandNews.includes(kind))
+        if (settled && !ShellState.tells(pieces[kind]) && Config.islandNews.includes(kind))
             ShellState.tell(icon, name, about, tone);
     }
 
@@ -67,7 +75,9 @@ Singleton {
         tell("output", "volume", output, Tr.t("told.output"))
 
     readonly property bool recording: Recorder.recording
-    onRecordingChanged: tell("recording", "record", recording ? Tr.t("told.recording") : Tr.t("told.recorded"), "")
+    // The bar shows that it runs, and the card what came out of it.
+    onRecordingChanged: if (recording ? !ShellState.inBar("recording") : !(Config.captureCard > 0))
+        tell("recording", "record", recording ? Tr.t("told.recording") : Tr.t("told.recorded"), "")
 
     readonly property bool quiet: Config.doNotDisturb
     readonly property bool night: Config.nightLight

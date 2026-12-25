@@ -72,7 +72,8 @@ Item {
             visible: sheet.line.length > 1
             Marks {
                 strong: true
-                say: h => Weather.degrees(h.temperature)
+                // The first one is now: the head has that.
+                say: h => h === Weather.hours[0] ? "" : Weather.degrees(h.temperature)
             }
             Item {
                 width: parent.width

@@ -22,7 +22,6 @@ Column {
         panel: root.panel
         visible: Notifs.count === 0
         told: true
-        icon: Config.doNotDisturb ? "bell-off" : "bell"
         words: Config.doNotDisturb ? Tr.t("notifications.silent") : Tr.t("notifications.none")
     }
     Repeater {

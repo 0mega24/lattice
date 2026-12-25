@@ -15,7 +15,6 @@ RibbonSheet {
         panel: root.panel
         told: true
         strong: true
-        icon: root.input ? "mic" : "volume"
         words: root.title
     }
     Repeater {

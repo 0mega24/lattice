@@ -26,7 +26,8 @@ MenuSheet {
         }
         RibbonRow {
             panel: root
-            visible: root.entry !== null
+            // Many programs bring one of their own.
+            visible: root.entry !== null && !root.entry.actions.some(a => /^new-?window$/i.test(a.id))
             key: "n"
             icon: "plus"
             words: Tr.t("dock.new")

@@ -196,7 +196,9 @@ Item {
     }
     Component {
         id: todayC
-        DashToday {}
+        DashToday {
+            panel: root.panel
+        }
     }
     Component {
         id: weatherC

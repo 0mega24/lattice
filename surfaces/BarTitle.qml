@@ -10,7 +10,10 @@ BarPiece {
     property real most: 400
     // Programs put a sign of what they do before their title, and their own name into it: neither says anything here.
     readonly property string rest: {
-        const words = title.replace(/^[\u2000-\u2bff\u2800-\u28ff*·\s]+/, "").trim();
+        let words = title.replace(/^[\u2000-\u2bff\u2800-\u28ff*·\s]+/, "").trim();
+        const end = words.match(/\s+[-–—|]\s+([^-–—|]+)$/);
+        if (end && end[1].toLowerCase() === name.toLowerCase())
+            words = words.slice(0, end.index);
         return words.toLowerCase() === name.toLowerCase() ? "" : words;
     }
     implicitWidth: Math.min(16 + Math.ceil(whoWide.advanceWidth) + 1 + (rest ? 9 + Math.ceil(whatWide.advanceWidth) : 0), most)

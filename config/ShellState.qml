@@ -93,6 +93,14 @@ Singleton {
     function shows(name) {
         return panel === (sections[name] ? "controls" : name) && (!sections[name] || section === sections[name]);
     }
+    // Whether that piece of the ribbon shows, open or folded: what changes there needs no word elsewhere.
+    function tells(piece) {
+        return panel === "controls" && (!alone || section === piece);
+    }
+    // Whether the bar of the main display has that module.
+    function inBar(name) {
+        return [].concat(Config.bar.left ?? [], Config.bar.center ?? [], Config.bar.right ?? []).includes(name);
+    }
     property string section: "levels"
     // Only that piece shows, below its slice of the bar; the others are a press on its head away.
     property bool alone: false
@@ -171,8 +179,7 @@ Singleton {
         };
     }
     function showLevel(kind, value) {
-        // The levels of the controls show it already.
-        if (panel === "controls" && section === "levels")
+        if (tells("levels"))
             return;
         level = kind;
         levelValue = value;
