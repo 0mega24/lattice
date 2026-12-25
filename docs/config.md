@@ -123,7 +123,7 @@ when the configuration is built:
 
 | Key | Values | Default | What it does |
 |---|---|---|---|
-| `controls` | `"quiet"`, `"night"`, `"awake"`, `"mode"`, `"profile"`, `"keyboard"`, `"dock"`, `"lyrics"`, `"record"`, `"lock"`, `"keys"`, `"settings"` | `["quiet","night","awake","mode","profile","keyboard","dock","lyrics","record","settings"]` | Which quick settings the control center shows, in order. Hidden ones still work by their key. Space turns one on or off; h and l move it. |
+| `controls` | `"quiet"`, `"night"`, `"awake"`, `"mode"`, `"profile"`, `"layout"`, `"keyboard"`, `"dock"`, `"lyrics"`, `"record"`, `"lock"`, `"keys"`, `"settings"` | `["quiet","night","awake","mode","profile","layout","keyboard","dock","lyrics","record","settings"]` | Which quick settings the control center shows, in order. Hidden ones still work by their key. Space turns one on or off; h and l move it. |
 | `barStatus` | `"switches"`, `"network"`, `"bluetooth"`, `"levels"`, `"battery"` | `["switches","network","bluetooth","levels","battery"]` | Status icons in the bar, in order. Each opens its section of the control center, which also has the hidden ones. |
 | `controlsAlone` | bool | `true` | An icon in the bar opens only its own section, below it. A double click on the icon, a click on the section's heading, or the . key shows all of them. Off: all of them open every time. |
 | `controlsLevels` | `"volume"`, `"microphone"`, `"brightness"`, `"programs"` | `["volume","microphone","brightness","programs"]` | Sliders in the control center, in order. |
@@ -143,7 +143,7 @@ when the configuration is built:
 | `islandHeight` | 32 to 96 | `48` | Height of a notification expanded under the pointer. |
 | `islandSong` | 80 to 240 | `128` | Height of the expanded player with album art and controls. |
 | `islandArt` | `"always"`, `"playing"`, `"change"` | `"playing"` | When album art appears beside the clock. Hovering over the island always shows it. |
-| `islandNews` | `"network"`, `"bluetooth"`, `"power"`, `"output"`, `"recording"`, `"switches"` | `["network","bluetooth","power","output","recording","switches"]` | Changes the island shows briefly. |
+| `islandNews` | `"network"`, `"bluetooth"`, `"power"`, `"output"`, `"recording"`, `"switches"`, `"keyboard"` | `["network","bluetooth","power","output","recording","switches","keyboard"]` | Changes the island shows briefly. |
 | `newsTime` | 0.5 to 10 | `2.5` | How long a status update shows in the island. |
 | `islandGlass` | bool | `true` | When off, the island's text sits directly on the wallpaper while idle. |
 | `islandSide` | `"music"`, `"messages"`, `"weather"`, `"battery"` | `["music","weather"]` | Shows the first of these that has something to show and is not already in the bar. If none is chosen, the space stays empty. |

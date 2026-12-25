@@ -73,6 +73,9 @@ socket, the full state first, then each change. Nothing polls, and nothing start
 - `helper/src/shale.rs` is the same for `latticectl`; the login screen has a connection of its own.
 - Tabs: Shale draws the fields, moves them with the window and takes the input. `surfaces/TabTitles.qml` writes on them, one small surface
   in the layer `bottom` for each row. It asks Shale for the colors after each load of its config, so the words stand out from any of them.
+- What only a newer Shale says is optional, and nothing breaks without it: the `label` of a bind (else `keynames.js` puts its command into
+  words), `keyboard` (layout and caps lock, told in the island; the switch "Keyboard layout" with two or more), `stay_awake` (the switch
+  "Keep awake" and it follow each other) and `held_awake`. Screens off is `monitor all --awake false`, or `wlopm` where Shale refuses it.
 - Keys on windows: `latticectl labels [ACTION]` calls the IPC function `labels(action)`, one string that is split at spaces, so an
   argument can have no space in it. The shell only draws; for a move with the keys Shale keeps the keyboard.
 

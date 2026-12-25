@@ -8,12 +8,13 @@ import qs.services
 import qs.components
 
 // What is wrong in the config of Shale, after a load with errors: a card in the corner as the one of a capture, until a load without one
-// or a click. The next load with errors shows it again.
+// or a click. The next load with errors, or one more error, shows it again.
 PanelWindow {
     id: win
     readonly property var config: Shale.session.config
-    property int hidden: 0
-    readonly property bool open: config.error_count > 0 && config.loads !== hidden
+    readonly property string version: config.loads + " " + config.error_count
+    property string hidden: ""
+    readonly property bool open: config.error_count > 0 && version !== hidden && ShellState.panel === ""
     readonly property int most: 4
     readonly property int margin: 16
     readonly property int letters: Math.round(Config.controlsText * Config.textScale)
@@ -106,7 +107,7 @@ PanelWindow {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: win.hidden = win.config.loads
+            onClicked: win.hidden = win.version
         }
     }
 }
