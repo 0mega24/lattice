@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 import qs.theme
+import qs.components
 import "../components/frame.js" as Frame
 import "../components/place.js" as Place
 
@@ -42,26 +43,13 @@ Singleton {
     }
 
     // The width of the time against the height of its digits, and that height against the font size.
-    readonly property real cap: digits.tightBoundingRect.height / 100
-    readonly property real aspect: metrics.advanceWidth / Math.max(1, digits.tightBoundingRect.height)
+    readonly property real cap: sample.cap / 100
+    readonly property real aspect: sample.wide / Math.max(1, sample.cap)
     readonly property string text: Qt.formatTime(Clock.date, Config.use24Hour ? "HH:mm" : "h:mm ap").split(" ")[0]
-    readonly property font face: ({
-            family: Theme.faces.clock.family,
-            weight: Theme.faces.clock.weight,
-            variableAxes: Theme.faces.clock.axes,
-            features: Theme.faces.clock.features,
-            letterSpacing: 100 * Config.clockSpacing,
-            pixelSize: 100
-        })
-    TextMetrics {
-        id: metrics
-        font: root.face
-        text: "00:00"
-    }
-    TextMetrics {
-        id: digits
-        font: root.face
-        text: "0"
+    BigTime {
+        id: sample
+        face: Theme.faces.clock
+        spacing: Config.clockSpacing
     }
 
     // Where it fits behind each of them, or null.
