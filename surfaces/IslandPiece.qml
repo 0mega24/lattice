@@ -76,6 +76,9 @@ Item {
     MouseArea {
         id: touch
         anchors.fill: ground
+        // To the edge of the screen, and no gap between two pieces.
+        anchors.topMargin: -Theme.barInset
+        anchors.leftMargin: root.first ? 0 : -root.gap
         acceptedButtons: Qt.LeftButton
         cursorShape: Qt.PointingHandCursor
         hoverEnabled: true

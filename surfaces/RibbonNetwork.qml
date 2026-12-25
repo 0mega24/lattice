@@ -16,7 +16,7 @@ Column {
     signal done
     // The network that waits for a password, if any.
     property var tried: null
-    readonly property var asking: tried && Network.error.toLowerCase().includes("password") ? tried : null
+    readonly property var asking: Network.locked ? tried : null
     readonly property var wifi: Network.connections.find(c => c.type === "802-11-wireless") ?? null
     function scan() {
         if (Network.status.wifi)
@@ -78,7 +78,7 @@ Column {
                 icon: one.modelData.strength > 66 ? "wifi" : one.modelData.strength > 33 ? "wifi-2" : "wifi-1"
                 live: one.modelData.active
                 words: one.modelData.ssid
-                about: root.tried?.ssid === one.modelData.ssid && Network.busy ? Tr.t("state.connecting") : one.modelData.strength + " %" + (one.modelData.security === "open" && !one.modelData.active ? ", " + Tr.t("network.open") : "")
+                about: root.tried?.ssid === one.modelData.ssid && Network.busy && Network.doing === "connect" ? Tr.t("state.connecting") : one.modelData.strength + " %" + (one.modelData.security === "open" && !one.modelData.active ? ", " + Tr.t("network.open") : "")
                 enabled: !Network.busy
                 drops: one.modelData.active && root.wifi !== null
                 onDropped: Network.run({
@@ -112,7 +112,6 @@ Column {
                         password: text
                     });
                     text = "";
-                    root.tried = null;
                     root.done();
                 }
             }
@@ -120,9 +119,15 @@ Column {
     }
     RibbonRow {
         panel: root.panel
+        visible: Network.status.wifi === true && !Network.busy && (Network.status.networks ?? []).length === 0
+        told: true
+        words: Tr.t("network.empty")
+    }
+    RibbonRow {
+        panel: root.panel
         key: "s"
         icon: "rotate"
-        words: Network.busy ? Tr.t("network.scanning") : Tr.t("network.scan")
+        words: Network.busy && Network.doing === "scan" ? Tr.t("network.scanning") : Tr.t("network.scan")
         visible: Network.status.wifi === true
         enabled: !Network.busy
         onUsed: root.scan()

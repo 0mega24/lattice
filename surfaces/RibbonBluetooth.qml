@@ -18,17 +18,24 @@ Column {
         RibbonRow {
             required property var modelData
             required property int index
+            // To join it again it must be paired again: a second press.
+            property bool sure: false
+            Timer {
+                running: parent.sure
+                interval: 4000
+                onTriggered: parent.sure = false
+            }
             panel: root.panel
             key: index < 9 ? String(index + 1) : ""
             icon: /head|ear|bud/i.test(modelData.icon) ? "headphones" : /keyboard/.test(modelData.icon) ? "keyboard" : /audio|speaker/.test(modelData.icon) ? "speaker" : /computer|display|video/.test(modelData.icon) ? "monitor" : "bluetooth"
             live: modelData.connected
             words: modelData.name || modelData.address
-            about: modelData.state === BluetoothDeviceState.Connecting ? Tr.t("state.connecting") : modelData.connected ? (modelData.batteryAvailable ? Tr.t("bluetooth.battery", {
+            about: sure ? Tr.t("bluetooth.sure") : modelData.state === BluetoothDeviceState.Connecting ? Tr.t("state.connecting") : modelData.connected ? (modelData.batteryAvailable ? Tr.t("bluetooth.battery", {
                     n: Math.round(modelData.battery * 100)
                 }) : Tr.t("state.connected")) : modelData.paired ? Tr.t("bluetooth.paired") : Tr.t("bluetooth.new")
             enabled: Bt.enabled
             drops: modelData.paired
-            onDropped: modelData.forget()
+            onDropped: sure ? modelData.forget() : sure = true
             onUsed: {
                 if (modelData.connected)
                     modelData.disconnect();
@@ -38,6 +45,12 @@ Column {
                     modelData.pair();
             }
         }
+    }
+    RibbonRow {
+        panel: root.panel
+        visible: Bt.enabled && root.devices.length === 0
+        told: true
+        words: Tr.t("bluetooth.empty")
     }
     RibbonRow {
         panel: root.panel

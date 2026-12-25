@@ -62,11 +62,8 @@ BarPiece {
             color: root.what.more?.[1] ?? Colors.ink
         }
     }
-    MouseArea {
+    BarHand {
         id: hand
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
         onClicked: root.pressed()
         onDoubleClicked: root.pressedTwice()
         onWheel: w => {

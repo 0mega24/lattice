@@ -50,6 +50,8 @@ Item {
                 }
                 Label {
                     width: parent.width
+                    // The rows beside the map have the size of the chosen one.
+                    visible: monitor.mirrorOf !== "" || !monitor.chosen
                     horizontalAlignment: Text.AlignHCenter
                     text: monitor.mirrorOf ? Tr.t("displays.mirrors", {
                         name: monitor.mirrorOf

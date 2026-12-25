@@ -12,7 +12,8 @@ Piece {
     readonly property int tall: Math.round(44 * Config.textScale)
     // Light enough to be found on a dark window.
     color: Colors.glassLit
-    width: Math.max(tall, sign.implicitWidth + 28)
+    implicitWidth: Math.max(tall, sign.implicitWidth + 28)
+    width: implicitWidth
     height: tall
     Label {
         id: sign

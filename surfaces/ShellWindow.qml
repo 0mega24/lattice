@@ -94,6 +94,7 @@ Scope {
         Launcher {
             screen: scope.screen
             asked: launcher.asked
+            band: scope.band
             onGone: launcher.active = false
         }
     }

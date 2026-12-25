@@ -39,14 +39,18 @@ Column {
             readonly property bool critical: modelData.urgency === 2
             onFocusedChanged: if (focused)
                 root.at = modelData.id
-            // The first press opens it, the second does what the program wants with it.
+            // The first press opens it, the second does what the program wants with it, or folds it.
             function activate() {
                 if (!open) {
                     root.at = modelData.id;
                     return;
                 }
                 const act = live?.actions?.find(a => a.identifier === "default") ?? live?.actions?.[0];
-                act?.invoke();
+                if (!act) {
+                    root.at = -1;
+                    return;
+                }
+                act.invoke();
                 Notifs.remove(modelData.id);
             }
             function dismiss() {
@@ -177,7 +181,8 @@ Column {
     }
     RibbonRow {
         panel: root.panel
-        visible: Notifs.count > 0
+        // One alone has its own way out.
+        visible: Notifs.count > 1
         key: "c"
         icon: "trash"
         words: Tr.t("notifications.clear")

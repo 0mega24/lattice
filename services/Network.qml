@@ -14,6 +14,10 @@ Singleton {
             networks: []
         })
     property string error: ""
+    // The last try to join wants a password, or another one.
+    property bool locked: false
+    // What runs now: scan, connect, disconnect, radio, vpn.
+    property string doing: ""
     property string lastStatus: ""
     readonly property bool busy: action.running
     property string pending: ""
@@ -99,6 +103,8 @@ Singleton {
         if (busy)
             return;
         error = "";
+        locked = false;
+        doing = request.action;
         pending = JSON.stringify(request) + "\n";
         action.running = true;
     }
@@ -133,7 +139,9 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    root.error = Tr.said(JSON.parse(text).error || "");
+                    const error = JSON.parse(text).error || "";
+                    root.locked = /password/i.test(error);
+                    root.error = Tr.said(error);
                 } catch (e) {
                     root.error = Tr.t("network.failed");
                 }

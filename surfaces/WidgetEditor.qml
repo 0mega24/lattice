@@ -227,12 +227,16 @@ Item {
                 x: name.width
                 height: parent.height
                 Repeater {
+                    id: layers
+                    readonly property int now: ["auto", "front", "off"].indexOf(DeepClock.layer)
                     model: root.deep ? [["auto", Tr.t("widgets.behind")], ["front", Tr.t("widgets.front")], ["off", Tr.t("widgets.off")]] : []
                     WidgetSlice {
                         required property var modelData
+                        required property int index
                         width: implicitWidth
                         letters: root.letters
-                        key: DeepClock.layer === modelData[0] ? "" : "b"
+                        // The key goes to the next one.
+                        key: index === (layers.now + 1) % 3 ? "b" : ""
                         words: modelData[1]
                         on: DeepClock.layer === modelData[0]
                         onUsed: DeepClock.set({
@@ -285,8 +289,10 @@ Item {
             }
             WidgetSlice {
                 id: gone
+                // The clock has "off".
+                visible: !root.deep
                 x: parent.width - width
-                width: implicitWidth
+                width: visible ? implicitWidth : 0
                 letters: root.letters
                 key: "x"
                 icon: "trash"

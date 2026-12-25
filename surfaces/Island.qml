@@ -68,6 +68,13 @@ Item {
     }
     // A message is not here while the list of them is open, and what is coming up not while the day is.
     readonly property bool listed: ShellState.shows("notifications") || lent && ShellState.dash === "today" && (toast?.stays ?? false)
+    // Read in the list, it is not told again after that.
+    onListedChanged: if (listed && toast && !toast.stays)
+        Notifs.dropToast(toast.id)
+    // One that waits for an answer, or that nobody may miss, does not go by itself.
+    function waits(notice) {
+        return !!notice && (notice.stays === true || notice.urgency === 2 && !listed);
+    }
     readonly property string mode: !show ? "clock" : levelOn ? "level" : toast && !listed ? "message" : news ? "news" : song && !lent && (asked || trackOn) ? "song" : song && !lent && Lyrics.line && Media.playing ? "lyrics" : "clock"
     // The icon of what it tells now, or nothing: a slice of the bar with the same one steps back until it is over (StatusSlice.qml).
     readonly property string sign: mode === "level" ? level.sign : mode === "news" ? news.icon : mode === "message" && face.status !== Image.Ready ? toast.sign ?? "bell" : ""
@@ -160,12 +167,12 @@ Item {
         target: Notifs
         function onToastsChanged() {
             // The newest; when it goes, one that waits for an answer is back.
-            const now = Notifs.toasts.includes(root.toast) && Notifs.toasts[0] === root.toast ? root.toast : Notifs.toasts[0] !== root.last ? Notifs.toasts[0] : Notifs.toasts.find(t => t.stays);
+            const now = Notifs.toasts.includes(root.toast) && Notifs.toasts[0] === root.toast ? root.toast : Notifs.toasts[0] !== root.last ? Notifs.toasts[0] : Notifs.toasts.find(t => root.waits(t));
             root.last = Notifs.toasts[0];
             if (now === root.toast)
                 return;
             root.toast = now ?? null;
-            if (now && !now.stays)
+            if (now && !root.waits(now))
                 toastTimer.restart();
         }
     }
@@ -173,7 +180,7 @@ Item {
         id: toastTimer
         interval: Config.toastTime * 1000
         onTriggered: {
-            if (root.toast && !root.toast.stays)
+            if (root.toast && !root.waits(root.toast))
                 Notifs.dropToast(root.toast.id);
         }
     }
@@ -221,13 +228,14 @@ Item {
         height: root.reach
         HoverHandler {
             id: over
+            margin: Theme.barInset
             onHoveredChanged: {
                 if (!hovered)
                     hold.restart();
                 else if (root.mode === "song")
                     root.asked = true;
                 if (root.mode === "message")
-                    hovered || root.toast?.stays ? toastTimer.stop() : toastTimer.restart();
+                    hovered || root.waits(root.toast) ? toastTimer.stop() : toastTimer.restart();
             }
         }
 
@@ -464,7 +472,7 @@ Item {
                     anchors.right: parent.right
                     anchors.rightMargin: 15
                     reserve: "100"
-                    text: level.off ? Tr.t("state.off") : Math.round(level.value * 100)
+                    text: level.off ? Tr.t("level.muted") : Math.round(level.value * 100)
                     weight: Font.Bold
                     font.pixelSize: Math.round((Config.islandClock + 6 * root.grow) * Config.textScale)
                     color: root.ink

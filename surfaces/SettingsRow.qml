@@ -106,11 +106,11 @@ Item {
         font.pixelSize: root.letters
         color: Colors.glassBright
     }
-    // Back to the usual value.
+    // Back to the usual value, for the pointer; the line has the key for it.
     Icon {
         x: ends.x - 24
         anchors.verticalCenter: parent.verticalCenter
-        visible: root.changed && !ShellState.altHeld && (root.under || root.chosen)
+        visible: root.changed && !ShellState.altHeld && root.under
         name: "rotate"
         size: 14
         color: back.containsMouse ? Colors.glassInk : Colors.glassBright
@@ -194,7 +194,7 @@ Item {
             textFormat: Text.PlainText
             maximumLineCount: 1
             font.pixelSize: root.letters
-            color: root.row?.twice ? Colors.yellow : Colors.glassBright
+            color: Colors.glassBright
         }
         Item {
             visible: root.kind === "text"

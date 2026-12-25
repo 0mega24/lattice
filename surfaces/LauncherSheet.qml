@@ -13,6 +13,9 @@ Item {
     property int columns: 3
     property string mode: ""
     property bool alt: false
+    property color glass: Colors.glass
+    // The large picture of the chosen one shows.
+    property bool shown: false
     readonly property real cell: Theme.rowHeight
     readonly property int most: Config.launcherRows
     // As on the line.
@@ -57,7 +60,7 @@ Item {
             width: (nth < root.pieces - (root.lanes < root.columns ? 0 : 1) ? root.cut(Math.min(root.lanes, (nth + 1) * root.joint)) - Config.pieceGap / 2 : root.width + past) - from
             height: root.body
             before: Theme.tanChosen
-            color: Colors.glass
+            color: root.glass
         }
     }
 
@@ -112,6 +115,16 @@ Item {
         font.pixelSize: root.letters
         text: root.mode === "?" ? root.results.reduce((a, r) => r.note.length > a.length ? r.note : a, "") : ""
     }
+    // The row of the chosen one has no room for all of its name.
+    TextMetrics {
+        id: whole
+        font.family: Theme.faces[root.mode === "#" ? "code" : "words"].family
+        font.variableAxes: Theme.faces[root.mode === "#" ? "code" : "words"].axes
+        font.weight: Theme.faces[root.mode === "#" ? "code" : "words"].weight
+        font.pixelSize: root.letters
+        text: root.results[root.index]?.name ?? ""
+    }
+    readonly property bool clipped: whole.advanceWidth > wide - (mode === "?" ? keyWide + 8 : 46) - 24
     readonly property real keyWide: Math.min(wide * 0.5, Math.ceil(longest.advanceWidth) + 26)
 
     Item {
@@ -154,7 +167,10 @@ Item {
                     visible: opacity > 0
                 }
                 Mark {
-                    hit: one.hit
+                    // Large above the sheet, it is not here too.
+                    hit: one.on && root.shown ? ({
+                            mark: "image"
+                        }) : one.hit
                     visible: !one.words
                     size: one.sign ? 22 : 20
                     x: one.sign ? (parent.width - size) / 2 : 14

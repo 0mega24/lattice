@@ -3,7 +3,13 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const src = readFileSync(new URL("../services/labels.js", import.meta.url), "utf8").replace(/^\.pragma.*$/m, "");
-const { place } = new Function(`${src}; return { place };`)();
+const { place, bare } = new Function(`${src}; return { place, bare };`)();
+
+assert.equal(bare("✳ notes - Alacritty", "Alacritty"), "notes");
+assert.equal(bare("Inbox — Mozilla Firefox", "Firefox"), "Inbox");
+assert.equal(bare("Alacritty", "Alacritty"), "");
+assert.equal(bare("a - b", "Files"), "a - b");
+assert.equal(bare("- draft", ""), "- draft");
 
 const W = 200, H = 40, GAP = 8;
 const screen = (connector, x, stack, in_use = true) => ({ connector, in_use, stack, box: { x, y: 0, width: 1280, height: 720 }, area: { x, y: 0, width: 1280, height: 720 } });

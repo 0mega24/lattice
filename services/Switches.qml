@@ -54,7 +54,8 @@ Singleton {
             },
             notifications: {
                 key: "N",
-                icon: Config.doNotDisturb ? "bell-off" : "bell",
+                // Where the switch itself shows, the plain bell.
+                icon: Config.doNotDisturb && !ShellState.tells("switches") ? "bell-off" : "bell",
                 tone: Notifs.count > 0 && !Config.doNotDisturb ? Colors.glassBright : undefined,
                 title: Tr.t("ribbon.notifications"),
                 about: latest ? (latest.summary || latest.appName) + (latest.body ? ": " + latest.body.replace(/\s+/g, " ") : "") : Config.doNotDisturb ? Tr.t("ribbon.notifications.silent") : Tr.t("ribbon.notifications.none"),
@@ -131,7 +132,8 @@ Singleton {
                 sheet: true
             },
             record: {
-                key: "x",
+                // Not x: that takes a row away.
+                key: "f",
                 icon: "record",
                 title: Tr.t("switch.record"),
                 about: Recorder.recording ? Tr.t("switch.record.stop") : Tr.t("switch.record.about"),

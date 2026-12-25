@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Bluetooth
+import qs.config
 
 // Bluetooth power. Turning it on first lifts an rfkill soft block (the
 // laptop's radio switch, or a previous "rfkill block"), which otherwise
@@ -42,6 +43,8 @@ Singleton {
             else {
                 tries = 0;
                 root.pending = false;
+                if (!root.enabled)
+                    ShellState.tell("bluetooth", Tr.t("ribbon.bluetooth"), Tr.t("told.btOff"), "");
             }
         }
     }

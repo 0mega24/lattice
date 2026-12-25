@@ -12,7 +12,7 @@ Scope {
     id: root
     readonly property int wide: Math.round(240 * Config.textScale)
     readonly property int tall: Math.round(44 * Config.textScale)
-    // {id, screen, x, y, key}: as the windows were when the labels opened.
+    // {id, screen, x, y, key, box}: as the windows were when the labels opened.
     property var labels: []
 
     Connections {
@@ -20,7 +20,8 @@ Scope {
         function onLabelsChanged() {
             // shortcut: a window past the last key gets no label, two-key labels when 26 are too few.
             root.labels = ShellState.labels === "" ? [] : Labels.place(Shale.monitors, Shale.windows, root.wide, root.tall, Config.pieceGap).slice(0, Config.labelKeys.length).map((label, i) => Object.assign(label, {
-                    key: Config.labelKeys[i]
+                    key: Config.labelKeys[i],
+                    box: JSON.stringify(Shale.windows[label.id]?.box)
                 }));
             if (root.labels.length === 0)
                 ShellState.labels = "";
@@ -74,12 +75,15 @@ Scope {
                     required property var modelData
                     readonly property var window: Shale.windows[modelData.id] ?? null
                     visible: window !== null
-                    x: modelData.x - (win.area?.x ?? 0)
+                    // Its place is that of a wide one.
+                    x: modelData.x - (win.area?.x ?? 0) + (root.wide - width) / 2
                     y: modelData.y - (win.area?.y ?? 0)
-                    width: root.wide
                     key: modelData.key
-                    picture: Spaces.iconOf(window?.app_id ?? "") || Quickshell.iconPath("application-x-executable", true)
-                    words: Shale.titleOf(window) || Spaces.nameOf(window?.app_id ?? "")
+                    // A window says itself what it is; one that lies behind another in the same place does not.
+                    readonly property bool shared: root.labels.some(l => l.id !== modelData.id && l.box === modelData.box)
+                    width: shared ? root.wide : implicitWidth
+                    picture: shared ? Spaces.iconOf(window?.app_id ?? "") || Quickshell.iconPath("application-x-executable", true) : ""
+                    words: shared ? Shale.titleOf(window) || Spaces.nameOf(window?.app_id ?? "") : ""
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor

@@ -334,8 +334,10 @@ Scope {
 
         running: false
         onExited: code => {
-            if (code !== 0)
+            if (code !== 0) {
                 console.error("Screenshot pipeline failed with exit code:", code);
+                Quickshell.execDetached(["notify-send", "-a", "Screenshot", "--", tr.t("shot.failed")]);
+            }
             Qt.quit();
         }
 

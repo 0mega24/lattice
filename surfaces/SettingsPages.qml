@@ -4,7 +4,7 @@ import qs.config
 import qs.theme
 import qs.services
 
-// What the settings hold, apart from how it looks: sections of groups of rows. Every setting comes from data/settings.json; a
+// What the settings hold, apart from how it looks: sections ([id, name, icon]) of groups of rows. Every setting comes from data/settings.json; a
 // row that is not one (an action, a piece of the bar, a display, a key) is made here.
 //
 // A row: id; name(); help; key, the letter that uses it; kind, what stands at its end: switch (on()), number (part(), shows(), put(0..1)),
@@ -13,7 +13,7 @@ import qs.services
 Item {
     id: root
     required property var displays
-    readonly property var sections: [["general", Tr.t("section.general"), Tr.t("section.general.about"), "grid"], ["appearance", Tr.t("section.appearance"), Tr.t("section.appearance.about"), "image"], ["displays", Tr.t("section.displays"), Tr.t("section.displays.about"), "monitor"], ["bar", Tr.t("section.bar"), Tr.t("section.bar.about"), "maximize"], ["keys", Tr.t("action.keys"), Tr.t("section.keys.about"), "keyboard"], ["lock", Tr.t("section.lock"), Tr.t("section.lock.about"), "lock"]]
+    readonly property var sections: [["general", Tr.t("section.general"), "grid"], ["appearance", Tr.t("section.appearance"), "image"], ["displays", Tr.t("section.displays"), "monitor"], ["bar", Tr.t("section.bar"), "maximize"], ["keys", Tr.t("action.keys"), "keyboard"], ["lock", Tr.t("section.lock"), "lock"]]
 
     // `whole`: all there is, or the ones most people change and those that are changed.
     // `when` of a setting: another that is on, or one that has a value ("key=value"); with | one of them is enough.
@@ -147,7 +147,7 @@ Item {
                 shows: () => word(Config[key]),
                 part: () => (Config[key] - s.min) / (s.max - s.min),
                 put: part => set(clamp(s.min + part * (s.max - s.min))),
-                press: () => set(Config[key] >= s.max ? s.min : clamp(Config[key] + (s.jump ?? s.step))),
+                press: () => set(clamp(Config[key] + (s.jump ?? s.step))),
                 step: (by, far) => set(clamp(Config[key] + by * (far ? s.jump ?? s.step : s.step)))
             });
         return Object.assign(row, {
@@ -410,15 +410,16 @@ Item {
         return {
             id: "module " + name,
             key: "",
-            help: plain[1] + " " + Tr.t("module.move.help"),
-            kind: "switch",
+            help: plain[1],
+            // Its place says whether it shows.
+            kind: "word",
+            shows: () => "",
             name: () => plain[0],
             longest: Object.keys(modules).map(n => modules[n][0]),
             module: name,
             of: place,
             place: i,
             can: () => !barFixed,
-            on: () => place !== "",
             press: () => putModule(name, place ? "" : "right"),
             // To the place beside it, or one further in its own.
             shift: (dx, dy) => {
@@ -437,24 +438,16 @@ Item {
 
     // The keys, as Shale has them now.
     function binds() {
-        const twice = {};
-        for (const l of Keybinds.duplicates)
-            for (const c of l)
-                twice[c] = l.filter(o => o !== c);
         return ["shell", "windows", "scratchpads", "apps", "media"].map(group => ({
                     id: group,
                     head: Tr.t("binds." + group),
-                    rows: Keybinds.binds.filter(b => b.group === group).map((b, i) => act("bind " + group + i, "", b.label, "", () => {
+                    rows: Keybinds.joined.filter(b => b.group === group).map((b, i) => act("bind " + group + i, "", b.label, "", () => {
                             ShellState.close();
                             Quickshell.execDetached(["sh", "-c", b.command]);
                         }, {
                             kind: "key",
-                            twice: !!twice[b.combo],
-                            help: twice[b.combo] ? Tr.t("binds.twice", {
-                                keys: Keybinds.binds.filter(o => twice[b.combo].includes(o.combo)).map(o => o.keys).join(", ")
-                            }) : Tr.t("binds.help"),
-                            shows: () => b.keys,
-                            longest: [b.keys]
+                            shows: () => [b.keys, ...b.others].join(", "),
+                            longest: [[b.keys, ...b.others].join(", ")]
                         }))
                 })).filter(g => g.rows.length);
     }

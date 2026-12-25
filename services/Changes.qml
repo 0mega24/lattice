@@ -54,6 +54,13 @@ Singleton {
         delegate: QtObject {
             required property var modelData
             readonly property bool here: modelData.connected
+            // A try that came to nothing. The row of the device says no more than before, so this always tells it.
+            readonly property bool pairing: modelData.pairing
+            readonly property bool joining: modelData.state === BluetoothDeviceState.Connecting
+            onPairingChanged: if (!pairing && !modelData.paired)
+                ShellState.tell("bluetooth", modelData.name, Tr.t("told.notPaired"), "")
+            onJoiningChanged: if (!joining && modelData.state === BluetoothDeviceState.Disconnected)
+                ShellState.tell("bluetooth", modelData.name, Tr.t("told.notConnected"), "")
             onHereChanged: root.tell("bluetooth", "bluetooth", modelData.name, here ? Tr.t("state.connected") : Tr.t("state.disconnected"))
         }
     }

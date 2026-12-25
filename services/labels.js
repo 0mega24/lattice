@@ -49,3 +49,13 @@ function around(first, area, width, height, gap) {
     const far = at => Math.hypot(at.x - first.x, at.y - first.y);
     return places.sort((a, b) => far(a) - far(b));
 }
+
+// A title beside the name of its program. Programs put a sign of what they do before it, and their own name at its end: neither says
+// anything there. Empty when nothing else is left.
+function bare(title, name) {
+    let words = title.replace(/^[\u2000-\u2bff*·\s]+/, "").trim();
+    const own = name.toLowerCase(), end = words.match(/\s+[-–—|]\s+([^-–—|]+)$/);
+    if (own && end && end[1].toLowerCase().endsWith(own))
+        words = words.slice(0, end.index);
+    return words.toLowerCase() === own ? "" : words;
+}

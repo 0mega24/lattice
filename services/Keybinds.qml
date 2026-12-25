@@ -18,12 +18,19 @@ Singleton {
             label: label[0].toUpperCase() + label.slice(1)
         };
     })
-    // Commands bound to more than one combo.
-    readonly property var duplicates: {
-        const seen = {};
-        for (const b of binds)
-            (seen[b.command] = seen[b.command] || []).push(b.combo);
-        return Object.keys(seen).filter(c => seen[c].length > 1).map(c => seen[c]);
+    // One entry for each command; `others` are the keys it has besides the first.
+    readonly property var joined: {
+        const found = {};
+        for (const b of binds) {
+            const first = found[b.command];
+            if (first)
+                first.others.push(b.keys);
+            else
+                found[b.command] = Object.assign({
+                    others: []
+                }, b);
+        }
+        return Object.values(found);
     }
 
     // Empty without a connection: the next Shale can have other bindings after as many loads.

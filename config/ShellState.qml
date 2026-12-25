@@ -47,6 +47,8 @@ Singleton {
     property string dash: "today"
     // Search text the authenticator starts with (IPC `authix search`).
     property string authixQuery: ""
+    // The launcher has the list of the windows.
+    property bool listsWindows: false
     // The tray item whose menu the tray panel shows.
     property var trayItem: null
     // The app of the dock whose menu shows: {entry, toplevel}; null is the dock itself.
@@ -95,7 +97,7 @@ Singleton {
     }
     // Whether that piece of the ribbon shows, open or folded: what changes there needs no word elsewhere.
     function tells(piece) {
-        return panel === "controls" && (!alone || section === piece);
+        return panel === "controls" && (!alone || section === piece) || piece === "switches" && panel === "settings";
     }
     // Whether the bar of the main display has that module.
     function inBar(name) {

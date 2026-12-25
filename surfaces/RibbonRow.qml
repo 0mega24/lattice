@@ -18,8 +18,8 @@ Item {
     property bool told: false
     // A switch: its sign is a square that lights, not the row.
     property bool lamp: false
-    // In a menu where no row has a sign the words start at the edge.
-    readonly property bool flush: panel?.signs === false
+    // In a menu where no row has a sign, and in a heading, the words start at the edge.
+    property bool flush: panel?.signs === false || told && icon === "" && picture === ""
     property bool strong: live
     // As wide as its words want it.
     readonly property real natural: name.x + Math.ceil(name.implicitWidth) + (about ? 14 + 60 : 0) + spare

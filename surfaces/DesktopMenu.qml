@@ -18,6 +18,8 @@ MenuSheet {
         spacing: 2
         RibbonRow {
             panel: root
+            // The bar has a button for it.
+            visible: !ShellState.inBar("mark")
             key: "d"
             icon: "search"
             words: Tr.t("menu.launcher")

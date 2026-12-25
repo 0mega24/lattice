@@ -30,8 +30,12 @@ Lean {
     // What it was, while the content is not loaded: not what it says as it goes, or the plan would open it again.
     property real known: 200
     readonly property real asks: body?.implicitHeight ?? 0
-    onAsksChanged: if (asks > 0 && open)
-        known = asks
+    function learn() {
+        if (body && open)
+            known = asks;
+    }
+    onAsksChanged: learn()
+    onBodyChanged: learn()
 
     readonly property var slot: panel.slot(name)
     readonly property var goal: panel.goals[index] ?? ({

@@ -20,7 +20,6 @@ MenuSheet {
             panel: root
             told: true
             visible: ShellState.dockItem !== null
-            picture: Quickshell.iconPath(root.entry?.icon ?? "", true)
             words: root.entry?.name ?? (ShellState.dockItem?.toplevel?.appId || ShellState.dockItem?.toplevel?.title || "")
             strong: true
         }
@@ -29,7 +28,7 @@ MenuSheet {
             // Many programs bring one of their own.
             visible: root.entry !== null && !root.entry.actions.some(a => /^new-?window$/i.test(a.id))
             key: "n"
-            icon: "plus"
+            icon: "app-window"
             words: Tr.t("dock.new")
             onUsed: {
                 ShellState.close();

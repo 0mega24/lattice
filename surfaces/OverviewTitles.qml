@@ -6,6 +6,7 @@ import qs.config
 import qs.theme
 import qs.services
 import qs.components
+import "../services/labels.js" as Labels
 
 // Over Shale's own Overview (`shalec overview`): the app and the title of each card, the names of the workspaces and what is typed.
 // Shale draws the cards and has the keys and the pointer; nothing here takes input. The windows exist only while it is open.
@@ -42,7 +43,7 @@ Variants {
                 required property int modelData
                 readonly property var window: Shale.windows[modelData] ?? null
                 readonly property string app: Spaces.nameOf(window?.app_id ?? "")
-                readonly property string title: Shale.titleOf(window)
+                readonly property string title: Labels.bare(Shale.titleOf(window), app)
                 readonly property bool chosen: Shale.overview?.selected === modelData
                 // Shale darkens the wallpaper, so words without glass are light in both modes.
                 readonly property bool bare: !chosen && !win.small

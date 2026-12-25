@@ -87,10 +87,6 @@ when the configuration is built:
 | `calendarEvery` | 5 to 240 | `15` | How often the calendars are read. |
 | `notesFile` | path | `"~/notes/lattice.md"` | The text file behind the notes on the dashboard's Work tab. |
 | `terminal` | path | `"~/.config/shale/terminal.sh"` | The command that opens a terminal. |
-| `controls` | `"quiet"`, `"night"`, `"awake"`, `"mode"`, `"profile"`, `"keyboard"`, `"dock"`, `"lyrics"`, `"record"`, `"lock"`, `"keys"`, `"settings"` | `["quiet","night","awake","mode","profile","keyboard","dock","lyrics","record","settings"]` | Which quick settings the control center shows, in order. Hidden ones still work by their key. Space turns one on or off; h and l move it. |
-| `barStatus` | `"switches"`, `"network"`, `"bluetooth"`, `"levels"`, `"battery"` | `["switches","network","bluetooth","levels","battery"]` | Status icons in the bar, in order. Each opens its section of the control center, which also has the hidden ones. |
-| `controlsAlone` | bool | `true` | An icon in the bar opens only its own section, below it. A double click on the icon, a click on the section's heading, or the . key shows all of them. Off: all of them open every time. |
-| `controlsLevels` | `"volume"`, `"microphone"`, `"brightness"`, `"programs"` | `["volume","microphone","brightness","programs"]` | Sliders in the control center, in order. |
 | `launcherModes` | `"windows"`, `"run"`, `"calc"`, `"symbols"`, `"keys"`, `"clipboard"`, `"shell"`, `"remind"` | `["windows","run","calc","symbols","keys","clipboard","shell","remind"]` | Prefix modes in the launcher, in order. Apps (no prefix) are always on. plugin:<name> adds one from a plugin. |
 | `dashboardTabs` | `"system"`, `"music"`, `"today"`, `"weather"`, `"storage"`, `"work"` | `["system","music","today","weather","storage","work"]` | Dashboard tabs, left to right; keys 1–9 open them in this order. Keep at least one. Music shows while a player runs, Weather once a location is set. plugin:<name> adds one from a plugin. |
 | `dashboardHeight` | 320 to 800 | `372` | Height of the dashboard. The shell's text size also scales it. |
@@ -110,17 +106,9 @@ when the configuration is built:
 | `recordingFolder` | path | `""` | Where recordings are saved. If empty, Recordings in your Videos folder. |
 | `gifRate` | 5 to 30 | `12` | Frames per second of a recording saved as GIF. |
 | `gifWidth` | 200 to 2560 | `900` | Maximum width of recordings saved as GIF. |
-| `dockSize` | 32 to 80 | `44` | Size of app icons in the dock. |
 | `weatherEvery` | 10 to 240 | `30` | How often the weather updates. |
 | `launcherPreview` | 0 to 600 | `220` | Height of the large preview of a copied picture in the clipboard list. 0 turns it off. |
 | `launcherRows` | 1 to 8 | `3` | How many result rows show above the launcher. The rest scroll sideways. |
-| `controlsWidth` | 320 to 700 | `440` | Width of the control center, the panel at the right with sound, network, notifications and power. |
-| `menuHeight` | 0.2 to 0.95 | `0.6` | Tallest a menu gets, such as that of a tray icon, as a share of the screen. A longer one scrolls. |
-| `controlsHeight` | 26 to 96 | `34` | Height of a row in the control center. |
-| `controlsText` | 10 to 24 | `15` | Text size in the control center. The shell's text size also scales it. |
-| `controlsFold` | 28 to 120 | `40` | Height of a collapsed control center section. Sliders get the remaining height. |
-| `controlsLevel` | 160 to 1200 | `240` | Least height of the sliders in the control center. |
-| `controlsColumn` | 20 to 90 | `30` | Width of a slider column in the control center. |
 | `overviewSize` | 0.3 to 0.8 | `0.62` | Height of workspace previews in the overview, as a fraction of the screen height. |
 | `overviewDim` | 0 to 1 | `0.6` | How much the screen darkens behind the overview. 0 leaves only the blur. |
 | `overviewTitles` | bool | `true` | Shows apps, titles, workspace names, and the search text over the window overview of Shale (`shalec overview`). |
@@ -130,6 +118,52 @@ when the configuration is built:
 | `launcherHeight` | 30 to 96 | `40` | Height of the launcher at the bottom of the screen. |
 | `launcherText` | 10 to 24 | `15` | Text size in the launcher. The shell's text size also scales it. |
 | `launcherGap` | 0 to 400 | `48` | Space between the launcher and the bottom of the screen. |
+
+## Bar
+
+| Key | Values | Default | What it does |
+|---|---|---|---|
+| `controls` | `"quiet"`, `"night"`, `"awake"`, `"mode"`, `"profile"`, `"keyboard"`, `"dock"`, `"lyrics"`, `"record"`, `"lock"`, `"keys"`, `"settings"` | `["quiet","night","awake","mode","profile","keyboard","dock","lyrics","record","settings"]` | Which quick settings the control center shows, in order. Hidden ones still work by their key. Space turns one on or off; h and l move it. |
+| `barStatus` | `"switches"`, `"network"`, `"bluetooth"`, `"levels"`, `"battery"` | `["switches","network","bluetooth","levels","battery"]` | Status icons in the bar, in order. Each opens its section of the control center, which also has the hidden ones. |
+| `controlsAlone` | bool | `true` | An icon in the bar opens only its own section, below it. A double click on the icon, a click on the section's heading, or the . key shows all of them. Off: all of them open every time. |
+| `controlsLevels` | `"volume"`, `"microphone"`, `"brightness"`, `"programs"` | `["volume","microphone","brightness","programs"]` | Sliders in the control center, in order. |
+| `showStats` | bool | `false` | Shows CPU and memory use in the bar. |
+| `showBusy` | bool | `true` | Also shows a CPU or GPU over 80 % busy, or a drive over 85 % full, while that lasts. |
+| `barSize` | 20 to 48 | `26` | Height of the bar groups. |
+| `barGap` | 0 to 24 | `4` | Space around the bar and between its groups. |
+| `barCut` | 0 to 14 | `5` | How round the corners are where two bar segments meet. Small values keep the gap even. The outer ends use the tile corner radius. |
+| `barText` | 10 to 24 | `15` | Text size for the whole bar. The island has its own text size. |
+| `barPad` | 4 to 24 | `8` | Space on each side of a status icon and its value in the bar. |
+| `windowGap` | 0 to 24 | `4` | Shale's outer window gap (outer_gap in its config), so the full-width bar covers it. |
+| `barTitle` | 0.05 to 0.5 | `0.14` | Largest share of the screen width the window title uses. |
+| `islandClock` | 10 to 28 | `16` | Size of the time in the island, and of slider values. |
+| `islandText` | 10 to 24 | `15` | Size of the date and other text in the island. |
+| `islandDate` | text | `"ddd d MMM"` | Date format in Qt.formatDate style: ddd Wed, d 23, MMM Dec, MM 12, yyyy 2026. Leave empty to hide the date. |
+| `islandCover` | 0 to 160 | `50` | Width of the album art beside the clock while music plays. At 0 it is hidden, and only latticectl island opens the player. |
+| `islandHeight` | 32 to 96 | `48` | Height of a notification expanded under the pointer. |
+| `islandSong` | 80 to 240 | `128` | Height of the expanded player with album art and controls. |
+| `islandArt` | `"always"`, `"playing"`, `"change"` | `"playing"` | When album art appears beside the clock. Hovering over the island always shows it. |
+| `islandNews` | `"network"`, `"bluetooth"`, `"power"`, `"output"`, `"recording"`, `"switches"` | `["network","bluetooth","power","output","recording","switches"]` | Changes the island shows briefly. |
+| `newsTime` | 0.5 to 10 | `2.5` | How long a status update shows in the island. |
+| `islandGlass` | bool | `true` | When off, the island's text sits directly on the wallpaper while idle. |
+| `islandSide` | `"music"`, `"messages"`, `"weather"`, `"battery"` | `["music","weather"]` | Shows the first of these that has something to show and is not already in the bar. If none is chosen, the space stays empty. |
+| `levelTime` | 0.5 to 10 | `1.6` | How long the island shows a volume or brightness change. |
+| `trackTime` | 0 to 30 | `4` | How long a new track shows in the island. 0 turns it off. |
+| `toastTime` | 1 to 30 | `4.5` | How long a notification shows in the island. It stays in the list afterward. |
+| `hideDelay` | 0.1 to 5 | `0.6` | How long the dock and a hidden bar wait to hide after the pointer leaves. |
+| `batteryLow` | 5 to 50 | `15` | Charge level below which the battery icon turns red. |
+| `diskNote` | 50 to 99 | `85` | Usage at which a drive turns yellow and shows in the bar. |
+| `diskFull` | 50 to 100 | `95` | Usage at which a drive turns red. |
+| `heatNote` | 40 to 110 | `80` | Temperature at which a sensor turns yellow. |
+| `heatHigh` | 40 to 115 | `90` | Temperature at which a sensor turns red. |
+| `busyLoad` | 30 to 100 | `80` | Load at which a CPU or GPU shows in the bar after 10 seconds. |
+| `controlsWidth` | 320 to 700 | `440` | Width of the control center, the panel at the right with sound, network, notifications and power. |
+| `menuHeight` | 0.2 to 0.95 | `0.6` | Tallest a menu gets, such as that of a tray icon, as a share of the screen. A longer one scrolls. |
+| `controlsHeight` | 26 to 96 | `34` | Height of a row in the control center. |
+| `controlsText` | 10 to 24 | `15` | Text size in the control center. The shell's text size also scales it. |
+| `controlsFold` | 28 to 120 | `40` | Height of a collapsed control center section. Sliders get the remaining height. |
+| `controlsLevel` | 160 to 1200 | `240` | Least height of the sliders in the control center. |
+| `controlsColumn` | 20 to 90 | `30` | Width of a slider column in the control center. |
 | `sessionHold` | 0 to 3000 | `900` | How long to hold Log out, Restart and Power off in the power menu. 0 means no hold. |
 
 ## Appearance
@@ -140,7 +174,7 @@ when the configuration is built:
 | `radiusPanel` | 8 to 20 | `14` | Panel corners. Bar groups, rows and chips follow it so nested corners stay concentric. Shale's windows use 14. |
 | `iconDuotone` | bool | `true` | Draws app icons in two tones of the wallpaper color in the launcher, dock, bar, tray and overview. |
 | `iconColor` | 0 to 1 | `0.35` | How much of an icon's original color stays in two-tone mode. 0 uses only the wallpaper color. |
-| `keyLabels` | `"quiet"`, `"chips"`, `"alt"` | `"quiet"` | How panels show shortcut keys: a highlighted letter, a key chip before each row, or nothing until Alt is held. Keys work either way. |
+| `keyLabels` | `"quiet"`, `"chips"`, `"alt"` | `"quiet"` | How panels show shortcut keys: a highlighted letter, a key chip before each row, or nothing. Holding Alt always shows them, and keys work either way. |
 | `textScale` | 0.8 to 1.4 | `1` | Scales every text size of the shell. |
 | `fontSans` | text | `"Geist"` | Font for text, titles and typing. Geist comes with the shell; any installed font works too. |
 | `fontMono` | text | `"Geist Mono"` | Font for keys and code. Geist Mono comes with the shell; any installed font works too. |
@@ -208,46 +242,12 @@ when the configuration is built:
 | `pickerGap` | 0 to 400 | `48` | Space between the picker and the right edge of the screen. |
 | `wallpaperGlide` | 0 to 4000 | `900` | How long the wallpaper takes to pan and zoom to the crop saved in the picker. 0 is instant. |
 | `pickerLean` | bool | `true` | Captions below the selected wallpaper slant with its tile. When off, they stay level. |
+| `dockSize` | 32 to 80 | `44` | Size of app icons in the dock. |
 | `launcherGlass` | 0 to 1 | `0.4` | Background opacity of the launcher, island, dock, pop-ups, on-screen keyboard and wallpaper picker. It follows Opacity until you set it. |
 | `glassSolid` | 0 to 1 | `0.76` | Background opacity of panels when one window fills the screen (monocle), where the window behind may be white. Never less than Opacity. It follows Opacity until you set it. |
 | `launcherBlur` | bool | `true` | Blurs what is behind the launcher. When off, windows stay sharp, so raise launcher opacity. |
 | `glassShows` | `"windows"`, `"wallpaper"` | `"windows"` | What the bar, panels, launcher and dock blur: the windows behind them, or only the wallpaper. |
 | `glassBlur` | 0 to 10 | `3` | How strongly the bar, panels, launcher and dock blur what's behind them, up to Shale's blur.strength (10 matches it). Needs a Shale with the blur_strength rule; older versions use their own strength. |
-
-## Bar
-
-| Key | Values | Default | What it does |
-|---|---|---|---|
-| `showStats` | bool | `false` | Shows CPU and memory use in the bar. |
-| `showBusy` | bool | `true` | Also shows a CPU or GPU over 80 % busy, or a drive over 85 % full, while that lasts. |
-| `barSize` | 20 to 48 | `26` | Height of the bar groups. |
-| `barGap` | 0 to 24 | `4` | Space around the bar and between its groups. |
-| `barCut` | 0 to 14 | `5` | How round the corners are where two bar segments meet. Small values keep the gap even. The outer ends use the tile corner radius. |
-| `barText` | 10 to 24 | `15` | Text size for the whole bar. The island has its own text size. |
-| `barPad` | 4 to 24 | `8` | Space on each side of a status icon and its value in the bar. |
-| `windowGap` | 0 to 24 | `4` | Shale's outer window gap (outer_gap in its config), so the full-width bar covers it. |
-| `barTitle` | 0.05 to 0.5 | `0.14` | Largest share of the screen width the window title uses. |
-| `islandClock` | 10 to 28 | `16` | Size of the time in the island, and of slider values. |
-| `islandText` | 10 to 24 | `15` | Size of the date and other text in the island. |
-| `islandDate` | text | `"ddd d MMM"` | Date format in Qt.formatDate style: ddd Wed, d 23, MMM Dec, MM 12, yyyy 2026. Leave empty to hide the date. |
-| `islandCover` | 0 to 160 | `50` | Width of the album art beside the clock while music plays. At 0 it is hidden, and only latticectl island opens the player. |
-| `islandHeight` | 32 to 96 | `48` | Height of a notification expanded under the pointer. |
-| `islandSong` | 80 to 240 | `128` | Height of the expanded player with album art and controls. |
-| `islandArt` | `"always"`, `"playing"`, `"change"` | `"playing"` | When album art appears beside the clock. Hovering over the island always shows it. |
-| `islandNews` | `"network"`, `"bluetooth"`, `"power"`, `"output"`, `"recording"`, `"switches"` | `["network","bluetooth","power","output","recording","switches"]` | Changes the island shows briefly. |
-| `newsTime` | 0.5 to 10 | `2.5` | How long a status update shows in the island. |
-| `islandGlass` | bool | `true` | When off, the island's text sits directly on the wallpaper while idle. |
-| `islandSide` | `"music"`, `"messages"`, `"weather"`, `"battery"` | `["music","weather"]` | Shows the first of these that has something to show and is not already in the bar. If none is chosen, the space stays empty. |
-| `levelTime` | 0.5 to 10 | `1.6` | How long the island shows a volume or brightness change. |
-| `trackTime` | 0 to 30 | `4` | How long a new track shows in the island. 0 turns it off. |
-| `toastTime` | 1 to 30 | `4.5` | How long a notification shows in the island. It stays in the list afterward. |
-| `hideDelay` | 0.1 to 5 | `0.6` | How long the dock and a hidden bar wait to hide after the pointer leaves. |
-| `batteryLow` | 5 to 50 | `15` | Charge level below which the battery icon turns red. |
-| `diskNote` | 50 to 99 | `85` | Usage at which a drive turns yellow and shows in the bar. |
-| `diskFull` | 50 to 100 | `95` | Usage at which a drive turns red. |
-| `heatNote` | 40 to 110 | `80` | Temperature at which a sensor turns yellow. |
-| `heatHigh` | 40 to 115 | `90` | Temperature at which a sensor turns red. |
-| `busyLoad` | 30 to 100 | `80` | Load at which a CPU or GPU shows in the bar after 10 seconds. |
 
 ## Lock
 

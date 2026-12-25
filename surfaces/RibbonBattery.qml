@@ -77,6 +77,7 @@ Column {
     RibbonRow {
         panel: root.panel
         told: true
+        flush: false
         visible: root.cell.healthSupported
         words: Math.round(root.cell.healthPercentage) + " %"
         about: Tr.t("battery.health")

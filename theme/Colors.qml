@@ -56,7 +56,7 @@ Singleton {
     readonly property color rule: light ? shade(baseSat * 0.8, 0.84) : shade(baseSat * 0.9, 0.2)
     readonly property color ink: light ? shade(baseSat, 0.14) : shade(baseSat * 0.6, 0.92)
     readonly property color dim: light ? shade(baseSat * 0.6, 0.42) : shade(baseSat * 0.8, 0.7)
-    readonly property color faint: light ? shade(baseSat * 0.5, 0.6) : shade(baseSat * 0.6, 0.5)
+    readonly property color faint: light ? shade(baseSat * 0.5, 0.54) : shade(baseSat * 0.6, 0.58)
     readonly property color accent: accentFor(seed)
     // Words on the accent: dark or white, whichever reads better.
     readonly property color onAccent: luminance(accent) < 0.18 ? "#ffffff" : Qt.hsla(Math.max(0, seed.hslHue), 0.5, 0.12, 1)

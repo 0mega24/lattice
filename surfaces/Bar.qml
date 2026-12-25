@@ -286,9 +286,7 @@ Item {
                 weight: Font.Bold
                 font.pixelSize: Math.round(Config.islandClock * Config.textScale)
             }
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
+            BarHand {
                 onClicked: {
                     ShellState.dash = "today";
                     root.openFrom("dashboard", parent);
@@ -305,7 +303,7 @@ Item {
             readonly property var all: Spaces.on(root.output)
             band: root.band
             block: Config.barBlocks.some(b => b.includes("workspaces"))
-            opacity: root.opened ? 0 : 1
+            opacity: root.opened || Shale.overview ? 0 : 1
             spaces: all.map(s => ({
                         name: s.name,
                         active: s.active,
@@ -326,8 +324,8 @@ Item {
     Component {
         id: titleC
         BarTitle {
-            // The window in front on this display. Its picture in the overview has the title too.
-            opacity: root.opened ? 0 : 1
+            // The window in front on this display. Its picture in the overview, its key and the list of windows have the title too.
+            opacity: root.opened || Shale.overview || ShellState.labels !== "" || ShellState.listsWindows ? 0 : 1
             readonly property var front: Spaces.frontOn(root.output)
             band: root.band
             name: front ? Spaces.nameOf(front.app) || Spaces.titleOf(front) : ""
@@ -350,11 +348,8 @@ Item {
                 size: 16
                 color: Colors.glassBright
             }
-            MouseArea {
+            BarHand {
                 id: markMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
                 onClicked: root.openFrom("launcher", parent)
             }
         }
@@ -398,9 +393,7 @@ Item {
                     color: Colors.red
                 }
             }
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
+            BarHand {
                 onClicked: Recorder.stop()
             }
         }
@@ -424,16 +417,15 @@ Item {
                         id: trayItem
                         required property var modelData
                         width: 18
-                        height: 18
+                        height: tray.height
                         AppIcon {
-                            anchors.fill: parent
+                            anchors.centerIn: parent
                             source: Spaces.themed(trayItem.modelData.icon)
                             size: 18
                         }
-                        MouseArea {
-                            anchors.fill: parent
+                        BarHand {
+                            beside: trayRow.spacing / 2
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
-                            cursorShape: Qt.PointingHandCursor
                             onClicked: m => {
                                 const item = trayItem.modelData;
                                 if (m.button === Qt.LeftButton && !item.onlyMenu) {
@@ -520,9 +512,7 @@ Item {
                     font.pixelSize: Theme.textBar
                 }
             }
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
+            BarHand {
                 onClicked: {
                     ShellState.dash = "weather";
                     root.openFrom("dashboard", parent);
@@ -640,11 +630,8 @@ Item {
                     }
                 }
             }
-            MouseArea {
+            BarHand {
                 id: statsMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
                 onClicked: {
                     ShellState.dash = "system";
                     root.openFrom("dashboard", stats);

@@ -6,6 +6,7 @@ import qs.config
 import qs.theme
 import qs.services
 import qs.components
+import "../services/labels.js" as Labels
 
 // The overview: the slices of the workspaces in the bar open into a band of leaning pictures from one side of the screen to the other,
 // and the screen behind steps back. The keys of a workspace go there at once; other letters look for a window: the band is the windows
@@ -261,8 +262,8 @@ PanelWindow {
                 name: w.space,
                 use: "used",
                 icons: [w.icon],
-                title: Spaces.titleOf(w),
-                short: Spaces.titleOf(w),
+                title: Labels.bare(Spaces.titleOf(w), Spaces.nameOf(w.app)),
+                short: Labels.bare(Spaces.titleOf(w), Spaces.nameOf(w.app)),
                 note: Spaces.nameOf(w.app),
                 box,
                 windows: [own],
