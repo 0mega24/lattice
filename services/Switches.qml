@@ -54,7 +54,8 @@ Singleton {
             },
             notifications: {
                 key: "N",
-                icon: Config.doNotDisturb ? "bell-off" : "bell",
+                // Where the switch itself shows, the plain bell.
+                icon: Config.doNotDisturb && !ShellState.tells("switches") ? "bell-off" : "bell",
                 tone: Notifs.count > 0 && !Config.doNotDisturb ? Colors.glassBright : undefined,
                 title: Tr.t("ribbon.notifications"),
                 about: latest ? (latest.summary || latest.appName) + (latest.body ? ": " + latest.body.replace(/\s+/g, " ") : "") : Config.doNotDisturb ? Tr.t("ribbon.notifications.silent") : Tr.t("ribbon.notifications.none"),
@@ -131,11 +132,14 @@ Singleton {
                 sheet: true
             },
             record: {
-                key: "x",
+                // Not x: that takes a row away.
+                key: "f",
                 icon: "record",
                 title: Tr.t("switch.record"),
                 about: Recorder.recording ? Tr.t("switch.record.stop") : Tr.t("switch.record.about"),
                 on: Recorder.recording,
+                // The bar has the button that stops it.
+                there: !Recorder.recording || !ShellState.inBar("recording"),
                 act: () => {
                     if (Recorder.recording)
                         return Recorder.stop();
@@ -164,7 +168,8 @@ Singleton {
                 key: "c",
                 icon: "coffee",
                 title: Tr.t("switch.awake"),
-                about: Tr.t("switch.awake.about"),
+                // A film, say, does it too, for as long as it runs.
+                about: Shale.session.held_awake && !ShellState.caffeine ? Tr.t("switch.awake.held") : Tr.t("switch.awake.about"),
                 on: ShellState.caffeine,
                 act: () => ShellState.caffeine = !ShellState.caffeine
             },
@@ -197,6 +202,14 @@ Singleton {
                 on: Extras.keyboard,
                 there: Extras.hasWtype,
                 act: () => Extras.keyboard = !Extras.keyboard
+            },
+            layout: {
+                key: "g",
+                icon: "keyboard",
+                title: Tr.t("switch.layout"),
+                about: Shale.keyboard?.layout ?? "",
+                there: Shale.keyboard?.layouts.length > 1,
+                act: () => Shale.run(["wm", "--keyboard-layout", "next"])
             },
             dock: {
                 key: "D",

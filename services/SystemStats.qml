@@ -14,7 +14,7 @@ Singleton {
     property int users: 0
     property int watchers: 0
     readonly property bool active: users + watchers > 0 && !Shale.away
-    // More words of helper/src/stats/mod.rs: drives, clients, shale, procs.
+    // More words of helper/src/stats/mod.rs: drives, clients, procs.
     property string detail: ""
     readonly property string want: users === 0 ? "" : ("fast " + detail).trim()
     onWantChanged: sampler.sendWant()
@@ -96,9 +96,30 @@ Singleton {
             byCpu: [],
             byMem: []
         })
-    // Shale compositor state (null when Shale is not reachable).
+    // How Shale draws: {fps, commitAvg, commitMax, blurNodes}, times in ms, and its effects as `query --effects`
+    // tells them. Null without an answer. Measurements, so not in its stream: asked with each reading, while
+    // the page that shows them is open.
     property var shale: null
+    property var effects: null
     property var fpsHistory: []
+    readonly property bool showsShale: detail.includes("clients")
+    onShowsShaleChanged: if (showsShale) {
+        Shale.run(["query", "--effects"], answer => effects = answer.ok ? JSON.parse(answer.output) : null);
+        measure();
+    }
+    function measure() {
+        Shale.run(["query", "--perf"], answer => {
+            const perf = answer.ok ? JSON.parse(answer.output) : null;
+            shale = perf && {
+                fps: perf.fps,
+                commitAvg: perf.commit_us.avg / 1000,
+                commitMax: perf.commit_us.max / 1000,
+                blurNodes: perf.blur_nodes_active
+            };
+            if (perf)
+                fpsHistory = fpsHistory.concat([perf.fps]).slice(-points);
+        });
+    }
 
     function formatUptime() {
         const m = Math.floor(uptime / 60);
@@ -170,10 +191,8 @@ Singleton {
         }
         if (d.processes)
             processes = d.processes;
-        if (d.shale !== undefined)
-            shale = d.shale;
-        if (d.shale)
-            fpsHistory = fpsHistory.concat([d.shale.fps]).slice(-points);
+        if (showsShale)
+            measure();
     }
 
     Child {

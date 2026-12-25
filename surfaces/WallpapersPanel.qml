@@ -31,6 +31,7 @@ Item {
     readonly property int side: Math.round(ribbon * 0.055)
 
     readonly property var shaders: ["", "outline", "colonies", "liquid", "wipe", "glitch", "crossfade"]
+    readonly property var effects: [""].concat(Stage.effects.slice(1), ["off"])
 
     // Every picture of the folder by name, and what the thumbs helper says of each: { w, h, family, leads }.
     property var paths: []
@@ -50,6 +51,8 @@ Item {
     readonly property bool inUse: selected !== "" && selected === Config.wallpaper
     // The selected image's own transition, or "" for the default.
     readonly property string ownShader: (Config.wallpaperTransitions[name(selected)] ?? Config.wallpaperTransitions[selected] ?? {}).shader ?? ""
+    // The same for what moves over it.
+    readonly property string ownEffect: (Config.wallpaperEffects[name(selected)] ?? {}).effect ?? ""
     readonly property string lead: Picture.nearest(info?.leads ?? [], Wallpapers.leadFor(selected))
     // Set after the panel has gone.
     property string pending: ""
@@ -67,7 +70,7 @@ Item {
         return path.split("/").pop();
     }
     function title(path) {
-        const words = name(path).replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
+        const words = name(path).replace(/(\.(mp4|webm|mkv|mov))?\.[^.]+$/i, "").replace(/[-_]+/g, " ");
         return words.charAt(0).toUpperCase() + words.slice(1);
     }
 
@@ -163,6 +166,17 @@ Item {
         // Its outline map, built now if missing, so the change to it can use it.
         if (next === "outline")
             Wallpapers.ensureMap(selected, true);
+    }
+    function cycleEffect(by) {
+        const next = effects[(effects.indexOf(ownEffect) + by + effects.length) % effects.length];
+        const all = Object.assign({}, Config.wallpaperEffects), own = Object.assign({}, all[name(selected)]);
+        delete all[name(selected)];
+        delete own.effect;
+        if (next)
+            own.effect = next;
+        if (Object.keys(own).length)
+            all[name(selected)] = own;
+        Config.wallpaperEffects = all;
     }
     // The first swatch is the shell's own pick, so choosing it only forgets the choice.
     function setLead(i) {
@@ -273,6 +287,8 @@ Item {
             edit();
         else if (k === Qt.Key_T)
             cycleShader(shift ? -1 : 1);
+        else if (k === Qt.Key_X)
+            cycleEffect(shift ? -1 : 1);
         else if (k === Qt.Key_A || k === Qt.Key_C)
             setLead((info?.leads.indexOf(lead) ?? 0) + 1);
         else if (k === Qt.Key_M)
@@ -311,12 +327,22 @@ Item {
     FolderListModel {
         id: files
         folder: "file://" + Config.wallpaperDirectory
-        nameFilters: ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.avif"]
+        nameFilters: ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.avif"].concat(Wallpapers.videoKinds.map(k => "*." + k))
         caseSensitive: false
         showDirs: false
         sortField: FolderListModel.Name
         onCountChanged: Qt.callLater(root.list)
         onStatusChanged: Qt.callLater(root.list)
+    }
+    property var videos: []
+    Connections {
+        target: Wallpapers
+        function onMadeChanged() {
+            root.list();
+        }
+    }
+    function moving(path) {
+        return Wallpapers.videosFor(path).some(v => videos.includes(v)) || path.startsWith(Wallpapers.stills);
     }
     function list() {
         if (files.status !== FolderListModel.Ready)
@@ -324,6 +350,13 @@ Item {
         const next = [];
         for (let i = 0; i < files.count; i++)
             next.push(files.get(i, "filePath"));
+        // A video is listed by its picture: the one beside it, or its first frame.
+        const stem = p => p.replace(/\.[^./]+$/, ""), pictures = next.filter(p => !Wallpapers.isVideo(p)), stems = pictures.map(stem);
+        videos = next.filter(p => Wallpapers.isVideo(p));
+        const lone = videos.filter(v => !stems.includes(stem(v)));
+        Wallpapers.makeStills(lone);
+        next.splice(0, next.length, ...pictures.concat(Wallpapers.made.filter(v => lone.includes(v)).map(Wallpapers.stillOf)));
+        next.sort((a, b) => name(a).localeCompare(name(b)));
         const first = !paths.includes(selected);
         if (first && next.includes(Config.wallpaper))
             selected = Config.wallpaper;
@@ -335,7 +368,7 @@ Item {
     }
     Child {
         id: thumbs
-        run: [Config.ctl, "run", "thumbs", Wallpapers.thumbDir, Config.wallpaperDirectory]
+        run: [Config.ctl, "run", "thumbs", Wallpapers.thumbDir, Config.wallpaperDirectory, Wallpapers.stills]
         // Lines that come together are taken together.
         property var fresh: ({})
         function take() {
@@ -368,6 +401,11 @@ Item {
         }
         onActiveChanged: if (!active)
             root.rest()
+    }
+    Swipe {
+        enabled: !root.editing
+        onMoved: (dx, dy) => root.scroll(-dy / row.heights[1])
+        onEnded: root.rest()
     }
 
     // Beside the pictures is outside.
@@ -781,7 +819,7 @@ Item {
                         model: [!root.selected ? "" : Tr.t("count.of", {
                                 n: root.places[root.selected] + 1,
                                 all: root.order.length
-                            }) + (root.family < 0 ? "" : " " + Tr.t("wallpaper.family." + Picture.families[root.family][0])), root.info ? `${root.info.w} × ${root.info.h}` : "", !root.selected ? "" : root.ownShader ? Tr.t("wallpaper.how." + root.ownShader) : Tr.t("wallpaper.usual"), root.inUse ? Tr.t("state.inUse") : ""]
+                            }) + (root.family < 0 ? "" : " " + Tr.t("wallpaper.family." + Picture.families[root.family][0])), root.info ? `${root.info.w} × ${root.info.h}` : "", root.moving(root.selected) ? Tr.t("wallpaper.video") : "", !root.selected ? "" : root.ownShader ? Tr.t("wallpaper.how." + root.ownShader) : Tr.t("wallpaper.usual"), root.ownEffect ? Tr.t("wallpaper.moves." + root.ownEffect) : "", root.inUse ? Tr.t("state.inUse") : ""]
                         Label {
                             required property int index
                             required property string modelData
@@ -811,7 +849,7 @@ Item {
                 spacing: 8
                 topPadding: 6
                 Repeater {
-                    model: root.editing ? [["h j k l", Tr.t("wallpaper.move")], ["shift", Tr.t("key.further")], ["+ −", Tr.t("wallpaper.zoom")], ["0", Tr.t("wallpaper.center"), () => root.setFrame(0.5, 0.5, 1)], ["enter", Tr.t("key.keep"), () => root.keepFrame()], ["esc", Tr.t("key.back"), () => root.frame = null]] : [["enter", Tr.t("wallpaper.set"), () => root.set(false)], ["space", Tr.t("wallpaper.setStay"), () => root.set(true)], ["e", Tr.t("wallpaper.adjust"), () => root.edit()], ["a", Tr.t("wallpaper.color"), () => root.setLead((root.info?.leads.indexOf(root.lead) ?? 0) + 1)], ["t", Tr.t("wallpaper.transition"), () => root.cycleShader(1)], ["/", Tr.t("key.find"), () => root.find()], ["1-7", Tr.t("wallpaper.byColor"), () => root.nextFamily()], ["?", root.more ? Tr.t("key.less") : Tr.t("key.more"), () => root.more = !root.more]].concat(root.more ? [["j k", Tr.t("key.browse")], ["alt 1-9", Tr.t("key.goTo")], ["g G", Tr.t("key.ends")], ["r", Tr.t("key.random"), () => root.random()], ["m", Tr.t("wallpaper.mode"), () => root.toggleMode()], ["f", Tr.t("wallpaper.folder"), () => root.openFolder()], ["esc", Tr.t("key.close"), () => ShellState.close()]] : [])
+                    model: root.editing ? [["h j k l", Tr.t("wallpaper.move")], ["shift", Tr.t("key.further")], ["+ −", Tr.t("wallpaper.zoom")], ["0", Tr.t("wallpaper.center"), () => root.setFrame(0.5, 0.5, 1)], ["enter", Tr.t("key.keep"), () => root.keepFrame()], ["esc", Tr.t("key.back"), () => root.frame = null]] : [["enter", Tr.t("wallpaper.set"), () => root.set(false)], ["space", Tr.t("wallpaper.setStay"), () => root.set(true)], ["e", Tr.t("wallpaper.adjust"), () => root.edit()], ["a", Tr.t("wallpaper.color"), () => root.setLead((root.info?.leads.indexOf(root.lead) ?? 0) + 1)], ["t", Tr.t("wallpaper.transition"), () => root.cycleShader(1)], ["x", Tr.t("wallpaper.effect"), () => root.cycleEffect(1)], ["/", Tr.t("key.find"), () => root.find()], ["1-7", Tr.t("wallpaper.byColor"), () => root.nextFamily()], ["?", root.more ? Tr.t("key.less") : Tr.t("key.more"), () => root.more = !root.more]].concat(root.more ? [["j k", Tr.t("key.browse")], ["alt 1-9", Tr.t("key.goTo")], ["g G", Tr.t("key.ends")], ["r", Tr.t("key.random"), () => root.random()], ["m", Tr.t("wallpaper.mode"), () => root.toggleMode()], ["f", Tr.t("wallpaper.folder"), () => root.openFolder()], ["esc", Tr.t("key.close"), () => ShellState.close()]] : [])
                     WordKey {
                         required property var modelData
                         key: modelData[0]

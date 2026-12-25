@@ -1,6 +1,7 @@
 /*
  * The screenshot tool, from HyprQuickFrame. Started by `latticectl screenshot`, which says in LATTICE_SCREEN, LATTICE_MODE and
- * LATTICE_KIND where the focus is and what to do. Windows come from Shale, colors from the palette of the shell.
+ * LATTICE_KIND where the focus is and what to do, in LATTICE_WINDOWS where the windows are and in LATTICE_DARK which screens are
+ * off. Colors come from the palette of the shell.
  *
  * Copyright (c) 2026 Ronin-CK
  *
@@ -76,7 +77,11 @@ Scope {
     // The selection: { x, y, width, height } in global logical pixels, over one or more screens.
     // It stays until it is taken.
     property var selection: null
-    property var windows: []   // global rectangles, the topmost last
+    // Every screen that is on has its picture. Only then the overlays take the keyboard.
+    property bool frozen: false
+    readonly property var dark: (Quickshell.env("LATTICE_DARK") || "").split(",")
+    // Global rectangles, the topmost last, as they were when the capture began.
+    readonly property var windows: JSON.parse(Quickshell.env("LATTICE_WINDOWS") || "[]")
     property bool overlaysVisible: true
     readonly property bool drawing: overlayVariants.instances.some(o => o?.dragging)
 
@@ -226,16 +231,21 @@ Scope {
         readyWatchdog.start();
         if (Quickshell.env("LATTICE_MODE") === "screen")
             selectScreen();
+        else if (Quickshell.env("LATTICE_MODE") === "window")
+            nextWindow(1);
     }
 
     Timer {
         id: readyWatchdog
-        interval: 4000
+        // Only for a capture that is broken: a slow screen gets its time.
+        interval: 15000
         repeat: false
         onTriggered: {
             for (const w of overlayVariants.instances) {
-                if (w && w.isReady)
+                if (w && w.isReady) {
+                    root.frozen = true; // Escape must work all the same
                     return;
+                }
             }
             console.error("capture: no picture of the screen came; it ends.");
             Qt.quit();
@@ -324,8 +334,10 @@ Scope {
 
         running: false
         onExited: code => {
-            if (code !== 0)
+            if (code !== 0) {
                 console.error("Screenshot pipeline failed with exit code:", code);
+                Quickshell.execDetached(["notify-send", "-a", "Screenshot", "--", tr.t("shot.failed")]);
+            }
             Qt.quit();
         }
 
@@ -359,23 +371,6 @@ Scope {
         }
     }
 
-    // Windows come from Shale.
-    Process {
-        running: true
-        command: [root.latticectl, "run", "shalec", "query", "--windows", "--json"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    root.windows = JSON.parse(text).filter(w => w.visible).map(w => w.rectangle);
-                    if (Quickshell.env("LATTICE_MODE") === "window")
-                        root.nextWindow(1);
-                } catch (e) {
-                    root.windows = [];
-                }
-            }
-        }
-    }
-
     Process {
         running: true
         command: ["sh", "-c", "command -v tesseract"]
@@ -399,6 +394,9 @@ Scope {
             required property var modelData
             property var themeRef: root.theme
             targetScreen: modelData
+            takesKeys: root.frozen
+            onIsReadyChanged: if (overlayVariants.instances.every(o => o?.isReady || root.dark.includes(o?.modelData.name)))
+                root.frozen = true
             readonly property var hovered: selector.hover ? toGlobal(selector.hover) : null
             readonly property bool dragging: selector.dragging
             function shift(r, dx, dy) {
@@ -450,7 +448,12 @@ Scope {
 
                 visible: overlay.isReady && !root.capturing
                 anchors.fill: parent
-                windows: root.windows.map(overlay.toLocal).filter(w => w.x + w.width / 2 >= 0 && w.x + w.width / 2 < width && w.y + w.height / 2 >= 0 && w.y + w.height / 2 < height)
+                windows: root.windows.map(overlay.toLocal).filter(w => Select.clip(w, {
+                        x: 0,
+                        y: 0,
+                        width,
+                        height
+                    }))
                 sel: root.selection ? overlay.toLocal(root.selection) : null
                 area: overlay.toLocal(root.recording ? overlay.modelData : Select.around(Quickshell.screens))
                 guiding: root.drawing

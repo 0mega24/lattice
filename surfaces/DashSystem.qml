@@ -83,7 +83,7 @@ Item {
         function shows(i) {
             return i >= from && i < from + fit;
         }
-        readonly property string wants: [sheet.shows(1) ? "procs" : "", sheet.shows(2) ? "clients shale" : ""].filter(w => w).join(" ")
+        readonly property string wants: [sheet.shows(1) ? "procs" : "", sheet.shows(2) ? "clients" : ""].filter(w => w).join(" ")
         onWantsChanged: root.wants = wants
         Component.onCompleted: root.wants = wants
         Component.onDestruction: root.wants = ""

@@ -37,7 +37,15 @@ Singleton {
         }
     }
 
+    // Shale turns them on again itself at the next input. One that does not know the command, or another compositor, gets wlopm.
+    readonly property bool canScreenOff: hasWlopm || Shale.live
     function screenOff() {
+        if (Shale.live)
+            Shale.run(["monitor", "all", "--awake", "false"], answer => answer.ok || powerOff());
+        else
+            powerOff();
+    }
+    function powerOff() {
         if (!hasWlopm)
             return;
         screensOff = true;

@@ -230,6 +230,20 @@ function settings(schema, data) {
     }
     return out;
 }
+// The text with the names that settings had in older versions (`old` in the schema) as they are now.
+function renewed(schema, text) {
+    const heads = sections(schema);
+    for (const spec of schema.filter(s => s.old))
+        for (const old of spec.old.filter(o => text.includes(o)))
+            for (;;) {
+                const spot = read(text).items.find(e => !e.header && e.path[e.path.length - 1] === old && (e.path.length === 1 || e.path.length === 2 && heads.includes(e.path[0])));
+                if (!spot)
+                    break;
+                const line = has(parse(schema, text), spec.key) ? "" : text.slice(spot.start, spot.from).replace(old, spec.key) + text.slice(spot.from, spot.end);
+                text = text.slice(0, spot.start) + line + text.slice(spot.end);
+            }
+    return text;
+}
 function parse(schema, text) {
     return settings(schema, read(text).data);
 }

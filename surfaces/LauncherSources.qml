@@ -1,9 +1,9 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
 import qs.config
 import qs.services
+import "../services/labels.js" as Labels
 
 // What each mode of the launcher finds. A hit: { name, note, more, icon | mark | glyph, run }, and when it has them: `open`, what a shortcut
 // on the desktop would open; `acts()`, more hits for what else can be done with it; `keep()`, for ctrl d; `badge`, a sign that says
@@ -68,7 +68,7 @@ Item {
     readonly property string words: (mode ? query.slice(1) : query).trim()
     readonly property string lower: words.toLowerCase()
     // A list that is still being read is not an empty one.
-    readonly property bool busy: clipList.running || Keybinds.busy
+    readonly property bool busy: clipList.running
 
     function matches(text) {
         const hay = text.toLowerCase();
@@ -107,20 +107,20 @@ Item {
     }
     // What else there is for an app: its own actions, the dock and the desktop.
     function appActs(a) {
+        // The line has the name of the app.
         const start = (name, run) => ({
                     name,
-                    icon: a.icon,
-                    more: a.name,
+                    mark: "app-window",
                     run: () => {
                         Store.recordLaunch(a.id);
                         run();
                     }
                 });
         const docked = DockApps.has(a.id), there = Shortcuts.has(a.id);
-        return [start(Tr.t("shot.open"), () => a.execute()), ...a.actions.map(e => start(e.name, () => e.execute())),
+        // Many programs bring a "new window" of their own.
+        return [...(a.actions.some(e => /^new-?window$/i.test(e.id)) ? [] : [start(Tr.t("shot.open"), () => a.execute())]), ...a.actions.map(e => start(e.name, () => e.execute())),
             {
                 name: docked ? Tr.t("dock.unpin") : Tr.t("dock.pin"),
-                more: a.name,
                 mark: docked ? "pin-off" : "pin",
                 stays: true,
                 run: () => {
@@ -132,7 +132,6 @@ Item {
             },
             {
                 name: there ? Tr.t("launcher.offDesktop") : Tr.t("launcher.toDesktop"),
-                more: a.name,
                 mark: there ? "x" : "plus",
                 stays: true,
                 run: () => Shortcuts.toggle(a.id, ShellState.focusedScreen ?? Widgets.screens[0])
@@ -145,7 +144,6 @@ Item {
         const toggle = id => dock ? DockApps.toggle(id) : Shortcuts.toggle(id, ShellState.screen ?? ShellState.focusedScreen ?? Widgets.screens[0]);
         const all = apps().map(h => Object.assign(h, {
                 badge: has(h.open) ? "check" : "",
-                more: has(h.open) ? Tr.t("launcher.added") : h.more,
                 stays: true,
                 acts: null,
                 run: () => toggle(h.open)
@@ -159,28 +157,27 @@ Item {
                 })] : []).concat(all);
     }
     function windows() {
-        return ToplevelManager.toplevels.values.filter(t => !words || matches(`${t.title} ${t.appId}`)).map(t => {
-            const entry = DesktopEntries.heuristicLookup(t.appId);
+        return Object.values(Shale.windows).filter(w => !words || matches(`${w.title} ${w.app_id}`)).map(w => {
+            const entry = Spaces.entryOf(w.app_id), app = entry?.name ?? w.app_id, title = Labels.bare(Shale.titleOf(w), app);
             return {
-                name: t.title || t.appId,
-                note: entry?.name ?? t.appId,
-                // What enter does; a long title in full, as the sheet cuts it.
-                more: t.title.length > 60 ? t.title : Tr.t("launcher.goTo", {
-                    name: entry?.name ?? t.appId
-                }),
+                name: title || app,
+                note: app,
+                more: title ? Tr.t("launcher.goTo", {
+                    name: app
+                }) : "",
                 icon: entry?.icon ?? "",
-                run: () => t.activate(),
+                run: () => Shale.focusWindow(w.id),
                 acts: () => [
                         {
                             name: Tr.t("launcher.goHere"),
-                            icon: entry?.icon ?? "",
-                            run: () => t.activate()
+                            mark: "app-window",
+                            run: () => Shale.focusWindow(w.id)
                         },
                         {
                             name: Tr.t("dock.close"),
                             mark: "x",
                             stays: true,
-                            run: () => t.close()
+                            run: () => Shale.run(["node", String(w.id), "-c"])
                         }
                     ]
             };
@@ -210,11 +207,13 @@ Item {
         // Once the launcher is gone, so it is not in the frozen picture.
         const shot = mode => () => sh('sleep 0.3; exec "$1" screenshot "$2"', Config.ctl, mode);
         const now = on => on ? Tr.t("state.on") : Tr.t("state.off");
-        const all = [[Tr.t("action.general"), Tr.t("group.settings"), "settings", settings(0)], [Tr.t("action.appearance"), Tr.t("group.settings"), "image", settings(1)], [Tr.t("action.displays"), Tr.t("group.settings"), "monitor", settings(2)], [Tr.t("action.bar"), Tr.t("group.settings"), "maximize", settings(3)], [Tr.t("action.keys"), Tr.t("group.settings"), "keyboard", settings(4)], [Tr.t("action.lockSettings"), Tr.t("group.settings"), "lock", settings(5)], [Tr.t("action.wallpaper"), Tr.t("group.desktop"), "image", open("wallpapers")], [Tr.t("action.widgets"), Tr.t("group.desktop"), "grid", open("widgets")], [Tr.t("action.shotRegion"), Tr.t("group.capture"), "camera", shot("region")], [Tr.t("action.shotWindow"), Tr.t("group.capture"), "camera", shot("window")], [Tr.t("action.shotScreen"), Tr.t("group.capture"), "camera", shot("full")], [Tr.t("action.pick"), Tr.t("group.capture"), "camera", shot("pick")], [Tr.t("action.record"), Tr.t("group.capture"), "record", shot("record")], [Tr.t("switch.night"), now(Config.nightLight), "moon", () => Config.nightLight = !Config.nightLight], [Tr.t("switch.awake"), now(ShellState.caffeine), "coffee", () => ShellState.caffeine = !ShellState.caffeine], [Tr.t("switch.quiet"), now(Config.doNotDisturb), "bell-off", () => Config.doNotDisturb = !Config.doNotDisturb], [Tr.t("action.dashboard"), Tr.t("group.panel"), "grid", open("dashboard")], [Tr.t("action.notifications"), Tr.t("group.panel"), "bell", open("notifications")], [Tr.t("action.network"), Tr.t("group.controls"), "wifi", open("wifi")], [Tr.t("action.sound"), Tr.t("group.controls"), "volume", open("audio")], [Tr.t("action.bluetooth"), Tr.t("group.controls"), "bluetooth", open("bluetooth")], [Tr.t("action.allKeys"), Tr.t("group.panel"), "keyboard", open("keys")], [Tr.t("action.mode"), Config.mode === "light" ? Tr.t("mode.light") : Tr.t("mode.dark"), "sun", () => Config.mode = Config.mode === "light" ? "dark" : "light"], [Tr.t("switch.keyboard"), now(Extras.keyboard), "keyboard", () => Extras.keyboard = !Extras.keyboard], [Tr.t("action.lock"), Tr.t("group.session"), "lock", () => Session.lock()], [Tr.t("action.session"), Tr.t("group.power"), "power", open("session")]];
+        const states = ["state.on", "state.off", "mode.light", "mode.dark"].map(k => Tr.t(k));
+        const all = [[Tr.t("action.general"), Tr.t("group.settings"), "settings", settings(0)], [Tr.t("action.appearance"), Tr.t("group.settings"), "image", settings(1)], [Tr.t("action.displays"), Tr.t("group.settings"), "monitor", settings(2)], [Tr.t("action.bar"), Tr.t("group.settings"), "maximize", settings(3)], [Tr.t("action.keys"), Tr.t("group.settings"), "keyboard", settings(4)], [Tr.t("action.lockSettings"), Tr.t("group.settings"), "lock", settings(5)], [Tr.t("action.wallpaper"), Tr.t("group.desktop"), "image", open("wallpapers")], [Tr.t("action.widgets"), Tr.t("group.desktop"), "grid", open("widgets")], [Tr.t("action.shotRegion"), Tr.t("group.capture"), "camera", shot("region")], [Tr.t("action.shotWindow"), Tr.t("group.capture"), "camera", shot("window")], [Tr.t("action.shotScreen"), Tr.t("group.capture"), "camera", shot("full")], [Tr.t("action.pick"), Tr.t("group.capture"), "camera", shot("pick")], [Tr.t("action.record"), Tr.t("group.capture"), "record", shot("record")], [Tr.t("switch.night"), now(Config.nightLight), "moon", () => Config.nightLight = !Config.nightLight], [Tr.t("switch.awake"), now(ShellState.caffeine), "coffee", () => ShellState.caffeine = !ShellState.caffeine], [Tr.t("switch.quiet"), now(Config.doNotDisturb), "bell-off", () => Config.doNotDisturb = !Config.doNotDisturb], [Tr.t("action.dashboard"), Tr.t("group.panel"), "grid", open("dashboard")], [Tr.t("action.notifications"), Tr.t("group.panel"), "bell", open("notifications")], [Tr.t("action.network"), Tr.t("group.controls"), "wifi", open("wifi")], [Tr.t("action.sound"), Tr.t("group.controls"), "volume", open("audio")], [Tr.t("action.bluetooth"), Tr.t("group.controls"), "bluetooth", open("bluetooth")], [Tr.t("action.mode"), Config.mode === "light" ? Tr.t("mode.light") : Tr.t("mode.dark"), "sun", () => Config.mode = Config.mode === "light" ? "dark" : "light"], [Tr.t("switch.keyboard"), now(Extras.keyboard), "keyboard", () => Extras.keyboard = !Extras.keyboard], [Tr.t("action.lock"), Tr.t("group.session"), "lock", () => Session.lock()], [Tr.t("action.session"), Tr.t("group.power"), "power", open("session")]];
         return all.filter(a => !words || matches(a[0] + " " + a[1])).map(a => ({
                     name: a[0],
                     note: a[1],
-                    more: a[1],
+                    // Whether it is on; the name of its group says nothing new.
+                    more: states.includes(a[1]) ? a[1] : "",
                     mark: a[2],
                     run: a[3]
                 }));
@@ -234,7 +233,7 @@ Item {
         return fresh.concat(Agenda.next.filter(n => !words || matches(n.text)).map(n => ({
                     name: n.text,
                     note: Agenda.when(n),
-                    more: n.kind === "event" ? Tr.t("agenda.calendar") : Tr.t("agenda.doIt"),
+                    more: Agenda.when(n) + ", " + (n.kind === "event" ? Tr.t("agenda.calendar") : Tr.t("agenda.doIt")),
                     mark: n.kind === "event" ? "calendar" : n.every ? "rotate" : "bell",
                     run: () => {
                         if (n.kind !== "event")
@@ -254,13 +253,14 @@ Item {
             const picture = k.file.endsWith(".img"), copy = () => sh('wl-copy < "$1"', k.file), drop = () => clipDo('rm -f -- "$1"', k.file);
             return {
                 name: picture ? Tr.t("launcher.picture") : k.name,
-                more: picture ? Tr.t("launcher.imageMore") : k.name,
+                more: sure === k.file ? Tr.t("launcher.sure") : picture ? Tr.t("launcher.imageMore") : "",
                 icon: picture ? k.file : "",
                 picture: picture ? k.file : "",
                 mark: "clipboard",
                 badge: "pin",
                 run: copy,
-                keep: drop,
+                // It is nowhere else: a second press.
+                keep: () => sure === k.file ? drop() : sure = k.file,
                 acts: () => [act(Tr.t("launcher.copyIt"), "clipboard", copy), act(Tr.t("launcher.unkeep"), "pin-off", drop, true)]
             };
         });
@@ -277,13 +277,20 @@ Item {
                     h: picture[2]
                 }) : name,
                 mark: picture ? "image" : "clipboard",
-                more: picture ? Tr.t("launcher.imageMore") : name,
                 clip: picture ? id : "",
                 run: copy,
                 keep,
                 acts: () => [act(Tr.t("launcher.copyIt"), "clipboard", copy), act(Tr.t("launcher.keep"), "pin", keep, true), act(Tr.t("shot.delete"), "trash", () => clipDo('printf "%s" "$1" | cliphist delete', l), true)]
             };
         }));
+    }
+    // The kept one that the next press on its key deletes.
+    property string sure: ""
+    onQueryChanged: sure = ""
+    Timer {
+        running: root.sure !== ""
+        interval: 4000
+        onTriggered: root.sure = ""
     }
     readonly property string keptDir: Store.dir + "/clips"
     function clipDo(script, ...args) {
@@ -325,7 +332,8 @@ Item {
                     more: Tr.t("launcher.run"),
                     mark: "terminal",
                     open: ">" + words,
-                    run: () => sh(words)
+                    // A name that is no program is told; what a program says is its own.
+                    run: () => sh('sh -c "$1"; case $? in 126|127) notify-send -a Lattice -- "$2" "$1";; esac', words, Tr.t("launcher.notRun"))
                 }
             ] : [];
         case "=":
@@ -340,11 +348,11 @@ Item {
         case ":":
             return signs();
         case "?":
-            return Keybinds.binds.filter(b => !words || matches(`${b.keys} ${b.label} ${b.command}`)).map(b => ({
+            return Keybinds.joined.filter(b => !words || matches(`${b.keys} ${b.others.join(" ")} ${b.label} ${b.command}`)).map(b => ({
                         name: b.label,
                         note: b.keys,
                         // The search for latticectl in front of a command says nothing.
-                        more: b.command.replace(/^\/bin\/sh -c\s*/, "").replace(/^"\$\(command -v (\w+)[^)]*\)"/, "$1"),
+                        more: b.others.concat(b.command === b.label ? [] : [b.command.replace(/^\/bin\/sh -c\s*/, "").replace(/^"\$\(command -v (\w+)[^)]*\)"/, "$1")]).join(", "),
                         mark: "keyboard",
                         run: () => sh(b.command)
                     }));
@@ -358,12 +366,8 @@ Item {
         return plugin ? plugin.hits ?? [] : apps();
     }
 
-    onModeChanged: {
-        if (mode === "#")
-            readClips();
-        if (mode === "?")
-            Keybinds.refresh();
-    }
+    onModeChanged: if (mode === "#")
+        readClips()
     onWordsChanged: if (mode === "=")
         wait.restart()
 
@@ -413,11 +417,27 @@ Item {
         command: ["sh", "-c", "fc-list : charset | sed 's/.*charset=//' | tr ' ' '\\n' | sort -u"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const spans = text.split("\n").filter(l => l).map(l => l.split("-").map(n => parseInt(n, 16)));
+                // The fonts share most of their ranges: joined, a few hundred are left of many thousand.
+                const spans = [];
+                for (const [from, to = from] of text.split("\n").filter(l => l).map(l => l.split("-").map(n => parseInt(n, 16))).sort((a, b) => a[0] - b[0])) {
+                    const last = spans[spans.length - 1];
+                    if (last && from <= last[1] + 1)
+                        last[1] = Math.max(last[1], to);
+                    else
+                        spans.push([from, to]);
+                }
                 if (spans.length)
                     root.symbols = root.symbols.filter(([sign]) => {
                         const c = sign.codePointAt(0);
-                        return spans.some(([from, to]) => c >= from && c <= (to ?? from));
+                        let low = 0;
+                        for (let high = spans.length; low < high; ) {
+                            const mid = (low + high) >> 1;
+                            if (spans[mid][1] < c)
+                                low = mid + 1;
+                            else
+                                high = mid;
+                        }
+                        return low < spans.length && spans[low][0] <= c;
                     });
             }
         }

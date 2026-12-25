@@ -47,6 +47,8 @@ Singleton {
     property string dash: "today"
     // Search text the authenticator starts with (IPC `authix search`).
     property string authixQuery: ""
+    // The launcher has the list of the windows.
+    property bool listsWindows: false
     // The tray item whose menu the tray panel shows.
     property var trayItem: null
     // The app of the dock whose menu shows: {entry, toplevel}; null is the dock itself.
@@ -64,6 +66,8 @@ Singleton {
         settingsFind = true;
         return "settings";
     }
+    // The action of the window labels while they show (WindowLabels).
+    property string labels: ""
     // Full-screen workspace and window overview.
     property bool overview: false
     readonly property bool wallpapers: panel === "wallpapers"
@@ -80,6 +84,9 @@ Singleton {
     // The ribbon at the right (panel "controls"): which piece of it is open. The first names are those that keys and scripts ask for.
     readonly property var sections: ({
             wifi: "network",
+            network: "network",
+            switches: "switches",
+            battery: "battery",
             bluetooth: "bluetooth",
             audio: "levels",
             notifications: "notifications",
@@ -90,6 +97,14 @@ Singleton {
     // Whether that panel, or that piece of the ribbon, is what is open.
     function shows(name) {
         return panel === (sections[name] ? "controls" : name) && (!sections[name] || section === sections[name]);
+    }
+    // Whether that piece of the ribbon shows, open or folded: what changes there needs no word elsewhere.
+    function tells(piece) {
+        return panel === "controls" && (!alone || section === piece) || piece === "switches" && panel === "settings";
+    }
+    // Whether the bar of the main display has that module.
+    function inBar(name) {
+        return [].concat(Config.bar.left ?? [], Config.bar.center ?? [], Config.bar.right ?? []).includes(name);
     }
     property string section: "levels"
     // Only that piece shows, below its slice of the bar; the others are a press on its head away.
@@ -169,8 +184,7 @@ Singleton {
         };
     }
     function showLevel(kind, value) {
-        // The levels of the controls show it already.
-        if (panel === "controls" && section === "levels")
+        if (tells("levels"))
             return;
         level = kind;
         levelValue = value;

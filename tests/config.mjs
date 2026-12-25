@@ -25,6 +25,8 @@ for (const s of schema) {
     if (s.when)
         for (const [key, value] of s.when.split("|").map(w => w.split("=")))
             assert.equal(byKey[key]?.type, value === undefined ? "bool" : "text", `${s.key}: when ${key} is not a setting that can be asked`);
+    for (const old of s.old ?? [])
+        assert.ok(!byKey[old], `${s.key}: its old name ${old} is a setting`);
     if (s.follows)
         assert.ok([s, byKey[s.follows]].every(o => o?.type === "number" && o.min === 0 && o.max === 1 && o.default > 0 && o.default < 1) && !byKey[s.follows].follows, `${s.key}: can not follow ${s.follows}`);
     if (s.needs)
@@ -107,7 +109,7 @@ for (const s of schema) {
 // Each group is on the settings page: SettingsPages makes them all from the schema, section by section, so a section it does not have
 // has rows nobody can find. What it adds by hand to a group must name one that exists.
 const page = read("surfaces/SettingsPages.qml");
-const sections = [...page.match(/property var sections: (\[\[.*\]\])$/m)[1].matchAll(/\["([^"]+)", Tr\.t\("[^"]+"\), Tr\.t\("[^"]+"\), "([^"]+)"\]/g)];
+const sections = [...page.match(/property var sections: (\[\[.*\]\])$/m)[1].matchAll(/\["([^"]+)", Tr\.t\("[^"]+"\), "([^"]+)"\]/g)];
 for (const s of schema.filter(s => s.section))
     assert.ok(sections.some(m => m[1] === s.section), `SettingsPages.qml: no section ${s.section} (${s.key})`);
 for (const [, name, icon] of sections)
@@ -129,3 +131,13 @@ assert.deepEqual(layer(bar, "/home/u", { bar: { left: ["c"] } }).bar, { left: ["
 assert.equal(read("docs/config.md"), render(schema), "docs/config.md is stale: run make docs");
 assert.equal(read("README.md"), withTools(read("README.md"), JSON.parse(read("data/tools.json"))), "the tools in README.md are stale: run make docs");
 console.log(`config: ${schema.length} settings ok`);
+
+// Once on the screen (docs/design.md): in one section no two settings have the same name, and none has that of its heading.
+const words = JSON.parse(read("lang/en.json"));
+for (const [, section] of sections) {
+    const rows = schema.filter(s => s.section === section);
+    for (const s of rows) {
+        assert.notEqual(s.label, words[`settings.group.${s.group}`], `data/settings.json: ${s.key} has the name of its group`);
+        assert.ok(!rows.some(o => o !== s && o.label === s.label), `data/settings.json: two settings of ${section} are called "${s.label}"`);
+    }
+}

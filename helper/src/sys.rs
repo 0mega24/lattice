@@ -72,6 +72,10 @@ pub fn cache_home() -> PathBuf {
     env("XDG_CACHE_HOME").map_or_else(|| home().join(".cache"), Into::into)
 }
 
+pub fn state_home() -> PathBuf {
+    env("XDG_STATE_HOME").map_or_else(|| home().join(".local/state"), Into::into)
+}
+
 pub fn runtime_dir() -> PathBuf {
     env("XDG_RUNTIME_DIR").unwrap_or_else(|| "/tmp".into()).into()
 }
@@ -124,15 +128,6 @@ pub fn qs_client() -> Command {
     let mut qs = qs();
     qs.env("LC_ALL", "C.UTF-8");
     qs
-}
-
-/// Shale's own command, from PATH or from its build folder.
-pub fn shalec() -> Res<Command> {
-    let built = home().join("projects/shale/build/shalec/shalec");
-    which("shalec")
-        .or_else(|| runs(&built).then_some(built))
-        .map(Command::new)
-        .ok_or_else(|| "shalec is not there: build or install Shale's command".into())
 }
 
 pub fn exec(command: &mut Command) -> Box<dyn Error> {

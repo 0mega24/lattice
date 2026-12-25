@@ -7,8 +7,6 @@
   the pointer moved.
 - Shale does not move the windows of workspaces that are not shown when their output moves. A saved layout comes back when the connected
   screens change, not at start.
-- A workspace with an o, f, u or m in its name shows a cut name in the bar, and a new name shows after a restart of the shell.
-  Numbers are fine.
 - Quickshell can crash on a reload after a screen was unplugged and plugged in again. Restart the shell (`latticectl restart`).
 
 ## For developers
@@ -23,4 +21,3 @@
 - Launcher: search that forgives typos; the working folder of an app.
 - Bar: a list of windows from the title; the wheel on tray icons.
 - Displays: typed positions.
-- A sheet with the next keys of a chord: Shale has no event for it.

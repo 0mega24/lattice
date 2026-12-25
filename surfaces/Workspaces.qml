@@ -6,6 +6,7 @@ import qs.config
 import qs.theme
 import qs.services
 import qs.components
+import "../services/labels.js" as Labels
 
 // The overview: the slices of the workspaces in the bar open into a band of leaning pictures from one side of the screen to the other,
 // and the screen behind steps back. The keys of a workspace go there at once; other letters look for a window: the band is the windows
@@ -95,7 +96,7 @@ PanelWindow {
         root.window = window.id;
     }
 
-    readonly property var spaces: Spaces.on(screenName)
+    readonly property var spaces: Spaces.filled(screenName)
     property int at: Math.max(0, spaces.findIndex(s => s.active))
     readonly property string query: search.text.trim().toLowerCase()
     // The band is the windows that match; without any it stays with the workspaces.
@@ -261,8 +262,8 @@ PanelWindow {
                 name: w.space,
                 use: "used",
                 icons: [w.icon],
-                title: Spaces.titleOf(w),
-                short: Spaces.titleOf(w),
+                title: Labels.bare(Spaces.titleOf(w), Spaces.nameOf(w.app)),
+                short: Labels.bare(Spaces.titleOf(w), Spaces.nameOf(w.app)),
                 note: Spaces.nameOf(w.app),
                 box,
                 windows: [own],

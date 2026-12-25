@@ -49,7 +49,8 @@ Every part works with the keyboard and the mouse, and nearly every look is a [se
 **Desktop**
 - Widgets: clock, date, calendar, weather, music, system, storage, and shortcuts to apps, files, links and commands. Drag them,
   or arrange them with the keys, on any display.
-- A clock that stands behind the subject of the wallpaper.
+- A clock that stands behind the subject of the wallpaper. Widgets and load graphs can stand between its layers too.
+- Rain, snow, mist, smoke, motes or an aurora between those layers, which the pointer moves. Off until you turn it on.
 - Dock with pinned, often used and running apps.
 - On-screen keyboard, night light, keep awake, do not disturb.
 
@@ -78,7 +79,7 @@ It is made for my own machines first. Expect to change a few things.
 
 | Required | |
 |---|---|
-| **[Shale](https://github.com/0mega24/shale)** | the compositor. Windows, workspaces, displays and key binds come from its own command, `shalec`. On another compositor the shell may start, but those parts stay empty. |
+| **[Shale](https://github.com/0mega24/shale)** | the compositor. It needs v0.1.0-rc.1 or later (protocol 3 of the event stream): windows, workspaces, displays and key binds come from there. On another compositor the shell may start, but those parts stay empty. |
 | **[Quickshell](https://quickshell.org) 0.3.2** or later | with Qt 6 and its image formats (`qtimageformats`, for WebP) |
 | **Nix**, or **Rust** | to build `latticectl`, the one compiled part |
 
@@ -100,9 +101,9 @@ nixpkgs has; `latticectl doctor` lists what is missing on your machine.
 | `cliphist` | cliphist | clipboard history in the launcher (# mode); needs `wl-paste --watch cliphist store` running |
 | `fc-list` | fontconfig | leaves out the symbols that no font can draw (: mode of the launcher) |
 | `wf-recorder` | wf-recorder | screen recording |
-| `ffmpeg` | ffmpeg | recording and screenshot conversion |
+| `ffmpeg` | ffmpeg | recording and screenshot conversion, video wallpapers |
 | `wlsunset` | wlsunset | night light |
-| `wlopm` | wlopm | turn screens off |
+| `wlopm` | wlopm | turn screens off (Shale does it itself) |
 | `wtype` | wtype | on-screen keyboard, launcher typing |
 | `notify-send` | libnotify | notifications from capture and authix |
 | `rfkill` | util-linux | Bluetooth radio switch |
@@ -114,7 +115,6 @@ nixpkgs has; `latticectl doctor` lists what is missing on your machine.
 | `curl` | curl | weather, lyrics and calendars |
 | `xdg-open` | xdg-utils | open saved screenshots and recordings |
 | `gowall` | none | wallpaper colors for the theme (the 0mega24/gowall fork; nixpkgs gowall is another program) |
-| `shalec` | none | Shale control: windows, displays, keybinds (comes with Shale) |
 | `authix` | none | authenticator panel |
 | `kdeconnect-cli` | none | send a capture to a phone |
 | `bd` | none | work piece of the dashboard (ready tasks) |
@@ -124,6 +124,9 @@ nixpkgs has; `latticectl doctor` lists what is missing on your machine.
 <!-- /tools -->
 
 </details>
+
+Video wallpapers also need the QML module of Qt Multimedia (`qt6-multimedia` and `qt6-multimedia-ffmpeg` on Arch), and to be light a
+VA-API driver for your graphics (`intel-media-driver` on Intel): without one the processor decodes the video.
 
 Services that it uses when they run: PipeWire, NetworkManager, BlueZ, UPower, power-profiles-daemon, logind (or elogind), polkit.
 
@@ -181,7 +184,7 @@ Two more files to copy from, for Shale's own configuration:
 - [examples/shale/rules.lua](examples/shale/rules.lua): blur and motion of the shell's surfaces.
 
 Start it with `latticectl start`. The clock behind the subject of a wallpaper needs one more step, a Python environment with two
-models (a large download): `scripts/wallmap install`. The Nix package brings the environment and fetches the models on first use.
+models (about 500 MB): `scripts/wallmap install`. How it works: [docs/wallpaper-layers.md](docs/wallpaper-layers.md). The Nix package brings the environment and fetches the models on first use.
 
 ## Keys
 
@@ -191,7 +194,8 @@ models (a large download): `scripts/wallmap install`. The Nix package brings the
 | `super a` | dashboard |
 | `super .` | controls |
 | `super n` | notifications |
-| `super tab` | overview |
+| `super tab` | all windows (the overview of Shale); a press on the current workspace in the bar shows the workspaces |
+| `super e` | a key on every window, to go there |
 | `super alt w` | wallpapers |
 | `super alt v` | settings |
 | `super alt e` | arrange the desktop widgets |
@@ -252,9 +256,9 @@ y = 60
 | KDE Connect | sends a screenshot to a phone (not tested yet) |
 | Satty, Gradia | editors for screenshots |
 | GTK, libadwaita, Qt and browsers | light or dark, through the desktop portal |
-| Spotify, Vesktop | the colors of the wallpaper, for a Spicetify theme named `Quickshell` and a Vesktop theme in `themes/omega24/` |
+| Spotify, Vesktop | the colors of the wallpaper, for the Spicetify theme `spotifyTheme` and the Vesktop theme `vesktopTheme`, which is made from [Midnight](https://github.com/refact0r/midnight-discord) |
 | Ghostty, Neovim | the colors of the wallpaper, through [gowall](https://github.com/0mega24/gowall) (a fork) |
-| authix | one-time codes |
+| authix | one-time codes. Optional, and not public yet: nothing else needs it |
 | beads (`bd`), herdr (`hc`) | tasks that are ready and running agents, in the work piece of the dashboard |
 | Nix, home-manager | a package, and a module with every setting as an option |
 
@@ -274,17 +278,21 @@ Weather, lyrics and calendars come from the internet, each only when you turn it
 | `examples/` | configuration to start from |
 | `docs/` | how it fits together, the design, each part, the settings, known issues |
 
-QML loads at run time: change a file and look. `make check` formats, lints and tests; `make help` lists the rest.
+QML loads at run time: change a file and look. `make check` lints and tests, `make look` takes a picture of every surface; `make help` lists the rest.
 How the programs fit together: [docs/architecture.md](docs/architecture.md). Before changing how something looks, read
 [docs/design.md](docs/design.md).
 
 ## Credits
 
 - The screenshot tool started as [HyprQuickFrame](https://github.com/Ronin-CK/HyprQuickFrame) (MIT, [capture/LICENSE](capture/LICENSE)).
-- Icons: [Lucide](https://lucide.dev) (ISC). Fonts: [Geist](https://vercel.com/font) and [0xProto](https://github.com/0xType/0xProto)
+- Icons: [Lucide](https://lucide.dev) (ISC, some from Feather, MIT; [licenses/lucide.txt](licenses/lucide.txt)). Fonts: [Geist](https://vercel.com/font) and [0xProto](https://github.com/0xType/0xProto)
   (both SIL Open Font License, in `fonts/`).
 - Weather: [Open-Meteo](https://open-meteo.com). Lyrics: [LRCLIB](https://lrclib.net).
-- The wallpapers in the pictures are NASA photographs: Bruce McCandless II above the Earth (1984), and the Cosmic Cliffs by
-  NASA, ESA, CSA and STScI (2022). The song is only a name.
+- The colors for Vesktop follow the options of [Midnight](https://github.com/refact0r/midnight-discord) by refact0r
+  (MIT, [licenses/midnight.txt](licenses/midnight.txt)).
+- The wallpapers in the pictures are not part of Lattice. They are from NASA: Bruce McCandless II above the Earth (1984); the Cosmic
+  Cliffs (NASA, ESA, CSA, STScI, 2022); a self-portrait of the rover Curiosity (NASA/JPL-Caltech/MSSS); Earthrise (Apollo 8, 1968);
+  the Great Red Spot of Jupiter (NASA/JPL-Caltech/SwRI/MSSS/Björn Jónsson, 2017); the Blue Marble (Suomi NPP, 2012); Buzz Aldrin on
+  the Moon (Apollo 11, 1969); Saturn, also the cover of the song (NASA/JPL/Space Science Institute, 2008). The song is only a name.
 
 MIT, see [LICENSE](LICENSE).

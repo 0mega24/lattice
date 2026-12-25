@@ -17,6 +17,8 @@ import qs.components
 Item {
     id: root
     required property var screen
+    // Its name.
+    required property string output
     required property Item island
     required property bool band
     implicitHeight: Theme.barHeight
@@ -45,12 +47,17 @@ Item {
     }
 
     // Only Shale's primary has the full bar; the others show the workspaces, centered.
-    readonly property bool primary: Shale.isPrimary(screen.name)
+    readonly property bool primary: Shale.isPrimary(output)
     // Where the right groups begin: the island ends before it.
     readonly property alias rightStart: right.x
 
     // Each display has its own modules: the primary Config.bar, the others Config.barScreens by the name of the output, or what is for all of them.
-    readonly property var set: primary ? Config.bar : Config.barScreens[screen.name] ?? Config.barScreens.side ?? {}
+    readonly property var set: primary ? Config.bar : Config.barScreens[output] ?? Config.barScreens.side ?? {}
+
+    // What is left of a slice while the open dashboard has a piece for the same.
+    function told(piece) {
+        return Config.dashboardTabs.includes(piece) ? 1 - island.given : 1;
+    }
 
     // How far the ribbon is out of the bar (Ribbon.qml): its pieces stand for these slices then.
     property real out: 0
@@ -279,9 +286,7 @@ Item {
                 weight: Font.Bold
                 font.pixelSize: Math.round(Config.islandClock * Config.textScale)
             }
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
+            BarHand {
                 onClicked: {
                     ShellState.dash = "today";
                     root.openFrom("dashboard", parent);
@@ -295,10 +300,10 @@ Item {
         id: spacesC
         BarSpaces {
             id: spaces
-            readonly property var all: Spaces.on(root.screen.name)
+            readonly property var all: Spaces.on(root.output)
             band: root.band
             block: Config.barBlocks.some(b => b.includes("workspaces"))
-            opacity: root.opened ? 0 : 1
+            opacity: root.opened || Shale.overview ? 0 : 1
             spaces: all.map(s => ({
                         name: s.name,
                         active: s.active,
@@ -308,21 +313,22 @@ Item {
             room: root.roomFor("workspaces")
             Component.onCompleted: root.spacesItem = spaces
             // The current one opens into the overview.
-            onPicked: i => i === active ? ShellState.toggleOverview(root.screen) : Spaces.go(root.screen.name, all[i].name)
+            onPicked: i => i === active ? ShellState.toggleOverview(root.screen) : Spaces.go(root.output, all[i].name)
             onStepped: by => {
                 const next = active + by;
                 if (next >= 0 && next < all.length)
-                    Spaces.go(root.screen.name, all[next].name);
+                    Spaces.go(root.output, all[next].name);
             }
         }
     }
     Component {
         id: titleC
         BarTitle {
-            // The window in front on this display.
-            readonly property var front: Spaces.on(root.screen.name).find(s => s.active)?.front ?? null
+            // The window in front on this display. Its picture in the overview, its key and the list of windows have the title too.
+            opacity: root.opened || Shale.overview || ShellState.labels !== "" || ShellState.listsWindows ? 0 : 1
+            readonly property var front: Spaces.frontOn(root.output)
             band: root.band
-            name: front ? Spaces.nameOf(front.app) : ""
+            name: front ? Spaces.nameOf(front.app) || Spaces.titleOf(front) : ""
             title: Spaces.titleOf(front)
             shown: front !== null && root.width > 1000 && most > 70
             most: Math.min(root.width * Config.barTitle, root.roomFor("window"))
@@ -342,11 +348,8 @@ Item {
                 size: 16
                 color: Colors.glassBright
             }
-            MouseArea {
+            BarHand {
                 id: markMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
                 onClicked: root.openFrom("launcher", parent)
             }
         }
@@ -390,9 +393,7 @@ Item {
                     color: Colors.red
                 }
             }
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
+            BarHand {
                 onClicked: Recorder.stop()
             }
         }
@@ -416,16 +417,15 @@ Item {
                         id: trayItem
                         required property var modelData
                         width: 18
-                        height: 18
+                        height: tray.height
                         AppIcon {
-                            anchors.fill: parent
+                            anchors.centerIn: parent
                             source: Spaces.themed(trayItem.modelData.icon)
                             size: 18
                         }
-                        MouseArea {
-                            anchors.fill: parent
+                        BarHand {
+                            beside: trayRow.spacing / 2
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
-                            cursorShape: Qt.PointingHandCursor
                             onClicked: m => {
                                 const item = trayItem.modelData;
                                 if (m.button === Qt.LeftButton && !item.onlyMenu) {
@@ -474,6 +474,7 @@ Item {
                     required property string modelData
                     required property int index
                     name: modelData
+                    bar: root
                     band: root.band
                     inside: root.joined(modelData)
                     leads: root.ends(modelData, 0)
@@ -493,6 +494,8 @@ Item {
         BarPiece {
             band: root.band
             shown: Weather.ready
+            // The dashboard has a piece for it.
+            opacity: root.told("weather")
             implicitWidth: weatherRow.implicitWidth + 20
             RowLayout {
                 id: weatherRow
@@ -507,6 +510,12 @@ Item {
                 Label {
                     text: Math.round(Weather.temperature) + "°"
                     font.pixelSize: Theme.textBar
+                }
+            }
+            BarHand {
+                onClicked: {
+                    ShellState.dash = "weather";
+                    root.openFrom("dashboard", parent);
                 }
             }
         }
@@ -547,6 +556,7 @@ Item {
         BarPiece {
             id: stats
             band: root.band
+            opacity: root.told("system")
             readonly property bool numbers: Config.showStats && root.width > 1100
             readonly property bool watched: Config.showBusy
             readonly property var parts: watched ? SystemStats.attention.slice(0, 2) : []
@@ -620,11 +630,8 @@ Item {
                     }
                 }
             }
-            MouseArea {
+            BarHand {
                 id: statsMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
                 onClicked: {
                     ShellState.dash = "system";
                     root.openFrom("dashboard", stats);

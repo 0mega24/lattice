@@ -50,11 +50,13 @@ Variants {
         }
         // Empty until settings.json loads, so the built-in default never shows.
         // A side screen keeps its picture until the new one is ready.
-        // An unplugged screen is null for a moment.
-        readonly property bool primary: screen !== null && Shale.isPrimary(screen.name)
+        // An unplugged screen is null for a moment: its name stays, and so does the picture.
+        readonly property var kept: ({})
+        readonly property string output: kept.name = screen?.name ?? kept.name ?? ""
+        readonly property bool primary: screen !== null && Shale.isPrimary(output)
         readonly property bool side: Wallpapers.multi && !primary
         readonly property string source: {
-            const path = side ? Wallpapers.sidePicture(screen.name) : Config.ready ? Config.wallpaper : "";
+            const path = side ? Wallpapers.sidePicture(output) : Config.ready ? Wallpapers.path : "";
             return path ? "file://" + path : "";
         }
         // The primary's picture at rest, for the side screens that wait for its change.
@@ -66,7 +68,7 @@ Variants {
         }
         // This side screen moves with the shared clock, in the crossing `crossing`.
         property bool joined: false
-        readonly property string crossing: side && Wallpapers.crossing ? Wallpapers.crossingFor(screen.name) : ""
+        readonly property string crossing: side && Wallpapers.crossing ? Wallpapers.crossingFor(output) : ""
         // A screen that turns into the primary, or stops being it, can get its new source first: ask
         // again, or it waits for itself and the others for it.
         onCrossingChanged: Qt.callLater(sync)
@@ -336,7 +338,7 @@ Variants {
             property color accent: Colors.accent
             // For the crossings: this screen, the primary and the way to go, on the desktop.
             readonly property var layout: Wallpapers.layout
-            readonly property var box: win.side && layout ? layout.screens[layout.names.indexOf(win.screen.name)] ?? layout.primary : [0, 0, width, height]
+            readonly property var box: win.side && layout ? layout.screens[layout.names.indexOf(win.output)] ?? layout.primary : [0, 0, width, height]
             property vector4d rect: Qt.vector4d(box[0], box[1], box[2], box[3])
             property vector4d prim: Qt.vector4d(edgeImg.prim[0], edgeImg.prim[1], edgeImg.prim[2], edgeImg.prim[3])
             property real reach: layout ? Span.reach(layout) : 1
@@ -349,7 +351,7 @@ Variants {
         // Grain over a drawn picture; the wallpaper itself stays as it is.
         ShaderEffect {
             property real grain: 0.12
-            property vector2d res: Qt.vector2d(width * win.screen.devicePixelRatio, height * win.screen.devicePixelRatio)
+            property vector2d res: Qt.vector2d(width, height).times(win.screen?.devicePixelRatio ?? 1)
             anchors.fill: parent
             visible: opacity > 0 && ripple.visible
             opacity: win.source.startsWith("file://" + Wallpapers.spanDir) ? 1 : 0
@@ -357,6 +359,56 @@ Variants {
                 Anim {}
             }
             fragmentShader: Qt.resolvedUrl("shaders/span.frag.qsb")
+        }
+        // The picture stands still: what moves over it can show.
+        readonly property bool calm: ripple.visible && !sweep.running && !joined && !Wallpapers.changing
+        readonly property bool seen: !Shale.away && !Shale.session.locked && !Shale.coveredOn(output)
+        // The program of its own that plays videos is not always installed: then the picture stays.
+        Loader {
+            id: video
+            anchors.fill: parent
+            readonly property string file: Wallpapers.videoOn && Stage.on(Config.videoScreens, win.output) && win.fileOf(win.front.source) === Wallpapers.shown ? Wallpapers.video : ""
+            onFileChanged: file ? setSource("WallpaperVideo.qml", {
+                file: file
+            }) : source = ""
+            onStatusChanged: if (status === Loader.Error)
+                console.warn("wallpaper video: Qt Multimedia is not installed, so the picture stays still")
+            Binding {
+                target: video.item
+                when: video.item !== null
+                property: "part"
+                value: Frame.crop(win.front.implicitWidth, win.front.implicitHeight, win.width, win.height, Wallpapers.viewFor(Wallpapers.shown))
+            }
+            Binding {
+                target: video.item
+                when: video.item !== null
+                property: "calm"
+                value: win.calm
+            }
+            Binding {
+                target: video.item
+                when: video.item !== null
+                property: "moves"
+                value: win.seen
+            }
+        }
+        WallpaperEffect {
+            id: effect
+            anchors.fill: parent
+            picture: win.fileOf(win.front.source)
+            calm: win.calm
+            seen: win.seen
+            screen: win.screen
+        }
+        // Where the pointer is, for what it moves. Widgets let it through.
+        Item {
+            anchors.fill: parent
+            z: 2
+            HoverHandler {
+                enabled: Stage.most > 0 || effect.stirs
+                onPointChanged: if (hovered)
+                    Stage.point(win.screen, point.position.x, point.position.y)
+            }
         }
         // Frame times of each transition, in the log: a change that stutters is
         // worse than none, so it is measured on the real screen.

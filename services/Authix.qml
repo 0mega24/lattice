@@ -6,7 +6,7 @@ import Quickshell.Io
 import qs.config
 import qs.theme
 
-// TOTP/HOTP manager backed by the authix CLI (~/projects/authix).
+// TOTP/HOTP manager backed by the authix CLI.
 // The CLI JSON output is the contract.
 // Passphrases and OTP URIs go through stdin only, never argv.
 // `authix watch` holds decrypted secrets, so it runs only while `watching`.

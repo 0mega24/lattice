@@ -1,6 +1,6 @@
 //! Starts the lock (lock.qml, a Quickshell of its own) with what it needs to know.
+use crate::shale::Shale;
 use crate::sys::{self, Res};
-use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
@@ -21,20 +21,13 @@ pub fn capture(args: &[&str]) -> Res {
 /// Connector of the primary screen (empty shows the prompt on every screen), and how far its picture
 /// is set in from the left, top, right and bottom edge (underscan).
 fn primary() -> Res<(String, String)> {
-    let text = sys::output(sys::shalec()?.args(["query", "-M", "--json"]), Duration::from_secs(1))?;
-    let screens: Value = serde_json::from_str(&text)?;
-    let first = screens.as_array().and_then(|all| all.iter().find(|s| s["primary"] == true));
-    let Some(screen) = first else { return Ok(Default::default()) };
+    let shale = Shale::connect(Duration::from_secs(1))?;
+    let Some(screen) = shale.monitors().find(|s| s["primary"] == true) else { return Ok(Default::default()) };
+    let get = |area: &str| ["x", "y", "width", "height"].map(|k| screen[area][k].as_i64().unwrap_or(0));
+    let ([x, y, w, h], [ax, ay, aw, ah]) = (get("box"), get("area"));
+    let (left, top) = (ax - x, ay - y);
     let connector = screen["connector"].as_str().unwrap_or_default().to_owned();
-    let get = |area: &str| ["x", "y", "width", "height"].map(|k| screen[area][k].as_i64());
-    let [Some(x), Some(y), Some(w), Some(h)] = get("rectangle") else {
-        return Ok((connector, String::new()));
-    };
-    let [Some(cx), Some(cy), Some(cw), Some(ch)] = get("content_rectangle") else {
-        return Ok((connector, String::new()));
-    };
-    let (left, top) = (cx - x, cy - y);
-    Ok((connector, format!("{left},{top},{},{}", w - left - cw, h - top - ch)))
+    Ok((connector, format!("{left},{top},{},{}", w - left - aw, h - top - ah)))
 }
 
 /// The PAM service that checks the password, and its folder. The first of:

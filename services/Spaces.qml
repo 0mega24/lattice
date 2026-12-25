@@ -2,61 +2,81 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
 import qs.config
 
-// The workspaces of each display with the windows in them, for the bar and the overview. All that these two know of Shale comes from
-// here: with its event stream (branch `stream`) only this file changes.
+// The workspaces of each display with the windows in them, for the bar and the overview, in the words of these two. Of Shale it
+// knows only Shale.qml.
 Singleton {
     id: root
-    // [{id, app, title, icon, x, y, w, h, floats, focused, monitor, space}], as Shale has them. The place is on its display.
-    property var windows: []
-    // The last window that had the keys, for each workspace ("monitor/name").
+    // The last window that had the keys, by subspace.
     property var last: ({})
     // Window id -> its picture, as of the last time the overview opened.
     property var shots: ({})
-    // The window with the keys as Wayland names it, and which one that was when `windows` came: until Shale has said that another
-    // has the keys, its title is not the one of the window that is `focused` here.
-    readonly property var toplevel: ToplevelManager.activeToplevel
-    property var known: null
-    onToplevelChanged: Shale.queryWindows()
 
-    function outputOf(screenName) {
-        return Shale.outputs.find(o => o.connector === screenName || o.name === screenName) ?? null;
-    }
-    // [{name, active, use, windows, front, mono}], `use` is "urgent", "used" or "free", `front` the window the keys are or were in.
+    // [{name, active, use, subspaces}], `use` is "urgent", "used" or "free". Without the windows: a new title changes nothing here.
     function on(screenName) {
-        const monitor = outputOf(screenName)?.id;
-        return Shale.desktopsFor(screenName).map(d => {
-            const own = windows.filter(w => w.monitor === monitor && w.space === d.name);
-            const tiled = own.filter(w => !w.floats);
+        return Shale.workspacesOn(screenName).map(w => {
+            const name = Shale.workspaces[w.id]?.name ?? "";
             return {
-                name: d.name,
-                active: aimed?.screen === screenName ? d.name === aimed.name : d.letter === d.letter.toLowerCase(),
-                use: ({
-                        u: "urgent",
-                        o: "used"
-                    })[d.letter.toLowerCase()] ?? "free",
-                windows: own,
-                front: own.find(w => w.id === last[monitor + "/" + d.name]) ?? own[0] ?? null,
-                mono: tiled.length > 1 && tiled.every(w => w.x === tiled[0].x && w.y === tiled[0].y)
+                name,
+                active: aimed?.screen === screenName ? name === aimed.name : w.shown,
+                use: w.use || "free",
+                subspaces: w.subspaces
             };
         });
     }
-    // Whether a tiled or full-screen window is on the workspace that shows; a floating one leaves the desktop visible around it. Not
-    // from Shale's `visible`: that is still true for the old workspace while the switch moves, and nothing asks again after it.
-    function covered(screenName) {
-        return on(screenName).find(s => s.active)?.windows.some(w => !w.floats) ?? false;
+    // The same with {windows, front, mono}: `front` is the window the keys are or were in.
+    function filled(screenName) {
+        return on(screenName).map(space => {
+            const own = windowsIn(space).map(w => describe(w, space)).sort((a, b) => a.x - b.x || a.y - b.y);
+            const tiled = own.filter(w => !w.floats), front = String(frontIn(space)?.id);
+            return Object.assign(space, {
+                windows: own,
+                front: own.find(w => w.id === front) ?? null,
+                mono: tiled.length > 1 && tiled.every(w => w.x === tiled[0].x && w.y === tiled[0].y)
+            });
+        });
     }
-    // The title of a window; that of the one with the keys follows it at once.
+    // The window in front on a display: {app, title, ...}, or null.
+    function frontOn(screenName) {
+        const space = on(screenName).find(s => s.active), front = Shale.calledOn(screenName) ?? (space ? frontIn(space) : null);
+        // Its tab says the title already.
+        return front && {
+            app: front.app_id,
+            title: Config.tabTitles && Shale.tabs[front.id]?.box.width > 0 ? "" : Shale.titleOf(front)
+        };
+    }
+    function windowsIn(space) {
+        return Object.values(Shale.windows).filter(w => space.subspaces.includes(Shale.homeOf(w)));
+    }
+    function frontIn(space) {
+        return Shale.frontOf(windowsIn(space), last);
+    }
+    // {id, app, title, icon, x, y, w, h, floats, space}. The place is on its display.
+    function describe(window, space) {
+        const place = Shale.monitors[window.monitor]?.box, box = window.box;
+        return {
+            id: String(window.id),
+            app: window.app_id,
+            title: Shale.titleOf(window),
+            icon: iconOf(window.app_id),
+            x: box.x - (place?.x ?? 0),
+            y: box.y - (place?.y ?? 0),
+            w: box.width,
+            h: box.height,
+            floats: window.state === "floating" && !window.fullscreen,
+            space: space.name
+        };
+    }
     function titleOf(window) {
-        if (!window)
-            return "";
-        const own = window.focused && toplevel && toplevel === known && toplevel.appId === window.app;
-        return (own ? toplevel : window).title || nameOf(window.app);
+        return window ? window.title || nameOf(window.app) : "";
+    }
+    // The desktop file of a program. A window can have no app id (GLFW on Wayland), and for "" the lookup finds any file.
+    function entryOf(app) {
+        return app ? DesktopEntries.heuristicLookup(app) : null;
     }
     function iconOf(app) {
-        return Quickshell.iconPath(DesktopEntries.heuristicLookup(app)?.icon ?? "", true);
+        return Quickshell.iconPath(entryOf(app)?.icon ?? "", true);
     }
     // The icon a program names, "" when there is none: Qt draws a chequered square for those. A folder that the program brings
     // (?path=) counts only for a name the theme does not have, and only if the file is there.
@@ -97,7 +117,7 @@ Singleton {
         }
     }
     function nameOf(app) {
-        return DesktopEntries.heuristicLookup(app)?.name || app;
+        return entryOf(app)?.name || app;
     }
     // The workspace that comes next on a display: it counts as the active one until Shale has it, and at most a second.
     property var aimed: null
@@ -114,73 +134,34 @@ Singleton {
         onTriggered: root.aimed = null
     }
     function go(screenName, name) {
+        const space = on(screenName).find(s => s.name === name);
+        if (!space)
+            return;
         aim(screenName, name);
-        Shale.focus(screenName, name);
+        Shale.showWorkspace(space);
     }
     // Its workspace comes with it.
     function goToWindow(id) {
-        Quickshell.execDetached([Config.ctl, "run", "shalec", "node", id, "-f"]);
+        Shale.focusWindow(id);
     }
-
-    property string taken: ""
-    function take(list) {
-        const next = list.filter(w => w.desktop && w.monitor).map(w => {
-            const place = Shale.outputs.find(o => o.id === w.monitor.id)?.rectangle ?? {
-                x: 0,
-                y: 0
-            };
-            return {
-                id: w.id,
-                app: w.app_id || "",
-                title: w.title || "",
-                icon: iconOf(w.app_id || ""),
-                x: w.rectangle.x - place.x,
-                y: w.rectangle.y - place.y,
-                w: w.rectangle.width,
-                h: w.rectangle.height,
-                floats: w.state === "floating",
-                focused: w.focused,
-                monitor: w.monitor.id,
-                space: w.desktop.name
-            };
-        });
-        const key = JSON.stringify(next);
-        known = toplevel;
-        if (key === taken)
+    function remember() {
+        const window = Shale.windows[Shale.focus.window];
+        if (!window)
             return;
-        taken = key;
-        const front = next.find(w => w.focused);
-        if (front)
+        const home = Shale.homeOf(window);
+        if (last[home] !== window.id)
             last = Object.assign({}, last, {
-                [front.monitor + "/" + front.space]: front.id
+                [home]: window.id
             });
-        windows = next;
     }
-    function read(text) {
-        try {
-            return JSON.parse(text);
-        } catch (e) {
-            return null;
-        }
-    }
-    // Shale.qml asks for the windows after each report, so after each event; this listens to the answer.
-    Connections {
-        target: Shale.windowQuery.stdout
-        function onStreamFinished() {
-            const list = root.read(Shale.windowQuery.stdout.text);
-            if (list)
-                root.take(list);
-        }
-    }
-    Component.onCompleted: Shale.queryWindows()
-    // The places are on the display: they need to know it.
+    Component.onCompleted: remember()
     Connections {
         target: Shale
-        function onOutputsChanged() {
-            Shale.queryWindows();
+        function onFocusChanged() {
+            root.remember();
         }
-        function onMonitorsChanged() {
-            if (root.aimed && Shale.desktopsFor(root.aimed.screen).some(d => d.name === root.aimed.name && d.letter === d.letter.toLowerCase()))
+        function onSubspacesChanged() {
+            if (root.aimed && Shale.workspacesOn(root.aimed.screen).some(w => w.shown && Shale.workspaces[w.id]?.name === root.aimed.name))
                 root.aimed = null;
         }
     }
@@ -199,15 +180,16 @@ Singleton {
         command: [Config.ctl, "run", "windows", (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/quickshell-windows/" + root.turn, "1"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const list = root.read(text);
-                if (!list)
+                if (!text)
                     return;
-                const stamp = Date.now(), found = {};
-                for (const w of list)
-                    if (w.shot || root.shots[w.id])
-                        found[w.id] = w.shot ? "file://" + w.shot + "?" + stamp : root.shots[w.id];
+                const files = JSON.parse(text), stamp = Date.now(), found = {};
+                for (const id in Shale.windows) {
+                    // A window that turned private keeps no picture from before.
+                    const shot = files[id] ? "file://" + files[id] + "?" + stamp : Shale.windows[id].private ? "" : root.shots[id];
+                    if (shot)
+                        found[id] = shot;
+                }
                 root.shots = found;
-                root.take(list);
             }
         }
     }

@@ -11,6 +11,8 @@ import qs.components
 PanelWindow {
     id: root
     property bool asked: false
+    // Over one full window.
+    property bool band: false
     signal gone
 
     anchors {
@@ -65,6 +67,12 @@ PanelWindow {
         on: root.asked
         area: Qt.rect(0, line.height - line.reach, root.width, line.reach)
     }
+    Binding {
+        target: ShellState
+        property: "listsWindows"
+        value: root.asked && line.mode === "@"
+    }
+    Component.onDestruction: ShellState.listsWindows = false
     Covers {
         name: "peek"
         screen: root.screen
@@ -73,6 +81,7 @@ PanelWindow {
     }
     LauncherLine {
         id: line
+        glass: root.band ? Colors.glassFull : Colors.glass
         // From one side of the screen to the other, off its bottom.
         anchors.fill: parent
         // Above the keyboard on the screen.

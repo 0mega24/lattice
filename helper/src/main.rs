@@ -9,19 +9,21 @@ mod picture;
 mod record;
 mod screenshot;
 mod setup;
+mod shale;
 mod sleep;
 mod spans;
 mod stats;
 mod sys;
 mod thumbs;
+mod watch;
 mod wayland;
 mod windows;
 
 use std::process::ExitCode;
 use sys::Res;
 
-const HELPERS: &str = "stats network displays windows thumbs spans shalec record screenshot colours \
-                       gowall reload lock-capture pam sleep-lock detach child";
+const HELPERS: &str = "stats network displays windows thumbs spans record screenshot colours \
+                       gowall reload lock-capture pam sleep-lock watch detach child";
 
 fn helper(name: &str, args: &[&str]) -> Res<ExitCode> {
     let done = |result: Res| result.map(|()| ExitCode::SUCCESS);
@@ -32,7 +34,6 @@ fn helper(name: &str, args: &[&str]) -> Res<ExitCode> {
         "windows" => done(windows::run(args)),
         "thumbs" => done(thumbs::run(args)),
         "spans" => done(spans::run(args)),
-        "shalec" => Err(sys::exec(sys::shalec()?.args(args))),
         "record" => done(record::run(args)),
         "screenshot" => done(screenshot::run(args)),
         "colours" => done(colours::sync(args)),
@@ -41,6 +42,7 @@ fn helper(name: &str, args: &[&str]) -> Res<ExitCode> {
         "lock-capture" => done(lock::capture(args)),
         "pam" => done(lock::print_pam(args)),
         "sleep-lock" => done(sleep::run()),
+        "watch" => done(watch::run()),
         "detach" => done(sys::detached(args)),
         "child" => done(sys::child(args)),
         _ => Err(format!("unknown helper \"{name}\"; there are: {HELPERS}").into()),

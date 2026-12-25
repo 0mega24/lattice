@@ -10,6 +10,8 @@ import qs.components
 Item {
     id: root
     property alias query: field.text
+    readonly property alias mode: from.mode
+    property color glass: Colors.glass
     // How far it is in, 0 to 1.
     property real open: 1
     function px(size) {
@@ -139,7 +141,7 @@ Item {
         Shortcuts.toggle(hit.open, ShellState.focusedScreen ?? Widgets.screens[0]);
         ShellState.tell("app-window", hit.name || query.slice(1).trim(), Shortcuts.has(hit.open) ? Tr.t("shortcut.added") : Tr.t("shortcut.removed"));
     }
-    // The rest of the best name, when it starts with what was typed.
+    // The rest of the best name, when it starts with what was typed: tab writes it. The chosen piece beside it says the name.
     readonly property string rest: {
         const name = hit?.name ?? "";
         return !from.mode && !from.title && query && name.toLowerCase().startsWith(query.toLowerCase()) ? name.slice(query.length) : "";
@@ -217,7 +219,19 @@ Item {
             onActiveChanged: if (!active)
                 ground.settle()
         }
+        Swipe {
+            onMoved: (dx, dy) => ground.scroll(Math.abs(dx) >= Math.abs(dy) ? dx : dy, 0)
+            onEnded: ground.settle()
+        }
 
+        // Shale blurs only below what is drawn: without this the windows show sharp in the gaps between the pieces.
+        Rectangle {
+            y: sheet.visible ? sheet.y : line.y
+            width: parent.width
+            height: parent.height - y
+            color: Colors.veil
+            opacity: 0.02
+        }
         LauncherSheet {
             id: sheet
             width: parent.width
@@ -229,6 +243,8 @@ Item {
             index: root.index
             mode: from.mode
             alt: root.alt
+            glass: root.glass
+            shown: shot.visible
             columns: Math.max(1, Math.round(({
                     "@": 3,
                     "?": 4,
@@ -271,7 +287,7 @@ Item {
                 x: -root.past
                 width: root.past + root.typeWide - root.gap / 2
                 height: parent.height
-                color: Colors.glass
+                color: root.glass
                 before: Theme.tanChosen
             }
             Label {
@@ -355,15 +371,6 @@ Item {
                     color: Colors.glassDim
                     font.pixelSize: root.letters
                 }
-                Label {
-                    use: "typed"
-                    x: field.contentWidth + 3
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.max(0, parent.width - x)
-                    text: root.rest
-                    color: Colors.glassFaint
-                    font.pixelSize: root.letters
-                }
             }
             // The hits: folded to their icons, the chosen one open. More than fit go round in a circle.
             Item {
@@ -439,7 +446,7 @@ Item {
                             height: parent.height
                             before: Theme.tanChosen
                             // Risen, the chosen one is marked in the sheet, not here too.
-                            color: Colors.blend(Colors.glass, Colors.glassChosen, slice.n * (1 - root.rise))
+                            color: Colors.blend(root.glass, Colors.glassChosen, slice.n * (1 - root.rise))
                         }
                         Piece {
                             x: root.gap / 2
@@ -493,7 +500,8 @@ Item {
                                 height: Math.round(root.letters * 1.4)
                                 y: (parent.height - height) / 2 + (parent.two && !parent.flat ? root.letters * 0.68 : 0)
                                 visible: text !== ""
-                                text: slice.hit?.more ?? ""
+                                // The name again only where its row cuts it.
+                                text: root.up && slice.hit?.name && sheet.clipped ? slice.hit.name : slice.hit?.more ?? ""
                                 textFormat: Text.PlainText
                                 maximumLineCount: 1
                                 color: root.up ? Colors.glassDim : Colors.alpha(Colors.glassInk, 0.82)
@@ -541,7 +549,7 @@ Item {
                     height: parent.height
                     visible: !row.circle && width > root.px(20)
                     before: Theme.tanChosen
-                    color: Colors.glass
+                    color: root.glass
                 }
                 // Nothing found: the place of the chosen one stays marked.
                 Item {
@@ -570,7 +578,7 @@ Item {
                 width: root.width - x + root.past
                 height: parent.height
                 before: Theme.tanChosen
-                color: Colors.glass
+                color: root.glass
             }
             // The modes, always in the same places: the sign bright, the word dim.
             Grid {
@@ -596,6 +604,8 @@ Item {
                                 id: sign
                                 use: "key"
                                 text: hint.modelData[0]
+                                // Typed, it stands at the other end of the line.
+                                opacity: hint.on && root.typing ? 0 : 1
                                 color: Colors.glassBright
                                 font.pixelSize: root.letters
                                 // A caret hangs at the top of its line: bring it to the middle of the small letters.

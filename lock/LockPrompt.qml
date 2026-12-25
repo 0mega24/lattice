@@ -97,7 +97,7 @@ Item {
         }
         LockWords {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: root.act ? root.act[2] : Quickshell.env("USER") || ""
+            text: (root.greeter ? root.context.user : Quickshell.env("USER")) || ""
             font.pixelSize: root.words
             strong: true
             color: root.ink
@@ -207,25 +207,16 @@ Item {
             thickness: Math.max(6, Math.round(width / 26))
             hasInput: root.typed > 0
             busy: root.busy
-            // Your picture, or your letter; a chosen act has its sign there.
+            // Your picture, or a lock: the name is below it, and what a chosen act does is in the sentence.
             ClippingRectangle {
                 anchors.centerIn: parent
                 width: Math.round(parent.width * 0.74)
                 height: width
                 radius: width / 2 // round: avatar
                 color: LockTheme.surface
-                LockWords {
-                    anchors.centerIn: parent
-                    visible: face.status !== Image.Ready && root.act === null
-                    text: (Quickshell.env("USER") || "?").charAt(0).toUpperCase()
-                    color: root.failed && root.typed === 0 ? LockTheme.red : LockTheme.accent
-                    font.pixelSize: parent.width * 0.42
-                    strong: true
-                }
                 Image {
                     id: face
                     anchors.fill: parent
-                    visible: root.act === null
                     source: "file://" + LockTheme.home + "/.face"
                     fillMode: Image.PreserveAspectCrop
                     sourceSize.width: 256
@@ -233,10 +224,10 @@ Item {
                 }
                 LockIcon {
                     anchors.centerIn: parent
-                    visible: root.act !== null
-                    name: root.act?.[1] ?? "power"
+                    visible: face.status !== Image.Ready
+                    name: "lock"
                     size: parent.width * 0.4
-                    color: LockTheme.accent
+                    color: root.failed && root.typed === 0 ? LockTheme.red : LockTheme.accent
                 }
             }
         }

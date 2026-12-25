@@ -39,7 +39,7 @@ Item {
             height: Math.round(30 * root.k)
             DashText {
                 height: parent.height
-                text: Tr.date(Clock.date, Tr.t("date.day"))
+                text: Tr.date(Clock.date, Tr.t("date.month"))
             }
         }
         DashMonth {
@@ -109,7 +109,7 @@ Item {
                 }
                 DashText {
                     width: parent.width
-                    text: Tr.date(Clock.date, Tr.t("date.weekdayDay"))
+                    text: Tr.date(Clock.date, Tr.t("date.weekday"))
                     weight: Font.Bold
                     font.pixelSize: Math.round(28 * root.k)
                 }

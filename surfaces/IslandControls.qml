@@ -40,6 +40,7 @@ Item {
         MouseArea {
             anchors.fill: parent
             anchors.margins: -root.gap
+            anchors.topMargin: -14
             enabled: root.timed && root.player.canSeek
             cursorShape: Qt.PointingHandCursor
             function seek(x) {

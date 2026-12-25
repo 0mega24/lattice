@@ -2,7 +2,7 @@
 -- before any catch-all rule.
 
 -- Nothing to blur below these.
-for _, name in ipairs({"wallpaper", "widgets", "spacer", "shadow", "screenshot", "dashboard-content", "input-catcher"}) do
+for _, name in ipairs({"wallpaper", "widgets", "spacer", "shadow", "tabs", "screenshot", "dashboard-content", "input-catcher"}) do
     rule("quickshell-" .. name, {blur = false})
 end
 rule("lattice-wallpapers", {blur = false})

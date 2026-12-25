@@ -1,4 +1,5 @@
 //! Screens: what is connected, changes through Shale with a timed way back, and saved layouts.
+use crate::shale::Shale;
 use crate::sys::{self, Res};
 use crate::wayland::{self, Mode, Output};
 use rustix::fs::{FlockOperation, flock};
@@ -8,7 +9,6 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const TRANSFORMS: [&str; 8] =
@@ -191,7 +191,7 @@ fn mode_text(o: &Layout) -> String {
     format!("{}x{}{rate}", o.width, o.height)
 }
 
-/// The words for `shalec monitor`: only what changes. To move or turn a screen must not set its mode.
+/// The words for the command `monitor`: only what changes. To move or turn a screen must not set its mode.
 fn changes(output: &Layout, before: Option<&Layout>) -> Vec<String> {
     let mut args = Vec::new();
     let mut add = |name: &str, value: String| args.extend([name.to_owned(), value]);
@@ -216,39 +216,38 @@ fn changes(output: &Layout, before: Option<&Layout>) -> Vec<String> {
         add("--transform", TRANSFORMS[output.transform as usize % 8].into());
     }
     if old.is_none_or(|b| (b.x, b.y) != (output.x, output.y)) {
-        add("--pos", format!("{},{}", output.x, output.y));
+        add("--position", format!("{},{}", output.x, output.y));
     }
     args
 }
 
-/// The connector of Shale's primary screen.
-fn primary() -> Option<String> {
-    let text =
-        sys::output(sys::shalec().ok()?.args(["query", "-M", "--json"]), Duration::from_secs(1)).ok()?;
-    let screens: Value = serde_json::from_str(&text).ok()?;
-    let first = screens.as_array()?.iter().find(|s| s["primary"] == true)?;
+/// The connector of Shale's primary screen, when we connected.
+fn primary(shale: &Shale) -> Option<String> {
+    let first = shale.monitors().find(|m| m["primary"] == true)?;
     first["connector"].as_str().map(Into::into)
 }
 
-/// `configure`, and the primary stays the one it was: without a set one Shale takes the first from the top left, so
+/// `arrange`, and the primary stays the one it was: without a set one Shale takes the first from the top left, so
 /// a screen that moves above it would become the primary.
 fn configure(outputs: &[Layout], before: &[Layout], all: bool) -> Vec<String> {
-    let main = primary();
-    let mut errors = arrange(outputs, before, all);
-    if let Some(main) = main.filter(|m| outputs.iter().any(|o| o.enabled && o.connector == *m))
-        && primary().is_some_and(|now| now != main)
+    let connect = || Shale::connect(Duration::from_secs(4));
+    let mut shale = match connect() {
+        Ok(shale) => shale,
+        Err(e) => return vec![e.to_string()],
+    };
+    let mut errors = arrange(&mut shale, outputs, before, all);
+    if let Some(main) = primary(&shale).filter(|m| outputs.iter().any(|o| o.enabled && o.connector == *m))
+        && let Ok(mut shale) = connect()
+        && primary(&shale).is_some_and(|now| now != main)
+        && let Err(e) = shale.run(&["monitor", &main, "--primary"])
     {
-        let set =
-            |mut c: Command| sys::output(c.args(["monitor", &main, "--primary"]), Duration::from_secs(4));
-        if let Err(e) = sys::shalec().and_then(set) {
-            errors.push(format!("{main}: {e}"));
-        }
+        errors.push(format!("{main}: {e}"));
     }
     errors
 }
 
 /// Gives the errors. Without `all` it stops at the first.
-fn arrange(outputs: &[Layout], before: &[Layout], all: bool) -> Vec<String> {
+fn arrange(shale: &mut Shale, outputs: &[Layout], before: &[Layout], all: bool) -> Vec<String> {
     let mut errors = Vec::new();
     // Turn screens on and move them before one goes off.
     let mut order: Vec<&Layout> = outputs.iter().collect();
@@ -257,16 +256,15 @@ fn arrange(outputs: &[Layout], before: &[Layout], all: bool) -> Vec<String> {
     let changed = outputs.iter().any(|o| !before.contains(o));
     for output in order {
         let mut args = changes(output, before.iter().find(|b| b.connector == output.connector));
-        if changed && output.enabled && !args.iter().any(|a| a == "--pos") {
-            args.extend(["--pos".to_owned(), format!("{},{}", output.x, output.y)]);
+        if changed && output.enabled && !args.iter().any(|a| a == "--position") {
+            args.extend(["--position".to_owned(), format!("{},{}", output.x, output.y)]);
         }
         if args.is_empty() {
             continue;
         }
-        let set = |mut c: Command| {
-            sys::output(c.args(["monitor", &output.connector]).args(args), Duration::from_secs(4))
-        };
-        if let Err(e) = sys::shalec().and_then(set) {
+        let words: Vec<&str> =
+            ["monitor", &output.connector].into_iter().chain(args.iter().map(String::as_str)).collect();
+        if let Err(e) = shale.run(&words) {
             errors.push(format!("{}: {e}", output.connector));
             if !all {
                 break;
@@ -549,12 +547,12 @@ mod tests {
             changes(&after, Some(&before)).join(" ")
         };
         assert_eq!(with(|_| ()), "");
-        assert_eq!(with(|o| (o.x, o.transform) = (-5, 1)), "--transform 90 --pos -5,0");
+        assert_eq!(with(|o| (o.x, o.transform) = (-5, 1)), "--transform 90 --position -5,0");
         assert_eq!(with(|o| o.scale = 4.0 / 3.0), "--scale 1.33333");
         assert_eq!(with(|o| o.enabled = false), "--enabled false");
         let mode = "--mode 2560x1440@143.998";
         assert_eq!(with(|o| (o.width, o.height, o.refresh) = (2560, 1440, 143_998)), mode);
-        let on = "--enabled true --mode 3840x2160@59.997 --scale 1.5 --transform normal --pos 0,0";
+        let on = "--enabled true --mode 3840x2160@59.997 --scale 1.5 --transform normal --position 0,0";
         assert_eq!(changes(&before, None).join(" "), on);
     }
 

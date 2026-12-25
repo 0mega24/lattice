@@ -16,8 +16,16 @@ Singleton {
         interval: 5000
         onTriggered: root.settled = true
     }
+    // The piece of the ribbon that shows a change of that kind itself.
+    readonly property var pieces: ({
+            network: "network",
+            bluetooth: "bluetooth",
+            power: "battery",
+            output: "levels",
+            switches: "switches"
+        })
     function tell(kind, icon, name, about, tone) {
-        if (settled && Config.islandNews.includes(kind))
+        if (settled && !ShellState.tells(pieces[kind]) && Config.islandNews.includes(kind))
             ShellState.tell(icon, name, about, tone);
     }
 
@@ -46,6 +54,13 @@ Singleton {
         delegate: QtObject {
             required property var modelData
             readonly property bool here: modelData.connected
+            // A try that came to nothing. The row of the device says no more than before, so this always tells it.
+            readonly property bool pairing: modelData.pairing
+            readonly property bool joining: modelData.state === BluetoothDeviceState.Connecting
+            onPairingChanged: if (!pairing && !modelData.paired)
+                ShellState.tell("bluetooth", modelData.name, Tr.t("told.notPaired"), "")
+            onJoiningChanged: if (!joining && modelData.state === BluetoothDeviceState.Disconnected)
+                ShellState.tell("bluetooth", modelData.name, Tr.t("told.notConnected"), "")
             onHereChanged: root.tell("bluetooth", "bluetooth", modelData.name, here ? Tr.t("state.connected") : Tr.t("state.disconnected"))
         }
     }
@@ -67,12 +82,28 @@ Singleton {
         tell("output", "volume", output, Tr.t("told.output"))
 
     readonly property bool recording: Recorder.recording
-    onRecordingChanged: tell("recording", "record", recording ? Tr.t("told.recording") : Tr.t("told.recorded"), "")
+    // The bar shows that it runs, and the card what came out of it.
+    onRecordingChanged: if (recording ? !ShellState.inBar("recording") : !(Config.captureCard > 0))
+        tell("recording", "record", recording ? Tr.t("told.recording") : Tr.t("told.recorded"), "")
 
     readonly property bool quiet: Config.doNotDisturb
     readonly property bool night: Config.nightLight
     readonly property bool awake: ShellState.caffeine
     onQuietChanged: tell("switches", quiet ? "bell-off" : "bell", Tr.t("switch.quiet"), quiet ? Tr.t("state.on") : Tr.t("state.off"))
     onNightChanged: tell("switches", "moon", Tr.t("switch.night"), night ? Tr.t("state.on") : Tr.t("state.off"))
-    onAwakeChanged: tell("switches", "coffee", Tr.t("switch.awake"), awake ? Tr.t("state.on") : Tr.t("state.off"))
+    onAwakeChanged: {
+        tell("switches", "coffee", Tr.t("switch.awake"), awake ? Tr.t("state.on") : Tr.t("state.off"));
+        if (held !== undefined && held !== awake)
+            Shale.run(["wm", "--stay-awake", awake ? "on" : "off"]);
+    }
+    // Shale holds it itself, also over a restart of the shell, and a key bind can turn it on. An older one says nothing of it.
+    readonly property var held: Shale.session.stay_awake
+    onHeldChanged: if (held !== undefined)
+        ShellState.caffeine = held
+
+    readonly property string layout: Shale.keyboard?.layouts.length > 1 ? Shale.keyboard.layout : ""
+    readonly property bool capitals: Shale.keyboard?.capslock ?? false
+    onLayoutChanged: if (layout)
+        tell("keyboard", "keyboard", layout, "")
+    onCapitalsChanged: tell("keyboard", "keyboard", Tr.t("told.capslock"), capitals ? Tr.t("state.on") : Tr.t("state.off"))
 }

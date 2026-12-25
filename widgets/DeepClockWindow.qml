@@ -18,7 +18,14 @@ PanelWindow {
     readonly property int room: Math.ceil(box.height * 0.25)
 
     screen: DeepClock.screen ?? Quickshell.screens[0]
-    visible: DeepClock.screen !== null && face.opacity > 0
+    visible: DeepClock.screen !== null && face.opacity > 0 && !again
+    // The last one that opens lies on top: after a graph that was turned on it opens once more.
+    property bool again: false
+    readonly property bool graph: Config.loadLayer !== "off"
+    onGraphChanged: if (graph) {
+        again = true;
+        Qt.callLater(() => again = false);
+    }
     implicitWidth: Math.max(1, Math.ceil(box.width) + 2 * room)
     implicitHeight: Math.max(1, Math.ceil(box.height) + 2 * room)
     anchors {
@@ -39,7 +46,7 @@ PanelWindow {
     Item {
         id: face
         anchors.fill: parent
-        readonly property bool open: Widgets.editing || Config.desktopWidgets === "always" || (Config.desktopWidgets === "desktop" && !Spaces.covered(win.screen?.name ?? ""))
+        readonly property bool open: Widgets.editing || Config.desktopWidgets === "always" || (Config.desktopWidgets === "desktop" && !Shale.coveredOn(win.screen?.name ?? ""))
         // Steps out while a new wallpaper comes in.
         readonly property bool under: !Widgets.editing && Cover.hides(win.screen?.name ?? "", win.box, 0.2)
         opacity: open && !under && DeepClock.on && !Wallpapers.changing ? Config.clockOpacity : 0
@@ -66,19 +73,27 @@ PanelWindow {
             font.pixelSize: Math.max(10, win.pixels)
             font.letterSpacing: win.pixels * Config.clockSpacing
         }
-        MultiEffect {
+        Item {
             id: shaded
             anchors.fill: parent
-            source: time
-            // The window has room for the shadow. The automatic padding keeps an old size after a screen change.
-            autoPaddingEnabled: false
             visible: !DeepClock.masked
-            shadowEnabled: Config.clockShadow > 0
-            shadowOpacity: Config.clockShadow
-            shadowColor: "black"
-            shadowBlur: 1
-            shadowVerticalOffset: 3
-            blurMax: 40
+            // It leans away from the pointer as far as its layer does.
+            readonly property real lean: Widgets.editing ? 0 : Stage.weight(DeepClock.masked ? DeepClock.behind : "")
+            MultiEffect {
+                x: Stage.lean.x * shaded.lean
+                y: Stage.lean.y * shaded.lean
+                width: parent.width
+                height: parent.height
+                source: time
+                // The window has room for the shadow. The automatic padding keeps an old size after a screen change.
+                autoPaddingEnabled: false
+                shadowEnabled: Config.clockShadow > 0
+                shadowOpacity: Config.clockShadow
+                shadowColor: "black"
+                shadowBlur: 1
+                shadowVerticalOffset: 3
+                blurMax: 40
+            }
         }
         ShaderEffectSource {
             id: flat
@@ -91,7 +106,9 @@ PanelWindow {
             on: DeepClock.masked
             source: flat
             screen: win.screen
-            place: Qt.vector4d(win.margins.left / win.screen.width, win.margins.top / win.screen.height, win.width / win.screen.width, win.height / win.screen.height)
+            // An unplugged screen is null for a moment.
+            readonly property size whole: Qt.size(win.screen?.width || 1, win.screen?.height || 1)
+            place: Qt.vector4d(win.margins.left / whole.width, win.margins.top / whole.height, win.width / whole.width, win.height / whole.height)
         }
         Brackets {
             anchors.fill: parent

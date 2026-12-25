@@ -22,13 +22,13 @@ Singleton {
     readonly property int grid: 8
     readonly property int mini: 2
 
-    // The bar follows Shale's outer window gap (window_gap, 4 in both): groups sit
+    // The bar follows Shale's outer window gap (outer_gap, 4 in both): groups sit
     // barInset from the screen edge and from each other, and windows start
     // barInset below them.
     readonly property int barInset: Config.barGap
     readonly property int barGroup: Config.barSize
     readonly property int barHeight: barInset + barGroup
-    // Shale's outer window gap (config.lua window_gap). The band covers it, so a
+    // Shale's outer window gap (config.lua outer_gap). The band covers it, so a
     // gapless monocle window starts where a tiled one does.
     readonly property int windowGap: Config.windowGap
     readonly property int rowHeight: Config.rowHeight

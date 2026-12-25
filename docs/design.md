@@ -14,6 +14,7 @@ open. The goal is a shell that looks like nothing else, works every day, and has
 | Dashboard | six pieces under the bar: system, music, today, weather, storage, work |
 | Workspace slices | the overview: leaning pictures of the workspaces, their names below |
 | Launcher, settings | one line at the bottom and one sheet above it |
+| Which-key | one sheet at the bottom, as far up as the launcher |
 | Lock, password question | one ring, one name, one line that says what to do |
 | Desktop | clock, date, music and readings as words on the picture, nothing behind them |
 
@@ -79,6 +80,57 @@ A new part has to pass all of them.
 - **Dashboard.** The island opens into one band from edge to edge under the bar: system, music, today, weather, storage, work. One piece is
   open, the others stay folded with a few words; the cover becomes music, the clock today. The rest of the screen is dimmed and blurred by a
   veil that comes down as a sheet: Shale blurs below every pixel that is not clear, so a veil that fades in would pop.
+
+- **Keys on windows.** A label on a window, the letters of a move and the bars along the sides are one part (`WindowKey`): a straight piece of the
+  lighter glass, so it is found on a dark window, with the key as its one large thing. The name stands beside it only where the
+  window does not say it (monocle). A bar is as thin as a label is high: the window stays readable.
+
+## Once on the screen
+
+Each fact, button, number, option and icon of the shell is visible in one place at a time. A second copy makes people stop and wonder which one
+is right. When something opens that says what another part says, the part behind gives it up and keeps its width, so nothing moves:
+`StatusSlice.told` (the island has the icon now), `Bar.told` (the dashboard has the piece), `ShellState.tells` (the control center or the settings
+show the change, so the island does not), `ShellState.inBar` (the bar has the button).
+
+What does not count as a second copy:
+
+- The big clock, and all desktop widgets. They are scenery, often covered, and save the way to a panel while they show.
+- A number with its bar or slider, and a sign with the word that says it (color or shape alone is not enough for everybody).
+- A key hint, unless it stands beside the button it presses.
+- What belongs to one display (its bar), where there are more displays.
+
+A row in a sheet and the line below it share the work: the row has the name, the line only what the row does not say.
+
+## How people use it
+
+Check a new or changed part against this. The ten are Nielsen's heuristics, the patterns from Laws of UX, the sizes from WCAG 2.2.
+
+| Principle | Here |
+|---|---|
+| Visible state | what runs or fails is told once: island, or the row that was pressed |
+| Words people know | the usual desktop names, one name for one thing everywhere |
+| Way back | esc goes one step back, a click elsewhere closes |
+| Same everywhere | same key, icon and place for the same act |
+| No slips | what cannot be undone is held or pressed twice; `x` takes a row away and does nothing else |
+| See, not remember | keys show with Alt; the line tells the keys that work now |
+| Quick for those who know it | every row has a key, the mouse works too |
+| Only what is needed | the most used settings first, `.` shows all |
+| Help with errors | the message says what to do, and the way to do it is there |
+| Help | `?` in the launcher, a sentence for each setting |
+
+| Pattern | Here |
+|---|---|
+| Fitts | a target at an edge reaches the edge (`BarHand`); 24 px at least, no dead gap |
+| Hick, choice overload | few choices at once, the rest behind one step |
+| Miller, working memory, chunking | groups with a heading, at most a handful of rows each |
+| Jakob, mental models | things are where other desktops have them |
+| Doherty (400 ms), flow | motion is short, keys are heard while a panel changes |
+| Proximity, common region, similarity, connectedness, Prägnanz | one ground is one group; what is alike looks alike; simple shapes |
+| Von Restorff, selective attention | one accent: what is chosen; red, yellow and green only for state |
+| Serial position | the most used at the ends |
+| Peak-end, Zeigarnik, goal gradient | a finished job says so; what runs shows how far it is |
+| Tesler, Occam, Pareto | the shell carries the hard part; no part without a use |
+| Postel, aesthetic-usability | search takes any order of words; calm looks do not hide a fault |
 
 ## Tried and dropped
 

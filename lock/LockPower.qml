@@ -109,12 +109,11 @@ Row {
             onClicked: root.choose(modelData[0])
         }
     }
-    // The menu, or what was chosen: a click takes it back.
+    // The menu, or the way back from what was chosen: the sentence at the password says what that is.
     LockButton {
         ink: root.ink
         visible: root.able
-        icon: root.open ? "x" : root.act ? root.act[1] : "power"
-        word: root.act && !root.open ? root.act[2] : ""
+        icon: root.open || root.act ? "x" : "power"
         key: root.act && !root.open ? "esc" : root.hints && !root.open ? "p" : ""
         lit: root.act !== null && !root.open
         width: word === "" && key !== "" ? 64 : word === "" ? 44 : implicitWidth

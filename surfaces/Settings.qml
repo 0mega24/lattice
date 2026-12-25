@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import qs.components
 import qs.config
 import qs.theme
 import qs.services
@@ -126,6 +127,11 @@ Item {
                 });
         }
         return found;
+    }
+    // Whether the row itself says all of its help (SettingsRow).
+    function tells(row) {
+        const column = columns.find(c => c.cells.some(o => o.row?.id === row.id));
+        return !!column?.helps && plain.advanceWidth(row.help) < column.w - 54 - plain.advanceWidth(row.name()) - endWide(row) - 48;
     }
     readonly property var rows: [].concat(...groups.map(g => g.rows)).filter(r => r.kind !== "none")
 
@@ -282,8 +288,6 @@ Item {
 
     Component.onCompleted: {
         kind = wanted;
-        // Background polling is slow: read fresh state on open.
-        Keybinds.refresh();
         Qt.callLater(seek);
     }
     // After the window gave the keys to this part.
@@ -313,6 +317,14 @@ Item {
         MouseArea {
             anchors.fill: parent
         }
+        // Shale blurs only below what is drawn: without this the windows show sharp in the gaps between the pieces.
+        Rectangle {
+            y: sheet.height * (1 - ground.risen)
+            width: parent.width
+            height: parent.height - y
+            color: Colors.veil
+            opacity: 0.02
+        }
         // A notch is about a column: less would settle back.
         WheelHandler {
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
@@ -334,6 +346,10 @@ Item {
             }
             onActiveChanged: if (!active)
                 sheet.settle()
+        }
+        Swipe {
+            onMoved: (dx, dy) => sheet.scroll(Math.abs(dy) > Math.abs(dx) ? -dy : -dx)
+            onEnded: sheet.settle()
         }
         SettingsSheet {
             id: sheet
@@ -377,10 +393,11 @@ Item {
             readonly property var row: root.told ?? root.now
             said: {
                 const row = root.rows.find(r => r.id === line.row?.id);
+                // Where the row itself has room for its help, that is not here again.
                 if (row)
                     return (row.usual && row.changed?.() ? Tr.t("settings.default", {
                             value: row.usual?.()
-                        }) + " " : "") + row.help;
+                        }) + " " : "") + (root.tells(row) ? "" : row.help);
                 const n = root.rows.length;
                 if (root.kind === "find")
                     return n ? Tr.t("settings.found", {
@@ -393,7 +410,7 @@ Item {
                     groups: root.groups.length
                 });
             }
-            keys: sheet.editing ? [["enter", Tr.t("key.save")], ["esc", Tr.t("key.cancel")]] : field.activeFocus ? [["↑ ↓", Tr.t("key.choose")], ["enter", Tr.t("key.use")], ["tab", Tr.t("key.toSection")], ["esc", field.text ? Tr.t("key.clear") : Tr.t("key.back")]] : root.now ? (root.now.step ? [["− +", Tr.t("key.change")]] : []).concat([["enter", Tr.t("key.use")]]).concat(root.now.shift ? [["shift h j k l", Tr.t("key.move")]] : []).concat(root.now.changed?.() ? [["del", Tr.t("key.reset")]] : []) : [["← →", Tr.t("key.section")], ["↑ ↓", Tr.t("key.choose")]].concat(root.kind === "displays" ? Displays.pending ? [["y", Tr.t("key.keep")], ["n", Tr.t("key.revert")]] : draft.dirty ? [["t", Tr.t("key.test")], ["u", Tr.t("key.undo")]] : draft.draft.length > 1 ? [["[ ]", Tr.t("key.screen")], ["shift h j k l", Tr.t("key.move")]] : [] : []).concat(["displays", "keys"].includes(root.kind) ? [] : [[".", Config.settingsAll ? Tr.t("key.fewer") : Tr.t("key.all")]]).concat([["/", Tr.t("key.find")], ["esc", Tr.t("key.close")]])
+            keys: sheet.editing ? [["enter", Tr.t("key.save")], ["esc", Tr.t("key.cancel")]] : field.activeFocus ? [["↑ ↓", Tr.t("key.choose")], ["enter", Tr.t("key.use")], ["tab", Tr.t("key.toSection")], ["esc", field.text ? Tr.t("key.clear") : Tr.t("key.back")]] : root.now ? (root.now.step ? [["− +", Tr.t("key.change")]] : []).concat([["enter", Tr.t("key.use")]]).concat(root.now.shift ? [["shift h j k l", Tr.t("key.move")]] : []).concat(root.now.changed?.() && root.told === null ? [["del", Tr.t("key.reset")]] : []) : [["← →", Tr.t("key.section")], ["↑ ↓", Tr.t("key.choose")]].concat(root.kind === "displays" ? !Displays.pending && !draft.dirty && draft.draft.length > 1 ? [["[ ]", Tr.t("key.screen")], ["shift h j k l", Tr.t("key.move")]] : [] : []).concat(["displays", "keys"].includes(root.kind) ? [] : [[".", Config.settingsAll ? Tr.t("key.fewer") : Tr.t("key.all")]]).concat([["esc", Tr.t("key.close")]])
         }
         Connections {
             target: line.field.Keys

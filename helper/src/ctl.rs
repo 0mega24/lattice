@@ -1,9 +1,12 @@
 //! What Shale binds and scripts call.
+use crate::shale::Shale;
 use crate::sys::{self, Res};
-use crate::{lock, setup};
+use crate::{lock, setup, watch};
+use rustix::fs::{FlockOperation, flock};
 use rustix::process::{Pid, Signal};
 use serde_json::Value;
-use std::process::{Command, ExitCode, Stdio};
+use std::fs::File;
+use std::process::{ExitCode, Stdio};
 use std::time::Duration;
 
 const USAGE: &str = "\
@@ -11,6 +14,7 @@ latticectl start | restart | stop | lock | suspend | sleep-lock
 latticectl doctor | setup [--yes]
 latticectl open PANEL | launcher [QUERY] | close | wallpaper FILE [SHADER]
 latticectl screenshot [region | window | screen | record | full | pick] | record | shot-keys
+latticectl labels [ACTION]      a key on every window; ACTION is a command of Shale, {} is the window
 latticectl authix [toggle | open | close | lock | status | accounts | copy NAME | add SOURCE | search QUERY]
 latticectl FUNCTION [ARGS]     any other function of the running shell
 latticectl run HELPER [ARGS]   a helper of the shell";
@@ -40,6 +44,7 @@ fn shells() -> Vec<Pid> {
 
 /// By process number: `qs kill` lets the crash supervisor of 0.3.2 start the shell again.
 fn stop() -> Res {
+    watch::forget();
     let shells = shells();
     for pid in &shells {
         sys::signal(*pid, Signal::TERM);
@@ -58,10 +63,69 @@ fn sleep_lock() -> Res {
     sys::detach(&own)
 }
 
-fn shell() -> Res<Command> {
-    let mut qs = sys::qs();
-    qs.args(["-n", "-d", "-p"]).arg(sys::root()?);
-    Ok(qs)
+/// A shell that still starts is not in the list, and `-n` does not see it either: one start at a time, and the next
+/// one finds the shell of this one. The programs that we start do not get the file, so the lock ends with it.
+fn one_start() -> Res<File> {
+    let lock = File::create(sys::runtime_dir().join("lattice-start.lock"))?;
+    flock(&lock, FlockOperation::LockExclusive)?;
+    Ok(lock)
+}
+
+/// Also true for a shell that crashed and comes back in its own process: it is in the list again soon.
+fn runs() -> bool {
+    for _ in 0..100 {
+        if !shells().is_empty() {
+            return true;
+        }
+        if !watch::shell().is_some_and(sys::alive) {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    false
+}
+
+fn launch() -> Res<Pid> {
+    // It ends when the shell has loaded, and says that all is well also when it has not.
+    let mut qs = sys::qs().args(["-n", "-d", "-p"]).arg(sys::root()?).spawn()?;
+    if sys::ends(sys::pid(qs.id())?, Duration::from_secs(10))? {
+        qs.wait()?;
+    }
+    shells().first().copied().ok_or_else(|| "lattice did not start".into())
+}
+
+/// Starts the shell when none runs, or in place of the one that runs, and something that watches it.
+fn start(replace: bool) -> Res {
+    let _lock = one_start()?;
+    let running = runs();
+    if replace {
+        stop()?;
+    } else if running {
+        return Ok(());
+    }
+    let shell = launch();
+    watch::want(shell.as_ref().ok().copied())?;
+    let mut own = sys::myself()?;
+    own.args(["run", "watch"]);
+    sys::detach(&own)?;
+    shell.map(|_| ())
+}
+
+/// For the watcher, after the shell ended by itself. When somebody was faster it is their shell from now on.
+pub fn start_again(wanted: impl Fn() -> bool) -> Res {
+    let _lock = one_start()?;
+    if !wanted() {
+        return Ok(());
+    }
+    if runs() {
+        return watch::want(shells().first().copied());
+    }
+    let shell = launch();
+    // `stop` does not wait for the lock: what it could not find yet ends here.
+    if !wanted() {
+        return stop();
+    }
+    watch::want(shell.ok())
 }
 
 fn ask(pid: Pid, call: &[&str]) -> Res<String> {
@@ -73,7 +137,7 @@ fn ask(pid: Pid, call: &[&str]) -> Res<String> {
 /// Calls a function of the running shell, and starts the shell first when none runs.
 fn ipc(call: &[&str]) -> Res<ExitCode> {
     if shells().is_empty() {
-        shell()?.status()?;
+        start(false)?;
     }
     for _ in 0..30 {
         if let Some(text) = shells().first().and_then(|pid| ask(*pid, call).ok()) {
@@ -91,13 +155,24 @@ pub fn shot(file: &str, kind: &str) -> bool {
     shells().first().and_then(answer).is_some_and(|text| text.trim() == "card")
 }
 
-/// Quickshell names screens by connector, Shale by a name of its own.
-fn focused() -> Res<String> {
-    let mut shalec = sys::shalec()?;
-    let text = sys::output(shalec.args(["query", "-M", "-m", "focused", "--json"]), Duration::from_secs(2))?;
-    let answer: Value = serde_json::from_str(&text)?;
-    let screen = answer.get(0).unwrap_or(&answer);
-    Ok(screen["connector"].as_str().unwrap_or_default().to_owned())
+/// The boxes of the windows in view on all monitors, the topmost last.
+fn boxes(state: &Value) -> Vec<&Value> {
+    let front_first = state["stack"]["windows"].as_array().into_iter().flatten();
+    front_first.rev().map(|id| &state["windows"][id.to_string()]["box"]).filter(|b| b.is_object()).collect()
+}
+
+/// What the capture tool needs of Shale: the connector of the focused screen, those of the screens that are
+/// switched off (they give no picture), and the windows as JSON.
+fn view() -> Res<[(&'static str, String); 3]> {
+    let shale = Shale::connect(Duration::from_secs(1))?;
+    let dark = shale.monitors().filter(|s| s["awake"] == false).filter_map(|s| s["connector"].as_str());
+    let focused = &shale.state["focus"]["monitor"];
+    let screen = shale.monitors().find(|s| s["id"] == *focused).and_then(|s| s["connector"].as_str());
+    Ok([
+        ("LATTICE_SCREEN", screen.unwrap_or_default().to_owned()),
+        ("LATTICE_DARK", dark.collect::<Vec<_>>().join(",")),
+        ("LATTICE_WINDOWS", serde_json::to_string(&boxes(&shale.state))?),
+    ])
 }
 
 /// region, window, screen and record are the capture tool (capture.qml), which ends after one capture.
@@ -114,9 +189,9 @@ fn screenshot(mode: &str) -> Res<ExitCode> {
     }
     let mut qs = sys::qs();
     qs.args(["-n", "-p"]).arg(tool);
-    qs.env("LATTICE_MODE", mode)
-        .env("LATTICE_KIND", kind)
-        .env("LATTICE_SCREEN", focused().unwrap_or_default());
+    qs.env("LATTICE_MODE", mode).env("LATTICE_KIND", kind);
+    // It can do without: then a click does not pick a window.
+    qs.envs(view().into_iter().flatten());
     sys::detach(&qs)?;
     Ok(ExitCode::SUCCESS)
 }
@@ -136,11 +211,10 @@ pub fn run(action: &str, args: &[&str]) -> Res<ExitCode> {
     let done = |result: Res| result.map(|()| ExitCode::SUCCESS);
     match action {
         "start" | "restart" => {
-            stop()?;
             if let Err(error) = sleep_lock() {
                 eprintln!("sleep-lock: {error}");
             }
-            Err(sys::exec(&mut shell()?))
+            done(start(true))
         }
         "stop" => done(stop()),
         "lock" => lock::run(first == Some("--preview")),
@@ -148,6 +222,8 @@ pub fn run(action: &str, args: &[&str]) -> Res<ExitCode> {
         "sleep-lock" => done(sleep_lock()),
         "doctor" => setup::doctor(),
         "setup" => setup::setup(args),
+        // The action is a command of Shale, {} is the window: labels node {} -c.
+        "labels" => ipc(&["lattice", "labels", &args.join(" ")]),
         "launcher" => ipc(&["lattice", "launcher", first.unwrap_or_default()]),
         // The second is the transition, for this change only.
         "wallpaper" => {
@@ -175,5 +251,21 @@ pub fn run(action: &str, args: &[&str]) -> Res<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
         _ => ipc(&[&["lattice", action], args].concat()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn the_order_of_the_windows_goes_over_all_monitors() {
+        let state = json!({
+            "monitors": { "1": { "stack": [5, 7] }, "2": { "stack": [6] } },
+            "windows": { "5": { "box": { "x": 5 } }, "6": { "box": { "x": 6 } }, "7": { "box": { "x": 7 } } },
+            "stack": { "windows": [5, 6, 7] },
+        });
+        assert_eq!(boxes(&state), [&json!({ "x": 7 }), &json!({ "x": 6 }), &json!({ "x": 5 })]);
     }
 }

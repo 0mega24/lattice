@@ -26,8 +26,17 @@ ShellRoot {
     }
     Connections {
         target: Shale
-        function onFocusedOutputChanged() {
-            ShellState.focusedScreen = Quickshell.screens.find(s => s.name === Shale.focusedOutput) || null;
+        function onFocusedScreenChanged() {
+            ShellState.focusedScreen = Quickshell.screens.find(s => s.name === Shale.focusedScreen) || null;
+        }
+        function onXwaylandEnded() {
+            Notifs.tell({
+                key: "xwayland",
+                appName: "Lattice",
+                sign: "app-window",
+                summary: Tr.t("told.xwayland"),
+                body: Tr.t("told.xwayland.why")
+            });
         }
     }
     // Quickshell reloads at the first changed file, so a `git pull` could load a shell with files
@@ -55,7 +64,7 @@ ShellRoot {
     // the window, which is no change of window.
     Scope {
         id: elsewhere
-        readonly property string spaces: Quickshell.screens.map(s => s.name + ":" + (Shale.desktopsFor(s.name).find(d => d.letter === d.letter.toLowerCase())?.name ?? "")).join()
+        readonly property string spaces: Quickshell.screens.map(s => s.name + ":" + (Shale.shownOn(s.name)?.workspace ?? "")).join()
         readonly property var window: ToplevelManager.activeToplevel
         property var before: null
         // A layout on trial may turn a display on or off: the question whether to keep it stays.
@@ -106,7 +115,16 @@ ShellRoot {
                 yellow: Colors.yellow.toString()
             };
             Store.palette = p;
-            Quickshell.execDetached([Config.ctl, "run", "colours", Colors.light ? "light" : "dark", JSON.stringify(p)]);
+            Quickshell.execDetached([Config.ctl, "run", "colours", Colors.light ? "light" : "dark", JSON.stringify(p), Config.vesktopTheme, Config.spotifyTheme]);
+        }
+    }
+    Connections {
+        target: Config
+        function onVesktopThemeChanged() {
+            paletteSync.restart();
+        }
+        function onSpotifyThemeChanged() {
+            paletteSync.restart();
         }
     }
     Connections {
@@ -190,12 +208,23 @@ ShellRoot {
             Config.wallpaper = path;
             return "ok";
         }
+        // After a change by hand in masks/ (scripts/wallmap edit): cuts the layers of the wallpaper again.
+        function layers(): void {
+            DeepClock.redo();
+        }
         function wallpapers(): void {
             ShellState.open("wallpapers");
         }
         function overview(): void {
             ShellState.close();
             ShellState.toggleOverview();
+        }
+        // A key on every window that shows. The action is a command of Shale with {} for the window; empty
+        // goes to the window. A second call closes them.
+        function labels(action: string): void {
+            const next = ShellState.labels ? "" : action || "node {} -f";
+            ShellState.close();
+            ShellState.labels = next;
         }
         function screenshot(mode: string): void {
             ShellState.screenshot(mode);
@@ -308,6 +337,12 @@ ShellRoot {
 
     Capture {}
     ShotCard {}
+    WhichKey {}
+    ConfigErrors {}
+    WindowLabels {}
+    MoveKeys {}
+    OverviewTitles {}
+    TabTitles {}
     Variants {
         model: Shots.pins
         ShotPin {}
@@ -319,7 +354,10 @@ ShellRoot {
         ShellWindow {}
     }
     // Before the clock, which lies on top of it.
-    LoadWindow {}
+    Variants {
+        model: Quickshell.screens.filter(s => Stage.on(Config.loadScreens, s.name))
+        LoadWindow {}
+    }
     DeepClockWindow {}
     Variants {
         model: Widgets.ids

@@ -54,6 +54,8 @@ Singleton {
     property int calendarNotice
     property int calendarEvery
     property string notesFile
+    property string spotifyTheme
+    property string vesktopTheme
     property string sideWallpaper
     property string wallpaperCrossing
     property string desktopWidgets
@@ -94,6 +96,7 @@ Singleton {
     property string captureEnter
     property int captureWords
     property real pinSize
+    property bool hidePrivateTitles
     property string screenshotFolder
     property string recordingFolder
     property int gifRate
@@ -149,6 +152,10 @@ Singleton {
     property int controlsColumn
     property real overviewSize
     property real overviewDim
+    property bool overviewTitles
+    property bool tabTitles
+    property bool tabIcons
+    property string labelKeys
     property var controlsLevels
     property real launcherGlass
     property real panelOpacity
@@ -163,19 +170,39 @@ Singleton {
     property var shortcuts
     property int shortcutSize
     property int shortcutColumns
+    property string wallpaperVideo
+    property string videoScreens
+    property string wallpaperEffect
+    property var wallpaperEffects
+    property real effectAmount
+    property string effectLayer
+    property bool effectPointer
+    property string effectScreens
+    property int parallax
+    property string effectFollows
+    property int effectRate
+    property int effectRateBattery
     property string loadLayer
     property string loadSource
+    property string loadShape
+    property string loadScreens
+    property bool loadGlide
+    property bool loadNames
     property real loadHeight
     property real loadBase
     property real loadOpacity
     property real loadStroke
     property int widgetGrid
+    property string widgetDepth
+    property real widgetCover
     property real widgetOpacity
     property string clockDate
     property bool deepClock
     property real clockSize
     property real clockCover
     property int clockOutline
+    property int subjectFeather
+    property string subjectStyle
     property int clockWeight
     property real clockSpacing
     property string fontClock
@@ -272,7 +299,7 @@ Singleton {
     }
     function parse(file, name) {
         try {
-            const data = Toml.parse(schema, file.text());
+            const data = Toml.parse(schema, Toml.renewed(schema, file.text()));
             if (mistake.startsWith(name))
                 mistake = "";
             return data;
@@ -343,10 +370,13 @@ Singleton {
             const data = root.parse(this, "config.toml");
             root.broken = !data;
             if (data)
-                root.written = text();
+                root.written = Toml.renewed(root.schema, text());
             root.userData = data ?? root.userData;
             root.apply();
             root.ready = true;
+            // Old names become new ones in the file too: the lock and the login screen read it.
+            if (data && root.written !== text())
+                saveTimer.restart();
         }
         // Only a file that was never there is a first run. After any other failed read the file may
         // hold settings we have not seen, so nothing is saved until a read works.
@@ -378,7 +408,14 @@ Singleton {
         const old = json.text();
         if (old)
             try {
-                userData = JSON.parse(old);
+                const data = JSON.parse(old);
+                for (const s of schema)
+                    for (const name of s.old ?? [])
+                        if (name in data) {
+                            data[s.key] = data[s.key] ?? data[name];
+                            delete data[name];
+                        }
+                userData = data;
                 imported = true;
                 apply();
             } catch (e) {

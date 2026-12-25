@@ -132,14 +132,12 @@ Singleton {
         }
     }
     onPendingChanged: now = Date.now() / 1000
-    // Shale.qml reports a changed output list (hotplug, mode or position change).
-    Connections {
-        target: Shale
-        function onOutputsChanged() {
-            if (!root.refresh())
-                deferredRefresh.restart();
-        }
-    }
+    // A screen came, went, or has another mode or place. Not the windows on it, which change all the time.
+    readonly property string arrangement: JSON.stringify(Object.values(Shale.monitors).map(screen => Object.assign({}, screen, {
+            stack: null
+        })))
+    onArrangementChanged: if (!refresh())
+        deferredRefresh.restart()
     Timer {
         id: deferredRefresh
         interval: 300

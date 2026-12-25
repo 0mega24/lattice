@@ -135,7 +135,8 @@ Item {
             target: root
             property: "t"
             to: 0
-            duration: root.bare ? Motion.moderate2 : Motion.fast2
+            // Quick where another panel waits for its place: no key is heard in between.
+            duration: root.bare && root.panel === "" ? Motion.moderate2 : Motion.fast2
             easing.type: Easing.BezierSpline
             easing.bezierCurve: root.loose ? Motion.expressive : Motion.exit
         }

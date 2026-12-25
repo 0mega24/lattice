@@ -24,7 +24,7 @@ Item {
     readonly property int active: spaces.findIndex(s => s.active)
     readonly property real gap: block ? 0 : Theme.barInset
     // They get narrower where there are many.
-    readonly property real fold: Math.max(20, Math.min(Theme.barGroup + 2, (room + gap) / Math.max(1, spaces.length) - gap))
+    readonly property real fold: Math.max(24, Math.min(Theme.barGroup + 2, (room + gap) / Math.max(1, spaces.length) - gap))
     // Where each stands: {x, w} by name.
     readonly property var places: {
         const found = {};
@@ -92,11 +92,9 @@ Item {
                 font.pixelSize: Theme.textBar
                 color: slice.urgent ? Colors.red : slice.current || slice.space.use === "used" ? Colors.glassInk : Colors.faint
             }
-            MouseArea {
+            BarHand {
                 id: hand
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
+                beside: root.gap / 2
                 onClicked: root.picked(slice.index)
             }
         }
