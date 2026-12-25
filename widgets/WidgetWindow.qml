@@ -29,6 +29,11 @@ PanelWindow {
     readonly property rect place: Widgets.rect(modelData)
     readonly property int pad: entry ? Widgets.pad(entry) : 0
     readonly property bool idle: !(body.item?.ready ?? false)
+    // The layer of the picture that it is behind, where this picture has it.
+    readonly property string layered: DeepClock.cuts[Widgets.depths[modelData]] ? Widgets.depths[modelData] : ""
+    readonly property string by: layered ? DeepClock.mapOf(layered) : ""
+    // It leans away from the pointer, less the deeper it is. A card stands still.
+    readonly property real lean: plain && !Widgets.editing ? Stage.weight(layered) : 0
     onIdleChanged: Widgets.rest(modelData, idle)
     // Under something that is open: out, so no half of it sticks out.
     readonly property bool under: home !== null && !Widgets.editing && Cover.hides(home.name, Widgets.content(modelData))
@@ -80,29 +85,48 @@ PanelWindow {
             visible: Widgets.editing && (win.selected || Widgets.under === win.modelData)
             color: Colors.alpha(Colors.wallInk, win.selected ? 1 : 0.5)
         }
-        Loader {
-            id: body
-            x: win.pad
-            y: win.pad
-            layer.enabled: win.plain
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor: "black"
-                shadowOpacity: 0.75
-                shadowBlur: 0.5
-                shadowVerticalOffset: 1
-                blurMax: 16
+        Item {
+            id: whole
+            anchors.fill: parent
+            Loader {
+                id: body
+                x: win.pad + Stage.lean.x * win.lean
+                y: win.pad + Stage.lean.y * win.lean
+                layer.enabled: win.plain
+                layer.effect: MultiEffect {
+                    shadowEnabled: true
+                    shadowColor: "black"
+                    shadowOpacity: 0.75
+                    shadowBlur: 0.5
+                    shadowVerticalOffset: 1
+                    blurMax: 16
+                }
+                sourceComponent: win.home ? ({
+                        clock: clockC,
+                        system: systemC,
+                        storage: storageC,
+                        media: mediaC,
+                        weather: weatherC,
+                        date: dateC,
+                        calendar: calendarC,
+                        shortcuts: shortcutsC
+                    })[win.item] : null
             }
-            sourceComponent: win.home ? ({
-                    clock: clockC,
-                    system: systemC,
-                    storage: storageC,
-                    media: mediaC,
-                    weather: weatherC,
-                    date: dateC,
-                    calendar: calendarC,
-                    shortcuts: shortcutsC
-                })[win.item] : null
+        }
+        ShaderEffectSource {
+            id: flat
+            sourceItem: behind.on ? whole : null
+            hideSource: behind.ready
+            visible: false
+        }
+        Behind {
+            id: behind
+            anchors.fill: parent
+            on: win.by !== ""
+            by: win.by
+            source: flat
+            screen: win.home
+            place: Qt.vector4d(win.place.x / (win.home?.width ?? 1), win.place.y / (win.home?.height ?? 1), width / (win.home?.width ?? 1), height / (win.home?.height ?? 1))
         }
     }
 

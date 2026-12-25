@@ -6,14 +6,22 @@
 #
 #   wallmap IMAGE [--force]   build the maps for one image
 #   wallmap [warm] DIR        build maps for every image in DIR
+#   wallmap edit IMAGE        write its masks as pictures, to fix them by hand
 #   wallmap install           create the venv and fetch the models
 #
-# They go to ~/.cache/wallmap/2/: <md5 of the image path>.png is the flip map
-# and <md5>.cut.png how much of each point the subject covers. An image without
-# a clear subject has <md5>.none. The shell reads these paths.
+# They go to ~/.cache/wallmap/3/: <md5 of the image path>.png is the flip map
+# and <md5>.cut.png how much of each point the subject covers: R as a whole, G
+# only what is drawn of it (the same, but for line art on a ground of one
+# color, where the body between the lines is left out), B whether it is such
+# line art. An image without a clear subject has <md5>.none. The same two
+# files for all that is nearer than a step in the depth of the picture:
+# <md5>.near.png, .middle.png and .far.png, as many as there are clear steps. The shell reads these paths.
 #
-# Your own subject: a black and white picture masks/<image name>.png in the
-# folder of the image, white where the subject is.
+# Your own: black and white pictures in masks/ in the folder of the image, white
+# is what covers: city.png for the subject of city.jpg, city.near.png,
+# city.middle.png and city.far.png for the layers. `wallmap edit` writes what was
+# found there, to paint over; then `latticectl layers` shows it, or `wallmap IMAGE`
+# builds it.
 VENV="${XDG_DATA_HOME:-$HOME/.local/share}/wallmap/venv"
 if [ "$1" = install ]; then
     python3 -m venv "$VENV" &&
@@ -25,19 +33,52 @@ fi
 PYTHON="${WALLMAP_PYTHON:-$VENV/bin/python}"
 [ -x "$PYTHON" ] || { echo "wallmap: no venv, run: wallmap install" >&2; exit 1; }
 exec "$PYTHON" -I - "$@" <<'EOF'
-import hashlib, os, sys
+import hashlib, os, sys, time
 
 MAX_SIDE = 1280         # longest map side, in pixels
+DEPTH_SIDE = 924        # shortest side the depth model sees, a multiple of 14: at 518 a mast is one pixel, and stars become things
 SD_RANGE = 16.0         # signed distance range stored in B, in map pixels
 CUT_SIDE = 2560         # longest side of the soft cut
 # The first one is for photos and paintings, the second for drawn characters.
 MODELS = ("birefnet-general-lite", "isnet-anime")
-CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "wallmap", "2")
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "wallmap", "3")
 DATA = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "wallmap")
 os.environ.setdefault("U2NET_HOME", os.path.join(DATA, "models"))
 EXTS = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 
+# How near each point is. The license of the small one is Apache 2.0; the larger ones are not for all uses.
+DEPTH = "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model.onnx"
+DEPTH_SUM = "afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c"
+LAYERS = ("near", "middle", "far")
+
 _sessions = {}
+
+
+def depth_model():
+    """The file of the depth model; it is loaded once and checked."""
+    import urllib.request
+    file = os.path.join(DATA, "models", "depth-anything-v2-small.onnx")
+    if not os.path.exists(file):
+        os.makedirs(os.path.dirname(file), exist_ok=True)
+        with urllib.request.urlopen(DEPTH, timeout=30) as answer:
+            data = answer.read()
+        if hashlib.sha256(data).hexdigest() != DEPTH_SUM:
+            raise ValueError("the depth model is not the one that was expected")
+        with open(file + ".part", "wb") as out:
+            out.write(data)
+        os.replace(file + ".part", file)
+    return file
+
+
+def wait_for_room():
+    """The first model takes 6.7 GB for some seconds: not while that would push out what is in use."""
+    for _ in range(40):
+        with open("/proc/meminfo") as info:
+            free = next(int(line.split()[1]) for line in info if line.startswith("MemAvailable"))
+        if free > 7.5 * 1024 * 1024:
+            return
+        time.sleep(15)
+    raise MemoryError("less than 7.5 GB of memory is free: try again later")
 
 
 def session(model):
@@ -49,6 +90,11 @@ def session(model):
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = 2
         opts.inter_op_num_threads = 1
+        # The arena keeps the most it ever used, 4 GB and more, until the end.
+        opts.enable_cpu_mem_arena = False
+        if model == DEPTH:
+            _sessions[model] = ort.InferenceSession(depth_model(), opts, providers=["CPUExecutionProvider"])
+            return _sessions[model]
         _sessions[model] = new_session(model, providers=["CPUExecutionProvider"], sess_opts=opts)
     return _sessions[model]
 
@@ -120,25 +166,111 @@ def whole(mask):
     return out[pad:-pad, pad:-pad]
 
 
-def refine(guide, soft):
+def keyed(img):
+    """How much of each point is not the ground, 0..1, where the ground is one color all around; else None."""
+    import cv2, numpy as np
+    lab = cv2.cvtColor(np.asarray(img, np.float32) / 255.0, cv2.COLOR_RGB2LAB)
+    edge = max(4, max(lab.shape) // 300)
+    border = np.concatenate([part.reshape(-1, 3) for part in (lab[:edge], lab[-edge:], lab[:, :edge], lab[:, -edge:])])
+    ground = np.median(border, axis=0)
+    far = np.linalg.norm(lab - ground, axis=2)
+    if (np.linalg.norm(border - ground, axis=1) < 6).mean() < 0.98 or not 0.5 < (far < 6).mean() < 0.996:
+        return None
+    return np.clip((far - 5) / 17, 0, 1)
+
+
+def hull(mask):
+    """The body of a drawing that is only lines: the triangles between its points that are small enough. Their edges
+    are straight, where a brush that closes the gaps leaves the arcs of its own shape."""
+    import cv2, numpy as np
+    from scipy.spatial import Delaunay
+    contours, _ = cv2.findContours(mask, cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
+    points = np.concatenate([c[::2, 0] for c in contours]).astype(np.float64)
+    out = mask.copy()
+    if len(points) > 3:
+        # A little off the grid: points in one line have no triangle.
+        points += np.random.default_rng(1).random(points.shape) * 0.01
+        corners = points[Delaunay(points).simplices]
+        a, b, c = (np.linalg.norm(corners[:, i] - corners[:, j], axis=1) for i, j in ((0, 1), (1, 2), (2, 0)))
+        u, v = corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]
+        area = np.abs(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]) / 2
+        for triangle in corners[a * b * c / np.maximum(4 * area, 1e-9) < 0.03 * max(mask.shape)]:
+            cv2.fillConvexPoly(out, np.rint(triangle).astype(np.int32), 1)
+    contours, _ = cv2.findContours(out, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    cv2.drawContours(out, contours, -1, 1, cv2.FILLED)
+    return out
+
+
+def drawing(img, drawn):
+    """(whole, drawn) of a picture on a ground of one color, or None when nothing of some size is on it."""
+    import cv2, numpy as np
+    scale = min(1, MAX_SIDE / max(drawn.shape))
+    # Specks: the noise of a JPEG.
+    count, labels, stats, _ = cv2.connectedComponentsWithStats((drawn > 0.15).astype(np.uint8), connectivity=8)
+    drawn = drawn * (stats[:, cv2.CC_STAT_AREA] >= 24)[labels]
+    small = (cv2.resize(drawn, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) > 0.4).astype(np.uint8)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(small, connectivity=8)
+    big = stats[:, cv2.CC_STAT_AREA] >= 8
+    big[0] = False
+    small = big[labels].astype(np.uint8)
+    if not small.any():
+        return None
+    body = hull(small)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(body, connectivity=8)
+    areas = stats[:, cv2.CC_STAT_AREA].copy()
+    areas[0] = 0
+    body = (areas >= 0.02 * areas.max())[labels].astype(np.uint8)
+    if not 0.004 <= body.mean() <= 0.7:
+        return None
+    near = cv2.GaussianBlur(cv2.dilate(body, np.ones((7, 7), np.uint8)).astype(np.float32), (0, 0), 1.5)
+    size = (drawn.shape[1], drawn.shape[0])
+    drawn = drawn * np.clip(cv2.resize(near, size, interpolation=cv2.INTER_LINEAR), 0, 1)
+    # Half of the large picture's pixels are between those of the small one: smooth, then a clean edge again.
+    body = cv2.GaussianBlur(cv2.resize(body.astype(np.float32), size, interpolation=cv2.INTER_LINEAR), (0, 0), 1.5 / scale)
+    return np.maximum(np.clip((body - 0.5) * 2 / scale + 0.5, 0, 1), drawn), drawn
+
+
+def refine(guide, soft, parts=960, calm=1e-3):
     """A guided filter: the edge of `soft` moves to the edges of the picture."""
     import cv2
-    size = (2 * max(2, round(max(guide.shape) / 960)) + 1,) * 2
+    size = (2 * max(2, round(max(guide.shape) / parts)) + 1,) * 2
     mean = lambda a: cv2.blur(a, size)
     mg, ms = mean(guide), mean(soft)
-    a = (mean(guide * soft) - mg * ms) / (mean(guide * guide) - mg * mg + 1e-3)
+    a = (mean(guide * soft) - mg * ms) / (mean(guide * guide) - mg * mg + calm)
     return mean(a) * guide + mean(ms - a * mg)
 
 
+def snap(img, mask):
+    """The outline of `mask` moved to the strongest edge of the picture near it, as a closed loop: a watershed between
+    what is surely in and surely out, with a smooth edge of a pixel or two. 0..1."""
+    import cv2, numpy as np
+    reach = max(5, round(max(mask.shape) / 220))
+    seeds = np.zeros(mask.shape, np.int32)
+    for value, part in ((1, mask), (2, 1 - mask)):
+        deep = cv2.distanceTransform(part, cv2.DIST_L2, 5)
+        # The middle of what is thinner than the reach too: a bird, a mast, the gap in a fence.
+        ridge = deep >= 0.6 * cv2.dilate(deep, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * reach + 1,) * 2))
+        seeds[(deep > reach) | ridge & (deep > 1)] = value
+    cv2.watershed(cv2.cvtColor(cv2.GaussianBlur(np.asarray(img), (0, 0), 0.7), cv2.COLOR_RGB2BGR), seeds)
+    # The loop itself, -1, belongs to neither: half of it is in.
+    inside = np.where(seeds == 1, 1.0, np.where(seeds == 2, 0.0, 0.5)).astype(np.float32)
+    guide = np.asarray(img.convert("L"), np.float32) / 255.0
+    return np.clip((refine(guide, cv2.GaussianBlur(inside, (0, 0), 0.7), 1280, 1e-4) - 0.2) / 0.6, 0, 1)
+
+
 def subject(img, own=None):
-    """How much the subject covers, 0..1, as large as `img`; None without a clear one."""
+    """How much the subject covers, 0..1, as large as `img`: (whole, drawn); None without a clear one."""
     import cv2, numpy as np
     from PIL import Image
     if own is not None:
         soft = np.asarray(own.convert("L").resize(img.size, Image.LANCZOS), np.float32) / 255.0
-        return soft if (soft > 0.5).any() else None
+        return (soft, soft) if (soft > 0.5).any() else None
+    lines = keyed(img)
+    if lines is not None:
+        return drawing(img, lines)
     small = img.copy()
     small.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
+    wait_for_room()
     soft, cover, unsure, ragged = ask(small, MODELS[0])
     if cover > 0.4 or cover < 0.004 or unsure > 0.3 or ragged > 14:
         drawn = ask(small, MODELS[1])
@@ -153,7 +285,10 @@ def subject(img, own=None):
     if contrast(small, mask) < 80:
         return None
     if lines:
-        mask = whole(mask)
+        drawn, mask = mask, whole(mask)
+        # Mostly gaps: these are things beside each other, not one drawing.
+        if mask.sum() > 2.5 * drawn.sum():
+            return None
         soft = cv2.GaussianBlur(mask.astype(np.float32), (0, 0), 1.2)
     # Only what is of some size against the largest part, with the soft edge around it.
     count, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
@@ -174,7 +309,158 @@ def subject(img, own=None):
     soft = cv2.resize(soft, img.size, interpolation=cv2.INTER_CUBIC)
     guide = np.asarray(img.convert("L"), np.float32) / 255.0
     # The faint rest around it would be a glow.
-    return np.clip((refine(guide, soft) - 0.25) / 0.6, 0, 1)
+    soft = np.clip((refine(guide, soft) - 0.25) / 0.6, 0, 1)
+    return soft, soft
+
+
+def layers(img):
+    """What is nearer than each clear step in depth, as {name: 0..1}, as large as `img`. A step, not a slope: a cut
+    through the ground would end in the middle of it."""
+    import cv2, numpy as np
+    try:
+        net = session(DEPTH)
+    except (OSError, ValueError) as e:
+        print(f"no depth layers: {e}", file=sys.stderr)
+        return {}
+    rgb = np.asarray(img, np.float32) / 255.0
+    fit = DEPTH_SIDE / min(rgb.shape[:2])
+    size = [max(14, round(side * fit / 14) * 14) for side in (rgb.shape[1], rgb.shape[0])]
+    given = (cv2.resize(rgb, size, interpolation=cv2.INTER_AREA) - [0.485, 0.456, 0.406]) / [0.229, 0.224, 0.225]
+    depth = net.run(None, {net.get_inputs()[0].name: given.astype(np.float32).transpose(2, 0, 1)[None]})[0].squeeze()
+    low, high = np.percentile(depth, 0.5), np.percentile(depth, 99.5)
+    if high - low < 1e-6:
+        return {}
+    depth = np.clip((depth - low) / (high - low), 0, 1).astype(np.float32)
+    scale = min(1, MAX_SIDE / max(rgb.shape))
+    small = cv2.resize(depth, (round(rgb.shape[1] * scale), round(rgb.shape[0] * scale)), interpolation=cv2.INTER_CUBIC)
+    steep = cv2.dilate(np.hypot(cv2.Sobel(small, -1, 1, 0, scale=0.125), cv2.Sobel(small, -1, 0, 1, scale=0.125)), np.ones((5, 5)))
+    found = []
+    # The model gives the sky exactly 0: all that is not sky is a layer, also a mountain so far that its step is small.
+    sky = int((depth <= 0).mean() > 0.1 and 0.03 < (small > 0.008).mean() < 0.9)
+    if sky:
+        found.append((1.0, 0.008, small > 0.008))
+    for level in np.linspace(0.03, 0.95, 70):
+        mask = small > level
+        line = cv2.morphologyEx(mask.astype(np.uint8), cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8))[3:-3, 3:-3] > 0
+        if 0.03 < mask.mean() < 0.85 and line.sum() > 0.1 * small.shape[1]:
+            clear = float(np.clip(steep[3:-3, 3:-3][line] / 0.012, 0, 1).mean())
+            if clear > 0.85:
+                found.append((clear, level, mask))
+    kept = []
+    for one in found[:sky] + sorted(found[sky:], key=lambda f: -f[0]):
+        # Two that are nearly the same are one.
+        if len(kept) < len(LAYERS) and all((one[2] & k[2]).sum() < 0.8 * (one[2] | k[2]).sum() for k in kept):
+            kept.append(one)
+    kept.sort(key=lambda f: -f[1])
+    names = {1: LAYERS[2:], 2: LAYERS[::2], 3: LAYERS}.get(len(kept), ())
+    large = cv2.resize(depth, img.size, interpolation=cv2.INTER_CUBIC)
+    masks = [(large > level).astype(np.uint8) for _, level, _ in kept]
+    if sky:
+        # A cloud is a little nearer than the sky, and has much sky below it. A bird is much nearer, and a tower stands on something.
+        ground, wide = masks[-1], max(large.shape) // 40
+        open_sky = cv2.morphologyEx(1 - ground, cv2.MORPH_OPEN, np.ones((wide, wide), np.uint8))
+        below = np.maximum.accumulate(open_sky[::-1] > 0, axis=0)[::-1]
+        faint = large < 0.05
+        ground[below & faint] = 0
+        # The rest of one that hangs on the side of the picture.
+        strips = faint & (ground > cv2.morphologyEx(ground, cv2.MORPH_OPEN, np.ones((1, wide), np.uint8), borderType=cv2.BORDER_CONSTANT, borderValue=0))
+        count, labels, stats, _ = cv2.connectedComponentsWithStats(strips.astype(np.uint8), connectivity=8)
+        for n in range(1, count):
+            x, _, w, h, _ = stats[n]
+            if h > wide and (x == 0 or x + w == ground.shape[1]):
+                ground[labels == n] = 0
+    return {name: fine(img, snap(img, peel(img, mask, large))) for name, mask in zip(names, masks)}
+
+
+def peel(img, mask, depth):
+    """`mask` without what depth only half believes in and what looks like the ground beside it: the faint halo of a tower
+    in a cloud, a cluster of stars. A bird or a leaf has a color of its own."""
+    import cv2, numpy as np
+    lab = cv2.cvtColor(cv2.medianBlur(np.asarray(img), 5).astype(np.float32) / 255.0, cv2.COLOR_RGB2LAB)
+    reach = max(4, round(max(mask.shape) / 64))
+    around = np.ones((2 * reach + 1,) * 2, np.uint8)
+    # The mean color of what is outside, near each point.
+    out = (mask == 0).astype(np.float32)
+    share = cv2.GaussianBlur(out, (0, 0), reach / 2)
+    ground = cv2.GaussianBlur(lab * out[..., None], (0, 0), reach / 2) / np.maximum(share, 1e-6)[..., None]
+    alike = (mask > 0) & (share > 0.02) & (np.linalg.norm(lab - ground, axis=2) < 10)
+    # Under the middle of the step that is nearest.
+    faint = depth < 0.6 * cv2.dilate(depth, around) + 0.4 * cv2.erode(depth, around)
+    gone = cv2.morphologyEx((alike & faint).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    gone = cv2.morphologyEx(gone, cv2.MORPH_OPEN, np.ones((13, 13), np.uint8))  # wider than a mast
+    kept = mask & (1 - gone)
+    # Loose pieces: those of the ground's color, and the crumbs that the step above left.
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(kept, connectivity=8)
+    for n in range(1, count):
+        x, y, w, h, area = stats[n]
+        if area > 0.004 * mask.size:
+            continue
+        box = np.s_[y : y + h, x : x + w]
+        piece = labels[box] == n
+        crumb = area < reach * reach / 2 and (cv2.dilate(piece.astype(np.uint8), np.ones((5, 5), np.uint8)) & gone[box]).any()
+        if crumb or alike[box][piece].mean() > 0.5:
+            kept[box][piece] = 0
+    return kept
+
+
+def fine(img, cut):
+    """What is thinner than the depth model sees: a mast, twigs with sky between them. Near the edge each point is a mix of
+    the color outside and the color inside, and its share of the second is how much it covers. Only where the two differ
+    clearly, and only where the picture has thin lines: a white wall before a white cloud stays as it is."""
+    import cv2, numpy as np
+    lab = cv2.cvtColor(np.asarray(img, np.float32) / 255.0, cv2.COLOR_RGB2LAB)
+    size = max(cut.shape)
+    near = max(6, round(size / 100))
+    def around(share):
+        total = cv2.GaussianBlur(share, (0, 0), near)
+        return cv2.GaussianBlur(lab * share[..., None], (0, 0), near) / np.maximum(total, 1e-5)[..., None], total
+    outside, has_out = around(cv2.erode((cut < 0.1).astype(np.float32), np.ones((5, 5))))
+    dark = lab[..., 0]
+    # Lines up to seven points wide, darker than what is beside them.
+    line = cv2.morphologyEx(dark, cv2.MORPH_BLACKHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+    lines = (line > 5).astype(np.float32)
+    # The color inside is that of the lines there, or a thin crown would count its own sky.
+    inside, has_in = around(((cut > 0.6) & ((line > 5) | (cv2.erode(cut, np.ones((9, 9))) > 0.9))).astype(np.float32) * (0.05 + lines))
+    way = inside - outside
+    apart = np.linalg.norm(way, axis=2)
+    share = np.clip(((lab - outside) * way).sum(2) / np.maximum(apart**2, 1), 0, 1)
+    off = np.linalg.norm(lab - outside - share[..., None] * way, axis=2)
+    trust = np.clip((apart - 14) / 14, 0, 1) * np.clip((22 - off) / 10, 0, 1) * (has_out > 0.01) * (has_in > 1e-4)
+    busy = np.clip(cv2.GaussianBlur(lines, (0, 0), near / 2) * 5 - 0.6, 0, 1)
+    mixed = np.clip(share * 1.3 - 0.15, 0, 1)
+    # To take a point away it must have the color of the ground itself, not only less of the other.
+    same = np.clip((10 - np.linalg.norm(lab - outside, axis=2)) / 4, 0, 1)
+    trust = trust * busy * np.where(mixed < cut, np.maximum(same, mixed), 1)
+    out = cut * (1 - trust) + mixed * trust
+    # A lone mast goes on from the mask: lines that touch it, upwards or sideways, and are long.
+    thread = ((line > 4) & (share > 0.3) & (apart > 8)).astype(np.uint8)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(thread, cv2.MORPH_CLOSE, np.ones((7, 1), np.uint8)), connectivity=8)
+    held = np.unique(labels[(cut > 0.5) & (labels > 0)])
+    for n in held:
+        x, y, w, h, area = stats[n]
+        piece = labels[y : y + h, x : x + w] == n
+        fresh = piece & (cut[y : y + h, x : x + w] < 0.5)
+        tall = np.ptp(np.nonzero(fresh)[0]) + 1 if fresh.any() else 0
+        if tall > size / 130 and fresh.sum() < 6 * tall:
+            part = out[y : y + h, x : x + w]
+            part[fresh] = np.maximum(part[fresh], np.clip(line[y : y + h, x : x + w][fresh] / 10, 0.4, 1))
+    # Crumbs of something larger that is gone now, but not the leaves of a crown.
+    was = cv2.connectedComponents((cut > 0.15).astype(np.uint8), connectivity=8)[1]
+    sizes = np.bincount(was.ravel())
+    count, labels, stats, _ = cv2.connectedComponentsWithStats((out > 0.15).astype(np.uint8), connectivity=8)
+    for n in range(1, count):
+        x, y, w, h, area = stats[n]
+        box = np.s_[y : y + h, x : x + w]
+        piece = labels[box] == n
+        if area > (size / 64) ** 2:
+            # Something of the same color farther away, that the depth model never saw here.
+            if (cut[box][piece] > 0.3).mean() < 0.3:
+                out[box][piece] = 0
+            continue
+        whole = was[box][piece].max()
+        if whole == 0 or sizes[whole] > 3 * area and busy[box][piece].mean() < 0.6:
+            out[box][piece] = 0
+    return out.astype(np.float32)
 
 
 def outline_param(mask, sd):
@@ -207,28 +493,9 @@ def outline_param(mask, sd):
     return out
 
 
-def build(path, force=False):
-    path = os.path.abspath(path)
-    base = key(path)
-    hand = os.path.join(os.path.dirname(path), "masks", os.path.splitext(os.path.basename(path))[0] + ".png")
-    done = next((base + e for e in (".png", ".none") if os.path.exists(base + e)), None)
-    if done and not force and not (os.path.exists(hand) and os.path.getmtime(hand) > os.path.getmtime(done)):
-        return
+def save(base, path, cut, drawn):
+    """The two files of a cut: the flip map and what covers."""
     import cv2, numpy as np
-    from PIL import Image
-    os.makedirs(CACHE, exist_ok=True)
-    img = Image.open(path).convert("RGB")
-    img.thumbnail((CUT_SIDE, CUT_SIDE), Image.LANCZOS)
-    cut = subject(img, Image.open(hand) if os.path.exists(hand) else None)
-    # The maps of the first version lay one folder higher.
-    before = os.path.join(os.path.dirname(CACHE), os.path.basename(base))
-    for old in [b + e for b in (base, before) for e in (".png", ".cut.png", ".none")]:
-        if os.path.exists(old):
-            os.remove(old)
-    if cut is None:
-        open(base + ".none", "w").close()
-        print(f"{path}: no clear subject")
-        return
     scale = min(1, MAX_SIDE / max(cut.shape))
     mask = (cv2.resize(cut, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) > 0.5).astype(np.uint8)
     din = cv2.distanceTransform(mask, cv2.DIST_L2, 5)
@@ -250,19 +517,103 @@ def build(path, force=False):
     # OpenCV writes BGR: the file holds R = outline param, G = order, B = sd.
     out = np.dstack([to8(sdn), to8(order), to8(param)])
     # The map last: the shell looks for that one.
-    for name, picture in ((".cut.png", to8(cut)), (".png", out)):
+    for name, picture in ((".cut.png", np.dstack([np.full_like(to8(cut), 0 if drawn is cut else 255), to8(drawn), to8(cut)])), (".png", out)):
         cv2.imwrite(base + ".tmp.png", picture)
         os.replace(base + ".tmp.png", base + name)
+
+
+def by_hand(path, name=""):
+    """The black and white picture of your own for the subject, or for a layer: masks/city.png, masks/city.near.png."""
+    return os.path.join(os.path.dirname(path), "masks", ".".join(filter(None, (os.path.splitext(os.path.basename(path))[0], name, "png"))))
+
+
+def edit(path):
+    """Writes what was found as black and white pictures in masks/, to paint over: white covers. Yours stay as they are."""
+    import cv2
+    path = os.path.abspath(path)
+    build(path)
+    for name in ("", *LAYERS):
+        cut, file = key(path) + (f".{name}" if name else "") + ".cut.png", by_hand(path, name)
+        if os.path.exists(cut) and not os.path.exists(file):
+            os.makedirs(os.path.dirname(file), exist_ok=True)
+            cv2.imwrite(file, cv2.imread(cut)[:, :, 2])
+        if os.path.exists(file):
+            print(file)
+
+
+def own(path, base, name, file):
+    """One mask made by hand takes the place of what was found."""
+    import numpy as np
+    from PIL import Image
+    img = Image.open(path).convert("RGB")
+    img.thumbnail((CUT_SIDE, CUT_SIDE), Image.LANCZOS)
+    if name:
+        cut = np.asarray(Image.open(file).convert("L").resize(img.size, Image.LANCZOS), np.float32) / 255.0
+        save(f"{base}.{name}", path, cut, cut)
+    else:
+        save(base, path, *subject(img, Image.open(file)))
+        if os.path.exists(base + ".none"):
+            os.remove(base + ".none")
+    print(f"{path}: {file}")
+
+
+def build(path, force=False):
+    path = os.path.abspath(path)
+    base = key(path)
+    hand, *more = hands = [by_hand(path, name) for name in ("", *LAYERS)]
+    done = next((base + e for e in (".png", ".none") if os.path.exists(base + e)), None)
+    if done and not force:
+        # Only what was changed by hand since: no model runs for that.
+        changed = [(n, h) for n, h in zip(("", *LAYERS), hands) if os.path.exists(h) and os.path.getmtime(h) > os.path.getmtime(done)]
+        for name, file in changed:
+            own(path, base, name, file)
+        if changed:
+            os.path.exists(done) and os.utime(done)
+        return
+    import cv2, numpy as np
+    from PIL import Image
+    os.makedirs(CACHE, exist_ok=True)
+    img = Image.open(path).convert("RGB")
+    img.thumbnail((CUT_SIDE, CUT_SIDE), Image.LANCZOS)
+    cut = subject(img, Image.open(hand) if os.path.exists(hand) else None)
+    # The maps of the versions before this one.
+    folder, name = os.path.dirname(CACHE), os.path.basename(base)
+    for old in [b + e for b in (base, os.path.join(folder, name), os.path.join(folder, "2", name)) for e in (".png", ".cut.png", ".none", *(f".{n}{e}" for n in LAYERS for e in (".png", ".cut.png")))]:
+        if os.path.exists(old):
+            os.remove(old)
+    # Line art has no depth that a model can see.
+    if cut is None or cut[0] is cut[1]:
+        found = layers(img)
+        if cut is not None:
+            # The figure is one thing: a layer has all of it or nothing, and one with nothing else is no layer.
+            figure = cut[0] > 0.5
+            for name in [n for n, near in found.items() if (near > 0.5)[figure].mean() > 0.5]:
+                found[name] = np.maximum(found[name], cut[0])
+                if ((found[name] > 0.5) & ~figure).sum() < 0.15 * figure.sum():
+                    del found[name]
+        for name, file in zip(LAYERS, more):
+            if os.path.exists(file):
+                found[name] = np.asarray(Image.open(file).convert("L").resize(img.size, Image.LANCZOS), np.float32) / 255.0
+        for name, near in found.items():
+            save(f"{base}.{name}", path, near, near)
+    if cut is None:
+        open(base + ".none", "w").close()
+        print(f"{path}: no clear subject")
+        return
+    save(base, path, *cut)
     print(f"{path}: {base}.png")
 
 
 def main(argv):
     if not argv:
-        print(__doc__ or "usage: wallmap IMAGE [--force] | warm [DIR] | install", file=sys.stderr)
+        print(__doc__ or "usage: wallmap IMAGE [--force] | edit IMAGE | warm [DIR] | install", file=sys.stderr)
         return 2
     if argv[0] == "fetch":
-        for model in MODELS:
+        for model in (*MODELS, DEPTH):
             session(model)
+        return 0
+    if argv[0] == "edit" and len(argv) == 2:
+        edit(argv[1])
         return 0
     force = "--force" in argv
     argv = [a for a in argv if a != "--force"]

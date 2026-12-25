@@ -24,12 +24,55 @@ Item {
     // The big clock is chosen; where it is hidden on this wallpaper the small one stands for it.
     readonly property bool deep: big && Widgets.selected.length === 1 && (Widgets.selected[0] === "deep" || Widgets.find(Widgets.selected[0])?.item === "clock")
     readonly property bool many: Widgets.selected.length > 1
+    // One widget is chosen that can go behind a layer of this picture.
+    readonly property var layered: {
+        const w = !deep && !many && Widgets.layers.length > 3 ? Widgets.find(Widgets.selected[0]) : null;
+        return w && DeepClock.shownOn(Widgets.screenFor(w.screen)?.name ?? "") && w.item !== "shortcuts" ? w : null;
+    }
+    // The line for what moves in the wallpaper takes the place of the one for a widget.
+    property bool scene: false
+    readonly property var chosen: Widgets.selected
+    onChosenChanged: if (chosen.length)
+        scene = false
+    onShownChanged: if (!shown)
+        scene = false
+    function openScene() {
+        Widgets.selected = [];
+        scene = !scene;
+    }
+    function turn(list, now, by) {
+        return list[(Math.max(0, list.indexOf(now)) + by + list.length) % list.length];
+    }
+    readonly property var depths: ["depth", "front"].concat(["subject"].concat(DeepClock.names).filter(n => DeepClock.cuts[n]))
+    readonly property var shows: ["main", "all", "others"]
+    // What each key of that line does.
+    readonly property var deeds: ({
+            "[": () => Stage.set({
+                    effect: turn(Stage.effects, Stage.now.effect, -1)
+                }),
+            "]": () => Stage.set({
+                    effect: turn(Stage.effects, Stage.now.effect, 1)
+                }),
+            "-": () => addAmount(-1),
+            "+": () => addAmount(1),
+            "=": () => addAmount(1),
+            "b": () => Stage.set({
+                    layer: turn(depths, Stage.now.layer, 1)
+                }),
+            "p": () => Config.effectPointer = !Config.effectPointer,
+            ",": () => Config.parallax = Math.max(0, Config.parallax - 1),
+            ".": () => Config.parallax = Math.min(10, Config.parallax + 1),
+            "t": () => Config.effectScreens = turn(shows, Config.effectScreens, 1),
+            "0": () => Stage.setAlone(!Stage.alone)
+        })
+    function addAmount(by) {
+        Stage.set({
+            amount: Math.round(100 * Math.max(0.05, Math.min(1, Stage.now.amount + by * 0.1))) / 100
+        });
+    }
     function turnGraph() {
-        Config.loadLayer = ({
-                off: "behind",
-                behind: "front",
-                front: "off"
-            })[Config.loadLayer];
+        const all = ["off", "depth", "behind"].concat(DeepClock.names.filter(n => DeepClock.cuts[n]), ["front"]);
+        Config.loadLayer = all[(all.indexOf(Config.loadLayer) + 1) % all.length];
     }
     // The big clock is on this screen, or could be.
     readonly property bool big: DeepClock.wanted && ShellState.sameScreen(DeepClock.screen, screen)
@@ -39,7 +82,11 @@ Item {
         if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier))
             return false;
         const kind = Widgets.kinds.find(d => d[2] === event.text.toLowerCase());
-        if (k === Qt.Key_Tab || k === Qt.Key_Backtab)
+        if (event.text === "e")
+            openScene();
+        else if (scene && deeds[event.text])
+            deeds[event.text]();
+        else if (k === Qt.Key_Tab || k === Qt.Key_Backtab)
             Widgets.next(k === Qt.Key_Tab ? 1 : -1, screen);
         else if (k === Qt.Key_Left || k === Qt.Key_H)
             Widgets.nudge(-by, 0);
@@ -55,6 +102,8 @@ Item {
             Widgets.remove();
         else if (k === Qt.Key_Return || k === Qt.Key_Enter)
             ShellState.close();
+        else if (layered && k === Qt.Key_B)
+            Widgets.setLayer(layered.id, turn(Widgets.layers, Widgets.layerOf(layered), 1));
         else if (big && k === Qt.Key_B)
             DeepClock.cycle();
         else if (big && (k === Qt.Key_Plus || k === Qt.Key_Equal))
@@ -162,7 +211,7 @@ Item {
                 height: parent.height
                 // The graph lies on the first screen only.
                 readonly property bool graph: ShellState.sameScreen(DeepClock.screen, root.screen)
-                readonly property real part: width / (Widgets.kinds.length + (graph ? 1 : 0))
+                readonly property real part: width / (Widgets.kinds.length + (graph ? 2 : 1))
                 Repeater {
                     model: Widgets.kinds
                     WidgetSlice {
@@ -182,9 +231,24 @@ Item {
                     letters: root.letters
                     key: "g"
                     icon: "activity"
-                    words: Config.loadLayer === "front" ? Tr.t("widgets.graphFront") : Tr.t("widgets.graph")
+                    words: ({
+                            depth: Tr.t("widgets.graphDepth"),
+                            near: Tr.t("widgets.graphNear"),
+                            middle: Tr.t("widgets.graphMiddle"),
+                            far: Tr.t("widgets.graphFar"),
+                            front: Tr.t("widgets.graphFront")
+                        })[Config.loadLayer] ?? Tr.t("widgets.graph")
                     on: Config.loadLayer !== "off"
                     onUsed: root.turnGraph()
+                }
+                WidgetSlice {
+                    width: kinds.part
+                    letters: root.letters
+                    key: "e"
+                    icon: "cloud-snow"
+                    words: Tr.t("widgets.scene")
+                    on: root.scene || Stage.now.effect !== "off"
+                    onUsed: root.openScene()
                 }
             }
             WidgetSlice {
@@ -202,7 +266,7 @@ Item {
         // What is chosen, and what can be done with it.
         Item {
             id: second
-            property real out: root.shown && root.ready && Widgets.selected.length > 0 ? 1 : 0
+            property real out: root.shown && root.ready && (root.scene || Widgets.selected.length > 0) ? 1 : 0
             Behavior on out {
                 Unfold {}
             }
@@ -215,7 +279,7 @@ Item {
                 id: name
                 width: implicitWidth
                 letters: root.letters
-                words: root.deep ? Tr.t("widgets.clock") : root.many ? Tr.t("widgets.many", {
+                words: root.scene ? Tr.t("widgets.wallpaper") : root.deep ? Tr.t("widgets.clock") : root.many ? Tr.t("widgets.many", {
                     n: Widgets.selected.length
                 }) : Widgets.kinds.find(k => k[0] === Widgets.find(Widgets.selected[0])?.item)?.[1] ?? ""
                 strong: true
@@ -223,26 +287,116 @@ Item {
                 past: root.past
             }
             Row {
-                id: deeds
+                id: options
                 x: name.width
                 height: parent.height
                 Repeater {
                     id: layers
-                    readonly property int now: ["auto", "front", "off"].indexOf(DeepClock.layer)
-                    model: root.deep ? [["auto", Tr.t("widgets.behind")], ["front", Tr.t("widgets.front")], ["off", Tr.t("widgets.off")]] : []
+                    readonly property int now: DeepClock.choices.indexOf(DeepClock.layer)
+                    model: root.deep ? [["auto", Tr.t("widgets.behind")], ["near", Tr.t("widgets.near")], ["middle", Tr.t("widgets.middle")], ["far", Tr.t("widgets.far")], ["front", Tr.t("widgets.front")], ["off", Tr.t("widgets.off")]].filter(l => DeepClock.choices.includes(l[0])) : []
                     WidgetSlice {
                         required property var modelData
                         required property int index
                         width: implicitWidth
                         letters: root.letters
                         // The key goes to the next one.
-                        key: index === (layers.now + 1) % 3 ? "b" : ""
+                        key: index === (layers.now + 1) % DeepClock.choices.length ? "b" : ""
                         words: modelData[1]
                         on: DeepClock.layer === modelData[0]
                         onUsed: DeepClock.set({
                             layer: modelData[0]
                         })
                     }
+                }
+                Repeater {
+                    model: root.layered ? Widgets.layers : []
+                    WidgetSlice {
+                        required property string modelData
+                        required property int index
+                        readonly property int now: Widgets.layers.indexOf(Widgets.layerOf(root.layered))
+                        width: implicitWidth
+                        letters: root.letters
+                        key: index === (now + 1) % Widgets.layers.length ? "b" : ""
+                        words: ({
+                                auto: Tr.t("widgets.auto"),
+                                seek: Tr.t("widgets.seek"),
+                                subject: Tr.t("widgets.behind"),
+                                near: Tr.t("widgets.near"),
+                                middle: Tr.t("widgets.middle"),
+                                far: Tr.t("widgets.far")
+                            })[modelData] ?? Tr.t("widgets.front")
+                        on: index === now
+                        onUsed: Widgets.setLayer(root.layered.id, modelData)
+                    }
+                }
+                // The living wallpaper: what moves, how much, where, and what the pointer does.
+                WidgetStep {
+                    visible: root.scene
+                    width: implicitWidth
+                    letters: root.letters
+                    strong: true
+                    value: Tr.t("wallpaper.moves." + Stage.now.effect)
+                    less: "["
+                    greater: "]"
+                    onStepped: by => root.deeds[by > 0 ? "]" : "["]()
+                }
+                WidgetStep {
+                    visible: root.scene && Stage.now.effect !== "off"
+                    width: implicitWidth
+                    letters: root.letters
+                    words: Tr.t("widgets.amount")
+                    value: Math.round(100 * Stage.now.amount) + " %"
+                    less: "-"
+                    greater: "+"
+                    onStepped: by => root.addAmount(by)
+                }
+                WidgetSlice {
+                    visible: root.scene && Stage.now.effect !== "off"
+                    width: implicitWidth
+                    letters: root.letters
+                    key: "b"
+                    icon: "layers"
+                    words: Tr.t("effect.depth." + Stage.now.layer)
+                    onUsed: root.deeds["b"]()
+                }
+                WidgetSlice {
+                    // Smoke is nothing but that.
+                    visible: root.scene && !["off", "smoke"].includes(Stage.now.effect)
+                    width: implicitWidth
+                    letters: root.letters
+                    key: "p"
+                    words: Tr.t("widgets.pointer")
+                    on: Config.effectPointer
+                    onUsed: root.deeds["p"]()
+                }
+                WidgetSlice {
+                    visible: root.scene && Stage.now.effect !== "off" && Widgets.screens.length > 1
+                    width: implicitWidth
+                    letters: root.letters
+                    key: "t"
+                    icon: "monitor"
+                    words: Tr.t("screens." + Config.effectScreens)
+                    onUsed: root.deeds["t"]()
+                }
+                WidgetSlice {
+                    visible: root.scene
+                    width: implicitWidth
+                    letters: root.letters
+                    key: "0"
+                    icon: "image"
+                    words: Tr.t("widgets.alone")
+                    on: Stage.alone
+                    onUsed: root.deeds["0"]()
+                }
+                WidgetStep {
+                    visible: root.scene
+                    width: implicitWidth
+                    letters: root.letters
+                    words: Tr.t("widgets.lean")
+                    value: Config.parallax + " px"
+                    less: ","
+                    greater: "."
+                    onStepped: by => root.deeds[by > 0 ? "." : ","]()
                 }
                 WidgetStep {
                     visible: root.deep
@@ -275,14 +429,14 @@ Item {
                 }
             }
             WidgetSlice {
-                x: deeds.x + deeds.width
+                x: options.x + options.width
                 width: gone.x - x
                 letters: root.letters
                 told: true
                 Label {
                     height: root.tall
-                    width: Math.min(implicitWidth, Math.max(0, gone.x - deeds.x - deeds.width - 48))
-                    text: root.deep && !DeepClock.on ? DeepClock.why : Tr.t("widgets.how")
+                    width: Math.min(implicitWidth, Math.max(0, gone.x - options.x - options.width - 48))
+                    text: root.scene ? "" : root.deep && !DeepClock.on ? DeepClock.why : Tr.t("widgets.how")
                     font.pixelSize: root.letters
                     color: Colors.glassDim
                 }
@@ -290,7 +444,7 @@ Item {
             WidgetSlice {
                 id: gone
                 // The clock has "off".
-                visible: !root.deep
+                visible: !root.deep && !root.scene
                 x: parent.width - width
                 width: visible ? implicitWidth : 0
                 letters: root.letters

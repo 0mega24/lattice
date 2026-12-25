@@ -48,3 +48,51 @@ function best(grid, aspect, ratio, cover, size) {
     }
     return found;
 }
+
+// How much of a box a layer covers, or -1 where that would hide too much to read: more than `limit` in all, or more than a trace of the
+// middle. `side` is how wide the left and the right side are that may be hidden, as parts of the box.
+function cover(share, x, y, w, h, limit, side) {
+    var all = share(x, y, x + w, y + h);
+    if (all > limit || all > 0 && share(x + side[0] * w, y, x + (1 - side[1]) * w, y + h) > limit * (side[0] + side[1]))
+        return -1;
+    return all;
+}
+
+// The layer that something goes behind by its place: the one that covers most of `box` (parts of the screen), but no more than `limit`,
+// and of two alike the nearer one. "" is in front. `covers` is by layer, from near to far: see shares().
+function behind(covers, box, limit, side) {
+    var found = "", most = 0.02;
+    for (var name in covers) {
+        var part = cover(covers[name], box.x, box.y, box.w, box.h, limit, side);
+        if (part > most * 1.25) {
+            most = part;
+            found = name;
+        }
+    }
+    return found;
+}
+
+// The nearest place where a layer covers a good part of `box`, about half of `limit`, or null. `taken` are boxes to keep clear of,
+// `room` is where it may be, `gap` the air between two, all in pixels of the screen `w` by `h`.
+function seek(covers, box, limit, side, taken, room, gap, w, h) {
+    var found = null, least = Infinity, step = Math.max(8, w / 96);
+    var free = (x, y) => !taken.some(t => x < t.x + t.w + gap && t.x < x + box.w + gap && y < t.y + t.h + gap && t.y < y + box.h + gap);
+    for (var y = room.y; y <= room.y + room.h - box.h; y += step) {
+        for (var x = room.x; x <= room.x + room.w - box.w; x += step) {
+            var far = Math.hypot(x - box.x, y - box.y) / h;
+            if (far >= least)
+                continue;
+            for (var name in covers) {
+                var part = cover(covers[name], x / w, y / h, box.w / w, box.h / h, limit, side);
+                if (part < limit * 0.3)
+                    continue;
+                var cost = far + Math.abs(part - limit * 0.6) / limit * 0.12;
+                if (cost < least && free(x, y)) {
+                    least = cost;
+                    found = { x: Math.round(x), y: Math.round(y), layer: name };
+                }
+            }
+        }
+    }
+    return found;
+}

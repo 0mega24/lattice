@@ -8,7 +8,7 @@
   { "command": "cliphist", "nix": "cliphist", "required": false, "feature": "clipboard history in the launcher (# mode); needs `wl-paste --watch cliphist store` running" },
   { "command": "fc-list", "nix": "fontconfig", "required": false, "feature": "leaves out the symbols that no font can draw (: mode of the launcher)" },
   { "command": "wf-recorder", "nix": "wf-recorder", "required": false, "feature": "screen recording" },
-  { "command": "ffmpeg", "nix": "ffmpeg", "required": false, "feature": "recording and screenshot conversion" },
+  { "command": "ffmpeg", "nix": "ffmpeg", "required": false, "feature": "recording and screenshot conversion, video wallpapers" },
   { "command": "wlsunset", "nix": "wlsunset", "required": false, "feature": "night light" },
   { "command": "wlopm", "nix": "wlopm", "required": false, "feature": "turn screens off (Shale does it itself)" },
   { "command": "wtype", "nix": "wtype", "required": false, "feature": "on-screen keyboard, launcher typing" },

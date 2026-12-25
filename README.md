@@ -49,7 +49,8 @@ Every part works with the keyboard and the mouse, and nearly every look is a [se
 **Desktop**
 - Widgets: clock, date, calendar, weather, music, system, storage, and shortcuts to apps, files, links and commands. Drag them,
   or arrange them with the keys, on any display.
-- A clock that stands behind the subject of the wallpaper.
+- A clock that stands behind the subject of the wallpaper. Widgets and load graphs can stand between its layers too.
+- Rain, snow, mist, smoke, motes or an aurora between those layers, which the pointer moves. Off until you turn it on.
 - Dock with pinned, often used and running apps.
 - On-screen keyboard, night light, keep awake, do not disturb.
 
@@ -100,7 +101,7 @@ nixpkgs has; `latticectl doctor` lists what is missing on your machine.
 | `cliphist` | cliphist | clipboard history in the launcher (# mode); needs `wl-paste --watch cliphist store` running |
 | `fc-list` | fontconfig | leaves out the symbols that no font can draw (: mode of the launcher) |
 | `wf-recorder` | wf-recorder | screen recording |
-| `ffmpeg` | ffmpeg | recording and screenshot conversion |
+| `ffmpeg` | ffmpeg | recording and screenshot conversion, video wallpapers |
 | `wlsunset` | wlsunset | night light |
 | `wlopm` | wlopm | turn screens off (Shale does it itself) |
 | `wtype` | wtype | on-screen keyboard, launcher typing |
@@ -123,6 +124,9 @@ nixpkgs has; `latticectl doctor` lists what is missing on your machine.
 <!-- /tools -->
 
 </details>
+
+Video wallpapers also need the QML module of Qt Multimedia (`qt6-multimedia` and `qt6-multimedia-ffmpeg` on Arch), and to be light a
+VA-API driver for your graphics (`intel-media-driver` on Intel): without one the processor decodes the video.
 
 Services that it uses when they run: PipeWire, NetworkManager, BlueZ, UPower, power-profiles-daemon, logind (or elogind), polkit.
 
@@ -180,7 +184,7 @@ Two more files to copy from, for Shale's own configuration:
 - [examples/shale/rules.lua](examples/shale/rules.lua): blur and motion of the shell's surfaces.
 
 Start it with `latticectl start`. The clock behind the subject of a wallpaper needs one more step, a Python environment with two
-models (a large download): `scripts/wallmap install`. The Nix package brings the environment and fetches the models on first use.
+models (about 500 MB): `scripts/wallmap install`. How it works: [docs/wallpaper-layers.md](docs/wallpaper-layers.md). The Nix package brings the environment and fetches the models on first use.
 
 ## Keys
 
