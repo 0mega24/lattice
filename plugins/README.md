@@ -15,6 +15,7 @@ shell code: add only plugins you trust.
 ## Bar.qml
 
 - The root item is shown in the bar. Give it an `implicitWidth`; the bar gives it the group height.
+  `2 * Theme.barPad` more than what is in it is the room the other parts have.
 - Set `property bool shown` to hide the module without leaving a gap.
 
 ## Launcher.qml

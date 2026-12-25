@@ -10,7 +10,11 @@ BarPiece {
     property string title
     property real most: 400
     readonly property string rest: Labels.bare(title, name)
-    implicitWidth: Math.min(16 + Math.ceil(whoWide.advanceWidth) + 1 + (rest ? 9 + Math.ceil(whatWide.advanceWidth) : 0), most)
+    // Where the title has no room there is none kept for it either.
+    readonly property real alone: wideBefore + wideAfter + Math.ceil(whoWide.advanceWidth) + 1
+    readonly property real needs: Math.ceil(whatWide.advanceWidth) + 1
+    readonly property bool both: rest !== "" && most - alone - 2 * Theme.barSpace >= Math.min(24, needs)
+    implicitWidth: Math.min(alone + (both ? 2 * Theme.barSpace + needs : 0), most)
     // Measured apart: the labels are cut at the width that comes from this.
     TextMetrics {
         id: whoWide
@@ -24,9 +28,9 @@ BarPiece {
     }
     Label {
         id: who
-        x: 8 + root.nudge
+        x: root.wideBefore
         height: parent.height
-        width: Math.min(Math.ceil(whoWide.advanceWidth) + 1, root.width - 16)
+        width: Math.min(Math.ceil(whoWide.advanceWidth) + 1, root.width - root.wideBefore - root.wideAfter)
         verticalAlignment: Text.AlignVCenter
         text: root.name
         weight: Font.Bold
@@ -35,10 +39,10 @@ BarPiece {
     }
     Label {
         id: what
-        visible: root.rest !== "" && width > 24
-        x: who.x + who.width + 8
+        visible: root.both
+        x: who.x + who.width + 2 * Theme.barSpace
         height: parent.height
-        width: root.width - x - 8
+        width: root.width - x - root.wideAfter
         verticalAlignment: Text.AlignVCenter
         text: root.rest
         color: Colors.glassDim

@@ -24,9 +24,12 @@ Lean {
     readonly property bool hangs: panel.alone
     readonly property bool plain: name === "notifications" && !hangs && Config.doNotDisturb
     // As tall as it wants to be: its head, its content, and a little room below.
-    readonly property bool bare: name === "levels" // the columns are the pieces
-    readonly property real head: bare ? 0 : headTop + headTall + 8
-    readonly property real natural: head + known + (bare ? 0 : 14)
+    // The columns of the levels are pieces themselves: alone they stand on no ground, in the ribbon below a head of their own, which folds them.
+    readonly property bool levels: name === "levels"
+    readonly property bool bare: levels && hangs
+    readonly property bool capped: levels && !hangs
+    readonly property real head: bare ? 0 : capped ? panel.foldTall + panel.gap : headTop + headTall + 8
+    readonly property real natural: head + known + (levels ? 0 : 14)
     // What it was, while the content is not loaded: not what it says as it goes, or the plan would open it again.
     property real known: 200
     readonly property real asks: body?.implicitHeight ?? 0
@@ -72,7 +75,7 @@ Lean {
     readonly property color ground: Colors.blend(panel.band ? Colors.alpha(Colors.bar, 0) : Colors.bar, panel.glass, t)
     Piece {
         width: root.width
-        height: root.height
+        height: root.capped ? root.height + (Math.min(root.height, root.above + root.panel.foldTall) - root.height) * root.wideOpen : root.height
         before: root.panel.alone ? root.panel.side : Theme.tanChosen * (1 - root.t)
         // The last slice of the bar runs off the screen.
         after: before
@@ -122,14 +125,14 @@ Lean {
         id: sign
         width: 20
         height: 20
-        x: root.mix(root.slot.w > 2 * Theme.barGroup || root.what.figure !== undefined ? Config.barPad : (root.slot.w - width) / 2, 26 + root.headX)
+        x: root.mix((root.slot.at ?? 0) + (Theme.barIcon - width) / 2, 26 + root.headX)
         y: root.mix((Theme.barGroup - height) / 2, root.headY + (root.headTall - height) / 2)
         opacity: root.bare ? 1 - root.wideOpen : root.hangs && !ShellState.altHeld ? 0 : 1
         Icon {
             anchors.centerIn: parent
             visible: !(key.visible)
             name: root.plain ? "bell" : root.what.icon
-            size: root.mix(17, 21)
+            size: root.mix(Theme.barIcon, 21)
             color: root.t > 0.5 && !root.what.tone ? Colors.glassBright : root.what.tone ?? Colors.ink
         }
         Label {
@@ -174,11 +177,12 @@ Lean {
     Label {
         id: figure
         readonly property bool shows: root.what.figure !== undefined && root.what.figure !== ""
-        x: root.mix(Config.barPad + 23, root.width - 22 + root.headX - (shows ? implicitWidth : flip.visible ? flip.width : 0))
+        x: root.mix((root.slot.at ?? 0) + Theme.barIcon + Theme.barSpace, root.width - 22 + root.headX - (shows ? implicitWidth : flip.visible ? flip.width : 0))
         y: root.mix((Theme.barGroup - height) / 2, root.headY + (root.headTall - height) / 2)
         height: 22
-        opacity: root.bare ? 1 - root.wideOpen : root.hangs ? 0 : 1
-        text: shows ? root.what.figure : ""
+        // The names beside the columns have the number.
+        opacity: root.levels ? 1 - root.wideOpen : root.hangs ? 0 : 1
+        text: shows ? Theme.digits(root.what.figure) : ""
         weight: root.t > 0.5 ? Font.Bold : Font.Normal
         font.pixelSize: root.mix(Theme.textBar, root.panel.letters)
         color: root.what.tone ?? Colors.glassInk
@@ -204,14 +208,14 @@ Lean {
     }
     Flickable {
         id: view
-        readonly property real side: root.bare ? 0 : 12
+        readonly property real side: root.levels ? 0 : 12
         // Its rows go past it where the sides lean.
         readonly property real lean: Math.ceil(root.panel.side * root.height / 2)
         x: side - lean
-        y: root.bare ? root.above : root.headY + root.headTall + 8
+        y: root.levels ? root.above + root.head : root.headY + root.headTall + 8
         width: root.width - 2 * side + 2 * lean
-        height: Math.max(0, root.height - y - (root.bare ? 0 : 12) - root.under)
-        contentHeight: root.bare ? height : root.body?.implicitHeight ?? 0
+        height: Math.max(0, root.height - y - (root.levels ? 0 : 12) - root.under)
+        contentHeight: root.levels ? height : root.body?.implicitHeight ?? 0
         clip: contentHeight > height + 1
         interactive: clip && root.open
         boundsBehavior: Flickable.StopAtBounds
@@ -241,7 +245,7 @@ Lean {
         }
     }
     Steps {
-        column: root.bare ? null : root.body
+        column: root.levels ? null : root.body
         slant: root.panel.side
         middle: root.goalH / 2 - view.y + view.contentY
     }

@@ -16,8 +16,9 @@ Item {
     property bool closes: false
     property bool atLeft: false
     property bool atRight: false
-    // An end reaches the edge of the screen: what is in it stands in the middle of all that shows.
-    readonly property real nudge: inside ? (wideBefore - wideAfter) / 2 : (atRight ? Theme.barInset : 0) / 2 - (atLeft ? Theme.barInset : 0) / 2
+    // How wide what is in it is, and how far from the middle that stands when its two sides differ.
+    property real content: 0
+    readonly property real nudge: (wideBefore - wideAfter) / 2
     readonly property real past: Theme.barInset + Theme.radiusBar
     property bool over: false
     // It shares the ground of a block with its neighbors (Config.barBlocks): a shape of its own shows only on what is chosen or under the pointer.
@@ -25,19 +26,20 @@ Item {
     // It is the first or the last one there.
     property bool leads: false
     property bool trails: false
-    // One distance between all that stands in a block, and one to its ends. The gap to the edge of the screen counts.
-    readonly property real wideBefore: inside && !leads ? Config.barPad - 3 : Config.barPad + 1
-    readonly property real wideAfter: inside && !trails ? Config.barPad - 3 : inside && atRight ? Config.barPad + 1 - Theme.barInset : Config.barPad + 1
+    // The one rule for the room in the bar (Theme.barPad). A piece at the edge of the screen runs on to it, so that gap counts.
+    readonly property real wideBefore: inside && !leads ? Theme.barSpace : Math.max(0, Theme.barPad - (atLeft ? Theme.barInset : 0))
+    readonly property real wideAfter: inside && !trails ? Theme.barSpace : Math.max(0, Theme.barPad - (atRight ? Theme.barInset : 0))
     property bool chosen: false
     readonly property color ground: chosen ? Colors.glassChosen : band || inside ? Colors.alpha(Colors.glassInk, over ? 0.12 : 0) : over ? Colors.barHover : Colors.bar
     property color fill: ground
     visible: shown
     implicitHeight: Theme.barGroup
+    implicitWidth: content + wideBefore + wideAfter
     Piece {
         z: -1
         anchors.fill: parent
-        anchors.leftMargin: root.atLeft && !root.inside ? -root.past : root.inside && root.leads ? 4 : 0
-        anchors.rightMargin: root.atRight && !root.inside ? -root.past : root.inside && root.trails && !root.atRight ? 4 : 0
+        anchors.leftMargin: root.atLeft && !root.inside ? -root.past : root.inside ? Math.max(0, root.wideBefore - Theme.barSpace) : 0
+        anchors.rightMargin: root.atRight && !root.inside ? -root.past : root.inside ? Math.max(0, root.wideAfter - Theme.barSpace) : 0
         anchors.topMargin: root.inside ? 3 : 0
         anchors.bottomMargin: root.inside ? 3 : 0
         before: !root.inside && (root.opens || root.atLeft) ? 0 : Theme.tanChosen

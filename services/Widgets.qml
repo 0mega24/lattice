@@ -42,6 +42,9 @@ Singleton {
     property string under: ""
     // The size each widget has now, by id: its content sets it.
     property var sizes: ({})
+    // The box that a drag draws, on the whole desktop, while there is one.
+    property bool boxed: false
+    property rect box
     // How far the selected widgets are being dragged.
     property point drag: Qt.point(0, 0)
     onEditingChanged: {
@@ -268,11 +271,12 @@ Singleton {
             return x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height;
         }).pop() ?? "";
     }
-    function within(screen, box) {
-        return on(screen).map(w => w.id).filter(id => {
-            const r = rect(id);
-            return r.x < box.x + box.width && r.x + r.width > box.x && r.y < box.y + box.height && r.y + r.height > box.y;
-        });
+    // Those that a box on the whole desktop touches.
+    function within(box) {
+        return [].concat(...screens.map(s => on(s).map(w => w.id).filter(id => {
+                const r = rect(id), x = box.x - s.x, y = box.y - s.y;
+                return r.x < x + box.width && r.x + r.width > x && r.y < y + box.height && r.y + r.height > y;
+            })));
     }
 
     function save(next) {

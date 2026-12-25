@@ -17,14 +17,11 @@ Item {
     property bool atLeft: false
     property bool closes: false
     property bool shown: spaces.length > 0
-    property real room: 2000
     property bool block: true
     signal picked(int index)
     signal stepped(int by)
     readonly property int active: spaces.findIndex(s => s.active)
     readonly property real gap: block ? 0 : Theme.barInset
-    // They get narrower where there are many.
-    readonly property real fold: Math.max(24, Math.min(Theme.barGroup + 2, (room + gap) / Math.max(1, spaces.length) - gap))
     // Where each stands: {x, w} by name.
     readonly property var places: {
         const found = {};
@@ -40,7 +37,7 @@ Item {
     }
     // itemAt tells nobody when a slice is made: this does.
     property int made: 0
-    readonly property var goals: made >= 0 ? spaces.map((_, i) => Math.max(fold, slices.itemAt(i)?.least ?? 0)) : []
+    readonly property var goals: made >= 0 ? spaces.map((_, i) => slices.itemAt(i)?.implicitWidth ?? 0) : []
     implicitHeight: Theme.barGroup
     implicitWidth: goals.reduce((a, w) => a + w + gap, -gap)
     BarPiece {
@@ -64,8 +61,8 @@ Item {
             readonly property var space: root.spaces[index] ?? ({})
             readonly property bool current: index === root.active
             readonly property bool urgent: space.use === "urgent" && !current
-            // A name gets the room it needs.
-            readonly property real least: number.implicitWidth + 14
+            // At least 24 px to press.
+            content: Math.max(24 - 2 * Theme.barSpace, number.implicitWidth)
             x: root.goals.slice(0, index).reduce((a, w) => a + w + root.gap, 0)
             width: root.goals[index] ?? 0
             Behavior on x {
@@ -81,12 +78,15 @@ Item {
             opens: root.opens && index === 0
             atLeft: root.atLeft && index === 0
             closes: root.closes && index === root.spaces.length - 1
+            leads: index === 0
+            trails: index === root.spaces.length - 1
             chosen: current
             over: hand.containsMouse
             fill: urgent ? Colors.blend(ground, Colors.red, 0.28) : ground
             Label {
                 id: number
                 anchors.centerIn: parent
+                anchors.horizontalCenterOffset: slice.nudge
                 text: slice.modelData
                 weight: Font.Bold
                 font.pixelSize: Theme.textBar

@@ -36,6 +36,11 @@ Singleton {
     readonly property int gap: 8
 
     readonly property int textBar: Math.round(Config.barText * Config.textScale)
+    // The room in a piece of the bar: barPad at both of its ends, barSpace between an icon and its value, twice that between two
+    // things that share the piece. An icon has one size. All of it grows with the text.
+    readonly property int barPad: Math.round(Config.barPad * Config.textScale)
+    readonly property int barSpace: Math.round(barPad * 0.6)
+    readonly property int barIcon: Math.round(16 * Config.textScale)
     readonly property int textBody: Math.round(14 * Config.textScale)
     readonly property int textLarge: Math.round(16 * Config.textScale)
 
@@ -63,6 +68,12 @@ Singleton {
     // Bar peeks stay short: each part at most 18 characters.
     function clip(text) {
         return text.length > 18 ? text.slice(0, 17).replace(/\s+$/, "") + "…" : text;
+    }
+    // A number of two digits at least, for one that changes in its place: a faint 0 stands where a digit can come, so nothing beside
+    // it moves and no empty space is left.
+    function digits(value, faint = Colors.faint) {
+        const text = String(value);
+        return /^\d(?=$|[%°G])/.test(text) ? `<font color="${faint}">0</font>${text}` : text;
     }
     function inner(outer, inset) {
         return Math.max(radiusChip, outer - inset);

@@ -33,10 +33,7 @@ RowLayout {
     ColumnLayout {
         spacing: 0
         Words {
-            text: root.figure
-            // Room for two digits: nothing beside it moves when it changes.
-            reserve: /^\d$/.test(text) ? "00" : text
-            horizontalAlignment: Text.AlignLeft
+            text: Theme.digits(root.figure, Colors.wallDim)
             bold: true
             font.pixelSize: Math.round(32 * root.k)
         }
@@ -48,9 +45,7 @@ RowLayout {
             }
             Words {
                 visible: text !== ""
-                text: root.extra
-                reserve: text.replace(/^\d(?=\D|$)/, "00")
-                horizontalAlignment: Text.AlignLeft
+                text: Theme.digits(root.extra, Colors.wallDim)
                 color: root.extraTone
             }
         }
