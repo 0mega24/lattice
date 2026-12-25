@@ -24,12 +24,30 @@ Item {
         asynchronous: true
         visible: false
     }
-    Plate { id: p0; part: "p0" }
-    Plate { id: p1; part: "p1" }
-    Plate { id: p2; part: "p2" }
-    Plate { id: p3; part: "p3" }
-    Plate { id: d0; part: "d0" }
-    Plate { id: d1; part: "d1" }
+    Plate {
+        id: p0
+        part: "p0"
+    }
+    Plate {
+        id: p1
+        part: "p1"
+    }
+    Plate {
+        id: p2
+        part: "p2"
+    }
+    Plate {
+        id: p3
+        part: "p3"
+    }
+    Plate {
+        id: d0
+        part: "d0"
+    }
+    Plate {
+        id: d1
+        part: "d1"
+    }
     ShaderEffect {
         anchors.fill: parent
         blending: false
