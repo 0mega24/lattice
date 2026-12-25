@@ -36,7 +36,8 @@ PanelWindow {
     }
 
     screen: modelData
-    visible: face.opacity > 0
+    // At once, not with its first reading: the clock, which opens after it, lies on top.
+    visible: open || face.opacity > 0
     implicitHeight: Math.max(1, Math.round(modelData.height * Math.min(1, peak + Config.loadHeight)))
     anchors {
         left: true
@@ -55,12 +56,12 @@ PanelWindow {
         count: by => SystemStats.users += by
     }
 
-    // The highest of some readings at each point, from zero until there are 80 s of them.
+    // The highest of some readings at each point, the first one until there are 80 s of them.
     function busiest(keys) {
         const all = keys.map(k => SystemStats.history[k] ?? []), n = SystemStats.points;
         return all.some(h => h.length > 1) ? Array.from({
             length: n
-        }, (_, i) => Math.max(0, ...all.map(h => h[h.length - n + i] ?? 0))) : [];
+        }, (_, i) => Math.max(0, ...all.map(h => h[Math.max(0, h.length - n + i)] ?? 0))) : [];
     }
     // From the back to the front: what it shows, its name, its layer, how high it starts and how much paler it is.
     readonly property var ranges: {

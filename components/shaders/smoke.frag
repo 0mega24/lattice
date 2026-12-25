@@ -1,7 +1,7 @@
 #version 440
 #extension GL_GOOGLE_include_directive : require
 #include "effect.glsl"
-// Smoke: only where the pointer went, a thread that curls up and thins out, most of it behind what is near.
+// Smoke: only where the pointer went, a thread that curls up and thins out, behind what is near: a veil in front would show on a dark figure only.
 float billow(vec2 p, float size, float seed) {
     p = p / size + vec2(seed * 7.0, time * 0.2);
     vec2 bend = vec2(noise(p * 1.3 + time * 0.13), noise(p * 1.3 + 9.0 - time * 0.11)) - 0.5;
@@ -21,8 +21,7 @@ void main() {
         fragColor = vec4(0.0);
         return;
     }
-    float a = 1.0 - s.x * 0.1 * sheet(thick, billow(plane(0.0), 150.0, 1.0));
-    a *= 1.0 - s.y * 0.42 * sheet(thick, billow(plane(1.0), 105.0, 2.0));
+    float a = 1.0 - s.y * 0.42 * sheet(thick, billow(plane(1.0), 105.0, 2.0));
     a *= 1.0 - s.z * 0.42 * sheet(thick, billow(plane(2.0), 70.0, 3.0));
     show(mix(vec3(0.9, 0.92, 0.95), tint.rgb, 0.25), (1.0 - a) * min(1.4 * amount * (1.0 + 0.6 * level), 1.0));
 }

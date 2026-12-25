@@ -18,7 +18,14 @@ PanelWindow {
     readonly property int room: Math.ceil(box.height * 0.25)
 
     screen: DeepClock.screen ?? Quickshell.screens[0]
-    visible: DeepClock.screen !== null && face.opacity > 0
+    visible: DeepClock.screen !== null && face.opacity > 0 && !again
+    // The last one that opens lies on top: after a graph that was turned on it opens once more.
+    property bool again: false
+    readonly property bool graph: Config.loadLayer !== "off"
+    onGraphChanged: if (graph) {
+        again = true;
+        Qt.callLater(() => again = false);
+    }
     implicitWidth: Math.max(1, Math.ceil(box.width) + 2 * room)
     implicitHeight: Math.max(1, Math.ceil(box.height) + 2 * room)
     anchors {
