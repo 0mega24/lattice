@@ -34,6 +34,8 @@ Item {
         property vector4d crop: Qt.vector4d(part[0], part[1], part[2], part[3])
         property real scale: wide / Math.max(1, map.implicitWidth * part[2])
         property real grow: DeepClock.outline
-        fragmentShader: Qt.resolvedUrl("shaders/behind.frag.qsb")
+        property real feather: DeepClock.feather
+        property real lines: DeepClock.style === "lines" ? 1 : 0
+        fragmentShader: Qt.resolvedUrl("shaders/subject.frag.qsb")
     }
 }

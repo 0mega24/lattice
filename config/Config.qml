@@ -181,6 +181,8 @@ Singleton {
     property real clockSize
     property real clockCover
     property int clockOutline
+    property int subjectFeather
+    property string subjectStyle
     property int clockWeight
     property real clockSpacing
     property string fontClock

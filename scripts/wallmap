@@ -8,9 +8,11 @@
 #   wallmap [warm] DIR        build maps for every image in DIR
 #   wallmap install           create the venv and fetch the models
 #
-# They go to ~/.cache/wallmap/2/: <md5 of the image path>.png is the flip map
-# and <md5>.cut.png how much of each point the subject covers. An image without
-# a clear subject has <md5>.none. The shell reads these paths.
+# They go to ~/.cache/wallmap/3/: <md5 of the image path>.png is the flip map
+# and <md5>.cut.png how much of each point the subject covers: R as a whole, G
+# only what is drawn of it (the same, but for line art on a ground of one
+# color, where the body between the lines is left out), B whether it is such
+# line art. An image without a clear subject has <md5>.none. The shell reads these paths.
 #
 # Your own subject: a black and white picture masks/<image name>.png in the
 # folder of the image, white where the subject is.
@@ -32,7 +34,7 @@ SD_RANGE = 16.0         # signed distance range stored in B, in map pixels
 CUT_SIDE = 2560         # longest side of the soft cut
 # The first one is for photos and paintings, the second for drawn characters.
 MODELS = ("birefnet-general-lite", "isnet-anime")
-CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "wallmap", "2")
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "wallmap", "3")
 DATA = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "wallmap")
 os.environ.setdefault("U2NET_HOME", os.path.join(DATA, "models"))
 EXTS = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
@@ -120,6 +122,70 @@ def whole(mask):
     return out[pad:-pad, pad:-pad]
 
 
+def keyed(img):
+    """How much of each point is not the ground, 0..1, where the ground is one color all around; else None."""
+    import cv2, numpy as np
+    lab = cv2.cvtColor(np.asarray(img, np.float32) / 255.0, cv2.COLOR_RGB2LAB)
+    edge = max(4, max(lab.shape) // 300)
+    border = np.concatenate([part.reshape(-1, 3) for part in (lab[:edge], lab[-edge:], lab[:, :edge], lab[:, -edge:])])
+    ground = np.median(border, axis=0)
+    far = np.linalg.norm(lab - ground, axis=2)
+    if (np.linalg.norm(border - ground, axis=1) < 6).mean() < 0.98 or not 0.5 < (far < 6).mean() < 0.996:
+        return None
+    return np.clip((far - 5) / 17, 0, 1)
+
+
+def hull(mask):
+    """The body of a drawing that is only lines: the triangles between its points that are small enough. Their edges
+    are straight, where a brush that closes the gaps leaves the arcs of its own shape."""
+    import cv2, numpy as np
+    from scipy.spatial import Delaunay
+    contours, _ = cv2.findContours(mask, cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
+    points = np.concatenate([c[::2, 0] for c in contours]).astype(np.float64)
+    out = mask.copy()
+    if len(points) > 3:
+        # A little off the grid: points in one line have no triangle.
+        points += np.random.default_rng(1).random(points.shape) * 0.01
+        corners = points[Delaunay(points).simplices]
+        a, b, c = (np.linalg.norm(corners[:, i] - corners[:, j], axis=1) for i, j in ((0, 1), (1, 2), (2, 0)))
+        u, v = corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]
+        area = np.abs(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]) / 2
+        for triangle in corners[a * b * c / np.maximum(4 * area, 1e-9) < 0.03 * max(mask.shape)]:
+            cv2.fillConvexPoly(out, np.rint(triangle).astype(np.int32), 1)
+    contours, _ = cv2.findContours(out, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    cv2.drawContours(out, contours, -1, 1, cv2.FILLED)
+    return out
+
+
+def drawing(img, drawn):
+    """(whole, drawn) of a picture on a ground of one color, or None when nothing of some size is on it."""
+    import cv2, numpy as np
+    scale = min(1, MAX_SIDE / max(drawn.shape))
+    # Specks: the noise of a JPEG.
+    count, labels, stats, _ = cv2.connectedComponentsWithStats((drawn > 0.15).astype(np.uint8), connectivity=8)
+    drawn = drawn * (stats[:, cv2.CC_STAT_AREA] >= 24)[labels]
+    small = (cv2.resize(drawn, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) > 0.4).astype(np.uint8)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(small, connectivity=8)
+    big = stats[:, cv2.CC_STAT_AREA] >= 8
+    big[0] = False
+    small = big[labels].astype(np.uint8)
+    if not small.any():
+        return None
+    body = hull(small)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(body, connectivity=8)
+    areas = stats[:, cv2.CC_STAT_AREA].copy()
+    areas[0] = 0
+    body = (areas >= 0.02 * areas.max())[labels].astype(np.uint8)
+    if not 0.004 <= body.mean() <= 0.7:
+        return None
+    near = cv2.GaussianBlur(cv2.dilate(body, np.ones((7, 7), np.uint8)).astype(np.float32), (0, 0), 1.5)
+    size = (drawn.shape[1], drawn.shape[0])
+    drawn = drawn * np.clip(cv2.resize(near, size, interpolation=cv2.INTER_LINEAR), 0, 1)
+    # Half of the large picture's pixels are between those of the small one: smooth, then a clean edge again.
+    body = cv2.GaussianBlur(cv2.resize(body.astype(np.float32), size, interpolation=cv2.INTER_LINEAR), (0, 0), 1.5 / scale)
+    return np.maximum(np.clip((body - 0.5) * 2 / scale + 0.5, 0, 1), drawn), drawn
+
+
 def refine(guide, soft):
     """A guided filter: the edge of `soft` moves to the edges of the picture."""
     import cv2
@@ -131,12 +197,15 @@ def refine(guide, soft):
 
 
 def subject(img, own=None):
-    """How much the subject covers, 0..1, as large as `img`; None without a clear one."""
+    """How much the subject covers, 0..1, as large as `img`: (whole, drawn); None without a clear one."""
     import cv2, numpy as np
     from PIL import Image
     if own is not None:
         soft = np.asarray(own.convert("L").resize(img.size, Image.LANCZOS), np.float32) / 255.0
-        return soft if (soft > 0.5).any() else None
+        return (soft, soft) if (soft > 0.5).any() else None
+    lines = keyed(img)
+    if lines is not None:
+        return drawing(img, lines)
     small = img.copy()
     small.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
     soft, cover, unsure, ragged = ask(small, MODELS[0])
@@ -174,7 +243,8 @@ def subject(img, own=None):
     soft = cv2.resize(soft, img.size, interpolation=cv2.INTER_CUBIC)
     guide = np.asarray(img.convert("L"), np.float32) / 255.0
     # The faint rest around it would be a glow.
-    return np.clip((refine(guide, soft) - 0.25) / 0.6, 0, 1)
+    soft = np.clip((refine(guide, soft) - 0.25) / 0.6, 0, 1)
+    return soft, soft
 
 
 def outline_param(mask, sd):
@@ -220,15 +290,16 @@ def build(path, force=False):
     img = Image.open(path).convert("RGB")
     img.thumbnail((CUT_SIDE, CUT_SIDE), Image.LANCZOS)
     cut = subject(img, Image.open(hand) if os.path.exists(hand) else None)
-    # The maps of the first version lay one folder higher.
-    before = os.path.join(os.path.dirname(CACHE), os.path.basename(base))
-    for old in [b + e for b in (base, before) for e in (".png", ".cut.png", ".none")]:
+    # The maps of the versions before this one.
+    folder, name = os.path.dirname(CACHE), os.path.basename(base)
+    for old in [b + e for b in (base, os.path.join(folder, name), os.path.join(folder, "2", name)) for e in (".png", ".cut.png", ".none")]:
         if os.path.exists(old):
             os.remove(old)
     if cut is None:
         open(base + ".none", "w").close()
         print(f"{path}: no clear subject")
         return
+    cut, drawn = cut
     scale = min(1, MAX_SIDE / max(cut.shape))
     mask = (cv2.resize(cut, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) > 0.5).astype(np.uint8)
     din = cv2.distanceTransform(mask, cv2.DIST_L2, 5)
@@ -250,7 +321,7 @@ def build(path, force=False):
     # OpenCV writes BGR: the file holds R = outline param, G = order, B = sd.
     out = np.dstack([to8(sdn), to8(order), to8(param)])
     # The map last: the shell looks for that one.
-    for name, picture in ((".cut.png", to8(cut)), (".png", out)):
+    for name, picture in ((".cut.png", np.dstack([np.full_like(to8(cut), 0 if drawn is cut else 255), to8(drawn), to8(cut)])), (".png", out)):
         cv2.imwrite(base + ".tmp.png", picture)
         os.replace(base + ".tmp.png", base + name)
     print(f"{path}: {base}.png")

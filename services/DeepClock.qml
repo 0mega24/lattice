@@ -10,7 +10,7 @@ import "../components/place.js" as Place
 
 // The big clock behind the wallpaper's subject, on the primary. The subject comes from the map of
 // scripts/wallmap, so any wallpaper with a clear one gets it, whatever its transition is. The place
-// is worked out for each picture, or it is the one in Config.clockPlaces: { x, y, size, layer, outline } by
+// is worked out for each picture, or it is the one in Config.clockPlaces: { x, y, size, layer, outline, feather, style } by
 // file name, where x and y are the middle and size the height of the digits, as parts of the screen.
 Singleton {
     id: root
@@ -23,10 +23,14 @@ Singleton {
 
     // How far the subject's outline is moved out, in pixels.
     readonly property real outline: own.outline ?? Config.clockOutline
+    // How far inwards its edge is soft, and whether line art covers with its body or only with its lines.
+    readonly property real feather: own.feather ?? Config.subjectFeather
+    readonly property string style: own.style ?? Config.subjectStyle
     // The map as a small picture, { w, h, on }, for the picture `of`; null without a subject.
     property var small: null
     property string of: ""
     readonly property bool hasMap: small !== null && of === picture
+    onStyleChanged: read()
     readonly property string map: hasMap ? Wallpapers.mapUrl(picture) : ""
 
     // The width of the time against the height of its digits, and that height against the font size.
@@ -139,10 +143,11 @@ Singleton {
     onPictureChanged: read()
     onNeededChanged: read()
     function read() {
-        if (!needed || !picture || of === picture)
+        if (!needed || !picture || of === picture && small?.style === style)
             return;
         reader.running = false;
         reader.path = picture;
+        reader.style = style;
         reader.running = true;
     }
     Connections {
@@ -151,13 +156,15 @@ Singleton {
             root.read();
         }
     }
-    // The distance channel of the map, small: under the middle value is the subject.
+    // Small: the distance channel of the map, where the subject is under the middle value, or what covers of line art.
     Process {
         id: reader
         property string path: ""
+        property string style: ""
+        readonly property bool lines: style === "lines"
         // One try to build a missing map for each picture.
         property string asked: ""
-        command: ["magick", Wallpapers.mapUrl(path).replace("file://", ""), "-channel", "B", "-separate", "+channel", "-resize", "192x192", "-depth", "8", "-compress", "none", "pgm:-"]
+        command: ["magick", Wallpapers.mapUrl(path).replace("file://", "").replace(/png$/, lines ? "cut.png" : "png"), "-channel", lines ? "G" : "B", "-separate", "+channel", "-resize", "192x192", "-depth", "8", "-compress", "none", "pgm:-"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const n = text.trim().split(/\s+/);
@@ -165,7 +172,8 @@ Singleton {
                     root.small = {
                         w: Number(n[1]),
                         h: Number(n[2]),
-                        on: n.slice(4).map(v => v < 128 ? 1 : 0)
+                        on: n.slice(4).map(v => v < 128 === reader.lines ? 0 : 1),
+                        style: reader.style
                     };
                     root.of = reader.path;
                 } else if (reader.asked !== reader.path) {
