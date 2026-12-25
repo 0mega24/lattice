@@ -6,6 +6,7 @@ use rustix::fs::{FlockOperation, flock};
 use rustix::process::{Pid, Signal};
 use serde_json::Value;
 use std::fs::File;
+use std::path::{Component, Path, PathBuf};
 use std::process::{ExitCode, Stdio};
 use std::time::Duration;
 
@@ -227,7 +228,9 @@ pub fn run(action: &str, args: &[&str]) -> Res<ExitCode> {
         "launcher" => ipc(&["lattice", "launcher", first.unwrap_or_default()]),
         // The second is the transition, for this change only.
         "wallpaper" => {
-            let file = std::fs::canonicalize(first.ok_or("usage: latticectl wallpaper FILE [SHADER]")?)?;
+            let file =
+                plain(&std::path::absolute(first.ok_or("usage: latticectl wallpaper FILE [SHADER]")?)?);
+            std::fs::metadata(&file)?;
             ipc(&["lattice", "wallpaper", &file.to_string_lossy(), args.get(1).unwrap_or(&"")])
         }
         "screenshot" => screenshot(first.unwrap_or("region")),
@@ -254,6 +257,20 @@ pub fn run(action: &str, args: &[&str]) -> Res<ExitCode> {
     }
 }
 
+/// A full path without its `..`, as Python's `abspath` makes it. Links stay: the maps of a wallpaper are kept by the path the picker
+/// gives, and on NixOS the file behind the link moves with each rebuild.
+fn plain(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for part in path.components() {
+        if part == Component::ParentDir {
+            out.pop();
+        } else {
+            out.push(part);
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -267,5 +284,16 @@ mod tests {
             "stack": { "windows": [5, 6, 7] },
         });
         assert_eq!(boxes(&state), [&json!({ "x": 7 }), &json!({ "x": 6 }), &json!({ "x": 5 })]);
+    }
+
+    #[test]
+    fn a_wallpaper_keeps_the_path_of_its_link() {
+        let dir = std::env::temp_dir().join(format!("lattice-link-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("real.jpg"), "").unwrap();
+        std::os::unix::fs::symlink("real.jpg", dir.join("link.jpg")).unwrap();
+        let found = plain(&dir.join("x/.././link.jpg"));
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(found, dir.join("link.jpg"));
     }
 }
