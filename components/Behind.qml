@@ -15,13 +15,13 @@ Item {
     visible: ready
     Image {
         id: map
-        source: root.on ? root.by : ""
+        source: root.on && root.by ? root.by + DeepClock.fresh : ""
         asynchronous: true
         visible: false
     }
     Image {
         id: cut
-        source: root.on && root.by ? root.by.replace(/png$/, "cut.png") : ""
+        source: root.on && root.by ? root.by.replace(/png$/, "cut.png") + DeepClock.fresh : ""
         asynchronous: true
         visible: false
     }

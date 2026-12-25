@@ -6,6 +6,7 @@
 #
 #   wallmap IMAGE [--force]   build the maps for one image
 #   wallmap [warm] DIR        build maps for every image in DIR
+#   wallmap edit IMAGE        write its masks as pictures, to fix them by hand
 #   wallmap install           create the venv and fetch the models
 #
 # They go to ~/.cache/wallmap/3/: <md5 of the image path>.png is the flip map
@@ -16,8 +17,11 @@
 # files for all that is nearer than a step in the depth of the picture:
 # <md5>.near.png, .middle.png and .far.png, as many as there are clear steps. The shell reads these paths.
 #
-# Your own subject: a black and white picture masks/<image name>.png in the
-# folder of the image, white where the subject is.
+# Your own: black and white pictures in masks/ in the folder of the image, white
+# is what covers: city.png for the subject of city.jpg, city.near.png,
+# city.middle.png and city.far.png for the layers. `wallmap edit` writes what was
+# found there, to paint over; then `latticectl layers` shows it, or `wallmap IMAGE`
+# builds it.
 VENV="${XDG_DATA_HOME:-$HOME/.local/share}/wallmap/venv"
 if [ "$1" = install ]; then
     python3 -m venv "$VENV" &&
@@ -32,6 +36,7 @@ exec "$PYTHON" -I - "$@" <<'EOF'
 import hashlib, os, sys, time
 
 MAX_SIDE = 1280         # longest map side, in pixels
+DEPTH_SIDE = 924        # shortest side the depth model sees, a multiple of 14: at 518 a mast is one pixel, and stars become things
 SD_RANGE = 16.0         # signed distance range stored in B, in map pixels
 CUT_SIDE = 2560         # longest side of the soft cut
 # The first one is for photos and paintings, the second for drawn characters.
@@ -315,7 +320,7 @@ def layers(img):
         print(f"no depth layers: {e}", file=sys.stderr)
         return {}
     rgb = np.asarray(img, np.float32) / 255.0
-    fit = 518 / min(rgb.shape[:2])
+    fit = DEPTH_SIDE / min(rgb.shape[:2])
     size = [max(14, round(side * fit / 14) * 14) for side in (rgb.shape[1], rgb.shape[0])]
     given = (cv2.resize(rgb, size, interpolation=cv2.INTER_AREA) - [0.485, 0.456, 0.406]) / [0.229, 0.224, 0.225]
     depth = net.run(None, {net.get_inputs()[0].name: given.astype(np.float32).transpose(2, 0, 1)[None]})[0].squeeze()
@@ -327,6 +332,10 @@ def layers(img):
     small = cv2.resize(depth, (round(rgb.shape[1] * scale), round(rgb.shape[0] * scale)), interpolation=cv2.INTER_CUBIC)
     steep = cv2.dilate(np.hypot(cv2.Sobel(small, -1, 1, 0, scale=0.125), cv2.Sobel(small, -1, 0, 1, scale=0.125)), np.ones((5, 5)))
     found = []
+    # The model gives the sky exactly 0: all that is not sky is a layer, also a mountain so far that its step is small.
+    sky = int((depth <= 0).mean() > 0.1 and 0.03 < (small > 0.008).mean() < 0.9)
+    if sky:
+        found.append((1.0, 0.008, small > 0.008))
     for level in np.linspace(0.03, 0.95, 70):
         mask = small > level
         line = cv2.morphologyEx(mask.astype(np.uint8), cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8))[3:-3, 3:-3] > 0
@@ -335,33 +344,45 @@ def layers(img):
             if clear > 0.85:
                 found.append((clear, level, mask))
     kept = []
-    for one in sorted(found, key=lambda f: -f[0]):
+    for one in found[:sky] + sorted(found[sky:], key=lambda f: -f[0]):
         # Two that are nearly the same are one.
         if len(kept) < len(LAYERS) and all((one[2] & k[2]).sum() < 0.8 * (one[2] | k[2]).sum() for k in kept):
             kept.append(one)
     kept.sort(key=lambda f: -f[1])
     names = {1: LAYERS[2:], 2: LAYERS[::2], 3: LAYERS}.get(len(kept), ())
     large = cv2.resize(depth, img.size, interpolation=cv2.INTER_CUBIC)
-    return {name: islands(img, snap(img, (large > level).astype(np.uint8))) for name, (_, level, _) in zip(names, kept)}
+    return {name: snap(img, peel(img, (large > level).astype(np.uint8), large)) for name, (_, level, _) in zip(names, kept)}
 
 
-def islands(img, cut):
-    """`cut` without the small loose pieces that look like what is around them: depth sees something in a cluster of
-    stars or a cloud. A bird or a leaf has a color of its own."""
+def peel(img, mask, depth):
+    """`mask` without what depth only half believes in and what looks like the ground beside it: the faint halo of a tower
+    in a cloud, a cluster of stars. A bird or a leaf has a color of its own."""
     import cv2, numpy as np
-    lab = cv2.cvtColor(np.asarray(img, np.float32) / 255.0, cv2.COLOR_RGB2LAB)
-    count, labels, stats, _ = cv2.connectedComponentsWithStats((cut > 0.5).astype(np.uint8), connectivity=8)
-    reach = max(4, round(max(cut.shape) / 160))
+    lab = cv2.cvtColor(cv2.medianBlur(np.asarray(img), 5).astype(np.float32) / 255.0, cv2.COLOR_RGB2LAB)
+    reach = max(4, round(max(mask.shape) / 64))
+    around = np.ones((2 * reach + 1,) * 2, np.uint8)
+    # The mean color of what is outside, near each point.
+    out = (mask == 0).astype(np.float32)
+    share = cv2.GaussianBlur(out, (0, 0), reach / 2)
+    ground = cv2.GaussianBlur(lab * out[..., None], (0, 0), reach / 2) / np.maximum(share, 1e-6)[..., None]
+    alike = (mask > 0) & (share > 0.02) & (np.linalg.norm(lab - ground, axis=2) < 10)
+    # Under the middle of the step that is nearest.
+    faint = depth < 0.6 * cv2.dilate(depth, around) + 0.4 * cv2.erode(depth, around)
+    gone = cv2.morphologyEx((alike & faint).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    gone = cv2.morphologyEx(gone, cv2.MORPH_OPEN, np.ones((13, 13), np.uint8))  # wider than a mast
+    kept = mask & (1 - gone)
+    # Loose pieces: those of the ground's color, and the crumbs that the step above left.
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(kept, connectivity=8)
     for n in range(1, count):
         x, y, w, h, area = stats[n]
-        if area > 0.004 * cut.size:
+        if area > 0.004 * mask.size:
             continue
-        box = np.s_[max(0, y - reach):y + h + reach, max(0, x - reach):x + w + reach]
-        piece = (labels[box] == n).astype(np.uint8)
-        around = (cv2.dilate(piece, np.ones((2 * reach + 1,) * 2, np.uint8)) > 0) & (labels[box] == 0)
-        if around.any() and np.linalg.norm(np.median(lab[box][piece > 0], 0) - np.median(lab[box][around], 0)) < 12:
-            cut[box][cv2.dilate(piece, np.ones((5, 5), np.uint8)) > 0] = 0
-    return cut
+        box = np.s_[y : y + h, x : x + w]
+        piece = labels[box] == n
+        crumb = area < reach * reach / 2 and (cv2.dilate(piece.astype(np.uint8), np.ones((5, 5), np.uint8)) & gone[box]).any()
+        if crumb or alike[box][piece].mean() > 0.5:
+            kept[box][piece] = 0
+    return kept
 
 
 def outline_param(mask, sd):
@@ -423,12 +444,53 @@ def save(base, path, cut, drawn):
         os.replace(base + ".tmp.png", base + name)
 
 
+def by_hand(path, name=""):
+    """The black and white picture of your own for the subject, or for a layer: masks/city.png, masks/city.near.png."""
+    return os.path.join(os.path.dirname(path), "masks", ".".join(filter(None, (os.path.splitext(os.path.basename(path))[0], name, "png"))))
+
+
+def edit(path):
+    """Writes what was found as black and white pictures in masks/, to paint over: white covers. Yours stay as they are."""
+    import cv2
+    path = os.path.abspath(path)
+    build(path)
+    for name in ("", *LAYERS):
+        cut, file = key(path) + (f".{name}" if name else "") + ".cut.png", by_hand(path, name)
+        if os.path.exists(cut) and not os.path.exists(file):
+            os.makedirs(os.path.dirname(file), exist_ok=True)
+            cv2.imwrite(file, cv2.imread(cut)[:, :, 2])
+        if os.path.exists(file):
+            print(file)
+
+
+def own(path, base, name, file):
+    """One mask made by hand takes the place of what was found."""
+    import numpy as np
+    from PIL import Image
+    img = Image.open(path).convert("RGB")
+    img.thumbnail((CUT_SIDE, CUT_SIDE), Image.LANCZOS)
+    if name:
+        cut = np.asarray(Image.open(file).convert("L").resize(img.size, Image.LANCZOS), np.float32) / 255.0
+        save(f"{base}.{name}", path, cut, cut)
+    else:
+        save(base, path, *subject(img, Image.open(file)))
+        if os.path.exists(base + ".none"):
+            os.remove(base + ".none")
+    print(f"{path}: {file}")
+
+
 def build(path, force=False):
     path = os.path.abspath(path)
     base = key(path)
-    hand = os.path.join(os.path.dirname(path), "masks", os.path.splitext(os.path.basename(path))[0] + ".png")
+    hand, *more = hands = [by_hand(path, name) for name in ("", *LAYERS)]
     done = next((base + e for e in (".png", ".none") if os.path.exists(base + e)), None)
-    if done and not force and not (os.path.exists(hand) and os.path.getmtime(hand) > os.path.getmtime(done)):
+    if done and not force:
+        # Only what was changed by hand since: no model runs for that.
+        changed = [(n, h) for n, h in zip(("", *LAYERS), hands) if os.path.exists(h) and os.path.getmtime(h) > os.path.getmtime(done)]
+        for name, file in changed:
+            own(path, base, name, file)
+        if changed:
+            os.path.exists(done) and os.utime(done)
         return
     import cv2, numpy as np
     from PIL import Image
@@ -443,7 +505,11 @@ def build(path, force=False):
             os.remove(old)
     # Line art has no depth that a model can see.
     if cut is None or cut[0] is cut[1]:
-        for name, near in layers(img).items():
+        found = layers(img)
+        for name, file in zip(LAYERS, more):
+            if os.path.exists(file):
+                found[name] = np.asarray(Image.open(file).convert("L").resize(img.size, Image.LANCZOS), np.float32) / 255.0
+        for name, near in found.items():
             save(f"{base}.{name}", path, near, near)
     if cut is None:
         open(base + ".none", "w").close()
@@ -455,11 +521,14 @@ def build(path, force=False):
 
 def main(argv):
     if not argv:
-        print(__doc__ or "usage: wallmap IMAGE [--force] | warm [DIR] | install", file=sys.stderr)
+        print(__doc__ or "usage: wallmap IMAGE [--force] | edit IMAGE | warm [DIR] | install", file=sys.stderr)
         return 2
     if argv[0] == "fetch":
         for model in (*MODELS, DEPTH):
             session(model)
+        return 0
+    if argv[0] == "edit" and len(argv) == 2:
+        edit(argv[1])
         return 0
     force = "--force" in argv
     argv = [a for a in argv if a != "--force"]

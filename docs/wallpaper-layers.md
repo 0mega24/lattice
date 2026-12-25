@@ -32,14 +32,16 @@ picture ─┬─ flat ground all around? ── yes ─► color key ─► hul
 | Model | BiRefNet general lite | ISNet anime | Depth Anything V2 **Small** |
 | License | MIT | Apache 2.0 | Apache 2.0 |
 | File | ONNX, 224 MB | ONNX, 176 MB | ONNX, 99 MB |
-| Input | 1024 x 1024 | 1024 x 1024 | short side 518, both sides a multiple of 14 |
-| Load and one run, 2 threads, i7-1355U | 13 s | 2 s | 2 s |
-| Peak memory | **6.7 GB** | 1.0 GB | 0.5 GB |
+| Input | 1024 x 1024 | 1024 x 1024 | short side 924, both sides a multiple of 14 |
+| Load and one run, 2 threads, i7-1355U | 13 s | 2 s | 10 s |
+| Peak memory | **6.7 GB** | 1.0 GB | 2.4 GB |
 | Loaded by | `rembg` | `rembg` | `onnxruntime` directly |
 
 - Depth Anything V2 Base, Large and Giant are CC-BY-NC: not for commercial use. Only Small is free for everything.
 - The depth file is `onnx/model.onnx` of `onnx-community/depth-anything-v2-small` on Hugging Face. `scripts/wallmap` pins the
   revision and checks the SHA-256.
+- The depth model is made for a short side of 518, but takes more. At 518 a mast is one pixel wide and a cluster of stars becomes a
+  thing in the sky; at 924 both are right. At 1288 it takes 35 s and 6.8 GB and looks nearly the same.
 - BiRefNet is the heavy one. Run one at a time and check the free memory first; `wait_for_room` does that. If memory is
   short and the pictures are mostly landscapes, the depth model alone does most of the work.
 
@@ -85,7 +87,13 @@ Do not cut depth into equal parts: the cut then runs through the middle of the g
 2. Score it: how much of the outline lies on a jump in depth, 0 to 1. A slope scores low, the edge of a roof scores high.
 3. Keep levels over 0.85. Of two that are nearly the same (overlap over 80 %), keep the better. At most three.
 
-In 16 test pictures this split useful layers from useless ones with no other rule.
+In 16 test pictures this split useful layers from useless ones with one more rule: Depth Anything gives the sky exactly 0. When over 10 % of the
+picture is 0, "all that is not 0" is always the far layer, also when a pale mountain is only 0.02 above it.
+
+Then **peel** (`peel`): next to a tower in a cloud, depth has a faint halo. A point goes when its depth is under the middle of the nearest
+step *and* its color is that of the ground beside it (under 10 in CIELAB), in patches wider than a mast. Both must hold: depth
+alone would take the hill behind a tree, color alone a gray tower before a gray cloud. A color model by itself (nearest neighbors, whole
+flat shapes) was tried and lost the spire.
 
 ### 5. Snap to the edge (`snap`)
 
@@ -153,4 +161,6 @@ painted in. `cv2.inpaint` is enough for a few pixels in sky or fog; larger moves
 - Collage and flat pop art have no depth. The subject model does better there.
 - The numbers above come from wallpapers, mostly painted. For photos, check the 0.85 and the reach of the snap first.
 
-A picture that comes out wrong takes a mask by hand: black and white, `masks/<name>.png` beside it.
+A picture that comes out wrong takes masks by hand: black and white, white covers, in `masks/` beside it: `<name>.png` for the subject,
+`<name>.near.png`, `.middle.png` and `.far.png` for the layers. `scripts/wallmap edit IMAGE` writes what was found there, to paint over in
+any editor; `latticectl layers` then shows it in the running shell.

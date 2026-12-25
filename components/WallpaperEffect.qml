@@ -71,7 +71,7 @@ Item {
 
     component Cut: Image {
         property string by: ""
-        source: root.visible && root.mapped ? DeepClock.mapOf(by).replace(/png$/, "cut.png") : ""
+        source: root.visible && root.mapped ? DeepClock.mapOf(by).replace(/png$/, "cut.png") + DeepClock.fresh : ""
         asynchronous: true
         visible: false
     }

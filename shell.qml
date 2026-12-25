@@ -199,6 +199,10 @@ ShellRoot {
             Config.wallpaper = path;
             return "ok";
         }
+        // After a change by hand in masks/ (scripts/wallmap edit): cuts the layers of the wallpaper again.
+        function layers(): void {
+            DeepClock.redo();
+        }
         function wallpapers(): void {
             ShellState.open("wallpapers");
         }

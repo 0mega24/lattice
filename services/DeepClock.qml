@@ -161,9 +161,22 @@ Singleton {
         reader.path = picture;
         reader.running = true;
     }
+    // The masks of this picture were changed by hand: its maps are made and read again. `fresh` goes behind their address, or Qt shows the
+    // ones that it has.
+    property string fresh: ""
+    property bool again: false
+    function redo() {
+        again = true;
+        Wallpapers.ensureMap(picture, true);
+    }
     Connections {
         target: Wallpapers
         function onMapReady() {
+            if (root.again && !Wallpapers.mapQueue.includes(root.picture)) {
+                root.again = false;
+                root.fresh = "#" + Date.now();
+                root.of = "";
+            }
             root.load();
         }
     }
