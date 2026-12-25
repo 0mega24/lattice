@@ -106,6 +106,10 @@ Singleton {
         const subspace = workspace.subspaces.includes(focus.subspace) ? focus.subspace : workspace.subspaces[0];
         run(["subspace", "0x" + subspace.toString(16), "-f"]);
     }
+    // See calledOn() in messages.js.
+    function calledOn(connector) {
+        return Messages.calledOn(windows, screenFor(connector), focus.window);
+    }
     // See frontOf() in messages.js.
     function frontOf(own, last) {
         return Messages.frontOf(own, subspaces, last);

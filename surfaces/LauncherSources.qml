@@ -157,8 +157,7 @@ Item {
                 })] : []).concat(all);
     }
     function windows() {
-        // A window in the scratchpad takes no focus by its id.
-        return Object.values(Shale.windows).filter(w => w.state !== "scratchpad" && (!words || matches(`${w.title} ${w.app_id}`))).map(w => {
+        return Object.values(Shale.windows).filter(w => !words || matches(`${w.title} ${w.app_id}`)).map(w => {
             const entry = Spaces.entryOf(w.app_id), app = entry?.name ?? w.app_id, title = Labels.bare(Shale.titleOf(w), app);
             return {
                 name: title || app,

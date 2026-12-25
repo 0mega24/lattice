@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const src = readFileSync(new URL("../services/messages.js", import.meta.url), "utf8").replace(/^\.pragma.*$/m, "");
-const { cardsOn, changes, colorOf, frontOf, homeOf, tabRows, thumbnailsOn, summary, shownOn, workspacesOn } = new Function(`${src}; return { cardsOn, changes, colorOf, frontOf, homeOf, tabRows, thumbnailsOn, summary, shownOn, workspacesOn };`)();
+const { calledOn, cardsOn, changes, colorOf, frontOf, homeOf, tabRows, thumbnailsOn, summary, shownOn, workspacesOn } = new Function(`${src}; return { calledOn, cardsOn, changes, colorOf, frontOf, homeOf, tabRows, thumbnailsOn, summary, shownOn, workspacesOn };`)();
 
 const recording = name => readFileSync(new URL(name, import.meta.url), "utf8").trim().split("\n").map(JSON.parse);
 const lines = recording("exchange.jsonl");
@@ -91,6 +91,8 @@ const wide = (width, more) => summary([win({ box: { x: 20, y: 0, width, height: 
 assert.deepEqual([wide(80), wide(120), wide(120, { state: "floating" })], [{ 1: true }, { 1: true, 2: true }, {}], "a column over the edge covers both desktops");
 const three = [win({ id: 7, monitor: 2, visible: false }), win({ id: 8, monitor: 2 }), win({ id: 9, monitor: 2 })];
 assert.deepEqual([frontOf(three, row, { 2: 7 }).id, frontOf(three, row, { 2: 9 }).id, frontOf(three.slice(0, 1), row, {}).id, frontOf([], row, {})], [8, 9, 7, null], "one in view goes first");
+const called = [win({ id: 5, scratchpad_monitor: null }), win({ id: 6, scratchpad_monitor: 2 }), win({ id: 7, scratchpad_monitor: 2 }), win({ id: 8 })];
+assert.deepEqual([calledOn(called, { id: 2 }, 7)?.id, calledOn(called, { id: 2 }, 5)?.id, calledOn(called, { id: 1 }, 5), calledOn(called, null, 5)], [7, 6, null, null], "the scratchpad window on a monitor");
 const across = { subspaces: row, windows: [win(), win({ monitor: 2 })], thumbnails: { 1: {}, 2: {} }, cards: { 0: { box: left.box }, 1: { box: left.box } } };
 assert.deepEqual([cardsOn(across, left), cardsOn(across, right)], [[0], [1]], "a card of the row is on the monitor of its window");
 // Rows of tabs, by monitor: the second row lies over the edge of both, and one without a height is not drawn.
