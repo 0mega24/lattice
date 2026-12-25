@@ -45,7 +45,10 @@ Item {
         return here.concat(all.filter(n => !here.includes(n)));
     }
     readonly property string open: every.includes(ShellState.section) ? ShellState.section : every.includes("levels") ? "levels" : every[0]
-    onOpenChanged: chosen = null
+    onOpenChanged: {
+        chosen = null;
+        unfold(open);
+    }
     // Where the slice of each stands in the bar: {x, w}.
     function slot(name) {
         return bar?.placeOf(name) ?? {
@@ -144,8 +147,12 @@ Item {
         return null;
     }
 
-    // What was folded by hand stays so until it is opened again.
-    property var shut: []
+    // What was folded by hand stays so until it is opened again, also while the ribbon is away.
+    readonly property var shut: ShellState.folded
+    function unfold(name) {
+        if (shut.includes(name))
+            ShellState.folded = shut.filter(n => n !== name);
+    }
     function toggle(name) {
         if (alone) {
             ShellState.alone = false;
@@ -156,13 +163,13 @@ Item {
             return;
         }
         // One of them is always open.
-        const next = open !== name ? open : also.find(n => n !== name) ?? (names.includes("levels") ? "levels" : names.find(n => n !== name));
+        const next = open !== name ? open : [...also, "levels", "switches", ...names].find(n => n !== name && names.includes(n));
         show(next);
-        shut = shut.concat([name]);
+        ShellState.folded = shut.concat([name]);
     }
     function show(name) {
         chosen = null;
-        shut = shut.filter(n => n !== name);
+        unfold(name);
         ShellState.section = name;
     }
     function step(d) {

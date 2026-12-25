@@ -107,6 +107,8 @@ Singleton {
         return [].concat(Config.bar.left ?? [], Config.bar.center ?? [], Config.bar.right ?? []).includes(name);
     }
     property string section: "levels"
+    // The pieces of it that were folded by hand.
+    property var folded: []
     // Only that piece shows, below its slice of the bar; the others are a press on its head away.
     property bool alone: false
     // Alt is down while a panel has the keyboard: key labels show then (Config.keyLabels "alt").
