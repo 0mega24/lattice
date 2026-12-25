@@ -53,19 +53,7 @@
             inherit lattice;
             # The home-manager options: types from data/settings.json, and the files they write.
             module = import ./nix/test.nix { inherit pkgs self; };
-            helper-lint = helper.overrideAttrs (old: {
-              pname = "latticectl-lint";
-              nativeBuildInputs = old.nativeBuildInputs ++ [
-                pkgs.clippy
-                pkgs.rustfmt
-              ];
-              buildPhase = ''
-                cargo fmt --check
-                cargo clippy --all-targets --offline -- -D warnings
-              '';
-              doCheck = false;
-              installPhase = "touch $out";
-            });
+            helper-check = helper.check;
             # The merge check, in the sandbox: format, parse lint, unit tests.
             make-check = pkgs.runCommand "lattice-make-check" {
               nativeBuildInputs = devTools;

@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""A picture of every surface, from a Shale without a screen that nobody else sees. Fails on an error in the QML.
+
+The surfaces are shared out over a few sessions that run at the same time, with motion off, and a picture is taken when
+the screen stands still, not after a fixed time. Each session has its own home, runtime folder and bus, and reaches no
+system bus, backlight or login. It needs the `shale`, `shalec` and `grim` programs.
+"""
+import argparse, os, re, shutil, signal, subprocess, sys, tempfile, time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PANELS = ("controls", "switches", "network", "bluetooth", "audio", "battery", "notifications", "authix", "session", "tray", "keys", "widgets")
+MODES = {"all": "", "files": "fi", "windows": "@", "commands": ">", "sum": "=2+2", "emoji": ":", "web": "?", "settings": "#", "bang": "!", "remind": "+"}
+SURFACES = {
+    "desktop": None,
+    **{f"dashboard-{n}": ("dashboard", str(n)) for n in range(6)},
+    **{f"settings-{n}": ("settings", str(n)) for n in range(6)},
+    **{f"panel-{name}": ("open", name) for name in PANELS},
+    **{f"launcher-{name}": ("launcher", query) for name, query in MODES.items()},
+    "wallpapers": ("wallpapers",),
+    "overview": ("overview",),
+}
+# Programs that reach out of the session.
+STUBS = ("brightnessctl", "loginctl", "systemctl", "notify-send", "xdg-open", "spicetify", "wallforge", "rembg", "bd", "hc")
+FAULT = re.compile(r"Failed to (load|open)|\.(qml|js)\[|\.(qml|js):\d+")
+
+
+def same(one, other):
+    """The same picture but for a reading or a clock: fewer than 3 in 1000 of a sample of the bytes differ."""
+    pairs = list(zip(one[::97], other[::97]))
+    return sum(a != b for a, b in pairs) * 1000 < 3 * len(pairs)
+
+
+class Session:
+    def __init__(self, home, args):
+        self.home, self.log, self.empty = home, home / "qs.log", []
+        for folder in ("run", "stubs", ".config/lattice", ".config/shale"):
+            (home / folder).mkdir(parents=True)
+        (home / "run").chmod(0o700)
+        for name in STUBS:
+            (home / "stubs" / name).write_text("#!/bin/sh\n")
+            (home / "stubs" / name).chmod(0o755)
+        shutil.copy(args.config, home / ".config/lattice/config.toml")
+        fixed = 'reduceMotion = true\nlockTimeout = 86400\n' + (f'mode = "{args.mode}"\n' if args.mode else "")
+        (home / ".config/lattice/fixed.toml").write_text(fixed)
+        (home / ".config/shale/init.lua").write_text(f'dofile("{ROOT}/examples/shale/rules.lua")\n')
+        if (Path.home() / "Pictures").exists():
+            (home / "Pictures").symlink_to(Path.home() / "Pictures")
+        # Where the subject of a wallpaper is: without it the big clock behind it does not show. A copy, so nothing is written there.
+        maps = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "wallmap"
+        if maps.exists():
+            shutil.copytree(maps, home / ".cache/wallmap")
+        start = home / "start.sh"
+        start.write_text(f'env -0 > "{home}/env.part"; mv "{home}/env.part" "{home}/env"\nexec "{ROOT}/scripts/qs" -n -p "{ROOT}" > "{self.log}" 2>&1\n')
+        build = [str(Path(args.shale) / part) for part in ("bin", "src", "shalec")] if args.shale else []
+        env = {
+            "PATH": ":".join([str(home / "stubs"), *build, os.environ["PATH"]]), "HOME": str(home), "USER": "look", "LANG": "C.UTF-8",
+            "XDG_RUNTIME_DIR": str(home / "run"), "XDG_DATA_DIRS": os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share"),
+            "DBUS_SYSTEM_BUS_ADDRESS": "unix:path=/nonexistent",
+            "WLR_BACKENDS": "headless", "WLR_HEADLESS_OUTPUTS": "1", "WLR_LIBINPUT_NO_DEVICES": "1",
+        }
+        self.size = args.size
+        with open(home / "shale.log", "wb") as out:
+            self.process = subprocess.Popen(["dbus-run-session", "--", "shale", "-s", f"sh {start}"], env=env, stdout=out, stderr=out, start_new_session=True)
+
+    def run(self, *command):
+        return subprocess.run(command, env=self.env, capture_output=True, timeout=20)
+
+    def ready(self):
+        end = time.monotonic() + 30
+        while not (self.log.exists() and (self.home / "env").exists() and "Configuration Loaded" in self.log.read_text()):
+            if time.monotonic() > end or self.process.poll() is not None or self.log.exists() and "Failed to load" in self.log.read_text():
+                return False
+            time.sleep(0.05)
+        self.env = dict(line.split("=", 1) for line in (self.home / "env").read_text().split("\0") if "=" in line)
+        self.run("shalec", "monitor", "HEADLESS-1", "--mode", self.size)
+        self.still(quiet=1, limit=6)  # the wallpaper, its colors and the first readings
+        return True
+
+    def call(self, *words):
+        answer = self.run(str(ROOT / "scripts/qs"), "ipc", "-p", str(ROOT), "call", "lattice", *words)
+        if answer.returncode:
+            raise RuntimeError(f"{' '.join(words)}: {answer.stdout.decode()}{answer.stderr.decode()}")
+
+    def still(self, before=None, quiet=0.3, limit=3):
+        """The screen when it did not change for `quiet` seconds, and after it became another than `before`: on a busy
+        machine a surface can take longer than that to begin. One that shows nothing, or always moves, gets `limit`."""
+        began = since = time.monotonic()
+        last = None
+        while (now := time.monotonic()) - began < limit and (now - since < quiet or before and same(last, before)):
+            shot = self.run("grim", "-t", "ppm", "-").stdout
+            if shot != last:
+                last, since = shot, time.monotonic()
+            time.sleep(0.04)
+        return last
+
+    def look(self, names, out):
+        if not self.ready():
+            return
+        rest = self.still()
+        for name in names:
+            open_with = SURFACES[name]
+            if open_with:
+                self.call(*open_with)
+                shown = self.still(before=rest)
+                if same(shown, rest):
+                    self.empty.append(name)
+            if self.run("grim", str(out / f"{name}.png")).returncode:
+                raise RuntimeError(f"no picture of {name}")
+            if open_with:
+                self.call("overview" if name == "overview" else "close")
+                rest = self.still(before=None if same(shown, rest) else shown, quiet=0.15)
+
+    def faults(self):
+        text = re.sub(r"\x1b\[[0-9;]*m", "", self.log.read_text(errors="replace")) if self.log.exists() else ""
+        found = {line.strip() for line in text.splitlines() if re.match(r"\s*(WARN|ERROR)", line) and FAULT.search(line)}
+        if "Configuration Loaded" not in text:
+            log = text or (self.home / "shale.log").read_text(errors="replace")
+            found.add(f"the shell did not start:\n{log[-1500:]}")
+        return found
+
+    def stop(self):
+        try:
+            os.killpg(self.process.pid, signal.SIGTERM)
+            self.process.wait(5)
+        except subprocess.TimeoutExpired:
+            os.killpg(self.process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+
+def main():
+    mine = Path.home() / ".config/lattice/config.toml"
+    ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ask.add_argument("surfaces", nargs="*", help=f"only these; default all: {' '.join(SURFACES)}")
+    ask.add_argument("--out", type=Path, default=ROOT / ".runtime/look")
+    ask.add_argument("--shale", default=os.environ.get("SHALE"), help="a build or install folder of Shale; default: the one on PATH")
+    ask.add_argument("--config", type=Path, default=mine if mine.exists() else ROOT / "examples/config.toml")
+    ask.add_argument("--size", default="1920x1200")
+    ask.add_argument("--mode", choices=("dark", "light"))
+    ask.add_argument("--sessions", type=int, default=3)
+    args = ask.parse_args()
+    names = args.surfaces or list(SURFACES)
+    if unknown := set(names) - set(SURFACES):
+        ask.error(f"no such surface: {' '.join(sorted(unknown))}")
+    args.out.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        (args.out / f"{name}.png").unlink(missing_ok=True)
+    began = time.monotonic()
+    shares = [share for n in range(args.sessions) if (share := names[n :: args.sessions])]
+    faults = set()
+    with tempfile.TemporaryDirectory(prefix="lattice-look-") as folder:
+        sessions = []
+        try:
+            for n in range(len(shares)):
+                sessions.append(Session(Path(folder) / str(n), args))
+            with ThreadPoolExecutor() as pool:
+                for done in [pool.submit(s.look, share, args.out) for s, share in zip(sessions, shares)]:
+                    if error := done.exception():
+                        faults.add(str(error))
+            for session in sessions:
+                faults |= session.faults()
+        finally:
+            for session in sessions:
+                session.stop()
+    for fault in sorted(faults):
+        print(fault, file=sys.stderr)
+    if empty := [name for session in sessions for name in session.empty]:
+        print("nothing to show here (no such hardware or program):", *empty)
+    print(f"{sum((args.out / f'{name}.png').exists() for name in names)} pictures in {args.out}, {len(faults)} faults, {time.monotonic() - began:.0f} s")
+    return bool(faults)
+
+
+sys.exit(main())

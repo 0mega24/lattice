@@ -29,7 +29,7 @@ endif
 # The built helper/ (latticectl), for a build that has no nix inside.
 HELPER ?=
 
-.PHONY: help build shaders helper test lint fmt fmt-check check quick run symbols docs clean
+.PHONY: help build shaders helper test lint fmt fmt-check check quick look run symbols docs clean
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -49,12 +49,12 @@ shaders: $(FRAG:=.qsb) ## Compile changed .frag files to the .qsb Qt loads
 test: helper ## Run the tests, all at the same time
 	@printf '%s\n' tests/*.mjs | xargs -P "$$(nproc)" -n 1 node
 
-lint: ## Run qmllint, parse every shell and Python file, lint helper/; fail on a stale .qsb
+lint: ## Run qmllint, parse every shell and Python file, check helper/ (format, clippy, tests); fail on a stale .qsb
 	@$(MAKE) -s -q shaders || { echo "stale shader: run make shaders"; exit 1; }
 	python3 scripts/qml-lint
 	for f in $(SH); do sh -n "$$f"; done
 	python3 -m py_compile $(PY)
-	[ -n "$(HELPER)" ] || nix build --no-link ".#checks.$$(nix eval --raw --impure --expr builtins.currentSystem).helper-lint"
+	[ -n "$(HELPER)" ] || nix build --no-link ".#checks.$$(nix eval --raw --impure --expr builtins.currentSystem).helper-check"
 
 fmt: ## Format QML in place
 	$(QMLFORMAT) -i $(QML)
@@ -66,6 +66,9 @@ quick: fmt-check lint ## Fast checks
 
 check: ## Merge gate: all of them at the same time
 	@$(MAKE) -s -j --output-sync=target fmt-check lint test
+
+look: helper ## Load the shell in a hidden Shale, take a picture of every surface, fail on a QML error
+	@scripts/look
 
 run: ## Run Lattice in the foreground
 	scripts/qs -p "$(CURDIR)"

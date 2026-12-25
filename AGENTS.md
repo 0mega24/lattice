@@ -16,11 +16,12 @@ shell uses the system Quickshell (`/usr/bin/qs`) when there is one: see `scripts
 | Job | Command |
 |---|---|
 | Build latticectl and changed shaders (`.frag` to `.qsb`) | `make build` |
-| Work on `helper/` | `nix develop .#helper`, then `cargo clippy --all-targets` and `cargo test` in `helper/` |
+| Work on `helper/` | `nix develop .#helper`, then `cargo clippy --all-targets` and `cargo test` in `helper/`; `make lint` runs both through Nix |
 | Regenerate `docs/config.md` from `data/settings.json`, and the table of tools in `README.md` from `data/tools.json` | `make docs` |
 | Call the running shell | `bin/latticectl <ipc function> [args]`, for example `latticectl open controls` |
 | Check the tools and config files; first setup (config folder, Shale autostart lines) | `bin/latticectl doctor`; `bin/latticectl setup [--yes]` |
 | Package (share/lattice, `latticectl` with the tools on PATH); all Nix checks | `nix build .#lattice`; `nix flake check` |
+| Load the shell and take a picture of every surface, in a hidden Shale (20 s) | `make look`, or `scripts/look [--mode light] [--size 3840x2160] [SURFACE...]`; `SHALE=<build folder>` for another Shale |
 
 `make check` parses QML and runs `scripts/qml-lint` (unused imports, doubled ids), but does not load it. A type or property error shows only when Quickshell loads
 the file: after a change, read the live log (`qs -p <clone> log`) for "Failed to load" and
@@ -73,6 +74,6 @@ fails on reload ("X is not a type"), and only there: give a new part its own fil
 - Motion uses the Motion tokens only. No literal durations.
 - Never stop a shell with `pkill -f <path>`. Use `bin/latticectl stop` (it stops by PID): a shell that ends in another way comes back.
 - A live test takes the keyboard. Do not run one while the user types; ask first.
-- The merge check is `make check`, then a load of the shell with no "Failed to load" in its log.
+- The merge check is `make check`, then `make look` with no fault, and a look at the pictures of what changed (`.runtime/look`). A new surface: add it to `SURFACES` in `scripts/look`.
 
 A change to the format of `config.toml`, to the IPC functions that key binds call, or to the lock also changes `docs/architecture.md`.

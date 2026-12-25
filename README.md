@@ -274,7 +274,7 @@ Weather, lyrics and calendars come from the internet, each only when you turn it
 | `examples/` | configuration to start from |
 | `docs/` | how it fits together, the design, each part, the settings, known issues |
 
-QML loads at run time: change a file and look. `make check` formats, lints and tests; `make help` lists the rest.
+QML loads at run time: change a file and look. `make check` lints and tests, `make look` takes a picture of every surface; `make help` lists the rest.
 How the programs fit together: [docs/architecture.md](docs/architecture.md). Before changing how something looks, read
 [docs/design.md](docs/design.md).
 

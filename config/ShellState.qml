@@ -84,6 +84,9 @@ Singleton {
     // The ribbon at the right (panel "controls"): which piece of it is open. The first names are those that keys and scripts ask for.
     readonly property var sections: ({
             wifi: "network",
+            network: "network",
+            switches: "switches",
+            battery: "battery",
             bluetooth: "bluetooth",
             audio: "levels",
             notifications: "notifications",
