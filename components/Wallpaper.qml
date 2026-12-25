@@ -392,6 +392,13 @@ Variants {
                 value: win.seen
             }
         }
+        DeepPicture {
+            anchors.fill: parent
+            picture: win.fileOf(win.front.source)
+            calm: win.calm
+            seen: win.seen
+            screen: win.screen
+        }
         WallpaperEffect {
             id: effect
             anchors.fill: parent

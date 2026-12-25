@@ -34,7 +34,10 @@ Singleton {
         pointed();
     }
     // Follows `side` softly, in pixels of what is nearest.
-    readonly property real most: rate > 0 ? Config.parallax : 0
+    // TEST: see components/DeepPicture.qml. The lamp follows the pointer slowly.
+    readonly property var deep: Quickshell.env("LATTICE_DEEP") ? Quickshell.env("LATTICE_DEEP").split(",").map(Number) : null
+    property point lamp: Qt.point(0.5, 0.5)
+    readonly property real most: rate > 0 ? deep ? deep[0] : Config.parallax : 0
     property point lean: Qt.point(0, 0)
     readonly property point goal: Qt.point(-side.x * most, -side.y * most)
     readonly property bool leaning: Math.abs(goal.x - lean.x) + Math.abs(goal.y - lean.y) > 0.1
@@ -77,6 +80,8 @@ Singleton {
             const part = Math.min(1, by * 7);
             if (root.leaning)
                 root.lean = Qt.point(root.lean.x + (root.goal.x - root.lean.x) * part, root.lean.y + (root.goal.y - root.lean.y) * part);
+            const slow = Math.min(1, by * 4);
+            root.lamp = Qt.point(root.lamp.x + ((root.side.x + 1) / 2 - root.lamp.x) * slow, root.lamp.y + ((root.side.y + 1) / 2 - root.lamp.y) * slow);
             root.stepped(by);
         }
     }

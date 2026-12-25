@@ -25,8 +25,19 @@ Item {
         asynchronous: true
         visible: false
     }
+    // TEST: what covers moves with the picture.
+    readonly property string depthOf: (by.match(/\.(near|middle|far)\.png$/) ?? [])[1] ?? (DeepClock.cuts.near ? "near" : "far")
+    Image {
+        id: inside
+        source: Stage.deep && root.on && root.by ? Wallpapers.mapUrl(DeepClock.picture).replace(/png$/, "d0.png") : ""
+        asynchronous: true
+        visible: false
+    }
     ShaderEffect {
         anchors.fill: parent
+        property var inside: inside.status === Image.Ready ? inside : cut
+        property point lean: inside.status === Image.Ready ? Qt.point(Stage.lean.x / wide * part[2], Stage.lean.y / (root.screen?.height ?? 1) * part[3]) : Qt.point(0, 0)
+        property vector3d which: Qt.vector3d(root.depthOf === "near" ? 1 : 0, root.depthOf === "middle" ? 1 : 0, root.depthOf === "far" ? 1 : 0)
         readonly property real wide: root.screen?.width ?? 1
         readonly property var part: Frame.crop(map.implicitWidth, map.implicitHeight, wide, root.screen?.height ?? 1, Wallpapers.viewFor(DeepClock.picture))
         property var source: root.source

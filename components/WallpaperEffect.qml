@@ -29,10 +29,10 @@ Item {
     readonly property string depth: own.layer ?? Config.effectLayer
     readonly property bool on: Stage.effects.indexOf(effect) > 1 && Stage.rate > 0 && calm && Stage.on(Config.effectScreens, screen?.name ?? "")
     // Smoke is only there while something is left of what the pointer did.
-    readonly property bool moves: visible && seen && (effect !== "smoke" || !on || wake.alive)
+    readonly property bool moves: visible && seen && (effect !== "smoke" || !on || smoke.alive)
 
     // The pointer does something here.
-    readonly property bool stirs: wake.visible
+    readonly property bool stirs: wake.visible || smoke.visible
 
     // What covers the planes: with "depth" two different layers of the picture, else the same one.
     readonly property bool mapped: depth !== "front" && picture === DeepClock.picture && DeepClock.map !== ""
@@ -56,6 +56,7 @@ Item {
         enabled: root.moves
         function onStepped(by) {
             wake.step(by);
+            smoke.step(by);
             shader.time = Stage.time;
             shader.level = Stage.level;
         }
@@ -64,8 +65,16 @@ Item {
         id: wake
         anchors.fill: parent
         screen: root.screen
-        visible: root.on && root.seen && (Config.effectPointer || root.effect === "smoke")
+        visible: root.on && root.seen && Config.effectPointer && root.effect !== "smoke"
         // Its source must be in the scene, and nobody sees it there.
+        z: -1
+    }
+
+    Smoke {
+        id: smoke
+        anchors.fill: parent
+        screen: root.screen
+        visible: root.on && root.seen && root.effect === "smoke"
         z: -1
     }
 
@@ -99,8 +108,8 @@ Item {
         property size res: Qt.size(width / Stage.unit, height / Stage.unit)
         property point from: Qt.point(((root.screen?.x ?? 0) - (Stage.first?.x ?? 0)) / Stage.unit, ((root.screen?.y ?? 0) - (Stage.first?.y ?? 0)) / Stage.unit)
         property point lean: Qt.point(Stage.lean.x / Stage.unit, Stage.lean.y / Stage.unit)
-        property real stirs: wake.alive ? 1 : 0
-        property Item trail: wake.picture
+        property real stirs: (kind === "smoke" ? smoke.alive : wake.alive) ? 1 : 0
+        property Item trail: kind === "smoke" ? smoke.picture : wake.picture
         property color tint: Colors.accent
         readonly property var part: Frame.crop(nearCut.implicitWidth, nearCut.implicitHeight, width, height, Wallpapers.viewFor(root.picture))
         property vector4d crop: Qt.vector4d(part[0], part[1], part[2], part[3])
