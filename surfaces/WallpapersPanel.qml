@@ -31,7 +31,7 @@ Item {
     readonly property int side: Math.round(ribbon * 0.055)
 
     readonly property var shaders: ["", "outline", "colonies", "liquid", "wipe", "glitch", "crossfade"]
-    readonly property var effects: ["", "weather", "rain", "snow", "mist", "motes", "aurora", "off"]
+    readonly property var effects: [""].concat(Stage.effects.slice(1), ["off"])
 
     // Every picture of the folder by name, and what the thumbs helper says of each: { w, h, family, leads }.
     property var paths: []

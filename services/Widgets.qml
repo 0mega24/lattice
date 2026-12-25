@@ -4,6 +4,7 @@ import Quickshell
 import qs.config
 import qs.theme
 import "../components/apart.js" as Apart
+import "../components/place.js" as Place
 
 // The desktop widgets: which ones, on which screen and where (Config.widgets), what is selected, and
 // the moves of the edit mode (panel "widgets"). A place counts from the left and top edge, or from
@@ -81,8 +82,73 @@ Singleton {
         });
     }
     // What a widget of the primary can be behind on this picture; "" is in front.
-    readonly property var layers: [""].concat(["subject"].concat(DeepClock.names).filter(n => DeepClock.cuts[n]))
+    // "auto" goes by its place, and "seek" moves it to the nearest edge of a layer.
+    readonly property var layers: ["front", "auto", "seek"].concat(["subject"].concat(DeepClock.names).filter(n => DeepClock.cuts[n]))
+    function layerOf(w) {
+        return w?.layer || Config.widgetDepth;
+    }
+    // How much of each kind may be behind, against the others: what is read at a glance can lose more than a row of numbers. Shortcuts
+    // are for the pointer, so nothing covers them.
+    readonly property var weights: ({
+            clock: 1.6,
+            date: 1.2,
+            media: 1.1,
+            weather: 1,
+            storage: 0.7,
+            system: 0.6,
+            calendar: 0.4,
+            shortcuts: 0
+        })
+    // How wide the sides are that may go behind, left and right: a row of numbers starts with a meter and ends with a digit.
+    readonly property var edges: ({
+            storage: [0.05, 0],
+            system: [0.05, 0],
+            calendar: [0.05, 0]
+        })
+    // The layer that each one is behind now, by id.
+    readonly property var depths: {
+        const out = {};
+        for (const w of list) {
+            const s = screenFor(w.screen), how = layerOf(w);
+            if (!s || how === "front" || !DeepClock.shownOn(s.name))
+                continue;
+            if (how !== "auto" && how !== "seek") {
+                out[w.id] = how;
+                continue;
+            }
+            const r = places[w.id], p = pad(w);
+            if (r)
+                out[w.id] = Place.behind(DeepClock.covers(s), {
+                    x: (r.x + p) / s.width,
+                    y: (r.y + p) / s.height,
+                    w: (r.width - 2 * p) / s.width,
+                    h: (r.height - 2 * p) / s.height
+                }, Config.widgetCover * weights[w.item], edges[w.item] ?? [0.22, 0.22]);
+        }
+        return out;
+    }
+    // The answers of Place.seek for a while: the places are worked out again with each step of a drag.
+    readonly property var sought: ({})
+    function seek(w, box, taken, s) {
+        const limit = Config.widgetCover * weights[w.item];
+        if (layerOf(w) !== "seek" || !limit || !DeepClock.shownOn(s.name))
+            return null;
+        const covers = DeepClock.covers(s), key = JSON.stringify([w.id, box, taken, limit, DeepClock.known[s.name].key]);
+        if (!(key in sought)) {
+            if (Object.keys(sought).length > 60)
+                Object.keys(sought).forEach(k => delete sought[k]);
+            sought[key] = Place.seek(covers, box, limit, edges[w.item] ?? [0.22, 0.22], taken, {
+                x: step,
+                y: roof,
+                w: s.width - 2 * step,
+                h: s.height - roof - step
+            }, step, s.width, s.height);
+        }
+        return sought[key];
+    }
     function setLayer(id, layer) {
+        if (layer === Config.widgetDepth)
+            layer = "";
         save(list.map(w => w.id === id ? Object.assign({}, w, {
                 layer
             }) : w));
@@ -135,6 +201,11 @@ Singleton {
                 if (idle[w.id] && !editing || selected.includes(w.id) || box.w <= 0 || box.h <= 0)
                     continue;
                 if (w.item !== "deep" && !follows(w)) {
+                    const edge = seek(w, box, taken, s);
+                    if (edge) {
+                        box.x = edge.x;
+                        box.y = edge.y;
+                    }
                     const at = Apart.apart(box, taken, {
                         x: step,
                         y: roof,

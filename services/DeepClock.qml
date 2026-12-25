@@ -72,17 +72,40 @@ Singleton {
         return all;
     }
     function fit(small) {
+        return Place.best(gridOn(small, screen), aspect, screen.width / screen.height, Config.clockCover, Config.clockSize);
+    }
+    // A screen shows this picture, so what is on it can go behind its layers.
+    function shownOn(name) {
+        return Shale.isPrimary(name) || Wallpapers.sidePicture(name) === picture;
+    }
+    // By layer: how much of a box, in parts of the screen, it covers there. Worked out once for each picture, frame and size of a screen.
+    readonly property var known: ({})
+    function covers(screen) {
+        const key = [picture, of, fresh, screen.width, screen.height, JSON.stringify(Wallpapers.frameFor(picture))].join(" ");
+        if (known[screen.name]?.key !== key) {
+            const all = {};
+            for (const name of ["subject"].concat(names).filter(n => cuts[n]))
+                all[name] = Place.shares(gridOn(cuts[name], screen));
+            known[screen.name] = {
+                key,
+                all
+            };
+        }
+        return known[screen.name].all;
+    }
+    // What a screen shows of a small picture, as 96 cells from left to right.
+    function gridOn(small, screen) {
         const w = 96, h = Math.max(1, Math.round(w * screen.height / screen.width));
         const c = Frame.crop(small.w, small.h, screen.width, screen.height, Wallpapers.frameFor(picture));
         const on = [];
         for (let y = 0; y < h; y++)
             for (let x = 0; x < w; x++)
                 on.push(small.on[Math.min(small.h - 1, Math.floor((c[1] + (y + 0.5) / h * c[3]) * small.h)) * small.w + Math.min(small.w - 1, Math.floor((c[0] + (x + 0.5) / w * c[2]) * small.w))]);
-        return Place.best({
+        return {
             w,
             h,
             on
-        }, aspect, screen.width / screen.height, Config.clockCover, Config.clockSize);
+        };
     }
     readonly property var found: places[behind === "subject" && style === "lines" ? "lines" : behind] ?? null
     readonly property var place: ({
@@ -94,7 +117,7 @@ Singleton {
     readonly property bool wanted: Config.deepClock && screen !== null && Widgets.list.some(w => w.item === "clock" && Widgets.screenFor(w.screen)?.name === screen.name)
     readonly property bool on: wanted && (layer === "front" || masked && (found !== null || own.x !== undefined))
     // The lock screen and the load graph use the subject without the clock.
-    readonly property bool needed: wanted || !["off", "front"].includes(Config.loadLayer) || Config.lockBackdrop === "wallpaper" || Widgets.list.some(w => w.layer) || Config.wallpaperEffect !== "off" || Object.keys(Config.wallpaperEffects).length > 0
+    readonly property bool needed: wanted || !["off", "front"].includes(Config.loadLayer) || Config.lockBackdrop === "wallpaper" || Config.widgetDepth !== "front" || Widgets.list.some(w => w.layer) || Config.wallpaperEffect !== "off" || Object.keys(Config.wallpaperEffects).length > 0
     // What the edit bar says about this picture.
     readonly property string why: layer === "off" ? Tr.t("clock.off") : layer === "front" ? Tr.t("clock.front") : !hasMap ? Tr.t("clock.noSubject") : on ? Tr.t("clock.behind") : Tr.t("clock.noRoom")
 

@@ -367,7 +367,7 @@ Variants {
         Loader {
             id: video
             anchors.fill: parent
-            readonly property string file: Wallpapers.videoOn && win.fileOf(win.front.source) === Wallpapers.shown ? Wallpapers.video : ""
+            readonly property string file: Wallpapers.videoOn && Stage.on(Config.videoScreens, win.output) && win.fileOf(win.front.source) === Wallpapers.shown ? Wallpapers.video : ""
             onFileChanged: file ? setSource("WallpaperVideo.qml", {
                 file: file
             }) : source = ""
@@ -393,10 +393,22 @@ Variants {
             }
         }
         WallpaperEffect {
+            id: effect
             anchors.fill: parent
             picture: win.fileOf(win.front.source)
             calm: win.calm
             seen: win.seen
+            screen: win.screen
+        }
+        // Where the pointer is, for what it moves. Widgets let it through.
+        Item {
+            anchors.fill: parent
+            z: 2
+            HoverHandler {
+                enabled: Stage.most > 0 || effect.stirs
+                onPointChanged: if (hovered)
+                    Stage.point(win.screen, point.position.x, point.position.y)
+            }
         }
         // Frame times of each transition, in the log: a change that stutters is
         // worse than none, so it is measured on the real screen.

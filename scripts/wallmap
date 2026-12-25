@@ -285,7 +285,10 @@ def subject(img, own=None):
     if contrast(small, mask) < 80:
         return None
     if lines:
-        mask = whole(mask)
+        drawn, mask = mask, whole(mask)
+        # Mostly gaps: these are things beside each other, not one drawing.
+        if mask.sum() > 2.5 * drawn.sum():
+            return None
         soft = cv2.GaussianBlur(mask.astype(np.float32), (0, 0), 1.2)
     # Only what is of some size against the largest part, with the soft edge around it.
     count, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
@@ -351,7 +354,22 @@ def layers(img):
     kept.sort(key=lambda f: -f[1])
     names = {1: LAYERS[2:], 2: LAYERS[::2], 3: LAYERS}.get(len(kept), ())
     large = cv2.resize(depth, img.size, interpolation=cv2.INTER_CUBIC)
-    return {name: fine(img, snap(img, peel(img, (large > level).astype(np.uint8), large))) for name, (_, level, _) in zip(names, kept)}
+    masks = [(large > level).astype(np.uint8) for _, level, _ in kept]
+    if sky:
+        # A cloud is a little nearer than the sky, and has much sky below it. A bird is much nearer, and a tower stands on something.
+        ground, wide = masks[-1], max(large.shape) // 40
+        open_sky = cv2.morphologyEx(1 - ground, cv2.MORPH_OPEN, np.ones((wide, wide), np.uint8))
+        below = np.maximum.accumulate(open_sky[::-1] > 0, axis=0)[::-1]
+        faint = large < 0.05
+        ground[below & faint] = 0
+        # The rest of one that hangs on the side of the picture.
+        strips = faint & (ground > cv2.morphologyEx(ground, cv2.MORPH_OPEN, np.ones((1, wide), np.uint8), borderType=cv2.BORDER_CONSTANT, borderValue=0))
+        count, labels, stats, _ = cv2.connectedComponentsWithStats(strips.astype(np.uint8), connectivity=8)
+        for n in range(1, count):
+            x, _, w, h, _ = stats[n]
+            if h > wide and (x == 0 or x + w == ground.shape[1]):
+                ground[labels == n] = 0
+    return {name: fine(img, snap(img, peel(img, mask, large))) for name, mask in zip(names, masks)}
 
 
 def peel(img, mask, depth):
@@ -437,7 +455,7 @@ def fine(img, cut):
         box = np.s_[y : y + h, x : x + w]
         piece = labels[box] == n
         whole = was[box][piece].max()
-        if (whole == 0 or sizes[whole] > 3 * area) and busy[box][piece].mean() < 0.6:
+        if whole == 0 or sizes[whole] > 3 * area and busy[box][piece].mean() < 0.6:
             out[box][piece] = 0
     return out.astype(np.float32)
 

@@ -3,7 +3,7 @@
 #include "effect.glsl"
 // Aurora: curtains of light in the sky, behind all that is drawn. They rise with the level.
 void main() {
-    vec2 p = qt_TexCoord0 * res / 1080.0;
+    vec2 p = vec2(plane(2.0).x, qt_TexCoord0.y * res.y - wake().y * 0.4) / 1080.0;
     float sky = open > 0.5 ? seen().z : seen().x;
     float a = 0.0, mixed = 0.0;
     for (int i = 0; i < 3; i++) {

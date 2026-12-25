@@ -95,6 +95,9 @@ step *and* its color is that of the ground beside it (under 10 in CIELAB), in pa
 alone would take the hill behind a tree, color alone a gray tower before a gray cloud. A color model by itself (nearest neighbors, whole
 flat shapes) was tried and lost the spire.
 
+**Clouds**: the model gives some a little depth. In the far layer a point goes when it is faint (under 0.05) *and* has wide open sky below it.
+A bird is much nearer, and a tower stands on something. "Wide" matters: the gaps in the crown of a tree are sky too.
+
 ### 5. Snap to the edge (`snap`)
 
 A depth map is soft and a few pixels off. Mark what is surely inside and surely outside, leave a band between them, and let a **watershed** run on
@@ -114,7 +117,22 @@ A small guided filter afterwards gives the one or two soft pixels of a clean edg
 Closed-form matting (`pymatting`) was tried in the same place. It is better for loose hair and single wires, and worse where both
 sides have nearly the same color: a black cat at night dissolved. It suits a photo studio more than paintings.
 
-### 6. The files
+### 6. Thinner than the model sees (`fine`)
+
+A mast of three points or a twig with sky between is lost in any depth map. Near an edge each point is a **mix** of the color outside and the
+color inside, and its share of the second is how much it covers:
+
+```python
+way   = inside - outside                              # blurred means of both sides, in CIELAB
+share = clip(dot(color - outside, way) / dot(way, way), 0, 1)
+```
+
+Four guards keep it from doing harm. It works only where the two colors are clearly apart, where the point lies on the line between
+them, where the picture has thin dark lines (a black-hat of nine points), and it takes a point away only when that has the color of the ground
+itself. The color inside is that of the lines, not of the whole crown, or the crown would count its own sky. A lone mast is then followed
+upwards from the mask as long as its line goes on. What was never part of the mask and hangs loose is dropped.
+
+### 7. The files
 
 For each cut, two pictures:
 
@@ -149,9 +167,15 @@ For several things, each takes the mask of the layer it is behind. Because "near
 | Weight | a soft shadow of the thing, cut by the same mask |
 
 To place text by itself, make the mask small (about 96 cells wide) and look for a box where each digit is hidden a little and none is hidden much
-(`components/place.js`).
+(`components/place.js`: `best` for the clock). A widget may be hidden at a side but not in its middle (`cover`); `behind` finds its layer by its
+place, `seek` the nearest place where an edge crosses it.
 
-**Parallax** needs one more step that this does not do: when layers move against each other, what was hidden behind them shows, and has to be
+**Things that move** between the layers are planes: one in front, one behind what is near, one behind all but the sky, each with its own size and
+speed. One shader draws all three and takes both masks. What the pointer does is a second small picture (240 points wide) that each step
+makes from the one before: it holds a push, how much mist is cleared and how much smoke there is, and drifts along a slow current.
+
+**Parallax** of the things between the layers is free: the masks stand still, and what is behind them moves a few pixels less than what is in front.
+Moving the picture itself needs one more step that this does not do: when layers move against each other, what was hidden behind them shows, and has to be
 painted in. `cv2.inpaint` is enough for a few pixels in sky or fog; larger moves need an inpainting model such as LaMa.
 
 ## Known limits

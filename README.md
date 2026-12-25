@@ -49,7 +49,8 @@ Every part works with the keyboard and the mouse, and nearly every look is a [se
 **Desktop**
 - Widgets: clock, date, calendar, weather, music, system, storage, and shortcuts to apps, files, links and commands. Drag them,
   or arrange them with the keys, on any display.
-- A clock that stands behind the subject of the wallpaper.
+- A clock that stands behind the subject of the wallpaper. Widgets and load graphs can stand between its layers too.
+- Rain, snow, mist, smoke, motes or an aurora between those layers, which the pointer moves. Off until you turn it on.
 - Dock with pinned, often used and running apps.
 - On-screen keyboard, night light, keep awake, do not disturb.
 

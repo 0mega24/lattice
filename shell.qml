@@ -345,7 +345,10 @@ ShellRoot {
         ShellWindow {}
     }
     // Before the clock, which lies on top of it.
-    LoadWindow {}
+    Variants {
+        model: Quickshell.screens.filter(s => Stage.on(Config.loadScreens, s.name))
+        LoadWindow {}
+    }
     DeepClockWindow {}
     Variants {
         model: Widgets.ids

@@ -60,6 +60,11 @@ the fallback:** when the QML does not load there is no prompt.
 - A widget is `{ item, screen, x, y }`. A negative place counts from the right or bottom edge, so a layout holds at another
   resolution. `screen` is `primary` or an output; a widget of a missing screen waits for it.
 - Each widget has a small window of its own. A window as large as the screen would cost three full buffers.
+- `services/Stage.qml` is what the living wallpaper shares over all screens: one clock and one unit of length, so rain goes on from one screen to
+  the next; the level it follows; and the pointer, which the wallpaper's own surface reports (widgets let it through). It steps only while
+  something counts itself in. Smoke does so only for the seconds in which some is left.
+- What goes behind what: `DeepClock` reads the masks of the picture once, as small grids; `Widgets.depths` and the load graph ask them by
+  place. A side screen with another picture has no layers, so there all is in front.
 - The layer names start with `quickshell-`; Shale's rules match them (`examples/shale/rules.lua`).
 
 ## Shale

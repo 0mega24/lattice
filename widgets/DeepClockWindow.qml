@@ -66,19 +66,27 @@ PanelWindow {
             font.pixelSize: Math.max(10, win.pixels)
             font.letterSpacing: win.pixels * Config.clockSpacing
         }
-        MultiEffect {
+        Item {
             id: shaded
             anchors.fill: parent
-            source: time
-            // The window has room for the shadow. The automatic padding keeps an old size after a screen change.
-            autoPaddingEnabled: false
             visible: !DeepClock.masked
-            shadowEnabled: Config.clockShadow > 0
-            shadowOpacity: Config.clockShadow
-            shadowColor: "black"
-            shadowBlur: 1
-            shadowVerticalOffset: 3
-            blurMax: 40
+            // It leans away from the pointer as far as its layer does.
+            readonly property real lean: Widgets.editing ? 0 : Stage.weight(DeepClock.masked ? DeepClock.behind : "")
+            MultiEffect {
+                x: Stage.lean.x * shaded.lean
+                y: Stage.lean.y * shaded.lean
+                width: parent.width
+                height: parent.height
+                source: time
+                // The window has room for the shadow. The automatic padding keeps an old size after a screen change.
+                autoPaddingEnabled: false
+                shadowEnabled: Config.clockShadow > 0
+                shadowOpacity: Config.clockShadow
+                shadowColor: "black"
+                shadowBlur: 1
+                shadowVerticalOffset: 3
+                blurMax: 40
+            }
         }
         ShaderEffectSource {
             id: flat

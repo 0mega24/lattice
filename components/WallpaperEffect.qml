@@ -1,19 +1,20 @@
 import QtQuick
-import Quickshell.Services.UPower
 import qs.config
 import qs.theme
 import qs.services
 import "frame.js" as Frame
 
-// Rain, snow, mist, motes or an aurora over the wallpaper, in three planes that go behind what is near and far in the picture
+// Rain, snow, mist, smoke, motes or an aurora over the wallpaper, in three planes that go behind what is near and far in the picture
 // (scripts/wallmap). It moves in steps and not with each frame of the screen: every step draws the wallpaper, and the glass over
-// it, again. It stands still while nobody sees it, and it is gone on battery unless Config.effectRateBattery says otherwise.
+// it, again. It stands still while nobody sees it, and it is gone on battery unless Config.effectRateBattery says otherwise. The
+// clock, the level and the pointer are those of services/Stage.qml, so it goes on from one screen to the next.
 Item {
     id: root
     // The picture under it, whether that is at rest, and whether somebody sees it.
     property string picture: ""
     property bool calm: true
     property bool seen: true
+    property var screen
 
     readonly property var own: Config.wallpaperEffects[picture.split("/").pop()] ?? {}
     readonly property string asked: own.effect ?? Config.wallpaperEffect
@@ -26,10 +27,12 @@ Item {
         })[Weather.kind] ?? "off"
     readonly property real amount: (own.amount ?? Config.effectAmount) * (asked === "weather" && Weather.kind === "drizzle" ? 0.5 : 1)
     readonly property string depth: own.layer ?? Config.effectLayer
-    readonly property int rate: Motion.reduced ? 0 : UPower.onBattery ? Config.effectRateBattery : Config.effectRate
-    readonly property bool on: ["rain", "snow", "mist", "motes", "aurora"].includes(effect) && rate > 0 && calm
-    readonly property bool moves: visible && seen
-    readonly property bool music: moves && Config.effectFollows === "music"
+    readonly property bool on: Stage.effects.indexOf(effect) > 1 && Stage.rate > 0 && calm && Stage.on(Config.effectScreens, screen?.name ?? "")
+    // Smoke is only there while something is left of what the pointer did.
+    readonly property bool moves: visible && seen && (effect !== "smoke" || !on || wake.alive)
+
+    // The pointer does something here.
+    readonly property bool stirs: wake.visible
 
     // What covers the planes: with "depth" two different layers of the picture, else the same one.
     readonly property bool mapped: depth !== "front" && picture === DeepClock.picture && DeepClock.map !== ""
@@ -45,28 +48,25 @@ Item {
     }
 
     Uses {
-        on: root.music
-        count: by => Audio.meterUsers += by
+        on: root.moves
+        count: by => Stage.users += by
     }
-    Uses {
-        on: root.moves && Config.effectFollows === "load"
-        count: by => SystemStats.users += by
-    }
-    readonly property real target: Config.effectFollows === "music" ? (Audio.audible ? Audio.levels[0] : 0) : Config.effectFollows === "load" ? Math.max(0, ...SystemStats.loads.map(l => SystemStats.history[l.key]?.slice(-1)[0] ?? 0)) / 100 : 0.5
-
-    Timer {
-        property real last: 0
-        interval: 1000 / Math.max(1, root.rate)
-        repeat: true
-        running: root.moves
-        onRunningChanged: last = 0
-        onTriggered: {
-            const now = Date.now(), step = last ? Math.min(0.2, (now - last) / 1000) : 0;
-            last = now;
-            // shortcut: starts over after three hours of movement, with one jump; the shaders lose precision with a large time.
-            shader.time = (shader.time + step) % 10800;
-            shader.level += (root.target - shader.level) * Math.min(1, step * 6);
+    Connections {
+        target: Stage
+        enabled: root.moves
+        function onStepped(by) {
+            wake.step(by);
+            shader.time = Stage.time;
+            shader.level = Stage.level;
         }
+    }
+    Wake {
+        id: wake
+        anchors.fill: parent
+        screen: root.screen
+        visible: root.on && root.seen && (Config.effectPointer || root.effect === "smoke")
+        // Its source must be in the scene, and nobody sees it there.
+        z: -1
     }
 
     component Cut: Image {
@@ -96,7 +96,11 @@ Item {
         property real level: 0
         property real open: root.depth === "depth" || root.depth === "front" ? 1 : 0
         property real covers: root.mapped && nearCut.status === Image.Ready && farCut.status === Image.Ready ? 1 : 0
-        property size res: Qt.size(1080 * width / Math.max(1, height), 1080)
+        property size res: Qt.size(width / Stage.unit, height / Stage.unit)
+        property point from: Qt.point(((root.screen?.x ?? 0) - (Stage.first?.x ?? 0)) / Stage.unit, ((root.screen?.y ?? 0) - (Stage.first?.y ?? 0)) / Stage.unit)
+        property point lean: Qt.point(Stage.lean.x / Stage.unit, Stage.lean.y / Stage.unit)
+        property real stirs: wake.alive ? 1 : 0
+        property Item trail: wake.picture
         property color tint: Colors.accent
         readonly property var part: Frame.crop(nearCut.implicitWidth, nearCut.implicitHeight, width, height, Wallpapers.viewFor(root.picture))
         property vector4d crop: Qt.vector4d(part[0], part[1], part[2], part[3])

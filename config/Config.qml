@@ -169,20 +169,30 @@ Singleton {
     property int shortcutSize
     property int shortcutColumns
     property string wallpaperVideo
+    property string videoScreens
     property string wallpaperEffect
     property var wallpaperEffects
     property real effectAmount
     property string effectLayer
+    property bool effectPointer
+    property string effectScreens
+    property int parallax
     property string effectFollows
     property int effectRate
     property int effectRateBattery
     property string loadLayer
     property string loadSource
+    property string loadShape
+    property string loadScreens
+    property bool loadGlide
+    property bool loadNames
     property real loadHeight
     property real loadBase
     property real loadOpacity
     property real loadStroke
     property int widgetGrid
+    property string widgetDepth
+    property real widgetCover
     property real widgetOpacity
     property string clockDate
     property bool deepClock

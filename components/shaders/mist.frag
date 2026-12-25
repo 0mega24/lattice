@@ -8,11 +8,10 @@ float bank(vec2 p, float size, float speed, float seed) {
     return smoothstep(0.28, 0.72, n);
 }
 void main() {
-    vec2 p = qt_TexCoord0 * res;
     vec3 s = seen();
-    float low = smoothstep(0.15, 1.0, qt_TexCoord0.y), k = amount * (0.7 + 0.3 * level);
-    float a = s.x * 0.22 * low * low * 1.6 * bank(p, 620.0, 0.05, 1.0);
-    a = 1.0 - (1.0 - a) * (1.0 - s.y * 0.75 * low * bank(p, 460.0, 0.032, 2.0));
-    a = 1.0 - (1.0 - a) * (1.0 - s.z * 0.85 * mix(0.35, 1.0, low) * bank(p, 330.0, 0.018, 3.0));
+    float low = smoothstep(0.15, 1.0, qt_TexCoord0.y), k = amount * (0.7 + 0.3 * level) * (1.0 - 0.9 * wake().z);
+    float a = s.x * 0.22 * low * low * 1.6 * bank(plane(0.0), 620.0, 0.05, 1.0);
+    a = 1.0 - (1.0 - a) * (1.0 - s.y * 0.75 * low * bank(plane(1.0), 460.0, 0.032, 2.0));
+    a = 1.0 - (1.0 - a) * (1.0 - s.z * 0.85 * mix(0.35, 1.0, low) * bank(plane(2.0), 330.0, 0.018, 3.0));
     show(mix(vec3(0.9, 0.93, 0.97), tint.rgb, 0.18), a * k);
 }

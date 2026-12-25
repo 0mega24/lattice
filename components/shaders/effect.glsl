@@ -13,9 +13,22 @@ layout(std140, binding = 0) uniform buf {
     vec2 res;       // the screen in units of 1/1080 of its height
     vec4 tint;      // the accent
     vec4 crop;      // the screen inside the cuts
+    vec2 from;      // where the screen is on the desktop, in the same units
+    vec2 lean;      // how far what is nearest leans away from the pointer
+    float stirs;    // 1: the picture `trail` is there
 };
 layout(binding = 1) uniform sampler2D nearCut;
 layout(binding = 2) uniform sampler2D farCut;
+layout(binding = 3) uniform sampler2D trail;
+
+// What the pointer left there (components/Wake.qml): how far it pushes, how much mist it cleared, how much smoke.
+vec4 wake() {
+    return stirs * texture(trail, qt_TexCoord0);
+}
+// The place of this point in plane 0, 1 or 2, on the whole desktop: what is far leans less and is pushed less.
+vec2 plane(float n) {
+    return from + qt_TexCoord0 * res - lean * (1.4 - 0.55 * n) - wake().xy * (1.0 - 0.3 * n);
+}
 
 vec3 seen() {
     vec2 at = crop.xy + qt_TexCoord0 * crop.zw;

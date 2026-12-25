@@ -200,9 +200,13 @@ when the configuration is built:
 | `dockFrequent` | bool | `true` | Fill the dock with the apps you start most, after the pinned ones. Off: only pinned and running apps. |
 | `lyrics` | bool | `false` | Shows the current lyric line in the island. Sends the track name to lrclib.net. |
 | `wallpaperVideo` | `"plugged"`, `"always"`, `"off"` | `"plugged"` | When the video of a wallpaper plays. A video (mp4, webm, mkv, mov) in the wallpaper folder is a wallpaper by its first frame; one with the name of a picture plays over that picture. It has no sound and stops under windows, on the lock screen, while you are away and with Reduce motion. Needs Qt Multimedia and ffmpeg. |
-| `wallpaperEffect` | `"off"`, `"weather"`, `"rain"`, `"snow"`, `"mist"`, `"motes"`, `"aurora"` | `"off"` | Something that moves over the wallpaper, between its layers. Like the weather shows rain, snow or mist when it is so outside (needs a weather location). In the wallpaper picker, x sets it for one wallpaper. It stops under windows, on the lock screen, while you are away and with Reduce motion. |
+| `videoScreens` | `"main"`, `"all"`, `"others"` | `"all"` | Where a video wallpaper moves. Each display that shows it decodes it again. |
+| `wallpaperEffect` | `"off"`, `"weather"`, `"rain"`, `"snow"`, `"mist"`, `"smoke"`, `"motes"`, `"aurora"` | `"off"` | Something that moves over the wallpaper, between its layers. Like the weather shows rain, snow or mist when it is so outside (needs a weather location). Smoke rises only where you move the pointer and costs nothing while you do not. In the wallpaper picker, x sets it for one wallpaper. It stops under windows, on the lock screen, while you are away and with Reduce motion. |
 | `effectAmount` | 0.05 to 1 | `0.5` | How much rain, snow, mist or light there is. |
 | `effectLayer` | `"depth"`, `"front"`, `"subject"`, `"near"`, `"middle"`, `"far"` | `"depth"` | Where the effect is in the depth of the wallpaper. Through the picture spreads it out: some in front, some behind what is near, the rest behind what is far. |
+| `effectPointer` | bool | `true` | The pointer clears a way through mist, pushes snow and motes aside and stirs the rain. |
+| `effectScreens` | `"main"`, `"all"`, `"others"` | `"all"` | Where the effect shows. Over more than one display it is one weather: what leaves one comes in on the next. Displays with another picture have it in front only. |
+| `parallax` | 0 to 10 | `0` | How far widgets, the big clock, the graph and the effect lean away from the pointer, less the deeper they are in the picture. 0 turns it off. On battery it follows Effect on battery. |
 | `effectFollows` | `"music"`, `"load"`, `"nothing"` | `"music"` | What makes the effect stronger: the music that plays, how busy the CPU and GPUs are, or nothing. |
 | `effectRate` | 0 to 60 | `30` | How often the effect moves. More is smoother and costs more power. 0 turns it off. |
 | `effectRateBattery` | 0 to 60 | `0` | The same while a laptop runs on its battery. 0 turns the effect off there. |
@@ -229,10 +233,16 @@ when the configuration is built:
 | `songCover` | bool | `false` | Shows the album cover in the music widget. |
 | `songBars` | bool | `true` | Shows bars that move with the music in the music widget. |
 | `widgetGrid` | 1 to 48 | `12` | Grid step for moving widgets. |
-| `loadLayer` | `"off"`, `"behind"`, `"near"`, `"middle"`, `"far"`, `"front"` | `"off"` | Shows system load from the last 80 seconds as a line across the wallpaper on the main display. Behind the subject puts the filled area behind the subject and the line in front. |
+| `widgetDepth` | `"front"`, `"auto"`, `"seek"` | `"front"` | Where widgets are in the depth of the wallpaper, unless one has its own layer (Edit widgets, b). By place: behind the layer that covers a little of it there. Move to an edge: a widget also goes to the nearest place where a layer covers a little of it. |
+| `widgetCover` | 0.05 to 0.4 | `0.2` | How much of a widget the wallpaper may cover. A clock may lose more than this, a row of numbers less. |
+| `loadLayer` | `"off"`, `"depth"`, `"behind"`, `"near"`, `"middle"`, `"far"`, `"front"` | `"off"` | Shows system load from the last 80 seconds as a line across the wallpaper. Behind the subject puts the filled area behind the subject and the line in front. One layer each shows three landscapes: CPU behind what is near in the picture, GPU behind the middle and memory behind what is far. |
 | `loadSource` | `"busiest"`, `"processor"` | `"busiest"` | What the graph tracks: the busiest of the CPU and GPUs at each moment, or only the CPU. |
+| `loadShape` | `"line"`, `"bars"` | `"line"` | A rounded landscape, or a bar for each reading. |
+| `loadScreens` | `"main"`, `"all"`, `"others"`, `"across"` | `"main"` | Where the graph shows. One across all goes from the left edge of the desktop to the right one. |
+| `loadGlide` | bool | `true` | A new reading slides in instead of jumping. Rests on battery when Effect on battery is 0. |
+| `loadNames` | bool | `true` | CPU, GPU and Memory at the start of their landscapes. |
 | `loadHeight` | 0.05 to 1 | `0.35` | Height of the graph at 100 %, relative to the screen. |
-| `loadBase` | 0 to 0.9 | `0.3` | Height of the graph's 0 % line above the bottom of the screen. |
+| `loadBase` | 0 to 0.9 | `0.3` | Height of the graph's 0 % line above the bottom of the screen. With one layer each, a landscape starts at the edge of its own layer instead. |
 | `loadOpacity` | 0 to 1 | `0.5` | Opacity of the area under the line. 0 shows only the line. |
 | `loadStroke` | 0 to 8 | `2` | Thickness of the graph line. 0 shows only the area. |
 | `rowHeight` | 24 to 52 | `30` | Row height in all panels. Lower is more compact. |

@@ -12,9 +12,8 @@ float lights(vec2 p, float cell, float size, float seed, float part) {
     return step(fract(r * 5.3 + q), part) * glow * (smoothstep(1.0, 0.4, d) + 0.45 * exp(-d * 0.55) * smoothstep(cell * 0.28 / size, 0.0, d));
 }
 void main() {
-    vec2 p = qt_TexCoord0 * res;
     vec3 s = seen();
     float part = amount * 0.8;
-    float a = s.x * 0.7 * lights(p, 300.0, 7.0, 1.0, part) + s.y * 0.8 * lights(p + 90.0, 170.0, 4.6, 2.0, part) + s.z * 0.7 * lights(p + 30.0, 96.0, 2.8, 3.0, part);
+    float a = s.x * 0.7 * lights(plane(0.0), 300.0, 7.0, 1.0, part) + s.y * 0.8 * lights(plane(1.0) + 90.0, 170.0, 4.6, 2.0, part) + s.z * 0.7 * lights(plane(2.0) + 30.0, 96.0, 2.8, 3.0, part);
     show(mix(tint.rgb, vec3(1.0), 0.3), a * (0.65 + 0.6 * level));
 }

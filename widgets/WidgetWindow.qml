@@ -30,7 +30,10 @@ PanelWindow {
     readonly property int pad: entry ? Widgets.pad(entry) : 0
     readonly property bool idle: !(body.item?.ready ?? false)
     // The layer of the picture that it is behind, where this picture has it.
-    readonly property string by: primary && DeepClock.cuts[entry?.layer] ? DeepClock.mapOf(entry.layer) : ""
+    readonly property string layered: DeepClock.cuts[Widgets.depths[modelData]] ? Widgets.depths[modelData] : ""
+    readonly property string by: layered ? DeepClock.mapOf(layered) : ""
+    // It leans away from the pointer, less the deeper it is. A card stands still.
+    readonly property real lean: plain && !Widgets.editing ? Stage.weight(layered) : 0
     onIdleChanged: Widgets.rest(modelData, idle)
     // Under something that is open: out, so no half of it sticks out.
     readonly property bool under: home !== null && !Widgets.editing && Cover.hides(home.name, Widgets.content(modelData))
@@ -87,8 +90,8 @@ PanelWindow {
             anchors.fill: parent
             Loader {
                 id: body
-                x: win.pad
-                y: win.pad
+                x: win.pad + Stage.lean.x * win.lean
+                y: win.pad + Stage.lean.y * win.lean
                 layer.enabled: win.plain
                 layer.effect: MultiEffect {
                     shadowEnabled: true
