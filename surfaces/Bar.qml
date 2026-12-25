@@ -74,12 +74,14 @@ Item {
         if (own)
             return {
                 x: right.x + statusItem.parent.x + own.x,
-                w: own.w
+                w: own.w,
+                at: own.at
             };
         const at = (set.right ?? []).indexOf(name), item = at < 0 || rightOnes.made < 0 ? null : rightOnes.itemAt(at);
         return item?.visible ? {
             x: right.x + item.x,
-            w: item.width
+            w: item.width,
+            at: item.item?.wideBefore ?? 0
         } : undefined;
     }
 
@@ -277,7 +279,7 @@ Item {
         id: clockC
         BarPiece {
             band: root.band
-            implicitWidth: time.implicitWidth + 28
+            content: time.implicitWidth
             Label {
                 id: time
                 anchors.centerIn: parent
@@ -309,8 +311,6 @@ Item {
                         active: s.active,
                         use: s.use
                     }))
-            // As far as the island, less what else is on the left.
-            room: root.roomFor("workspaces")
             Component.onCompleted: root.spacesItem = spaces
             // The current one opens into the overview.
             onPicked: i => i === active ? ShellState.toggleOverview(root.screen) : Spaces.go(root.output, all[i].name)
@@ -340,12 +340,12 @@ Item {
         BarPiece {
             id: mark
             band: root.band
-            implicitWidth: implicitHeight
+            content: Theme.barIcon
             over: markMouse.containsMouse
             ArtixMark {
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: mark.nudge
-                size: 16
+                size: Theme.barIcon
                 color: Colors.glassBright
             }
             BarHand {
@@ -360,13 +360,13 @@ Item {
         BarPiece {
             band: root.band
             shown: Recorder.recording
-            implicitWidth: recRow.implicitWidth + 20
+            content: recRow.implicitWidth
             fill: Colors.alpha(Colors.red, 0.16)
             RowLayout {
                 id: recRow
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: parent.nudge
-                spacing: 6
+                spacing: Theme.barSpace
                 Rectangle {
                     implicitWidth: 8
                     implicitHeight: 8
@@ -405,23 +405,23 @@ Item {
             id: tray
             band: root.band
             shown: SystemTray.items.values.length > 0
-            implicitWidth: trayRow.implicitWidth + 2 * Config.barPad + 2
+            content: trayRow.implicitWidth
             Row {
                 id: trayRow
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: parent.nudge
-                spacing: 12
+                spacing: 2 * Theme.barSpace
                 Repeater {
                     model: SystemTray.items
                     Item {
                         id: trayItem
                         required property var modelData
-                        width: 18
+                        width: Theme.barIcon
                         height: tray.height
                         AppIcon {
                             anchors.centerIn: parent
                             source: Spaces.themed(trayItem.modelData.icon)
-                            size: 18
+                            size: Theme.barIcon
                         }
                         BarHand {
                             beside: trayRow.spacing / 2
@@ -454,7 +454,7 @@ Item {
             Component.onCompleted: root.statusItem = status
             spacing: Theme.barInset
             readonly property var names: Config.barStatus.filter(n => Switches.all[n]?.sheet && (Switches.all[n].there ?? true))
-            // {x, w} of each, for the ribbon.
+            // {x, w, at} of each, for the ribbon; `at` is where its icon begins.
             readonly property var places: {
                 const found = {};
                 for (let i = 0; i < slices.count; i++) {
@@ -462,7 +462,8 @@ Item {
                     if (s)
                         found[s.name] = {
                             x: s.x,
-                            w: s.width
+                            w: s.width,
+                            at: s.wideBefore
                         };
                 }
                 return found;
@@ -496,15 +497,15 @@ Item {
             shown: Weather.ready
             // The dashboard has a piece for it.
             opacity: root.told("weather")
-            implicitWidth: weatherRow.implicitWidth + 20
+            content: weatherRow.implicitWidth
             RowLayout {
                 id: weatherRow
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: parent.nudge
-                spacing: 6
+                spacing: Theme.barSpace
                 Icon {
                     name: Weather.icon
-                    size: 16
+                    size: Theme.barIcon
                     color: Colors.glassBright
                 }
                 Label {
@@ -527,23 +528,23 @@ Item {
         BarPiece {
             band: root.band
             shown: Privacy.active
-            implicitWidth: privacyRow.implicitWidth + 20
+            content: privacyRow.implicitWidth
             fill: Colors.alpha(Colors.yellow, 0.16)
             RowLayout {
                 id: privacyRow
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: parent.nudge
-                spacing: 8
+                spacing: 2 * Theme.barSpace
                 Icon {
                     visible: Privacy.mic
                     name: "mic"
-                    size: 16
+                    size: Theme.barIcon
                     color: Colors.yellow
                 }
                 Icon {
                     visible: Privacy.camera
                     name: "camera"
-                    size: 16
+                    size: Theme.barIcon
                     color: Colors.yellow
                 }
             }
@@ -561,7 +562,7 @@ Item {
             readonly property bool watched: Config.showBusy
             readonly property var parts: watched ? SystemStats.attention.slice(0, 2) : []
             shown: numbers || parts.length > 0
-            implicitWidth: statsRow.implicitWidth + 20
+            content: statsRow.implicitWidth
             over: statsMouse.containsMouse
             // Readings run only for what shows: every 2 s for the numbers, every 10 s to watch.
             property int asUser: 0
@@ -580,11 +581,11 @@ Item {
                 id: statsRow
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: parent.nudge
-                spacing: 6
+                spacing: Theme.barSpace
                 Icon {
                     visible: stats.numbers
                     name: "cpu"
-                    size: 16
+                    size: Theme.barIcon
                     color: Colors.glassBright
                 }
                 Label {
@@ -594,9 +595,9 @@ Item {
                 }
                 Icon {
                     visible: stats.numbers
-                    Layout.leftMargin: 6 // sets the pair apart from the CPU value
+                    Layout.leftMargin: Theme.barSpace // sets the pair apart from the CPU value
                     name: "memory-stick"
-                    size: 16
+                    size: Theme.barIcon
                     color: Colors.glassBright
                 }
                 Label {
@@ -615,8 +616,8 @@ Item {
                             value: "",
                             level: 0
                         }
-                        Layout.leftMargin: index > 0 || stats.numbers ? 8 : 0
-                        spacing: 6
+                        Layout.leftMargin: index > 0 || stats.numbers ? Theme.barSpace : 0
+                        spacing: Theme.barSpace
                         Label {
                             text: Theme.clip(part.info.name)
                             color: Colors.glassDim

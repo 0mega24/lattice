@@ -19,13 +19,13 @@ BarPiece {
     // The island says it now, larger.
     readonly property bool told: bar.island.sign === what.icon
     readonly property color tone: what.tone ?? Colors.ink
-    implicitWidth: line.width + wideBefore + wideAfter
+    content: line.width
     Row {
         id: line
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: root.nudge
         height: parent.height
-        spacing: 6
+        spacing: Theme.barSpace
         opacity: root.told ? 0 : 1
         Behavior on opacity {
             Anim {
@@ -33,12 +33,12 @@ BarPiece {
             }
         }
         Item {
-            width: 17
+            width: Theme.barIcon
             height: parent.height
             Icon {
                 anchors.centerIn: parent
                 name: root.what.icon
-                size: 17
+                size: Theme.barIcon
                 color: root.tone
             }
         }
@@ -48,9 +48,6 @@ BarPiece {
             opacity: root.chosen && root.name === "levels" ? 0 : 1
             height: parent.height
             text: root.what.figure ?? ""
-            // Two digits at least: the others do not move when it changes.
-            reserve: /^\d$/.test(text) ? "00" : text
-            horizontalAlignment: Text.AlignLeft
             font.pixelSize: Theme.textBar
             color: root.tone
         }
@@ -59,6 +56,7 @@ BarPiece {
             visible: !!root.what.more
             opacity: root.bar.island.sign === root.what.more?.[0] ? 0 : 1
             name: root.what.more?.[0] ?? ""
+            size: Theme.barIcon
             color: root.what.more?.[1] ?? Colors.ink
         }
     }

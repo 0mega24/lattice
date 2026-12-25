@@ -133,7 +133,7 @@ when the configuration is built:
 | `barGap` | 0 to 24 | `4` | Space around the bar and between its groups. |
 | `barCut` | 0 to 14 | `5` | How round the corners are where two bar segments meet. Small values keep the gap even. The outer ends use the tile corner radius. |
 | `barText` | 10 to 24 | `15` | Text size for the whole bar. The island has its own text size. |
-| `barPad` | 4 to 24 | `8` | Space on each side of a status icon and its value in the bar. |
+| `barPad` | 4 to 24 | `10` | Space at both ends of each part of the bar. The gaps inside a part follow it. |
 | `windowGap` | 0 to 24 | `4` | Shale's outer window gap (outer_gap in its config), so the full-width bar covers it. |
 | `barTitle` | 0.05 to 0.5 | `0.14` | Largest share of the screen width the window title uses. |
 | `islandClock` | 10 to 28 | `16` | Size of the time in the island, and of slider values. |
@@ -302,4 +302,4 @@ when the configuration is built:
 | `barBlocks` | list | `[["workspaces"],["switches","network","bluetooth"],["levels","battery"],["notifications","authix","power"]]` | Which parts of the bar share one block when they stand next to each other. Each inner list is a block. Names: workspaces, and those of the right side and the status icons. An empty list gives every icon a piece of its own. |
 | `workRepos` | list | `[]` | Repos whose bd ready list the dashboard's Work tab shows. |
 | `bar` | object | `{"left":["mark","workspaces","window"],"center":["island"],"right":["privacy","stats","recording","tray","status","notifications","authix","power"]}` | Bar modules per group, in order. Unknown names are skipped; plugin:<name> loads plugins/<name>/Bar.qml. The bar of the main display. Edit in settings › bar. |
-| `barScreens` | object | `{"side":{"left":["mark","workspaces"],"center":["clock"],"right":[]}}` | The bar of the other displays: left, center and right as in bar, for one display by the name of its output (DP-2, HDMI-A-1), or as side for all that have no bar of their own. A module that a display does not have still opens there, from the right edge. |
+| `barScreens` | object | `{"side":{"left":[],"center":["workspaces"],"right":[]}}` | The bar of the other displays: left, center and right as in bar, for one display by the name of its output (DP-2, HDMI-A-1), or as side for all that have no bar of their own. A module that a display does not have still opens there, from the right edge. |

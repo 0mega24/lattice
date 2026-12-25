@@ -122,14 +122,14 @@ Lean {
         id: sign
         width: 20
         height: 20
-        x: root.mix(root.slot.w > 2 * Theme.barGroup || root.what.figure !== undefined ? Config.barPad : (root.slot.w - width) / 2, 26 + root.headX)
+        x: root.mix((root.slot.at ?? 0) + (Theme.barIcon - width) / 2, 26 + root.headX)
         y: root.mix((Theme.barGroup - height) / 2, root.headY + (root.headTall - height) / 2)
         opacity: root.bare ? 1 - root.wideOpen : root.hangs && !ShellState.altHeld ? 0 : 1
         Icon {
             anchors.centerIn: parent
             visible: !(key.visible)
             name: root.plain ? "bell" : root.what.icon
-            size: root.mix(17, 21)
+            size: root.mix(Theme.barIcon, 21)
             color: root.t > 0.5 && !root.what.tone ? Colors.glassBright : root.what.tone ?? Colors.ink
         }
         Label {
@@ -174,7 +174,7 @@ Lean {
     Label {
         id: figure
         readonly property bool shows: root.what.figure !== undefined && root.what.figure !== ""
-        x: root.mix(Config.barPad + 23, root.width - 22 + root.headX - (shows ? implicitWidth : flip.visible ? flip.width : 0))
+        x: root.mix((root.slot.at ?? 0) + Theme.barIcon + Theme.barSpace, root.width - 22 + root.headX - (shows ? implicitWidth : flip.visible ? flip.width : 0))
         y: root.mix((Theme.barGroup - height) / 2, root.headY + (root.headTall - height) / 2)
         height: 22
         opacity: root.bare ? 1 - root.wideOpen : root.hangs ? 0 : 1

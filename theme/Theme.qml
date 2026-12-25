@@ -36,6 +36,11 @@ Singleton {
     readonly property int gap: 8
 
     readonly property int textBar: Math.round(Config.barText * Config.textScale)
+    // The room in a piece of the bar: barPad at both of its ends, barSpace between an icon and its value, twice that between two
+    // things that share the piece. An icon has one size. All of it grows with the text.
+    readonly property int barPad: Math.round(Config.barPad * Config.textScale)
+    readonly property int barSpace: Math.round(barPad * 0.6)
+    readonly property int barIcon: Math.round(16 * Config.textScale)
     readonly property int textBody: Math.round(14 * Config.textScale)
     readonly property int textLarge: Math.round(16 * Config.textScale)
 

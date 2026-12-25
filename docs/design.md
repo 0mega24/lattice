@@ -69,6 +69,9 @@ A new part has to pass all of them.
 - **The slant is a cut.** It stands only between two neighbors. A line of slices runs off the edge of the screen, as the launcher and the
   picker do; where it cannot, the side that faces nothing is straight. A slanted side with nothing beside it looks out of place.
 - **Bar.** One line of slices of glass (`BarPiece`) with the corners and the text size of the island. The outer slices run off the screen.
+  Every slice has the same room at both ends (`barPad`), 0.6 of that between an icon and its value and around what is chosen in a block, twice
+  that between two things in one slice (`Theme.barSpace`); the gap to the edge of the screen counts. A slice gives its `content`, never a width.
+  The other displays show their workspaces in the middle and nothing else (`barScreens`).
   What is active has the chosen ground, never a block of the bare accent. The slices of the status icons are always there, one each.
 - **Workspaces and gaps in the bar.** A workspace is only its number: faint when empty, bright with windows, on the
   chosen ground while it shows. No icons, no title in there; the title is a piece of its own (`window` in `bar`). A gap has one width from top
