@@ -46,34 +46,11 @@ shaders: $(FRAG:=.qsb) ## Compile changed .frag files to the .qsb Qt loads
 %.frag.qsb: %.frag
 	$(QSB) --glsl "100 es,120,150" --hlsl 50 --msl 12 -o $@ $<
 
-test: helper ## Run the unit tests (pure logic only)
-	@node tests/icons.mjs
-	node tests/frame.mjs
-	node tests/band.mjs
-	node tests/place.mjs
-	node tests/select.mjs
-	node tests/latticectl.mjs
-	node tests/span.mjs
-	node tests/style.mjs
-	node tests/shaders.mjs
-	node tests/config.mjs
-	node tests/messages.mjs
-	node tests/shale.mjs
-	node tests/labels.mjs
-	node tests/toml.mjs
-	node tests/keynames.mjs
-	node tests/soundnames.mjs
-	node tests/geo.mjs
-	node tests/apart.mjs
-	node tests/remind.mjs
-	node tests/ical.mjs
-	node tests/lang.mjs
-	node tests/setup.mjs
-	node tests/pam.mjs
+test: helper ## Run the tests, all at the same time
+	@printf '%s\n' tests/*.mjs | xargs -P "$$(nproc)" -n 1 node
 
-lint: ## Parse every QML, shell and Python file, run qmllint, lint helper/; fail on a stale .qsb
+lint: ## Run qmllint, parse every shell and Python file, lint helper/; fail on a stale .qsb
 	@$(MAKE) -s -q shaders || { echo "stale shader: run make shaders"; exit 1; }
-	for f in $(QML); do $(QMLFORMAT) "$$f" >/dev/null || { echo "parse error: $$f"; exit 1; }; done
 	python3 scripts/qml-lint
 	for f in $(SH); do sh -n "$$f"; done
 	python3 -m py_compile $(PY)
@@ -82,12 +59,13 @@ lint: ## Parse every QML, shell and Python file, run qmllint, lint helper/; fail
 fmt: ## Format QML in place
 	$(QMLFORMAT) -i $(QML)
 
-fmt-check: ## Fail when a QML file is not formatted
-	@bad=0; for f in $(QML); do $(QMLFORMAT) "$$f" | cmp -s - "$$f" || { echo "unformatted: $$f"; bad=1; }; done; exit $$bad
+fmt-check: ## Fail when a QML file does not parse or is not formatted
+	@printf '%s\n' $(QML) | xargs -P "$$(nproc)" -I{} sh -c '$(QMLFORMAT) "$$1" | cmp -s - "$$1" || { echo "unformatted: $$1"; exit 1; }' _ {}
 
 quick: fmt-check lint ## Fast checks
 
-check: fmt-check lint test ## Merge gate
+check: ## Merge gate: all of them at the same time
+	@$(MAKE) -s -j --output-sync=target fmt-check lint test
 
 run: ## Run Lattice in the foreground
 	scripts/qs -p "$(CURDIR)"
