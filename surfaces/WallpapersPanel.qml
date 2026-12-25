@@ -70,7 +70,7 @@ Item {
         return path.split("/").pop();
     }
     function title(path) {
-        const words = name(path).replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
+        const words = name(path).replace(/(\.(mp4|webm|mkv|mov))?\.[^.]+$/i, "").replace(/[-_]+/g, " ");
         return words.charAt(0).toUpperCase() + words.slice(1);
     }
 
@@ -327,12 +327,22 @@ Item {
     FolderListModel {
         id: files
         folder: "file://" + Config.wallpaperDirectory
-        nameFilters: ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.avif"]
+        nameFilters: ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.avif"].concat(Wallpapers.videoKinds.map(k => "*." + k))
         caseSensitive: false
         showDirs: false
         sortField: FolderListModel.Name
         onCountChanged: Qt.callLater(root.list)
         onStatusChanged: Qt.callLater(root.list)
+    }
+    property var videos: []
+    Connections {
+        target: Wallpapers
+        function onMadeChanged() {
+            root.list();
+        }
+    }
+    function moving(path) {
+        return Wallpapers.videosFor(path).some(v => videos.includes(v)) || path.startsWith(Wallpapers.stills);
     }
     function list() {
         if (files.status !== FolderListModel.Ready)
@@ -340,6 +350,13 @@ Item {
         const next = [];
         for (let i = 0; i < files.count; i++)
             next.push(files.get(i, "filePath"));
+        // A video is listed by its picture: the one beside it, or its first frame.
+        const stem = p => p.replace(/\.[^./]+$/, ""), pictures = next.filter(p => !Wallpapers.isVideo(p)), stems = pictures.map(stem);
+        videos = next.filter(p => Wallpapers.isVideo(p));
+        const lone = videos.filter(v => !stems.includes(stem(v)));
+        Wallpapers.makeStills(lone);
+        next.splice(0, next.length, ...pictures.concat(Wallpapers.made.filter(v => lone.includes(v)).map(Wallpapers.stillOf)));
+        next.sort((a, b) => name(a).localeCompare(name(b)));
         const first = !paths.includes(selected);
         if (first && next.includes(Config.wallpaper))
             selected = Config.wallpaper;
@@ -351,7 +368,7 @@ Item {
     }
     Child {
         id: thumbs
-        run: [Config.ctl, "run", "thumbs", Wallpapers.thumbDir, Config.wallpaperDirectory]
+        run: [Config.ctl, "run", "thumbs", Wallpapers.thumbDir, Config.wallpaperDirectory, Wallpapers.stills]
         // Lines that come together are taken together.
         property var fresh: ({})
         function take() {
@@ -802,7 +819,7 @@ Item {
                         model: [!root.selected ? "" : Tr.t("count.of", {
                                 n: root.places[root.selected] + 1,
                                 all: root.order.length
-                            }) + (root.family < 0 ? "" : " " + Tr.t("wallpaper.family." + Picture.families[root.family][0])), root.info ? `${root.info.w} × ${root.info.h}` : "", !root.selected ? "" : root.ownShader ? Tr.t("wallpaper.how." + root.ownShader) : Tr.t("wallpaper.usual"), root.ownEffect ? Tr.t("wallpaper.moves." + root.ownEffect) : "", root.inUse ? Tr.t("state.inUse") : ""]
+                            }) + (root.family < 0 ? "" : " " + Tr.t("wallpaper.family." + Picture.families[root.family][0])), root.info ? `${root.info.w} × ${root.info.h}` : "", root.moving(root.selected) ? Tr.t("wallpaper.video") : "", !root.selected ? "" : root.ownShader ? Tr.t("wallpaper.how." + root.ownShader) : Tr.t("wallpaper.usual"), root.ownEffect ? Tr.t("wallpaper.moves." + root.ownEffect) : "", root.inUse ? Tr.t("state.inUse") : ""]
                         Label {
                             required property int index
                             required property string modelData

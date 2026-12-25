@@ -1,4 +1,4 @@
-# The shell in share/lattice, and bin/latticectl with the tools of data/tools.json and the Qt image plugins.
+# The shell in share/lattice, and bin/latticectl with the tools of data/tools.json and the Qt image and video plugins.
 {
   lib,
   pkgs,
@@ -15,6 +15,7 @@ let
     ps.opencv4
     ps.numpy
     ps.pillow
+    ps.scipy
   ]);
   tools = builtins.filter (t: t.nix != null) (
     builtins.fromJSON (builtins.readFile ../data/tools.json)
@@ -39,7 +40,13 @@ stdenvNoCC.mkDerivation {
     makeWrapper $out/share/lattice/bin/latticectl $out/bin/latticectl \
       --set WALLMAP_PYTHON ${wallmapPython}/bin/python3 \
       --prefix PATH : ${lib.makeBinPath runtime} \
-      --prefix QT_PLUGIN_PATH : ${pkgs.qt6.qtimageformats}/${pkgs.qt6.qtbase.qtPluginPrefix}
+      --prefix QT_PLUGIN_PATH : ${
+        lib.makeSearchPath pkgs.qt6.qtbase.qtPluginPrefix [
+          pkgs.qt6.qtimageformats
+          pkgs.qt6.qtmultimedia
+        ]
+      } \
+      --prefix QML2_IMPORT_PATH : ${pkgs.qt6.qtmultimedia}/${pkgs.qt6.qtbase.qtQmlPrefix}
     runHook postInstall
   '';
 

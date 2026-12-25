@@ -56,7 +56,7 @@ Variants {
         readonly property bool primary: screen !== null && Shale.isPrimary(output)
         readonly property bool side: Wallpapers.multi && !primary
         readonly property string source: {
-            const path = side ? Wallpapers.sidePicture(output) : Config.ready ? Config.wallpaper : "";
+            const path = side ? Wallpapers.sidePicture(output) : Config.ready ? Wallpapers.path : "";
             return path ? "file://" + path : "";
         }
         // The primary's picture at rest, for the side screens that wait for its change.
@@ -360,11 +360,43 @@ Variants {
             }
             fragmentShader: Qt.resolvedUrl("shaders/span.frag.qsb")
         }
+        // The picture stands still: what moves over it can show.
+        readonly property bool calm: ripple.visible && !sweep.running && !joined && !Wallpapers.changing
+        readonly property bool seen: !Shale.away && !Shale.session.locked && !Shale.coveredOn(output)
+        // The program of its own that plays videos is not always installed: then the picture stays.
+        Loader {
+            id: video
+            anchors.fill: parent
+            readonly property string file: Wallpapers.videoOn && win.fileOf(win.front.source) === Wallpapers.shown ? Wallpapers.video : ""
+            onFileChanged: file ? setSource("WallpaperVideo.qml", {
+                file: file
+            }) : source = ""
+            onStatusChanged: if (status === Loader.Error)
+                console.warn("wallpaper video: Qt Multimedia is not installed, so the picture stays still")
+            Binding {
+                target: video.item
+                when: video.item !== null
+                property: "part"
+                value: Frame.crop(win.front.implicitWidth, win.front.implicitHeight, win.width, win.height, Wallpapers.viewFor(Wallpapers.shown))
+            }
+            Binding {
+                target: video.item
+                when: video.item !== null
+                property: "calm"
+                value: win.calm
+            }
+            Binding {
+                target: video.item
+                when: video.item !== null
+                property: "moves"
+                value: win.seen
+            }
+        }
         WallpaperEffect {
             anchors.fill: parent
-            output: win.output
             picture: win.fileOf(win.front.source)
-            calm: ripple.visible && !sweep.running && !win.joined && !Wallpapers.changing
+            calm: win.calm
+            seen: win.seen
         }
         // Frame times of each transition, in the log: a change that stutters is
         // worse than none, so it is measured on the real screen.

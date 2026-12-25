@@ -199,6 +199,7 @@ when the configuration is built:
 | `dockApps` | 3 to 16 | `8` | How many of your most used apps the dock shows. |
 | `dockFrequent` | bool | `true` | Fill the dock with the apps you start most, after the pinned ones. Off: only pinned and running apps. |
 | `lyrics` | bool | `false` | Shows the current lyric line in the island. Sends the track name to lrclib.net. |
+| `wallpaperVideo` | `"plugged"`, `"always"`, `"off"` | `"plugged"` | When the video of a wallpaper plays. A video (mp4, webm, mkv, mov) in the wallpaper folder is a wallpaper by its first frame; one with the name of a picture plays over that picture. It has no sound and stops under windows, on the lock screen, while you are away and with Reduce motion. Needs Qt Multimedia and ffmpeg. |
 | `wallpaperEffect` | `"off"`, `"weather"`, `"rain"`, `"snow"`, `"mist"`, `"motes"`, `"aurora"` | `"off"` | Something that moves over the wallpaper, between its layers. Like the weather shows rain, snow or mist when it is so outside (needs a weather location). In the wallpaper picker, x sets it for one wallpaper. It stops under windows, on the lock screen, while you are away and with Reduce motion. |
 | `effectAmount` | 0.05 to 1 | `0.5` | How much rain, snow, mist or light there is. |
 | `effectLayer` | `"depth"`, `"front"`, `"subject"`, `"near"`, `"middle"`, `"far"` | `"depth"` | Where the effect is in the depth of the wallpaper. Through the picture spreads it out: some in front, some behind what is near, the rest behind what is far. |

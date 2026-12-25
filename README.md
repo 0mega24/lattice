@@ -100,7 +100,7 @@ nixpkgs has; `latticectl doctor` lists what is missing on your machine.
 | `cliphist` | cliphist | clipboard history in the launcher (# mode); needs `wl-paste --watch cliphist store` running |
 | `fc-list` | fontconfig | leaves out the symbols that no font can draw (: mode of the launcher) |
 | `wf-recorder` | wf-recorder | screen recording |
-| `ffmpeg` | ffmpeg | recording and screenshot conversion |
+| `ffmpeg` | ffmpeg | recording and screenshot conversion, video wallpapers |
 | `wlsunset` | wlsunset | night light |
 | `wlopm` | wlopm | turn screens off |
 | `wtype` | wtype | on-screen keyboard, launcher typing |
@@ -123,6 +123,9 @@ nixpkgs has; `latticectl doctor` lists what is missing on your machine.
 <!-- /tools -->
 
 </details>
+
+Video wallpapers also need the QML module of Qt Multimedia (`qt6-multimedia` and `qt6-multimedia-ffmpeg` on Arch), and to be light a
+VA-API driver for your graphics (`intel-media-driver` on Intel): without one the processor decodes the video.
 
 Services that it uses when they run: PipeWire, NetworkManager, BlueZ, UPower, power-profiles-daemon, logind (or elogind), polkit.
 

@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.UPower
 import qs.config
 import qs.theme
 import "../components/picture.js" as Picture
@@ -9,7 +10,87 @@ import "../components/span.js" as Span
 
 Singleton {
     id: root
-    readonly property string path: Config.wallpaper
+    readonly property string path: clip ? "" : Config.wallpaper
+
+    // A video is a wallpaper by its first frame: everything else (colors, layers, transitions, the lock) works with that picture, and
+    // components/WallpaperVideo.qml plays over it. The video of a picture is the one beside it with the same name (city.jpg, city.mp4).
+    // One without a picture gets it in `stills`: clip.mp4.png, next to a link clip.mp4 to the video.
+    readonly property string stills: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/lattice/stills/"
+    readonly property var videoKinds: ["mp4", "webm", "mkv", "mov"]
+    function isVideo(path) {
+        return videoKinds.includes(path.split(".").pop().toLowerCase());
+    }
+    function stillOf(video) {
+        return stills + video.split("/").pop() + ".png";
+    }
+    // The setting names a video: its picture takes its place there.
+    readonly property string clip: Config.ready && isVideo(Config.wallpaper) ? Config.wallpaper : ""
+    onClipChanged: useStill()
+    function useStill() {
+        if (clip && made.includes(clip))
+            Config.wallpaper = stillOf(clip);
+        else if (clip)
+            makeStills([clip]);
+    }
+    // The videos whose picture is there, and all that were asked for: one that cannot be read is not tried again.
+    property var made: []
+    property var tried: []
+    property var stillQueue: []
+    function makeStills(videos) {
+        const fresh = videos.filter(v => !tried.includes(v));
+        tried = tried.concat(fresh);
+        stillQueue = stillQueue.concat(fresh);
+        if (!stiller.running && stillQueue.length) {
+            stiller.asked = stillQueue;
+            stillQueue = [];
+            stiller.running = true;
+        }
+    }
+    Process {
+        id: stiller
+        property var asked: []
+        // A video without a color matrix in it has the usual one of its size, as players take it.
+        command: ["sh", "-c", `mkdir -p "$1" && cd "$1" && shift || exit 1
+            for v; do
+                n=\${v##*/}
+                [ -e "$n.png" ] && [ "$(readlink "$n")" = "$v" ] && echo "$v" && continue
+                case $(ffprobe -v error -select_streams v:0 -show_entries stream=height,color_space -of csv=p=0 "$v") in
+                    *bt*|*smpte*) m=auto ;; [1-6]??,*|??,*) m=bt601 ;; *) m=bt709 ;;
+                esac
+                nice ffmpeg -nostdin -v error -y -i "$v" -frames:v 1 -vf "scale=in_color_matrix=$m" "$n.part.png" && mv "$n.part.png" "$n.png" && ln -sfn "$v" "$n" && echo "$v"
+            done`, "sh", root.stills].concat(asked)
+        stderr: StdioCollector {
+            onStreamFinished: if (text)
+                console.warn("wallpaper video:", text)
+        }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.made = root.made.concat(text.split("\n").filter(v => v));
+                root.useStill();
+            }
+        }
+        onExited: Qt.callLater(root.makeStills, [])
+    }
+    // The video of the picture at rest, or "".
+    property string video: ""
+    readonly property bool videoOn: video !== "" && !Motion.reduced && (Config.wallpaperVideo === "always" || Config.wallpaperVideo === "plugged" && !UPower.onBattery)
+    onShownChanged: {
+        video = "";
+        finder.running = false;
+        // Here and not bound: a binding can come after this start.
+        finder.command = ["sh", "-c", 'for f; do [ -f "$f" ] && { echo "$f"; break; }; done', "sh"].concat(videosFor(shown));
+        finder.running = shown !== "";
+    }
+    Process {
+        id: finder
+        stdout: StdioCollector {
+            onStreamFinished: root.video = text.trim()
+        }
+    }
+    function videosFor(picture) {
+        const stem = picture.replace(/\.[^./]+$/, "");
+        return (isVideo(stem) ? [stem] : []).concat(videoKinds.map(k => stem + "." + k));
+    }
     // A transition for the next change only (IPC `wallpaper PATH SHADER`).
     property string once: ""
     // The saved frame of a wallpaper, by full path or file name, or null for a centered crop.

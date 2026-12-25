@@ -10,10 +10,10 @@ import "frame.js" as Frame
 // it, again. It stands still while nobody sees it, and it is gone on battery unless Config.effectRateBattery says otherwise.
 Item {
     id: root
-    property string output: ""
-    // The picture under it, and whether that is at rest.
+    // The picture under it, whether that is at rest, and whether somebody sees it.
     property string picture: ""
     property bool calm: true
+    property bool seen: true
 
     readonly property var own: Config.wallpaperEffects[picture.split("/").pop()] ?? {}
     readonly property string asked: own.effect ?? Config.wallpaperEffect
@@ -28,7 +28,7 @@ Item {
     readonly property string depth: own.layer ?? Config.effectLayer
     readonly property int rate: Motion.reduced ? 0 : UPower.onBattery ? Config.effectRateBattery : Config.effectRate
     readonly property bool on: ["rain", "snow", "mist", "motes", "aurora"].includes(effect) && rate > 0 && calm
-    readonly property bool moves: visible && !Shale.away && !Shale.session.locked && !Shale.coveredOn(output)
+    readonly property bool moves: visible && seen
     readonly property bool music: moves && Config.effectFollows === "music"
 
     // What covers the planes: with "depth" two different layers of the picture, else the same one.

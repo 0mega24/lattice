@@ -168,6 +168,7 @@ Singleton {
     property var shortcuts
     property int shortcutSize
     property int shortcutColumns
+    property string wallpaperVideo
     property string wallpaperEffect
     property var wallpaperEffects
     property real effectAmount
