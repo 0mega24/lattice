@@ -52,7 +52,7 @@ stdenvNoCC.mkDerivation {
 
   meta = {
     description = "Quickshell desktop shell for the Shale compositor";
-    license = lib.licenses.mit; # capture/ is MIT too, under its own notice (capture/LICENSE)
+    license = lib.licenses.mit; # what is from others has its notice in capture/LICENSE, fonts/ and licenses/
     platforms = lib.platforms.linux;
     mainProgram = "latticectl";
   };

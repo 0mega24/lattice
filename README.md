@@ -285,10 +285,14 @@ How the programs fit together: [docs/architecture.md](docs/architecture.md). Bef
 ## Credits
 
 - The screenshot tool started as [HyprQuickFrame](https://github.com/Ronin-CK/HyprQuickFrame) (MIT, [capture/LICENSE](capture/LICENSE)).
-- Icons: [Lucide](https://lucide.dev) (ISC). Fonts: [Geist](https://vercel.com/font) and [0xProto](https://github.com/0xType/0xProto)
+- Icons: [Lucide](https://lucide.dev) (ISC, some from Feather, MIT; [licenses/lucide.txt](licenses/lucide.txt)). Fonts: [Geist](https://vercel.com/font) and [0xProto](https://github.com/0xType/0xProto)
   (both SIL Open Font License, in `fonts/`).
 - Weather: [Open-Meteo](https://open-meteo.com). Lyrics: [LRCLIB](https://lrclib.net).
-- The wallpapers in the pictures are NASA photographs: Bruce McCandless II above the Earth (1984), and the Cosmic Cliffs by
-  NASA, ESA, CSA and STScI (2022). The song is only a name.
+- The colors for Vesktop follow the options of [Midnight](https://github.com/refact0r/midnight-discord) by refact0r
+  (MIT, [licenses/midnight.txt](licenses/midnight.txt)).
+- The wallpapers in the pictures are not part of Lattice. They are from NASA: Bruce McCandless II above the Earth (1984); the Cosmic
+  Cliffs (NASA, ESA, CSA, STScI, 2022); a self-portrait of the rover Curiosity (NASA/JPL-Caltech/MSSS); Earthrise (Apollo 8, 1968);
+  the Great Red Spot of Jupiter (NASA/JPL-Caltech/SwRI/MSSS/Björn Jónsson, 2017); the Blue Marble (Suomi NPP, 2012); Buzz Aldrin on
+  the Moon (Apollo 11, 1969); Saturn, also the cover of the song (NASA/JPL/Space Science Institute, 2008). The song is only a name.
 
 MIT, see [LICENSE](LICENSE).

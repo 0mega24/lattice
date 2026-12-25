@@ -1,5 +1,5 @@
 .pragma library
-// Lucide icons (ISC licence), 24x24 viewBox, drawn as 1.75 px strokes.
+// Lucide icons (ISC and MIT, licenses/lucide.txt), 24x24 viewBox, drawn as 1.75 px strokes.
 // Each icon is a list of parts: an SVG path string, {c: [cx, cy, r]} for a
 // circle, or {r: [x, y, w, h, rx]} for a rounded rectangle.
 
