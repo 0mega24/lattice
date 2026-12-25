@@ -199,6 +199,12 @@ when the configuration is built:
 | `dockApps` | 3 to 16 | `8` | How many of your most used apps the dock shows. |
 | `dockFrequent` | bool | `true` | Fill the dock with the apps you start most, after the pinned ones. Off: only pinned and running apps. |
 | `lyrics` | bool | `false` | Shows the current lyric line in the island. Sends the track name to lrclib.net. |
+| `wallpaperEffect` | `"off"`, `"weather"`, `"rain"`, `"snow"`, `"mist"`, `"motes"`, `"aurora"` | `"off"` | Something that moves over the wallpaper, between its layers. Like the weather shows rain, snow or mist when it is so outside (needs a weather location). In the wallpaper picker, x sets it for one wallpaper. It stops under windows, on the lock screen, while you are away and with Reduce motion. |
+| `effectAmount` | 0.05 to 1 | `0.5` | How much rain, snow, mist or light there is. |
+| `effectLayer` | `"depth"`, `"front"`, `"subject"`, `"near"`, `"middle"`, `"far"` | `"depth"` | Where the effect is in the depth of the wallpaper. Through the picture spreads it out: some in front, some behind what is near, the rest behind what is far. |
+| `effectFollows` | `"music"`, `"load"`, `"nothing"` | `"music"` | What makes the effect stronger: the music that plays, how busy the CPU and GPUs are, or nothing. |
+| `effectRate` | 0 to 60 | `30` | How often the effect moves. More is smoother and costs more power. 0 turns it off. |
+| `effectRateBattery` | 0 to 60 | `0` | The same while a laptop runs on its battery. 0 turns the effect off there. |
 | `accentLift` | 0.35 to 0.85 | `0.55` | Lowest lightness for an accent taken from a dark wallpaper. Higher is paler. In light mode, it caps the lightness instead. |
 | `accentStrength` | 0.4 to 2 | `1.1` | How strong the accent is compared with the wallpaper color. 100 % keeps it unchanged. |
 | `deepClock` | bool | `true` | Shows a big clock behind the wallpaper's subject when the image has a clear one. Needs subject maps (scripts/wallmap). |
@@ -275,6 +281,7 @@ when the configuration is built:
 | `wallpaper` | path | `""` | The current wallpaper. Set by the wallpaper picker. |
 | `wallpaperTransition` | object | `{"shader":"outline","duration":2000,"fallback":"colonies","fallbackDuration":1800}` | The transition to a new wallpaper: shader and duration in ms. Outline needs a subject map (scripts/wallmap); fallback is used without one. |
 | `wallpaperTransitions` | object | `{}` | A transition per wallpaper file name, for example { "city.jpg": { "shader": "liquid" } }. |
+| `wallpaperEffects` | object | `{}` | The effect for each wallpaper, by file name: { effect, amount, layer }, for example { "city.jpg": { "effect": "rain" } }. Set in the wallpaper picker. |
 | `wallpaperFrames` | object | `{}` | Where each wallpaper sits on screen, by file name: { x, y, zoom }. Set in the wallpaper picker. |
 | `widgets` | list | `[{"item":"clock","screen":"primary","x":60,"y":-48},{"item":"media","screen":"primary","x":60,"y":-228},{"item":"system","screen":"primary","x":-24,"y":-24},{"item":"storage","screen":"primary","x":-408,"y":-24},{"item":"weather","screen":"primary","x":-24,"y":60}]` | The desktop widgets: { item, screen, x, y, layer }. item: clock, system, storage, media, weather, date, calendar or shortcuts. screen: primary or an output name such as DP-2. x and y are pixels from the left and top edge, or from the right and bottom edge when negative. layer: subject, near, middle or far puts it behind that part of the wallpaper, where the picture has it. Arrange them with the desktop menu or `latticectl open widgets`. |
 | `shortcuts` | list | `[]` | Shortcuts on the desktop (widget shortcuts): the id of an app such as firefox, a file or folder such as ~/Documents, a link, or > and a command. An entry can be { open, name, icon } with a name and an icon of its own: a file, or a name from the icon theme or from components/icons.js. To add one, right-click the desktop and choose Add shortcut, drop files and links on the desktop, or press ctrl d on an app in the launcher. Right-click a shortcut to rename it, change its icon or remove it. |

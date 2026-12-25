@@ -94,7 +94,7 @@ Singleton {
     readonly property bool wanted: Config.deepClock && screen !== null && Widgets.list.some(w => w.item === "clock" && Widgets.screenFor(w.screen)?.name === screen.name)
     readonly property bool on: wanted && (layer === "front" || masked && (found !== null || own.x !== undefined))
     // The lock screen and the load graph use the subject without the clock.
-    readonly property bool needed: wanted || !["off", "front"].includes(Config.loadLayer) || Config.lockBackdrop === "wallpaper" || Widgets.list.some(w => w.layer)
+    readonly property bool needed: wanted || !["off", "front"].includes(Config.loadLayer) || Config.lockBackdrop === "wallpaper" || Widgets.list.some(w => w.layer) || Config.wallpaperEffect !== "off" || Object.keys(Config.wallpaperEffects).length > 0
     // What the edit bar says about this picture.
     readonly property string why: layer === "off" ? Tr.t("clock.off") : layer === "front" ? Tr.t("clock.front") : !hasMap ? Tr.t("clock.noSubject") : on ? Tr.t("clock.behind") : Tr.t("clock.noRoom")
 

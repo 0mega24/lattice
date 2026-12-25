@@ -360,6 +360,12 @@ Variants {
             }
             fragmentShader: Qt.resolvedUrl("shaders/span.frag.qsb")
         }
+        WallpaperEffect {
+            anchors.fill: parent
+            output: win.output
+            picture: win.fileOf(win.front.source)
+            calm: ripple.visible && !sweep.running && !win.joined && !Wallpapers.changing
+        }
         // Frame times of each transition, in the log: a change that stutters is
         // worse than none, so it is measured on the real screen.
         FrameAnimation {

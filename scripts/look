@@ -45,7 +45,7 @@ class Session:
             (home / "stubs" / name).write_text("#!/bin/sh\n")
             (home / "stubs" / name).chmod(0o755)
         shutil.copy(args.config, home / ".config/lattice/config.toml")
-        fixed = 'reduceMotion = true\nlockTimeout = 86400\n' + (f'mode = "{args.mode}"\n' if args.mode else "")
+        fixed = f'reduceMotion = {"false" if args.motion else "true"}\nlockTimeout = 86400\n' + (f'mode = "{args.mode}"\n' if args.mode else "")
         (home / ".config/lattice/fixed.toml").write_text(fixed)
         (home / ".config/shale/init.lua").write_text(f'dofile("{ROOT}/examples/shale/rules.lua")\n')
         if (Path.home() / "Pictures").exists():
@@ -143,6 +143,7 @@ def main():
     ask.add_argument("--config", type=Path, default=mine if mine.exists() else ROOT / "examples/config.toml")
     ask.add_argument("--size", default="1920x1200")
     ask.add_argument("--mode", choices=("dark", "light"))
+    ask.add_argument("--motion", action="store_true", help="with motion on: for what moves over the wallpaper")
     ask.add_argument("--sessions", type=int, default=3)
     args = ask.parse_args()
     names = args.surfaces or list(SURFACES)
