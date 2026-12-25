@@ -23,6 +23,9 @@ SURFACES = {
 }
 # Programs that reach out of the session.
 STUBS = ("brightnessctl", "loginctl", "systemctl", "notify-send", "xdg-open", "spicetify", "wallforge", "rembg", "bd", "hc")
+# Of its own: a dbus of Nix looks for one in /etc, which not every system has.
+BUS = """<busconfig><type>session</type><listen>unix:tmpdir=/tmp</listen><auth>EXTERNAL</auth><policy context="default">
+<allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy></busconfig>"""
 FAULT = re.compile(r"Failed to (load|open)|\.(qml|js)\[|\.(qml|js):\d+")
 
 
@@ -51,18 +54,19 @@ class Session:
         maps = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "wallmap"
         if maps.exists():
             shutil.copytree(maps, home / ".cache/wallmap")
+        (home / "bus.conf").write_text(BUS)
         start = home / "start.sh"
         start.write_text(f'env -0 > "{home}/env.part"; mv "{home}/env.part" "{home}/env"\nexec "{ROOT}/scripts/qs" -n -p "{ROOT}" > "{self.log}" 2>&1\n')
         build = [str(Path(args.shale) / part) for part in ("bin", "src", "shalec")] if args.shale else []
         env = {
             "PATH": ":".join([str(home / "stubs"), *build, os.environ["PATH"]]), "HOME": str(home), "USER": "look", "LANG": "C.UTF-8",
-            "XDG_RUNTIME_DIR": str(home / "run"), "XDG_DATA_DIRS": os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share"),
+            "XDG_RUNTIME_DIR": str(home / "run"), "XDG_DATA_DIRS": os.environ.get("XDG_DATA_DIRS", "") + ":/usr/local/share:/usr/share",
             "DBUS_SYSTEM_BUS_ADDRESS": "unix:path=/nonexistent",
             "WLR_BACKENDS": "headless", "WLR_HEADLESS_OUTPUTS": "1", "WLR_LIBINPUT_NO_DEVICES": "1",
         }
         self.size = args.size
         with open(home / "shale.log", "wb") as out:
-            self.process = subprocess.Popen(["dbus-run-session", "--", "shale", "-s", f"sh {start}"], env=env, stdout=out, stderr=out, start_new_session=True)
+            self.process = subprocess.Popen(["dbus-run-session", f"--config-file={home}/bus.conf", "--", "shale", "-s", f"sh {start}"], env=env, stdout=out, stderr=out, start_new_session=True)
 
     def run(self, *command):
         return subprocess.run(command, env=self.env, capture_output=True, timeout=20)
