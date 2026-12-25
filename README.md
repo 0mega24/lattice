@@ -79,7 +79,7 @@ It is made for my own machines first. Expect to change a few things.
 
 | Required | |
 |---|---|
-| **[Shale](https://github.com/0mega24/shale)** | the compositor. It needs protocol 3 of Shale's event stream (a Shale from 2026-12-24 or later): windows, workspaces, displays and key binds come from there. On another compositor the shell may start, but those parts stay empty. |
+| **[Shale](https://github.com/0mega24/shale)** | the compositor. It needs v0.1.0-rc.1 or later (protocol 3 of the event stream): windows, workspaces, displays and key binds come from there. On another compositor the shell may start, but those parts stay empty. |
 | **[Quickshell](https://quickshell.org) 0.3.2** or later | with Qt 6 and its image formats (`qtimageformats`, for WebP) |
 | **Nix**, or **Rust** | to build `latticectl`, the one compiled part |
 
@@ -258,7 +258,7 @@ y = 60
 | GTK, libadwaita, Qt and browsers | light or dark, through the desktop portal |
 | Spotify, Vesktop | the colors of the wallpaper, for the Spicetify theme `spotifyTheme` and the Vesktop theme `vesktopTheme`, which is made from [Midnight](https://github.com/refact0r/midnight-discord) |
 | Ghostty, Neovim | the colors of the wallpaper, through [gowall](https://github.com/0mega24/gowall) (a fork) |
-| authix | one-time codes |
+| authix | one-time codes. Optional, and not public yet: nothing else needs it |
 | beads (`bd`), herdr (`hc`) | tasks that are ready and running agents, in the work piece of the dashboard |
 | Nix, home-manager | a package, and a module with every setting as an option |
 
