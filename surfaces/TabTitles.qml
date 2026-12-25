@@ -6,6 +6,7 @@ import qs.config
 import qs.theme
 import qs.services
 import qs.components
+import "../services/labels.js" as Labels
 import "../services/messages.js" as Messages
 
 // The words on Shale's tabs (windows that share a cell): the icon and the title of each. Shale draws the fields below, moves them
@@ -29,10 +30,11 @@ Scope {
                     });
             });
     }
-    // The color of a field as it looks: `part` of it over the ground of the windows.
+    // The color of a field as it looks: `part` of it over what is behind. That is the wallpaper, which counts as dark in both modes, as it
+    // does for all words on it.
     function field(tab, border, part) {
         const own = Messages.colorOf(given[tab]), c = own ?? Messages.colorOf(given[border]) ?? [0, 0, 0, 0];
-        return Colors.mix(Colors.raised, Qt.rgba(c[0], c[1], c[2], 1), c[3] * (own ? 1 : part));
+        return Colors.mix(Colors.shade(Colors.glassSat, 0.16), Qt.rgba(c[0], c[1], c[2], 1), c[3] * (own ? 1 : part));
     }
     readonly property color focused: field("tabs.focused_color", "focused_border_color", 1)
     readonly property color shown: field("tabs.shown_color", "unfocused_border_color", 1)
@@ -45,7 +47,9 @@ Scope {
             id: win
             required property string modelData
             // Its last place while it goes.
-            property var row: root.rows[modelData]
+            property var kept: null
+            readonly property var row: root.rows[modelData] ?? kept
+            onRowChanged: kept = row
             readonly property var area: Shale.screenFor(row.connector)?.area ?? null
             readonly property int letters: Math.round(Math.min(Theme.textBar, row.box.height * 0.7))
             screen: Quickshell.screens.find(s => s.name === row.connector) ?? null
@@ -104,7 +108,9 @@ Scope {
                         x: icon.visible ? icon.x + icon.width + 6 : 8
                         width: tab.width - x - 8
                         height: parent.height
-                        text: Shale.titleOf(tab.window) || Spaces.nameOf(tab.window?.app_id ?? "")
+                        readonly property string app: Spaces.nameOf(tab.window?.app_id ?? "")
+                        // The icon says whose it is.
+                        text: (Config.tabIcons ? Labels.bare(Shale.titleOf(tab.window), app) : Shale.titleOf(tab.window)) || app
                         textFormat: Text.PlainText
                         maximumLineCount: 1
                         font.pixelSize: win.letters
