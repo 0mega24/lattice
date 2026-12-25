@@ -329,6 +329,7 @@ ShellRoot {
     WindowLabels {}
     MoveKeys {}
     OverviewTitles {}
+    TabTitles {}
     Variants {
         model: Shots.pins
         ShotPin {}

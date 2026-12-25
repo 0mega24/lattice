@@ -124,6 +124,8 @@ when the configuration is built:
 | `overviewSize` | 0.3 to 0.8 | `0.62` | Height of workspace previews in the overview, as a fraction of the screen height. |
 | `overviewDim` | 0 to 1 | `0.6` | How much the screen darkens behind the overview. 0 leaves only the blur. |
 | `overviewTitles` | bool | `true` | Shows apps, titles, workspace names, and the search text over the window overview of Shale (`shalec overview`). |
+| `tabTitles` | bool | `true` | Writes the title of each window on its tab, where windows share a place (`tabs.enabled` in Shale). Shale draws the tabs. |
+| `tabIcons` | bool | `true` | Shows the app icon before the title of a tab. |
 | `labelKeys` | text | `"abcdefghijklmnopqrstuvwxyz"` | The keys `latticectl labels` puts on the windows, in order. Windows on the left get the first ones. |
 | `launcherHeight` | 30 to 96 | `40` | Height of the launcher at the bottom of the screen. |
 | `launcherText` | 10 to 24 | `15` | Text size in the launcher. The shell's text size also scales it. |

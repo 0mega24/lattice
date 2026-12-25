@@ -23,7 +23,7 @@ Piece {
         textFormat: Text.PlainText
         use: "key"
         weight: Font.Bold
-        font.pixelSize: Math.round(24 * Config.textScale)
+        font.pixelSize: Math.round(Math.min(24 * Config.textScale, root.height * 0.75))
         color: Colors.glassBright
     }
     AppIcon {

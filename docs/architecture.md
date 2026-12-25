@@ -70,6 +70,8 @@ socket, the full state first, then each change. Nothing polls, and nothing start
 - `services/messages.js` turns the messages into state and replaces only the parts that changed: a new title does not rebuild the bar.
 - `services/Shale.qml` holds the state. A surface draws the properties it is given and does not know where they come from.
 - `helper/src/shale.rs` is the same for `latticectl`; the login screen has a connection of its own.
+- Tabs: Shale draws the fields, moves them with the window and takes the input. `surfaces/TabTitles.qml` writes on them, one small surface
+  in the layer `bottom` for each row. It asks Shale for the colors after each load of its config, so the words stand out from any of them.
 - Keys on windows: `latticectl labels [ACTION]` calls the IPC function `labels(action)`, one string that is split at spaces, so an
   argument can have no space in it. The shell only draws; for a move with the keys Shale keeps the keyboard.
 

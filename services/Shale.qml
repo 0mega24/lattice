@@ -31,6 +31,8 @@ Singleton {
     property var overview: null
     property var thumbnails: ({})
     property var cards: ({})
+    // The windows that share a cell, by the id of the window.
+    property var tabs: ({})
     // A window that the keys move (`shalec node --pick-place`), null while there is none.
     property var pick_place: null
     // See summary() in messages.js.

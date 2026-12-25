@@ -16,6 +16,7 @@ Variants {
         required property var modelData
         readonly property var home: Shale.screenFor(modelData.name)
         readonly property bool sides: Shale.pick_place?.step === "edge"
+        readonly property var row: Shale.pick_place?.next.find(n => n.key === "t" && sides)?.box ?? null
         function here(box) {
             const s = home?.box, x = box.x + box.width / 2, y = box.y + box.height / 2;
             return !!s && x >= s.x && x < s.x + s.width && y >= s.y && y < s.y + s.height;
@@ -40,23 +41,26 @@ Variants {
                 required property var modelData
                 readonly property string way: win.sides ? modelData.key : ""
                 box: modelData.box
-                // On a window, in the middle of it. For a side a bar along that side; the upright bars end where the others begin.
+                // What the row of tabs takes of the top of this part.
+                readonly property real taken: win.row ? Math.max(0, win.row.y + win.row.height - box.y) : 0
+                // On a window, in the middle of it. For a side a bar along that side; the upright bars end where the others begin. The row of tabs is a bar of its own.
                 WindowKey {
                     id: one
                     readonly property bool lies: part.way === "j" || part.way === "k"
+                    readonly property bool tabs: part.way === "t"
                     readonly property bool stands: part.way === "h" || part.way === "l"
                     readonly property real rim: Config.pieceGap
                     readonly property real corner: tall + 2 * rim
                     key: part.modelData.key
                     x: part.way === "h" ? rim : part.way === "l" ? part.width - width - rim : (part.width - width) / 2
-                    y: part.way === "k" ? rim : part.way === "j" ? part.height - height - rim : (part.height - height) / 2
+                    y: part.way === "k" ? rim + part.taken : stands ? corner + part.taken : part.way === "j" ? part.height - height - rim : (part.height - height) / 2
                     Binding on width {
-                        when: one.lies
-                        value: part.width - 2 * one.rim
+                        when: one.lies || one.tabs
+                        value: part.width - (one.tabs ? 0 : 2 * one.rim)
                     }
                     Binding on height {
-                        when: one.stands
-                        value: Math.max(one.tall, part.height - 2 * one.corner)
+                        when: one.stands || one.tabs
+                        value: one.tabs ? part.height : Math.max(one.tall, part.height - 2 * one.corner - part.taken)
                     }
                 }
             }

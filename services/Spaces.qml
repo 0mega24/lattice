@@ -40,9 +40,10 @@ Singleton {
     // The window in front on a display: {app, title, ...}, or null.
     function frontOn(screenName) {
         const space = on(screenName).find(s => s.active), front = space ? frontIn(space) : null;
+        // Its tab says the title already.
         return front && {
             app: front.app_id,
-            title: Shale.titleOf(front)
+            title: Config.tabTitles && Shale.tabs[front.id]?.box.width > 0 ? "" : Shale.titleOf(front)
         };
     }
     function windowsIn(space) {

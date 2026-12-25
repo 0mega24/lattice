@@ -3,7 +3,7 @@
 // tests/messages.mjs.
 
 // In the order in which they are set: what a card moves by (overview.card_move_ms) is there before its new box.
-const kinds = ["monitors", "workspaces", "subspaces", "windows", "focus", "session", "overview", "thumbnails", "cards", "pick_place"];
+const kinds = ["monitors", "workspaces", "subspaces", "windows", "focus", "session", "overview", "thumbnails", "cards", "tabs", "pick_place"];
 const single = ["focus", "session", "overview", "pick_place"];
 
 function same(a, b) {
@@ -105,6 +105,32 @@ function cardsOn(state, monitor) {
         const c = state.cards[id].box, x = c.x + c.width / 2, y = c.y + c.height / 2;
         return x >= box.x && x < box.x + box.width && y >= box.y && y < box.y + box.height;
     }).map(Number);
+}
+
+// The rows of tabs (windows that share a cell), by "CONNECTOR GROUP": {connector, box, tabs}. The box is the part on that monitor,
+// `tabs` the ids from left to right. A row over the edge of two monitors is there for both; one without a height for none.
+function tabRows(tabs, monitors) {
+    const rows = {};
+    for (const tab of Object.values(tabs).filter(t => t.box.width > 0).sort((a, b) => a.order - b.order)) {
+        for (const { connector, area, in_use } of Object.values(monitors)) {
+            const left = Math.max(tab.box.x, area.x), top = Math.max(tab.box.y, area.y);
+            const right = Math.min(tab.box.x + tab.box.width, area.x + area.width), bottom = Math.min(tab.box.y + tab.box.height, area.y + area.height);
+            if (!in_use || right <= left || bottom <= top)
+                continue;
+            const key = connector + " " + tab.group;
+            rows[key] = rows[key] ?? { connector, box: { x: left, y: top, width: 0, height: bottom - top }, tabs: [] };
+            const row = rows[key];
+            row.box.width = right - row.box.x;
+            row.tabs.push(tab.id);
+        }
+    }
+    return rows;
+}
+
+// A color of Shale (#RRGGBB or #RRGGBBAA; of several the first) as [r, g, b, a] from 0 to 1, null when there is none.
+function colorOf(text) {
+    const m = /#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})?/i.exec(text ?? "");
+    return m && m.slice(1).map(part => parseInt(part ?? "ff", 16) / 255);
 }
 
 // The workspaces of a monitor, in the order of its subspaces, each with the ids of its subspaces there.
