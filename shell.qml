@@ -363,4 +363,8 @@ ShellRoot {
         model: Widgets.ids
         WidgetWindow {}
     }
+    Variants {
+        model: Quickshell.screens
+        SelectBox {}
+    }
 }
