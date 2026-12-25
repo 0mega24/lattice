@@ -8,8 +8,8 @@ import qs.theme
 import "../components/frame.js" as Frame
 import "../components/place.js" as Place
 
-// The big clock behind the wallpaper's subject, on the primary. The subject comes from the map of
-// scripts/wallmap, so any wallpaper with a clear one gets it, whatever its transition is. The place
+// The big clock behind the wallpaper's subject, or behind what is nearer than a step in its depth, on the primary. Both
+// come from the maps of scripts/wallmap, so any wallpaper with a clear one gets it, whatever its transition is. The place
 // is worked out for each picture, or it is the one in Config.clockPlaces: { x, y, size, layer, outline, feather, style } by
 // file name, where x and y are the middle and size the height of the digits, as parts of the screen.
 Singleton {
@@ -18,20 +18,28 @@ Singleton {
     readonly property string picture: Wallpapers.shown
     readonly property string name: picture.split("/").pop()
     readonly property var own: Config.clockPlaces[name] ?? {}
-    // auto: behind the subject. front: over all of it. off: only the small clock.
-    readonly property string layer: ["auto", "front", "off"].includes(own.layer) ? own.layer : "auto"
+    // auto: behind the subject, or the layer with room. near, middle, far: behind that one. front: over all of it. off: only
+    // the small clock.
+    readonly property var names: ["near", "middle", "far"]
+    readonly property string layer: ["front", "off"].includes(own.layer) || cuts[own.layer] ? own.layer : "auto"
 
     // How far the subject's outline is moved out, in pixels.
     readonly property real outline: own.outline ?? Config.clockOutline
     // How far inwards its edge is soft, and whether line art covers with its body or only with its lines.
     readonly property real feather: own.feather ?? Config.subjectFeather
     readonly property string style: own.style ?? Config.subjectStyle
-    // The map as a small picture, { w, h, on }, for the picture `of`; null without a subject.
-    property var small: null
+    // What covers, as small pictures { w, h, on }: `subject`, its `lines`, and the layers in depth; for the picture `of`.
+    property var read: ({})
     property string of: ""
-    readonly property bool hasMap: small !== null && of === picture
-    onStyleChanged: read()
-    readonly property string map: hasMap ? Wallpapers.mapUrl(picture) : ""
+    readonly property var cuts: of === picture ? read : {}
+    readonly property string behind: names.includes(layer) ? layer : cuts.subject ? "subject" : names.slice().reverse().find(n => places[n]) ?? names.slice().reverse().find(n => cuts[n]) ?? ""
+    readonly property bool hasMap: behind !== ""
+    readonly property string map: mapOf(behind)
+    // The map for something that is behind `name`: the clock's own when the picture has no such layer.
+    function mapOf(name) {
+        const cut = cuts[name] ? name : behind;
+        return !cut ? "" : Wallpapers.mapUrl(picture).replace(/png$/, cut === "subject" ? "png" : cut + ".png");
+    }
 
     // The width of the time against the height of its digits, and that height against the font size.
     readonly property real cap: digits.tightBoundingRect.height / 100
@@ -56,9 +64,14 @@ Singleton {
         text: "0"
     }
 
-    readonly property var found: {
-        if (!hasMap || !screen)
-            return null;
+    // Where it fits behind each of them, or null.
+    readonly property var places: {
+        const all = {};
+        for (const name in cuts)
+            all[name] = screen ? fit(cuts[name]) : null;
+        return all;
+    }
+    function fit(small) {
         const w = 96, h = Math.max(1, Math.round(w * screen.height / screen.width));
         const c = Frame.crop(small.w, small.h, screen.width, screen.height, Wallpapers.frameFor(picture));
         const on = [];
@@ -71,16 +84,17 @@ Singleton {
             on
         }, aspect, screen.width / screen.height, Config.clockCover, Config.clockSize);
     }
+    readonly property var found: places[behind === "subject" && style === "lines" ? "lines" : behind] ?? null
     readonly property var place: ({
             x: own.x ?? found?.x ?? 0.5,
             y: own.y ?? found?.y ?? 0.3,
             size: own.size ?? found?.size ?? Config.clockSize
         })
-    readonly property bool masked: layer === "auto" && hasMap
+    readonly property bool masked: layer !== "front" && layer !== "off" && hasMap
     readonly property bool wanted: Config.deepClock && screen !== null && Widgets.list.some(w => w.item === "clock" && Widgets.screenFor(w.screen)?.name === screen.name)
     readonly property bool on: wanted && (layer === "front" || masked && (found !== null || own.x !== undefined))
     // The lock screen and the load graph use the subject without the clock.
-    readonly property bool needed: wanted || Config.loadLayer === "behind" || Config.lockBackdrop === "wallpaper"
+    readonly property bool needed: wanted || !["off", "front"].includes(Config.loadLayer) || Config.lockBackdrop === "wallpaper"
     // What the edit bar says about this picture.
     readonly property string why: layer === "off" ? Tr.t("clock.off") : layer === "front" ? Tr.t("clock.front") : !hasMap ? Tr.t("clock.noSubject") : on ? Tr.t("clock.behind") : Tr.t("clock.noRoom")
 
@@ -124,13 +138,11 @@ Singleton {
             outline: Math.max(-12, Math.min(20, outline + by))
         });
     }
+    // What this picture offers, in the order of the key.
+    readonly property var choices: ["auto"].concat(names.filter(n => cuts[n]), ["front", "off"])
     function cycle() {
         set({
-            layer: ({
-                    auto: "front",
-                    front: "off",
-                    off: "auto"
-                })[layer]
+            layer: choices[(choices.indexOf(layer) + 1) % choices.length]
         });
     }
     // Back to the place the shell finds.
@@ -140,41 +152,45 @@ Singleton {
         Config.clockPlaces = all;
     }
 
-    onPictureChanged: read()
-    onNeededChanged: read()
-    function read() {
-        if (!needed || !picture || of === picture && small?.style === style)
+    onPictureChanged: load()
+    onNeededChanged: load()
+    function load() {
+        if (!needed || !picture || of === picture)
             return;
         reader.running = false;
         reader.path = picture;
-        reader.style = style;
         reader.running = true;
     }
     Connections {
         target: Wallpapers
         function onMapReady() {
-            root.read();
+            root.load();
         }
     }
-    // Small: the distance channel of the map, where the subject is under the middle value, or what covers of line art.
+    // Each file small: in the distance channel of a map what covers is under the middle value, in a cut above it.
     Process {
         id: reader
         property string path: ""
-        property string style: ""
-        readonly property bool lines: style === "lines"
         // One try to build a missing map for each picture.
         property string asked: ""
-        command: ["magick", Wallpapers.mapUrl(path).replace("file://", "").replace(/png$/, lines ? "cut.png" : "png"), "-channel", lines ? "G" : "B", "-separate", "+channel", "-resize", "192x192", "-depth", "8", "-compress", "none", "pgm:-"]
+        command: ["sh", "-c", `small() { [ ! -e "$2" ] || { echo "$1"; magick "$2" -channel "$3" -separate +channel -resize 192x192 -depth 8 -compress none pgm:-; }; }
+            small subject "$1.png" B; small lines "$1.cut.png" G
+            for n in near middle far; do small $n "$1.$n.png" B; done
+            [ ! -e "$1.none" ] || echo none`, "sh", Wallpapers.mapUrl(path).replace(/^file:\/\/|\.png$/g, "")]
         stdout: StdioCollector {
             onStreamFinished: {
-                const n = text.trim().split(/\s+/);
-                if (n[0] === "P2") {
-                    root.small = {
-                        w: Number(n[1]),
-                        h: Number(n[2]),
-                        on: n.slice(4).map(v => v < 128 === reader.lines ? 0 : 1),
-                        style: reader.style
-                    };
+                const all = {}, parts = text.split(/^([a-z]+)$/m);
+                for (let i = 1; i < parts.length; i += 2) {
+                    const n = parts[i + 1].trim().split(/\s+/), lines = parts[i] === "lines";
+                    if (n[0] === "P2")
+                        all[parts[i]] = {
+                            w: Number(n[1]),
+                            h: Number(n[2]),
+                            on: n.slice(4).map(v => v < 128 === lines ? 0 : 1)
+                        };
+                }
+                if (parts.length > 1) {
+                    root.read = all;
                     root.of = reader.path;
                 } else if (reader.asked !== reader.path) {
                     reader.asked = reader.path;

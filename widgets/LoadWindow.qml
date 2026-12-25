@@ -101,7 +101,8 @@ PanelWindow {
         Behind {
             id: behind
             anchors.fill: parent
-            on: Config.loadLayer === "behind"
+            on: Config.loadLayer !== "front" && Config.loadLayer !== "off"
+            by: DeepClock.mapOf(Config.loadLayer)
             source: flat
             screen: win.screen
             readonly property real share: win.height / Math.max(1, win.screen?.height ?? 1)

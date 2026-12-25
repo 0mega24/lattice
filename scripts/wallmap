@@ -12,7 +12,9 @@
 # and <md5>.cut.png how much of each point the subject covers: R as a whole, G
 # only what is drawn of it (the same, but for line art on a ground of one
 # color, where the body between the lines is left out), B whether it is such
-# line art. An image without a clear subject has <md5>.none. The shell reads these paths.
+# line art. An image without a clear subject has <md5>.none. The same two
+# files for all that is nearer than a step in the depth of the picture:
+# <md5>.near.png, .middle.png and .far.png, as many as there are clear steps. The shell reads these paths.
 #
 # Your own subject: a black and white picture masks/<image name>.png in the
 # folder of the image, white where the subject is.
@@ -39,7 +41,28 @@ DATA = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.lo
 os.environ.setdefault("U2NET_HOME", os.path.join(DATA, "models"))
 EXTS = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 
+# How near each point is. The license of the small one is Apache 2.0; the larger ones are not for all uses.
+DEPTH = "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model.onnx"
+DEPTH_SUM = "afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c"
+LAYERS = ("near", "middle", "far")
+
 _sessions = {}
+
+
+def depth_model():
+    """The file of the depth model; it is loaded once and checked."""
+    import urllib.request
+    file = os.path.join(DATA, "models", "depth-anything-v2-small.onnx")
+    if not os.path.exists(file):
+        os.makedirs(os.path.dirname(file), exist_ok=True)
+        with urllib.request.urlopen(DEPTH, timeout=30) as answer:
+            data = answer.read()
+        if hashlib.sha256(data).hexdigest() != DEPTH_SUM:
+            raise ValueError("the depth model is not the one that was expected")
+        with open(file + ".part", "wb") as out:
+            out.write(data)
+        os.replace(file + ".part", file)
+    return file
 
 
 def session(model):
@@ -51,6 +74,11 @@ def session(model):
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = 2
         opts.inter_op_num_threads = 1
+        # The arena keeps the most it ever used, 4 GB and more, until the end.
+        opts.enable_cpu_mem_arena = False
+        if model == DEPTH:
+            _sessions[model] = ort.InferenceSession(depth_model(), opts, providers=["CPUExecutionProvider"])
+            return _sessions[model]
         _sessions[model] = new_session(model, providers=["CPUExecutionProvider"], sess_opts=opts)
     return _sessions[model]
 
@@ -186,13 +214,13 @@ def drawing(img, drawn):
     return np.maximum(np.clip((body - 0.5) * 2 / scale + 0.5, 0, 1), drawn), drawn
 
 
-def refine(guide, soft):
+def refine(guide, soft, parts=960, calm=1e-3):
     """A guided filter: the edge of `soft` moves to the edges of the picture."""
     import cv2
-    size = (2 * max(2, round(max(guide.shape) / 960)) + 1,) * 2
+    size = (2 * max(2, round(max(guide.shape) / parts)) + 1,) * 2
     mean = lambda a: cv2.blur(a, size)
     mg, ms = mean(guide), mean(soft)
-    a = (mean(guide * soft) - mg * ms) / (mean(guide * guide) - mg * mg + 1e-3)
+    a = (mean(guide * soft) - mg * ms) / (mean(guide * guide) - mg * mg + calm)
     return mean(a) * guide + mean(ms - a * mg)
 
 
@@ -247,6 +275,48 @@ def subject(img, own=None):
     return soft, soft
 
 
+def layers(img):
+    """What is nearer than each clear step in depth, as {name: 0..1}, as large as `img`. A step, not a slope: a cut
+    through the ground would end in the middle of it."""
+    import cv2, numpy as np
+    try:
+        net = session(DEPTH)
+    except (OSError, ValueError) as e:
+        print(f"no depth layers: {e}", file=sys.stderr)
+        return {}
+    rgb = np.asarray(img, np.float32) / 255.0
+    fit = 518 / min(rgb.shape[:2])
+    size = [max(14, round(side * fit / 14) * 14) for side in (rgb.shape[1], rgb.shape[0])]
+    given = (cv2.resize(rgb, size, interpolation=cv2.INTER_AREA) - [0.485, 0.456, 0.406]) / [0.229, 0.224, 0.225]
+    depth = net.run(None, {net.get_inputs()[0].name: given.astype(np.float32).transpose(2, 0, 1)[None]})[0].squeeze()
+    low, high = np.percentile(depth, 0.5), np.percentile(depth, 99.5)
+    if high - low < 1e-6:
+        return {}
+    depth = np.clip((depth - low) / (high - low), 0, 1).astype(np.float32)
+    scale = min(1, MAX_SIDE / max(rgb.shape))
+    small = cv2.resize(depth, (round(rgb.shape[1] * scale), round(rgb.shape[0] * scale)), interpolation=cv2.INTER_CUBIC)
+    steep = cv2.dilate(np.hypot(cv2.Sobel(small, -1, 1, 0, scale=0.125), cv2.Sobel(small, -1, 0, 1, scale=0.125)), np.ones((5, 5)))
+    found = []
+    for level in np.linspace(0.03, 0.95, 70):
+        mask = small > level
+        line = cv2.morphologyEx(mask.astype(np.uint8), cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8))[3:-3, 3:-3] > 0
+        if 0.03 < mask.mean() < 0.85 and line.sum() > 0.1 * small.shape[1]:
+            clear = float(np.clip(steep[3:-3, 3:-3][line] / 0.012, 0, 1).mean())
+            if clear > 0.85:
+                found.append((clear, level, mask))
+    kept = []
+    for one in sorted(found, key=lambda f: -f[0]):
+        # Two that are nearly the same are one.
+        if len(kept) < len(LAYERS) and all((one[2] & k[2]).sum() < 0.8 * (one[2] | k[2]).sum() for k in kept):
+            kept.append(one)
+    kept.sort(key=lambda f: -f[1])
+    names = {1: LAYERS[2:], 2: LAYERS[::2], 3: LAYERS}.get(len(kept), ())
+    large = cv2.resize(depth, img.size, interpolation=cv2.INTER_CUBIC)
+    guide = np.asarray(img.convert("L"), np.float32) / 255.0
+    edge = lambda level: np.clip((large - level) / 0.06 + 0.5, 0, 1).astype(np.float32)
+    return {name: np.clip((refine(guide, edge(level), 400, 2e-4) - 0.3) / 0.4, 0, 1) for name, (_, level, _) in zip(names, kept)}
+
+
 def outline_param(mask, sd):
     """0 at the top of each contour, 1 where its two pens meet, near the edge only."""
     import cv2, numpy as np
@@ -277,29 +347,9 @@ def outline_param(mask, sd):
     return out
 
 
-def build(path, force=False):
-    path = os.path.abspath(path)
-    base = key(path)
-    hand = os.path.join(os.path.dirname(path), "masks", os.path.splitext(os.path.basename(path))[0] + ".png")
-    done = next((base + e for e in (".png", ".none") if os.path.exists(base + e)), None)
-    if done and not force and not (os.path.exists(hand) and os.path.getmtime(hand) > os.path.getmtime(done)):
-        return
+def save(base, path, cut, drawn):
+    """The two files of a cut: the flip map and what covers."""
     import cv2, numpy as np
-    from PIL import Image
-    os.makedirs(CACHE, exist_ok=True)
-    img = Image.open(path).convert("RGB")
-    img.thumbnail((CUT_SIDE, CUT_SIDE), Image.LANCZOS)
-    cut = subject(img, Image.open(hand) if os.path.exists(hand) else None)
-    # The maps of the versions before this one.
-    folder, name = os.path.dirname(CACHE), os.path.basename(base)
-    for old in [b + e for b in (base, os.path.join(folder, name), os.path.join(folder, "2", name)) for e in (".png", ".cut.png", ".none")]:
-        if os.path.exists(old):
-            os.remove(old)
-    if cut is None:
-        open(base + ".none", "w").close()
-        print(f"{path}: no clear subject")
-        return
-    cut, drawn = cut
     scale = min(1, MAX_SIDE / max(cut.shape))
     mask = (cv2.resize(cut, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) > 0.5).astype(np.uint8)
     din = cv2.distanceTransform(mask, cv2.DIST_L2, 5)
@@ -324,6 +374,35 @@ def build(path, force=False):
     for name, picture in ((".cut.png", np.dstack([np.full_like(to8(cut), 0 if drawn is cut else 255), to8(drawn), to8(cut)])), (".png", out)):
         cv2.imwrite(base + ".tmp.png", picture)
         os.replace(base + ".tmp.png", base + name)
+
+
+def build(path, force=False):
+    path = os.path.abspath(path)
+    base = key(path)
+    hand = os.path.join(os.path.dirname(path), "masks", os.path.splitext(os.path.basename(path))[0] + ".png")
+    done = next((base + e for e in (".png", ".none") if os.path.exists(base + e)), None)
+    if done and not force and not (os.path.exists(hand) and os.path.getmtime(hand) > os.path.getmtime(done)):
+        return
+    import cv2, numpy as np
+    from PIL import Image
+    os.makedirs(CACHE, exist_ok=True)
+    img = Image.open(path).convert("RGB")
+    img.thumbnail((CUT_SIDE, CUT_SIDE), Image.LANCZOS)
+    cut = subject(img, Image.open(hand) if os.path.exists(hand) else None)
+    # The maps of the versions before this one.
+    folder, name = os.path.dirname(CACHE), os.path.basename(base)
+    for old in [b + e for b in (base, os.path.join(folder, name), os.path.join(folder, "2", name)) for e in (".png", ".cut.png", ".none", *(f".{n}{e}" for n in LAYERS for e in (".png", ".cut.png")))]:
+        if os.path.exists(old):
+            os.remove(old)
+    # Line art has no depth that a model can see.
+    if cut is None or cut[0] is cut[1]:
+        for name, near in layers(img).items():
+            save(f"{base}.{name}", path, near, near)
+    if cut is None:
+        open(base + ".none", "w").close()
+        print(f"{path}: no clear subject")
+        return
+    save(base, path, *cut)
     print(f"{path}: {base}.png")
 
 
@@ -332,7 +411,7 @@ def main(argv):
         print(__doc__ or "usage: wallmap IMAGE [--force] | warm [DIR] | install", file=sys.stderr)
         return 2
     if argv[0] == "fetch":
-        for model in MODELS:
+        for model in (*MODELS, DEPTH):
             session(model)
         return 0
     force = "--force" in argv

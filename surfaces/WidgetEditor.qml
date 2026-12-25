@@ -25,11 +25,8 @@ Item {
     readonly property bool deep: big && Widgets.selected.length === 1 && (Widgets.selected[0] === "deep" || Widgets.find(Widgets.selected[0])?.item === "clock")
     readonly property bool many: Widgets.selected.length > 1
     function turnGraph() {
-        Config.loadLayer = ({
-                off: "behind",
-                behind: "front",
-                front: "off"
-            })[Config.loadLayer];
+        const all = ["off", "behind"].concat(DeepClock.names.filter(n => DeepClock.cuts[n]), ["front"]);
+        Config.loadLayer = all[(all.indexOf(Config.loadLayer) + 1) % all.length];
     }
     // The big clock is on this screen, or could be.
     readonly property bool big: DeepClock.wanted && ShellState.sameScreen(DeepClock.screen, screen)
@@ -182,7 +179,12 @@ Item {
                     letters: root.letters
                     key: "g"
                     icon: "activity"
-                    words: Config.loadLayer === "front" ? Tr.t("widgets.graphFront") : Tr.t("widgets.graph")
+                    words: ({
+                            near: Tr.t("widgets.graphNear"),
+                            middle: Tr.t("widgets.graphMiddle"),
+                            far: Tr.t("widgets.graphFar"),
+                            front: Tr.t("widgets.graphFront")
+                        })[Config.loadLayer] ?? Tr.t("widgets.graph")
                     on: Config.loadLayer !== "off"
                     onUsed: root.turnGraph()
                 }
@@ -228,15 +230,15 @@ Item {
                 height: parent.height
                 Repeater {
                     id: layers
-                    readonly property int now: ["auto", "front", "off"].indexOf(DeepClock.layer)
-                    model: root.deep ? [["auto", Tr.t("widgets.behind")], ["front", Tr.t("widgets.front")], ["off", Tr.t("widgets.off")]] : []
+                    readonly property int now: DeepClock.choices.indexOf(DeepClock.layer)
+                    model: root.deep ? [["auto", Tr.t("widgets.behind")], ["near", Tr.t("widgets.near")], ["middle", Tr.t("widgets.middle")], ["far", Tr.t("widgets.far")], ["front", Tr.t("widgets.front")], ["off", Tr.t("widgets.off")]].filter(l => DeepClock.choices.includes(l[0])) : []
                     WidgetSlice {
                         required property var modelData
                         required property int index
                         width: implicitWidth
                         letters: root.letters
                         // The key goes to the next one.
-                        key: index === (layers.now + 1) % 3 ? "b" : ""
+                        key: index === (layers.now + 1) % DeepClock.choices.length ? "b" : ""
                         words: modelData[1]
                         on: DeepClock.layer === modelData[0]
                         onUsed: DeepClock.set({

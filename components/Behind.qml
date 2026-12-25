@@ -9,17 +9,19 @@ Item {
     property var screen
     property vector4d place: Qt.vector4d(0, 0, 1, 1)
     property bool on: true
+    // The map of what covers it: the clock's, or DeepClock.mapOf a layer.
+    property string by: DeepClock.map
     readonly property bool ready: on && map.status === Image.Ready && cut.status === Image.Ready
     visible: ready
     Image {
         id: map
-        source: root.on ? DeepClock.map : ""
+        source: root.on ? root.by : ""
         asynchronous: true
         visible: false
     }
     Image {
         id: cut
-        source: root.on && DeepClock.map ? DeepClock.map.replace(/png$/, "cut.png") : ""
+        source: root.on && root.by ? root.by.replace(/png$/, "cut.png") : ""
         asynchronous: true
         visible: false
     }
