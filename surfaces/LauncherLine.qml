@@ -224,6 +224,14 @@ Item {
             onEnded: ground.settle()
         }
 
+        // Shale blurs only below what is drawn: without this the windows show sharp in the gaps between the pieces.
+        Rectangle {
+            y: sheet.visible ? sheet.y : line.y
+            width: parent.width
+            height: parent.height - y
+            color: Colors.veil
+            opacity: 0.02
+        }
         LauncherSheet {
             id: sheet
             width: parent.width

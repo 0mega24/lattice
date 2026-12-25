@@ -105,6 +105,15 @@ Item {
         count: by => Work.users += by
     }
 
+    // Shale blurs only below what is drawn: without this the windows show sharp in the gaps between the pieces.
+    Rectangle {
+        x: Math.max(0, root.start?.x ?? 0)
+        y: root.start?.y ?? 0
+        width: Math.min(root.width, (root.end?.x ?? 0) + (root.end?.width ?? 0)) - x
+        height: root.start?.height ?? 0
+        color: Colors.veil
+        opacity: 0.02 * root.shown
+    }
     Repeater {
         id: pieces
         model: root.names
@@ -112,12 +121,15 @@ Item {
             panel: root
         }
     }
-    readonly property Item piece: {
+    function pieceOf(name) {
         for (let i = 0; i < pieces.count; i++)
-            if (pieces.itemAt(i)?.name === open)
+            if (pieces.itemAt(i)?.name === name)
                 return pieces.itemAt(i);
         return null;
     }
+    readonly property Item piece: pieceOf(open)
+    readonly property Item start: pieceOf(here[0])
+    readonly property Item end: pieceOf(here[here.length - 1])
 
     function show(name) {
         ShellState.dash = name;
