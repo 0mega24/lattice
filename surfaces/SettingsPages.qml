@@ -291,10 +291,10 @@ Item {
                         ShellState.close();
                         Extras.screenOff();
                     }, {
-                        shows: () => Extras.hasWlopm ? "" : Tr.t("state.needs", {
+                        shows: () => Extras.canScreenOff ? "" : Tr.t("state.needs", {
                                 name: "wlopm"
                             }),
-                        can: () => Extras.hasWlopm
+                        can: () => Extras.canScreenOff
                     })]
             },
             appearance: {

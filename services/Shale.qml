@@ -46,6 +46,8 @@ Singleton {
     readonly property alias live: stream.ready
     // From the first idle stage (the dimmed screen) until the next input.
     readonly property bool away: session.idle !== null
+    // The keyboard with the last key: { layout, layouts, capslock, numlock }. Null without one, and with a Shale that does not say.
+    readonly property var keyboard: session.keyboard ?? null
     // Shale ended an Xwayland that hung, and with it every X11 program, while this shell was connected.
     signal xwaylandEnded
 

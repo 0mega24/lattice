@@ -168,7 +168,8 @@ Singleton {
                 key: "c",
                 icon: "coffee",
                 title: Tr.t("switch.awake"),
-                about: Tr.t("switch.awake.about"),
+                // A film, say, does it too, for as long as it runs.
+                about: Shale.session.held_awake && !ShellState.caffeine ? Tr.t("switch.awake.held") : Tr.t("switch.awake.about"),
                 on: ShellState.caffeine,
                 act: () => ShellState.caffeine = !ShellState.caffeine
             },
@@ -201,6 +202,14 @@ Singleton {
                 on: Extras.keyboard,
                 there: Extras.hasWtype,
                 act: () => Extras.keyboard = !Extras.keyboard
+            },
+            layout: {
+                key: "g",
+                icon: "keyboard",
+                title: Tr.t("switch.layout"),
+                about: Shale.keyboard?.layout ?? "",
+                there: Shale.keyboard?.layouts.length > 1,
+                act: () => Shale.run(["wm", "--keyboard-layout", "next"])
             },
             dock: {
                 key: "D",

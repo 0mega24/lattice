@@ -113,7 +113,7 @@ PanelWindow {
                         x: key.width + 12
                         height: parent.height
                         width: Math.min(implicitWidth, parent.width - x - 20)
-                        text: one.more ? Tr.t("key.more") : Names.plain(one.modelData.command, Tr.t)
+                        text: one.modelData.label || (one.more ? Tr.t("key.more") : Names.plain(one.modelData.command, Tr.t))
                         textFormat: Text.PlainText
                         maximumLineCount: 1
                         font.pixelSize: win.letters

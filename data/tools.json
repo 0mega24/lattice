@@ -10,7 +10,7 @@
   { "command": "wf-recorder", "nix": "wf-recorder", "required": false, "feature": "screen recording" },
   { "command": "ffmpeg", "nix": "ffmpeg", "required": false, "feature": "recording and screenshot conversion" },
   { "command": "wlsunset", "nix": "wlsunset", "required": false, "feature": "night light" },
-  { "command": "wlopm", "nix": "wlopm", "required": false, "feature": "turn screens off" },
+  { "command": "wlopm", "nix": "wlopm", "required": false, "feature": "turn screens off (Shale does it itself)" },
   { "command": "wtype", "nix": "wtype", "required": false, "feature": "on-screen keyboard, launcher typing" },
   { "command": "notify-send", "nix": "libnotify", "required": false, "feature": "notifications from capture and authix" },
   { "command": "rfkill", "nix": "util-linux", "required": false, "feature": "Bluetooth radio switch" },

@@ -102,7 +102,7 @@ nixpkgs has; `latticectl doctor` lists what is missing on your machine.
 | `wf-recorder` | wf-recorder | screen recording |
 | `ffmpeg` | ffmpeg | recording and screenshot conversion |
 | `wlsunset` | wlsunset | night light |
-| `wlopm` | wlopm | turn screens off |
+| `wlopm` | wlopm | turn screens off (Shale does it itself) |
 | `wtype` | wtype | on-screen keyboard, launcher typing |
 | `notify-send` | libnotify | notifications from capture and authix |
 | `rfkill` | util-linux | Bluetooth radio switch |

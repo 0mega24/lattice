@@ -91,5 +91,19 @@ Singleton {
     readonly property bool awake: ShellState.caffeine
     onQuietChanged: tell("switches", quiet ? "bell-off" : "bell", Tr.t("switch.quiet"), quiet ? Tr.t("state.on") : Tr.t("state.off"))
     onNightChanged: tell("switches", "moon", Tr.t("switch.night"), night ? Tr.t("state.on") : Tr.t("state.off"))
-    onAwakeChanged: tell("switches", "coffee", Tr.t("switch.awake"), awake ? Tr.t("state.on") : Tr.t("state.off"))
+    onAwakeChanged: {
+        tell("switches", "coffee", Tr.t("switch.awake"), awake ? Tr.t("state.on") : Tr.t("state.off"));
+        if (held !== undefined && held !== awake)
+            Shale.run(["wm", "--stay-awake", awake ? "on" : "off"]);
+    }
+    // Shale holds it itself, also over a restart of the shell, and a key bind can turn it on. An older one says nothing of it.
+    readonly property var held: Shale.session.stay_awake
+    onHeldChanged: if (held !== undefined)
+        ShellState.caffeine = held
+
+    readonly property string layout: Shale.keyboard?.layouts.length > 1 ? Shale.keyboard.layout : ""
+    readonly property bool capitals: Shale.keyboard?.capslock ?? false
+    onLayoutChanged: if (layout)
+        tell("keyboard", "keyboard", layout, "")
+    onCapitalsChanged: tell("keyboard", "keyboard", Tr.t("told.capslock"), capitals ? Tr.t("state.on") : Tr.t("state.off"))
 }

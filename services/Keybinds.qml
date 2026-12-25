@@ -9,7 +9,8 @@ Singleton {
     id: root
     property var list: []
     readonly property var binds: list.map(bind => {
-        const label = Names.plain(bind.command, Tr.t);
+        // The config can say it itself.
+        const label = bind.label || Names.plain(bind.command, Tr.t);
         return {
             combo: bind.keys,
             keys: Names.keys(bind.keys, Tr.t),
@@ -18,15 +19,15 @@ Singleton {
             label: label[0].toUpperCase() + label.slice(1)
         };
     })
-    // One entry for each command; `others` are the keys it has besides the first.
+    // One entry for each deed; `others` are the keys it has besides the first.
     readonly property var joined: {
         const found = {};
         for (const b of binds) {
-            const first = found[b.command];
+            const deed = b.label + "\n" + b.command, first = found[deed];
             if (first)
                 first.others.push(b.keys);
             else
-                found[b.command] = Object.assign({
+                found[deed] = Object.assign({
                     others: []
                 }, b);
         }
