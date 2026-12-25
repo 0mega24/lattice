@@ -115,7 +115,16 @@ ShellRoot {
                 yellow: Colors.yellow.toString()
             };
             Store.palette = p;
-            Quickshell.execDetached([Config.ctl, "run", "colours", Colors.light ? "light" : "dark", JSON.stringify(p)]);
+            Quickshell.execDetached([Config.ctl, "run", "colours", Colors.light ? "light" : "dark", JSON.stringify(p), Config.vesktopTheme, Config.spotifyTheme]);
+        }
+    }
+    Connections {
+        target: Config
+        function onVesktopThemeChanged() {
+            paletteSync.restart();
+        }
+        function onSpotifyThemeChanged() {
+            paletteSync.restart();
         }
     }
     Connections {

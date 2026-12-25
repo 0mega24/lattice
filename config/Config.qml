@@ -54,6 +54,8 @@ Singleton {
     property int calendarNotice
     property int calendarEvery
     property string notesFile
+    property string spotifyTheme
+    property string vesktopTheme
     property string sideWallpaper
     property string wallpaperCrossing
     property string desktopWidgets

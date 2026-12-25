@@ -256,7 +256,7 @@ y = 60
 | KDE Connect | sends a screenshot to a phone (not tested yet) |
 | Satty, Gradia | editors for screenshots |
 | GTK, libadwaita, Qt and browsers | light or dark, through the desktop portal |
-| Spotify, Vesktop | the colors of the wallpaper, for a Spicetify theme named `Quickshell` and a Vesktop theme in `themes/omega24/` |
+| Spotify, Vesktop | the colors of the wallpaper, for the Spicetify theme `spotifyTheme` and the Vesktop theme `vesktopTheme`, which is made from [Midnight](https://github.com/refact0r/midnight-discord) |
 | Ghostty, Neovim | the colors of the wallpaper, through [gowall](https://github.com/0mega24/gowall) (a fork) |
 | authix | one-time codes |
 | beads (`bd`), herdr (`hc`) | tasks that are ready and running agents, in the work piece of the dashboard |

@@ -253,6 +253,8 @@ when the configuration is built:
 | `motionSpeed` | 0.25 to 4 | `1` | Animation speed. 200 % is twice as fast. |
 | `colorTint` | 0 to 2.5 | `1` | How much the wallpaper color tints bar and panel backgrounds. 0 is gray. |
 | `groundLight` | -0.08 to 0.15 | `0` | Makes backgrounds lighter in dark mode or darker in light mode. Below 0 does the opposite. |
+| `spotifyTheme` | text | `""` | The Spicetify theme that gets the colors of the wallpaper, by the name of its folder in ~/.config/spicetify/Themes. Its color.ini is written anew. Leave empty for none. |
+| `vesktopTheme` | text | `""` | The folder in ~/.config/vesktop/themes that gets the colors of the wallpaper. It needs a theme.css made from the theme Midnight; turn on midnight.css in Vesktop, which is written anew and loads both. Leave empty for none. |
 | `colorRed` | text | `""` | Color for errors and recording, as #rrggbb. Leave empty for the default. |
 | `colorYellow` | text | `""` | Color for warnings, as #rrggbb. Leave empty for the default. |
 | `colorGreen` | text | `""` | Color for success, as #rrggbb. Leave empty for the default. |

@@ -24,26 +24,31 @@ impl Palette {
     }
 }
 
-/// `colors light|dark PALETTE`, with the palette as JSON. One program that fails stops no other.
+/// `colours light|dark PALETTE VESKTOP SPOTIFY`: the palette as JSON, and the themes that get it, by
+/// name, empty for none. One program that fails stops no other.
 pub fn sync(args: &[&str]) -> Res {
-    let [mode @ ("light" | "dark"), palette] = args else {
-        return Err("usage: run colours light|dark PALETTE".into());
+    let [mode @ ("light" | "dark"), palette, vesktop_theme, spotify_theme] = args else {
+        return Err("usage: run colours light|dark PALETTE VESKTOP SPOTIFY".into());
     };
     let palette = Palette(serde_json::from_str(palette)?);
-    let results =
-        [("vesktop", vesktop(&palette)), ("spotify", spotify(&palette)), ("gtk", gtk(*mode == "dark"))];
+    let results = [
+        ("vesktop", vesktop(&palette, vesktop_theme)),
+        ("spotify", spotify(&palette, spotify_theme)),
+        ("gtk", gtk(*mode == "dark")),
+    ];
     let failed: Vec<String> =
         results.into_iter().filter_map(|(name, r)| r.err().map(|e| format!("{name}: {e}"))).collect();
     if failed.is_empty() { Ok(()) } else { Err(failed.join("; ").into()) }
 }
 
-/// Vesktop's theme "omega24". Vencord watches the themes folder, not the folders in it, and imports
-/// the enabled themes again when a file there changes: so the entry file is written too, with a new
-/// `?v=`, which keeps Chromium from using the old colors from its cache.
-fn vesktop(palette: &Palette) -> Res {
+/// The Vesktop theme in the folder `name`, made from the theme Midnight. Vencord watches the themes
+/// folder, not the folders in it, and imports the enabled themes again when a file there changes: so
+/// the entry file is written too, with a new `?v=`, which keeps Chromium from using the old colors
+/// from its cache.
+fn vesktop(palette: &Palette, name: &str) -> Res {
     let themes = sys::config_home().join("vesktop/themes");
-    let theme = themes.join("omega24");
-    if !theme.join("theme.css").is_file() {
+    let theme = themes.join(name);
+    if name.is_empty() || !theme.join("theme.css").is_file() {
         return Ok(());
     }
     let mut css = String::new();
@@ -53,16 +58,16 @@ fn vesktop(palette: &Palette) -> Res {
     sys::replace(&theme.join("colors.css"), &css, 0o644)?;
     let stamp = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
     let entry = format!(
-        "/**\n * Vesktop entry: loads the theme in ./omega24/ (colors and layout).\n \
+        "/**\n * Vesktop entry: loads the theme in ./{name}/ (colors and layout).\n \
          * Written by latticectl when the colors of the shell change.\n */\n\
-         @import url('./omega24/theme.css');\n@import url('./omega24/colors.css?v={stamp}');\n"
+         @import url('./{name}/theme.css');\n@import url('./{name}/colors.css?v={stamp}');\n"
     );
     sys::replace(&themes.join("midnight.css"), &entry, 0o644)
 }
 
-/// Spotify's Spicetify theme "Quickshell": color.ini for `spicetify apply`, and colors.css in
-/// Spotify's own folder, which the theme loads again by itself.
-fn spotify(palette: &Palette) -> Res {
+/// The Spicetify theme `name`: color.ini for `spicetify apply`, and colors.css in Spotify's own
+/// folder, which the theme loads again by itself.
+fn spotify(palette: &Palette, name: &str) -> Res {
     // Like the shell: the window (gaps, player bar) is the background, the panels on it are the
     // surface, and things on the panels are raised.
     const ROLES: [(&str, &str); 21] = [
@@ -88,16 +93,19 @@ fn spotify(palette: &Palette) -> Res {
         ("border", "border"),
         ("on-accent", "onAccent"),
     ];
+    if name.is_empty() {
+        return Ok(());
+    }
     let config = sys::config_home().join("spicetify");
     let (mut ini, mut plain, mut parts) = (String::from("[Base]\n"), String::new(), String::new());
-    for (role, name) in ROLES {
-        let hex = if name.is_empty() { "000000" } else { palette.get(name)? };
+    for (role, color) in ROLES {
+        let hex = if color.is_empty() { "000000" } else { palette.get(color)? };
         let rgb = u32::from_str_radix(hex, 16)?;
         writeln!(ini, "{role} = {hex}")?;
         writeln!(plain, "    --spice-{role}: #{hex};")?;
         writeln!(parts, "    --spice-rgb-{role}: {},{},{};", rgb >> 16, rgb >> 8 & 255, rgb & 255)?;
     }
-    let theme = config.join("Themes/Quickshell");
+    let theme = config.join("Themes").join(name);
     if theme.is_dir() {
         sys::replace(&theme.join("color.ini"), &ini, 0o600)?;
     }
@@ -108,7 +116,7 @@ fn spotify(palette: &Palette) -> Res {
         settings.lines().find_map(value).unwrap_or_default()
     };
     let own = Path::new(&get("spotify_path")).join("Apps/xpui");
-    let ours = get("current_theme").starts_with("Quickshell");
+    let ours = get("current_theme") == name;
     let folder = if ours && rustix::fs::access(&own, rustix::fs::Access::WRITE_OK).is_ok() {
         own
     } else {
