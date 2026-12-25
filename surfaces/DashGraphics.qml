@@ -49,12 +49,15 @@ DashScroll {
         property var list: []
         height: Math.round(24 * root.k)
         Repeater {
+            id: all
             model: facts.list.length
             Row {
                 id: fact
                 required property int index
                 readonly property var info: facts.list[index] ?? ["", ""]
-                x: index * facts.width / 4
+                // In quarters, as the line above, or after a longer one.
+                readonly property Item before: index > 0 ? all.itemAt(index - 1) : null
+                x: Math.max(index * facts.width / 4, before ? before.x + before.width + 14 * root.k : 0)
                 height: facts.height
                 spacing: 7
                 DashText {
