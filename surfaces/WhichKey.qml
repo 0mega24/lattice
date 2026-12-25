@@ -8,22 +8,22 @@ import qs.services
 import qs.components
 import "../services/keynames.js" as Names
 
-// The keys that can follow while a chord of Shale waits for one: a sheet at the bottom of the focused display, from edge to edge as the
-// launcher. It takes no input: Shale has the keyboard. A chord that is typed at once shows nothing.
+// The keys that can follow while a chain of Shale waits for one: a sheet at the bottom of the focused display, from edge to edge as the
+// launcher. It takes no input: Shale has the keyboard. A chain that is typed at once shows nothing.
 PanelWindow {
     id: win
-    readonly property var chord: Shale.session.chord
+    readonly property var chain: Shale.session.chain
     // Stays while the sheet goes.
     property var last: null
     property bool open: false
     readonly property int letters: Math.round(Config.launcherText * Config.textScale)
     readonly property int row: Math.round(Config.controlsHeight * Config.textScale)
-    onChordChanged: {
-        if (!chord) {
+    onChainChanged: {
+        if (!chain) {
             open = false;
             return;
         }
-        last = chord;
+        last = chain;
         if (!open)
             pause.restart();
     }
@@ -31,7 +31,7 @@ PanelWindow {
         id: pause
         interval: 200
         onTriggered: {
-            if (!win.chord)
+            if (!win.chain)
                 return;
             win.screen = ShellState.focusedScreen ?? Quickshell.screens[0];
             win.open = true;

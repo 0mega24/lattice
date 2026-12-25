@@ -105,7 +105,7 @@ when the configuration is built:
 | `captureEnter` | `"save"`, `"copy"` | `"save"` | What Enter and double-click do with the selection: save and copy, or copy only. The other action has its own key. |
 | `captureWords` | 12 to 40 | `19` | Size of the text next to the selection. |
 | `pinSize` | 0.1 to 1 | `0.35` | Largest share of the screen a pinned screenshot uses at first. Scroll on it to resize. |
-| `hidePrivateTitles` | bool | `true` | Windows that Shale keeps out of screenshots and recordings (its rule `capture = false`) show their app name instead of their title everywhere in the shell. |
+| `hidePrivateTitles` | bool | `true` | Windows that Shale keeps out of screenshots and recordings (its rule `private = "hide"`) show their app name instead of their title everywhere in the shell. |
 | `screenshotFolder` | path | `""` | Where screenshots are saved. If empty, Screenshots in your Pictures folder. |
 | `recordingFolder` | path | `""` | Where recordings are saved. If empty, Recordings in your Videos folder. |
 | `gifRate` | 5 to 30 | `12` | Frames per second of a recording saved as GIF. |
@@ -223,7 +223,7 @@ when the configuration is built:
 | `barCut` | 0 to 14 | `5` | How round the corners are where two bar segments meet. Small values keep the gap even. The outer ends use the tile corner radius. |
 | `barText` | 10 to 24 | `15` | Text size for the whole bar. The island has its own text size. |
 | `barPad` | 4 to 24 | `8` | Space on each side of a status icon and its value in the bar. |
-| `windowGap` | 0 to 24 | `4` | Shale's outer window gap (window_gap in its config), so the full-width bar covers it. |
+| `windowGap` | 0 to 24 | `4` | Shale's outer window gap (outer_gap in its config), so the full-width bar covers it. |
 | `barTitle` | 0.05 to 0.5 | `0.14` | Largest share of the screen width the window title uses. |
 | `islandClock` | 10 to 28 | `16` | Size of the time in the island, and of slider values. |
 | `islandText` | 10 to 24 | `15` | Size of the date and other text in the island. |

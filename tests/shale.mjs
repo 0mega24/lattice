@@ -35,14 +35,14 @@ const server = createServer(socket => {
     if (!greet)
         return socket.destroy();
     createInterface({ input: socket }).on("line", line => asked.put(JSON.parse(line)));
-    send({ type: "hello", protocol: 2, version: "test" });
+    send({ type: "hello", protocol: 3, version: "test" });
 });
 const send = message => client.write(JSON.stringify(message) + "\n");
 
-const monitor = { id: 1, connector: "DP-1", connected: true, primary: true };
-const subspace = { id: 2, name: "1", workspace: 2, monitor: 1, order: 0, layout: "tiled", shown: true };
-const win = { id: 7, title: "a", app_id: "foot", subspace: 2, monitor: 1, mode: "tiled", fullscreen: false, maximized: false, visible: true, flags: [] };
-const session = { locked: false, idle: null, chord: null, config: { loads: 1, errors: [], error_count: 0 } };
+const monitor = { id: 1, connector: "DP-1", in_use: true, primary: true };
+const subspace = { id: 2, name: "1", workspace: 2, monitor: 1, order: 0, layout: "tree", shown: true };
+const win = { id: 7, title: "a", app_id: "foot", subspace: 2, monitor: 1, state: "tiled", fullscreen: false, maximized: false, visible: true, flags: [] };
+const session = { locked: false, idle: null, chain: null, config: { loads: 1, errors: [], error_count: 0 } };
 const full = { type: "full", revision: 1, monitors: { 1: monitor }, workspaces: {}, subspaces: { 2: subspace }, windows: { 7: win }, focus: { window: 7, monitor: 1, subspace: 2 } };
 
 mkdirSync(join(dir, "services"));

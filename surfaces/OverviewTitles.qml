@@ -18,7 +18,7 @@ Variants {
         readonly property var area: Shale.screenFor(modelData.name)?.area ?? null
         readonly property point origin: Qt.point(area?.x ?? 0, area?.y ?? 0)
         // Each workspace is a small copy of its monitor, with its name beside it.
-        readonly property bool small: Object.keys(Shale.panels).length > 0
+        readonly property bool small: Object.keys(Shale.thumbnails).length > 0
         readonly property int letters: Math.round(Config.controlsText * Config.textScale)
         screen: modelData
         anchors {
@@ -116,12 +116,12 @@ Variants {
 
         Repeater {
             model: ScriptModel {
-                values: Shale.panelsOn(win.modelData.name)
+                values: Shale.thumbnailsOn(win.modelData.name)
             }
             OverviewPlace {
                 id: room
                 required property int modelData
-                readonly property var panel: Shale.panels[modelData] ?? null
+                readonly property var panel: Shale.thumbnails[modelData] ?? null
                 // The workspaces go from top to bottom.
                 readonly property bool beside: panel?.label.y === panel?.box.y
                 origin: win.origin

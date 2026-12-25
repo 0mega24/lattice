@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const src = readFileSync(new URL("../services/messages.js", import.meta.url), "utf8").replace(/^\.pragma.*$/m, "");
-const { cardsOn, changes, frontOf, homeOf, panelsOn, summary, shownOn, workspacesOn } = new Function(`${src}; return { cardsOn, changes, frontOf, homeOf, panelsOn, summary, shownOn, workspacesOn };`)();
+const { cardsOn, changes, frontOf, homeOf, thumbnailsOn, summary, shownOn, workspacesOn } = new Function(`${src}; return { cardsOn, changes, frontOf, homeOf, thumbnailsOn, summary, shownOn, workspacesOn };`)();
 
 const recording = name => readFileSync(new URL(name, import.meta.url), "utf8").trim().split("\n").map(JSON.parse);
 const lines = recording("exchange.jsonl");
@@ -12,16 +12,16 @@ const { type, revision, ...end } = lines.pop();
 let state = {};
 for (const message of lines)
     state = { ...state, ...changes(state, message) };
-assert.deepEqual(state, { ...end, panels: {}, cards: {} });
+assert.deepEqual(state, { ...end, thumbnails: {}, cards: {} });
 assert.deepEqual(changes(state, { type: "full", ...end }), {}, "the same state again changes nothing");
 
-const win = more => ({ subspace: 1, monitor: 1, visible: true, mode: "tiled", fullscreen: false, maximized: false, flags: [], ...more });
+const win = more => ({ subspace: 1, monitor: 1, visible: true, state: "tiled", fullscreen: false, maximized: false, flags: [], ...more });
 const cases = [
-    ["a floating window leaves the desktop in view", [win({ mode: "floating" })], { used: { 1: "used" }, covered: {} }],
-    ["also a fullscreen one covers it", [win({ mode: "floating", fullscreen: true })], { used: { 1: "used" }, covered: { 1: true } }],
-    ["a hidden window", [win({ visible: false, flags: ["hidden"] })], { used: { 1: "used" }, covered: {} }],
+    ["a floating window leaves the desktop in view", [win({ state: "floating" })], { used: { 1: "used" }, covered: {} }],
+    ["also a fullscreen one covers it", [win({ state: "floating", fullscreen: true })], { used: { 1: "used" }, covered: { 1: true } }],
+    ["a minimized window", [win({ visible: false, flags: ["minimized"] })], { used: { 1: "used" }, covered: {} }],
     ["urgent wins, whatever the order", [win(), win({ flags: ["urgent"] }), win()], { used: { 1: "urgent" }, covered: { 1: true } }],
-    ["the scratchpad", [win({ subspace: null, monitor: null, mode: "scratch" })], { used: {}, covered: {} }]
+    ["the scratchpad", [win({ subspace: null, monitor: null, state: "scratchpad" })], { used: {}, covered: {} }]
 ];
 for (const [name, windows, want] of cases)
     assert.deepEqual(summary(windows, {}, {}), want, name);
@@ -67,30 +67,30 @@ assert.deepEqual(workspacesOn({ 1: part(1), 2: part(2, { order: 0, shown: true }
 assert.equal(shownOn({ 1: part(1) }, 1, 1), null, "a hidden subspace does not stand for its screen");
 
 // The Overview: its cards, and `overview`, which is null when it closes. The move time comes before the new boxes.
-const shut = { monitors: {}, workspaces: {}, subspaces: { 5: part(5), 6: part(6, { monitor: 2 }) }, windows: { 7: { subspace: 5 }, 8: { subspace: 5 } }, overview: null, panels: {}, cards: {} };
+const shut = { monitors: {}, workspaces: {}, subspaces: { 5: part(5), 6: part(6, { monitor: 2 }) }, windows: { 7: { subspace: 5 }, 8: { subspace: 5 } }, overview: null, thumbnails: {}, cards: {} };
 const card = (id, x, width) => ({ id, box: { x, y: 10, width, height: 60 } });
-const cards = { 7: card(7, 10, 80), 8: card(8, 90, 40) }, overview = { mode: "rows", search: "", selected: 7, move: 200 };
+const cards = { 7: card(7, 10, 80), 8: card(8, 90, 40) }, overview = { style: "windows", search: "", selected: 7, card_move_ms: 200 };
 const opened = changes(shut, { type: "patch", cards, overview });
 assert.deepEqual(Object.entries(opened), [["overview", overview], ["cards", cards]]);
 const left = { id: 1, box: { x: 0, y: 0, width: 100, height: 100 } }, right = { id: 2, box: { ...left.box, x: 100 } };
 const open = { ...shut, ...opened };
 assert.deepEqual([cardsOn(open, left), cardsOn(open, right)], [[7], [8]], "a card on an edge is on the screen of its middle");
-const panels = { 5: { id: 5 }, 6: { id: 6 } };
-assert.deepEqual([panelsOn(panels, shut.subspaces, 1), panelsOn(panels, shut.subspaces, 2)], [[5], [6]]);
-assert.deepEqual([cardsOn({ ...open, panels }, left), cardsOn({ ...open, panels }, right)], [[7, 8], []], "a card of a small workspace stays on its screen, also past the edge");
-assert.deepEqual(changes({ ...open, panels }, { type: "patch", overview: null, panels: { 5: null, 6: null }, cards: { 7: null, 8: null } }), { overview: null, panels: {}, cards: {} });
+const thumbnails = { 5: { id: 5 }, 6: { id: 6 } };
+assert.deepEqual([thumbnailsOn(thumbnails, shut.subspaces, 1), thumbnailsOn(thumbnails, shut.subspaces, 2)], [[5], [6]]);
+assert.deepEqual([cardsOn({ ...open, thumbnails }, left), cardsOn({ ...open, thumbnails }, right)], [[7, 8], []], "a card of a small workspace stays on its screen, also past the edge");
+assert.deepEqual(changes({ ...open, thumbnails }, { type: "patch", overview: null, thumbnails: { 5: null, 6: null }, cards: { 7: null, 8: null } }), { overview: null, thumbnails: {}, cards: {} });
 
 // A row over two monitors: its windows belong to subspace 1, and that on the other monitor counts for subspace 2 there.
 const row = { 1: { id: 1, workspace: 9, monitor: 1, order: 0, shown: true }, 2: { id: 2, workspace: 9, monitor: 2, order: 1, shown: true }, 3: { id: 3, workspace: 8, monitor: 2, order: 0, shown: false } };
 assert.deepEqual([win(), win({ monitor: 2 }), win({ monitor: 3 }), win({ subspace: null, monitor: null }), win({ subspace: 3, monitor: 1 })].map(w => homeOf(w, row)), [1, 2, 1, null, 3]);
 const hidden = { 1: { ...row[1], shown: false }, 2: { ...row[1], id: 2 } };
 assert.deepEqual([homeOf(win(), hidden), homeOf(win({ visible: false }), hidden), homeOf(win(), { 1: hidden[1] })], [2, 1, 1], "in view, but its own subspace is not shown");
-assert.deepEqual(summary([win({ mode: "floating" }), win({ monitor: 2 })], row, {}), { used: { 1: "used", 2: "used" }, covered: { 2: true } });
+assert.deepEqual(summary([win({ state: "floating" }), win({ monitor: 2 })], row, {}), { used: { 1: "used", 2: "used" }, covered: { 2: true } });
 const pair = { 1: { box: { x: 0, y: 0, width: 100, height: 100 } }, 2: { box: { x: 100, y: 0, width: 100, height: 100 } } };
 const wide = (width, more) => summary([win({ box: { x: 20, y: 0, width, height: 100 }, ...more })], row, pair).covered;
-assert.deepEqual([wide(80), wide(120), wide(120, { mode: "floating" })], [{ 1: true }, { 1: true, 2: true }, {}], "a column over the edge covers both desktops");
+assert.deepEqual([wide(80), wide(120), wide(120, { state: "floating" })], [{ 1: true }, { 1: true, 2: true }, {}], "a column over the edge covers both desktops");
 const three = [win({ id: 7, monitor: 2, visible: false }), win({ id: 8, monitor: 2 }), win({ id: 9, monitor: 2 })];
 assert.deepEqual([frontOf(three, row, { 2: 7 }).id, frontOf(three, row, { 2: 9 }).id, frontOf(three.slice(0, 1), row, {}).id, frontOf([], row, {})], [8, 9, 7, null], "one in view goes first");
-const across = { subspaces: row, windows: [win(), win({ monitor: 2 })], panels: { 1: {}, 2: {} }, cards: { 0: { box: left.box }, 1: { box: left.box } } };
+const across = { subspaces: row, windows: [win(), win({ monitor: 2 })], thumbnails: { 1: {}, 2: {} }, cards: { 0: { box: left.box }, 1: { box: left.box } } };
 assert.deepEqual([cardsOn(across, left), cardsOn(across, right)], [[0], [1]], "a card of the row is on the monitor of its window");
 console.log("messages: ok");

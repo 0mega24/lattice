@@ -7,15 +7,15 @@ import qs.theme
 import qs.services
 import qs.components
 
-// The keys of a window that the keys move (`shalec node --chord`): first a letter on each window it can go to, then one on each side of
+// The keys of a window that the keys move (`shalec node --pick-place`): first a letter on each window it can go to, then one on each side of
 // that window, on glass as large as the part it takes. Shale has the keyboard and draws the preview in the middle.
 Variants {
-    model: Shale.move ? Quickshell.screens : []
+    model: Shale.pick_place ? Quickshell.screens : []
     PanelWindow {
         id: win
         required property var modelData
         readonly property var home: Shale.screenFor(modelData.name)
-        readonly property bool sides: Shale.move?.step === "edge"
+        readonly property bool sides: Shale.pick_place?.step === "edge"
         function here(box) {
             const s = home?.box, x = box.x + box.width / 2, y = box.y + box.height / 2;
             return !!s && x >= s.x && x < s.x + s.width && y >= s.y && y < s.y + s.height;
@@ -34,7 +34,7 @@ Variants {
         WlrLayershell.namespace: "quickshell-move"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         Repeater {
-            model: (Shale.move?.next ?? []).filter(n => win.here(n.box))
+            model: (Shale.pick_place?.next ?? []).filter(n => win.here(n.box))
             Place {
                 id: part
                 required property var modelData
@@ -64,10 +64,10 @@ Variants {
         // A window alone has nowhere to go.
         Place {
             id: alone
-            readonly property var window: Shale.windows[Shale.move?.window] ?? null
+            readonly property var window: Shale.windows[Shale.pick_place?.window] ?? null
             box: window?.box ?? null
             Piece {
-                visible: Shale.move?.next.length === 0 && alone.box !== null && win.here(alone.box)
+                visible: Shale.pick_place?.next.length === 0 && alone.box !== null && win.here(alone.box)
                 anchors.centerIn: parent
                 width: hint.width + 28
                 height: Math.round(Config.controlsHeight * Config.textScale)

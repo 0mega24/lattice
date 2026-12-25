@@ -6,14 +6,14 @@
 // in reading order: screens, then columns, from the left.
 function place(monitors, windows, width, height, gap) {
     const labels = [];
-    for (const screen of Object.values(monitors).filter(s => s.connected).sort((a, b) => a.box.x - b.box.x || a.box.y - b.box.y)) {
+    for (const screen of Object.values(monitors).filter(s => s.in_use).sort((a, b) => a.box.x - b.box.x || a.box.y - b.box.y)) {
         const area = screen.area, taken = [];
         const free = at => !taken.some(o => Math.abs(o.x - at.x) < width + gap && Math.abs(o.y - at.y) < height + gap);
         // The front window has the first choice. A scratchpad window hides when the labels take the keyboard,
         // and no `node` command reaches it. A window behind a fullscreen one stays there when it gets the focus.
         const full = screen.stack.findIndex(id => windows[id].fullscreen);
         const reachable = full < 0 ? screen.stack : screen.stack.slice(0, full + 1);
-        for (const id of reachable.filter(id => windows[id].mode !== "scratch")) {
+        for (const id of reachable.filter(id => windows[id].state !== "scratchpad")) {
             const box = windows[id].box;
             const first = {
                 x: within(box.x + (box.width - width) / 2, area.x, area.width - width),

@@ -63,7 +63,7 @@ Singleton {
             y: box.y - (place?.y ?? 0),
             w: box.width,
             h: box.height,
-            floats: window.mode === "floating" && !window.fullscreen,
+            floats: window.state === "floating" && !window.fullscreen,
             space: space.name
         };
     }

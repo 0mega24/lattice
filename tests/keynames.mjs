@@ -20,7 +20,7 @@ assert.equal(plain("shalec node -z left -20 0"), "grow at the left");
 assert.equal(keys("XF86AudioMute"), "mute");
 assert.equal(keys("XF86Unknown"), "XF86Unknown");
 assert.equal(plain("/bin/sh -c latticectl labels node {} -w 4"), "move a window to workspace 4");
-assert.equal(plain("shalec node --chord"), "move window: pick a window, then a side");
+assert.equal(plain("shalec node --pick-place"), "move window: pick a window, then a side");
 // Not known: the command itself, never nothing.
 assert.equal(plain("shalec something new"), "something new");
 assert.equal(plain("firefox --private-window"), "firefox --private-window");

@@ -6,7 +6,7 @@ use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::time::Duration;
 
-const PROTOCOL: u64 = 2;
+const PROTOCOL: u64 = 3;
 
 pub struct Shale {
     stream: BufReader<UnixStream>,
@@ -45,7 +45,7 @@ impl Shale {
 
     /// The monitors that are there.
     pub fn monitors(&self) -> impl Iterator<Item = &Value> {
-        self.objects("monitors").filter(|s| s["connected"] == true)
+        self.objects("monitors").filter(|s| s["in_use"] == true)
     }
 
     pub fn objects(&self, kind: &str) -> impl Iterator<Item = &Value> {
@@ -84,8 +84,8 @@ mod tests {
         let (ours, theirs) = UnixStream::pair()?;
         // All of it is there before we ask: the kernel keeps it.
         (&theirs).write_all(
-            br#"{"type":"hello","protocol":2}
-{"type":"full","monitors":{"1":{"connected":true},"2":{"connected":false}}}
+            br#"{"type":"hello","protocol":3}
+{"type":"full","monitors":{"1":{"in_use":true},"2":{"in_use":false}}}
 {"type":"patch","monitors":{"1":null}}
 {"type":"done","ok":true,"output":"x"}
 {"type":"done","ok":false,"error":"no such window"}

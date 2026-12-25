@@ -216,7 +216,7 @@ fn changes(output: &Layout, before: Option<&Layout>) -> Vec<String> {
         add("--transform", TRANSFORMS[output.transform as usize % 8].into());
     }
     if old.is_none_or(|b| (b.x, b.y) != (output.x, output.y)) {
-        add("--pos", format!("{},{}", output.x, output.y));
+        add("--position", format!("{},{}", output.x, output.y));
     }
     args
 }
@@ -256,8 +256,8 @@ fn arrange(shale: &mut Shale, outputs: &[Layout], before: &[Layout], all: bool) 
     let changed = outputs.iter().any(|o| !before.contains(o));
     for output in order {
         let mut args = changes(output, before.iter().find(|b| b.connector == output.connector));
-        if changed && output.enabled && !args.iter().any(|a| a == "--pos") {
-            args.extend(["--pos".to_owned(), format!("{},{}", output.x, output.y)]);
+        if changed && output.enabled && !args.iter().any(|a| a == "--position") {
+            args.extend(["--position".to_owned(), format!("{},{}", output.x, output.y)]);
         }
         if args.is_empty() {
             continue;
@@ -547,12 +547,12 @@ mod tests {
             changes(&after, Some(&before)).join(" ")
         };
         assert_eq!(with(|_| ()), "");
-        assert_eq!(with(|o| (o.x, o.transform) = (-5, 1)), "--transform 90 --pos -5,0");
+        assert_eq!(with(|o| (o.x, o.transform) = (-5, 1)), "--transform 90 --position -5,0");
         assert_eq!(with(|o| o.scale = 4.0 / 3.0), "--scale 1.33333");
         assert_eq!(with(|o| o.enabled = false), "--enabled false");
         let mode = "--mode 2560x1440@143.998";
         assert_eq!(with(|o| (o.width, o.height, o.refresh) = (2560, 1440, 143_998)), mode);
-        let on = "--enabled true --mode 3840x2160@59.997 --scale 1.5 --transform normal --pos 0,0";
+        let on = "--enabled true --mode 3840x2160@59.997 --scale 1.5 --transform normal --position 0,0";
         assert_eq!(changes(&before, None).join(" "), on);
     }
 

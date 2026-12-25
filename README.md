@@ -78,7 +78,7 @@ It is made for my own machines first. Expect to change a few things.
 
 | Required | |
 |---|---|
-| **[Shale](https://github.com/0mega24/shale)** | the compositor. It needs protocol 2 of Shale's event stream (a Shale from 2026-12-24 or later): windows, workspaces, displays and key binds come from there. On another compositor the shell may start, but those parts stay empty. |
+| **[Shale](https://github.com/0mega24/shale)** | the compositor. It needs protocol 3 of Shale's event stream (a Shale from 2026-12-24 or later): windows, workspaces, displays and key binds come from there. On another compositor the shell may start, but those parts stay empty. |
 | **[Quickshell](https://quickshell.org) 0.3.2** or later | with Qt 6 and its image formats (`qtimageformats`, for WebP) |
 | **Nix**, or **Rust** | to build `latticectl`, the one compiled part |
 

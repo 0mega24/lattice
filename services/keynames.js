@@ -16,15 +16,15 @@ const rules = [
     [/^node -f (west|east|north|south)$/, m => ["focus." + m[1]]],
     [/^node -f next/, () => ["nextWindow"]],
     [/^node (?:focused )?-c$/, () => ["close"]],
-    [/^node --chord$/, () => ["chord"]],
-    [/^node --chord (west|east|north|south)$/, m => ["chord." + m[1]]],
+    [/^node --pick-place$/, () => ["place"]],
+    [/^node --pick-place (west|east|north|south)$/, m => ["place." + m[1]]],
     [/^node -v (-?\d+) (-?\d+)$/, m => ["nudge." + (+m[1] < 0 ? "west" : +m[1] > 0 ? "east" : +m[2] < 0 ? "north" : "south")]],
     [/^node -z (left|right|top|bottom) (-?\d+) (-?\d+)$/, m => {
         const by = +m[2] || +m[3], out = /left|top/.test(m[1]) ? by < 0 : by > 0;
         return [(out ? "grow." : "shrink.") + m[1]];
     }],
     [/^node -t (tiled|pseudo_tiled|floating|fullscreen)$/, m => ["state." + m[1]]],
-    [/^node -g (sticky|private|marked|locked)$/, m => ["flag." + m[1]]],
+    [/^node -g (sticky|private|marked|protected)$/, m => ["flag." + m[1]]],
     [/^subspace -l next$/, () => ["nextLayout"]],
     [/^subspace \^\d.* -s /, () => ["swapDisplays"]],
     [/^overview toggle$/, () => ["overview"]],

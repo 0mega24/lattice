@@ -2,9 +2,9 @@
 // The messages of Shale's event stream (docs/stream.md in its repo) as state. Pure functions, tested by
 // tests/messages.mjs.
 
-// In the order in which they are set: what a card moves by (overview.move) is there before its new box.
-const kinds = ["monitors", "workspaces", "subspaces", "windows", "focus", "session", "overview", "panels", "cards", "move"];
-const single = ["focus", "session", "overview", "move"];
+// In the order in which they are set: what a card moves by (overview.card_move_ms) is there before its new box.
+const kinds = ["monitors", "workspaces", "subspaces", "windows", "focus", "session", "overview", "thumbnails", "cards", "pick_place"];
+const single = ["focus", "session", "overview", "pick_place"];
 
 function same(a, b) {
     return JSON.stringify(a) === JSON.stringify(b);
@@ -56,7 +56,7 @@ function summary(windows, subspaces, monitors) {
             continue;
         if (used[home] !== "urgent")
             used[home] = w.flags.includes("urgent") ? "urgent" : "used";
-        if (w.flags.includes("hidden") || (w.mode === "floating" && !w.fullscreen && !w.maximized))
+        if (w.flags.includes("minimized") || (w.state === "floating" && !w.fullscreen && !w.maximized))
             continue;
         covered[home] = true;
         for (const s of w.visible ? Object.values(subspaces) : []) {
@@ -90,17 +90,17 @@ function shownOn(subspaces, monitor, focused) {
     return shown.find(s => s.id === focused) ?? shown[0] ?? null;
 }
 
-// The ids of the small workspaces (panels) of a monitor in the open Overview.
-function panelsOn(panels, subspaces, monitor) {
-    return Object.keys(panels).filter(id => subspaces[id]?.monitor === monitor).map(Number);
+// The ids of the small workspaces (thumbnails) of a monitor in the open Overview.
+function thumbnailsOn(thumbnails, subspaces, monitor) {
+    return Object.keys(thumbnails).filter(id => subspaces[id]?.monitor === monitor).map(Number);
 }
 
 // The ids of the cards of a monitor in the open Overview: those of its small workspaces, which can be past its edge
 // and over the next monitor. With none, those with their middle on it.
 function cardsOn(state, monitor) {
-    const own = panelsOn(state.panels, state.subspaces, monitor.id), box = monitor.box;
+    const own = thumbnailsOn(state.thumbnails, state.subspaces, monitor.id), box = monitor.box;
     return Object.keys(state.cards).filter(id => {
-        if (Object.keys(state.panels).length)
+        if (Object.keys(state.thumbnails).length)
             return id in state.windows && own.includes(homeOf(state.windows[id], state.subspaces));
         const c = state.cards[id].box, x = c.x + c.width / 2, y = c.y + c.height / 2;
         return x >= box.x && x < box.x + box.width && y >= box.y && y < box.y + box.height;

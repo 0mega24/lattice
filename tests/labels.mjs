@@ -6,7 +6,7 @@ const src = readFileSync(new URL("../services/labels.js", import.meta.url), "utf
 const { place } = new Function(`${src}; return { place };`)();
 
 const W = 200, H = 40, GAP = 8;
-const screen = (connector, x, stack, connected = true) => ({ connector, connected, stack, box: { x, y: 0, width: 1280, height: 720 }, area: { x, y: 0, width: 1280, height: 720 } });
+const screen = (connector, x, stack, in_use = true) => ({ connector, in_use, stack, box: { x, y: 0, width: 1280, height: 720 }, area: { x, y: 0, width: 1280, height: 720 } });
 const windows = boxes => Object.fromEntries(boxes.map(([x, y, width, height], i) => [i + 1, { box: { x, y, width, height } }]));
 const apart = labels => labels.every((a, i) => labels.slice(i + 1).every(b => Math.abs(a.x - b.x) >= W + GAP || Math.abs(a.y - b.y) >= H + GAP));
 
@@ -25,7 +25,7 @@ assert.deepEqual(monocle.find(l => l.id === 1), { id: 1, screen: "one", x: 540, 
 
 // A scratchpad window has no label, and takes no place from the window under it.
 const under = windows([[0, 0, 1280, 720], [320, 180, 640, 360]]);
-under[2].mode = "scratch";
+under[2].state = "scratchpad";
 assert.deepEqual(place({ 1: screen("one", 0, [2, 1]) }, under, W, H, GAP), [{ id: 1, screen: "one", x: 540, y: 340 }]);
 
 // Behind a fullscreen window nothing has a label; what floats above it has one.

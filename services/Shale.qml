@@ -20,26 +20,26 @@ Singleton {
     property var session: ({
             locked: false,
             idle: null,
-            chord: null,
+            chain: null,
             config: {
                 loads: 0,
                 errors: [],
                 error_count: 0
             }
         })
-    // Shale's own Overview: null while it is closed, and then there are no cards and no small workspaces (panels).
+    // Shale's own Overview: null while it is closed, and then there are no cards and no small workspaces (thumbnails).
     property var overview: null
-    property var panels: ({})
+    property var thumbnails: ({})
     property var cards: ({})
-    // A window that the keys move (`shalec node --chord`), null while there is none.
-    property var move: null
+    // A window that the keys move (`shalec node --pick-place`), null while there is none.
+    property var pick_place: null
     // See summary() in messages.js.
     property var used: ({})
     property var covered: ({})
 
     // The connectors, by which Quickshell names its screens. Empty while there is none.
     property string focusedScreen: ""
-    readonly property string primaryScreen: Object.values(monitors).find(s => s.primary && s.connected)?.connector ?? ""
+    readonly property string primaryScreen: Object.values(monitors).find(s => s.primary && s.in_use)?.connector ?? ""
     // False while there is no Shale to talk to.
     readonly property alias live: stream.ready
     // From the first idle stage (the dimmed screen) until the next input.
@@ -48,7 +48,7 @@ Singleton {
     signal xwaylandEnded
 
     function screenFor(connector) {
-        return Object.values(monitors).find(s => s.connected && s.connector === connector) ?? null;
+        return Object.values(monitors).find(s => s.in_use && s.connector === connector) ?? null;
     }
     // The first screen stands in while no primary is known, so there is always exactly one.
     function isPrimary(connector) {
@@ -61,8 +61,8 @@ Singleton {
     function workspacesOn(connector) {
         return Messages.workspacesOn(subspaces, screenFor(connector)?.id, used);
     }
-    function panelsOn(connector) {
-        return Messages.panelsOn(panels, subspaces, screenFor(connector)?.id);
+    function thumbnailsOn(connector) {
+        return Messages.thumbnailsOn(thumbnails, subspaces, screenFor(connector)?.id);
     }
     function cardsOn(connector) {
         const screen = screenFor(connector);

@@ -165,7 +165,7 @@ fn boxes(state: &Value) -> Vec<&Value> {
 /// switched off (they give no picture), and the windows as JSON.
 fn view() -> Res<[(&'static str, String); 3]> {
     let shale = Shale::connect(Duration::from_secs(1))?;
-    let dark = shale.monitors().filter(|s| s["on"] == false).filter_map(|s| s["connector"].as_str());
+    let dark = shale.monitors().filter(|s| s["awake"] == false).filter_map(|s| s["connector"].as_str());
     let focused = &shale.state["focus"]["monitor"];
     let screen = shale.monitors().find(|s| s["id"] == *focused).and_then(|s| s["connector"].as_str());
     Ok([

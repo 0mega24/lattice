@@ -63,7 +63,7 @@ the fallback:** when the QML does not load there is no prompt.
 
 ## Shale
 
-All state of windows, workspaces, displays and key binds comes from Shale's event stream (`docs/stream.md` in its repo, protocol 2): one
+All state of windows, workspaces, displays and key binds comes from Shale's event stream (`docs/stream.md` in its repo, protocol 3): one
 socket, the full state first, then each change. Nothing polls, and nothing starts `shalec`.
 
 - `services/Stream.qml` is the connection. It comes back by itself, with a pause that grows to 8 s. Commands go over it too.

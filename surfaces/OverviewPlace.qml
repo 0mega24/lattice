@@ -35,7 +35,7 @@ Item {
     opacity: 0
     SequentialAnimation on opacity {
         PauseAnimation {
-            duration: Shale.overview?.move ?? 0
+            duration: Shale.overview?.card_move_ms ?? 0
         }
         Anim {
             to: 1
@@ -44,7 +44,7 @@ Item {
     }
 
     component Move: NumberAnimation {
-        duration: Shale.overview?.move ?? 0
+        duration: Shale.overview?.card_move_ms ?? 0
         easing.type: Easing.BezierSpline
         easing.bezierCurve: [1 / 3, 0, 2 / 3, 1, 1, 1]
     }
