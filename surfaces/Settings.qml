@@ -317,6 +317,14 @@ Item {
         MouseArea {
             anchors.fill: parent
         }
+        // Shale blurs only below what is drawn: without this the windows show sharp in the gaps between the pieces.
+        Rectangle {
+            y: sheet.height * (1 - ground.risen)
+            width: parent.width
+            height: parent.height - y
+            color: Colors.veil
+            opacity: 0.02
+        }
         // A notch is about a column: less would settle back.
         WheelHandler {
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
