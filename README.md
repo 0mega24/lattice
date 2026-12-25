@@ -180,7 +180,7 @@ Two more files to copy from, for Shale's own configuration:
 - [examples/shale/rules.lua](examples/shale/rules.lua): blur and motion of the shell's surfaces.
 
 Start it with `latticectl start`. The clock behind the subject of a wallpaper needs one more step, a Python environment with two
-models (a large download): `scripts/wallmap install`. The Nix package brings the environment and fetches the models on first use.
+models (about 500 MB): `scripts/wallmap install`. How it works: [docs/wallpaper-layers.md](docs/wallpaper-layers.md). The Nix package brings the environment and fetches the models on first use.
 
 ## Keys
 

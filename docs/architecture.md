@@ -17,7 +17,8 @@ all of them start from the root and share files by relative path.
 
 `latticectl` (`helper/`, Rust) is what key binds and scripts call, and `latticectl run NAME` starts a helper of the shell: readings,
 network, displays, thumbnails, colors, recording. The helpers talk to the kernel, D-Bus and Wayland themselves. Only the file for
-NVIDIA's library has `unsafe`. `scripts/wallmap`, which finds the subject of a wallpaper, is Python because it runs a model.
+NVIDIA's library has `unsafe`. `scripts/wallmap`, which finds the subject and the layers of a wallpaper, is Python because it runs models:
+see [wallpaper-layers.md](wallpaper-layers.md).
 
 A helper that runs as long as the shell, or for minutes, is a `Child` (`services/Child.qml`): the kernel ends it with the shell, also
 after a crash.
