@@ -351,7 +351,7 @@ def layers(img):
     kept.sort(key=lambda f: -f[1])
     names = {1: LAYERS[2:], 2: LAYERS[::2], 3: LAYERS}.get(len(kept), ())
     large = cv2.resize(depth, img.size, interpolation=cv2.INTER_CUBIC)
-    return {name: snap(img, peel(img, (large > level).astype(np.uint8), large)) for name, (_, level, _) in zip(names, kept)}
+    return {name: fine(img, snap(img, peel(img, (large > level).astype(np.uint8), large))) for name, (_, level, _) in zip(names, kept)}
 
 
 def peel(img, mask, depth):
@@ -383,6 +383,63 @@ def peel(img, mask, depth):
         if crumb or alike[box][piece].mean() > 0.5:
             kept[box][piece] = 0
     return kept
+
+
+def fine(img, cut):
+    """What is thinner than the depth model sees: a mast, twigs with sky between them. Near the edge each point is a mix of
+    the color outside and the color inside, and its share of the second is how much it covers. Only where the two differ
+    clearly, and only where the picture has thin lines: a white wall before a white cloud stays as it is."""
+    import cv2, numpy as np
+    lab = cv2.cvtColor(np.asarray(img, np.float32) / 255.0, cv2.COLOR_RGB2LAB)
+    size = max(cut.shape)
+    near = max(6, round(size / 100))
+    def around(share):
+        total = cv2.GaussianBlur(share, (0, 0), near)
+        return cv2.GaussianBlur(lab * share[..., None], (0, 0), near) / np.maximum(total, 1e-5)[..., None], total
+    outside, has_out = around(cv2.erode((cut < 0.1).astype(np.float32), np.ones((5, 5))))
+    dark = lab[..., 0]
+    # Lines up to seven points wide, darker than what is beside them.
+    line = cv2.morphologyEx(dark, cv2.MORPH_BLACKHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+    lines = (line > 5).astype(np.float32)
+    # The color inside is that of the lines there, or a thin crown would count its own sky.
+    inside, has_in = around(((cut > 0.6) & ((line > 5) | (cv2.erode(cut, np.ones((9, 9))) > 0.9))).astype(np.float32) * (0.05 + lines))
+    way = inside - outside
+    apart = np.linalg.norm(way, axis=2)
+    share = np.clip(((lab - outside) * way).sum(2) / np.maximum(apart**2, 1), 0, 1)
+    off = np.linalg.norm(lab - outside - share[..., None] * way, axis=2)
+    trust = np.clip((apart - 14) / 14, 0, 1) * np.clip((22 - off) / 10, 0, 1) * (has_out > 0.01) * (has_in > 1e-4)
+    busy = np.clip(cv2.GaussianBlur(lines, (0, 0), near / 2) * 5 - 0.6, 0, 1)
+    mixed = np.clip(share * 1.3 - 0.15, 0, 1)
+    # To take a point away it must have the color of the ground itself, not only less of the other.
+    same = np.clip((10 - np.linalg.norm(lab - outside, axis=2)) / 4, 0, 1)
+    trust = trust * busy * np.where(mixed < cut, np.maximum(same, mixed), 1)
+    out = cut * (1 - trust) + mixed * trust
+    # A lone mast goes on from the mask: lines that touch it, upwards or sideways, and are long.
+    thread = ((line > 4) & (share > 0.3) & (apart > 8)).astype(np.uint8)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(thread, cv2.MORPH_CLOSE, np.ones((7, 1), np.uint8)), connectivity=8)
+    held = np.unique(labels[(cut > 0.5) & (labels > 0)])
+    for n in held:
+        x, y, w, h, area = stats[n]
+        piece = labels[y : y + h, x : x + w] == n
+        fresh = piece & (cut[y : y + h, x : x + w] < 0.5)
+        tall = np.ptp(np.nonzero(fresh)[0]) + 1 if fresh.any() else 0
+        if tall > size / 130 and fresh.sum() < 6 * tall:
+            part = out[y : y + h, x : x + w]
+            part[fresh] = np.maximum(part[fresh], np.clip(line[y : y + h, x : x + w][fresh] / 10, 0.4, 1))
+    # Crumbs of something larger that is gone now, but not the leaves of a crown.
+    was = cv2.connectedComponents((cut > 0.15).astype(np.uint8), connectivity=8)[1]
+    sizes = np.bincount(was.ravel())
+    count, labels, stats, _ = cv2.connectedComponentsWithStats((out > 0.15).astype(np.uint8), connectivity=8)
+    for n in range(1, count):
+        x, y, w, h, area = stats[n]
+        if area > (size / 64) ** 2:
+            continue
+        box = np.s_[y : y + h, x : x + w]
+        piece = labels[box] == n
+        whole = was[box][piece].max()
+        if (whole == 0 or sizes[whole] > 3 * area) and busy[box][piece].mean() < 0.6:
+            out[box][piece] = 0
+    return out.astype(np.float32)
 
 
 def outline_param(mask, sd):
