@@ -24,6 +24,11 @@ Item {
     // The big clock is chosen; where it is hidden on this wallpaper the small one stands for it.
     readonly property bool deep: big && Widgets.selected.length === 1 && (Widgets.selected[0] === "deep" || Widgets.find(Widgets.selected[0])?.item === "clock")
     readonly property bool many: Widgets.selected.length > 1
+    // One widget is chosen that can go behind a layer of this picture.
+    readonly property var layered: {
+        const w = !deep && !many && Widgets.layers.length > 1 ? Widgets.find(Widgets.selected[0]) : null;
+        return w && ShellState.sameScreen(Widgets.screenFor(w.screen), DeepClock.screen) ? w : null;
+    }
     function turnGraph() {
         const all = ["off", "behind"].concat(DeepClock.names.filter(n => DeepClock.cuts[n]), ["front"]);
         Config.loadLayer = all[(all.indexOf(Config.loadLayer) + 1) % all.length];
@@ -52,6 +57,8 @@ Item {
             Widgets.remove();
         else if (k === Qt.Key_Return || k === Qt.Key_Enter)
             ShellState.close();
+        else if (layered && k === Qt.Key_B)
+            Widgets.setLayer(layered.id, Widgets.layers[(Widgets.layers.indexOf(layered.layer) + 1) % Widgets.layers.length]);
         else if (big && k === Qt.Key_B)
             DeepClock.cycle();
         else if (big && (k === Qt.Key_Plus || k === Qt.Key_Equal))
@@ -244,6 +251,25 @@ Item {
                         onUsed: DeepClock.set({
                             layer: modelData[0]
                         })
+                    }
+                }
+                Repeater {
+                    model: root.layered ? Widgets.layers : []
+                    WidgetSlice {
+                        required property string modelData
+                        required property int index
+                        readonly property int now: Widgets.layers.indexOf(root.layered?.layer)
+                        width: implicitWidth
+                        letters: root.letters
+                        key: index === (now + 1) % Widgets.layers.length ? "b" : ""
+                        words: ({
+                                subject: Tr.t("widgets.behind"),
+                                near: Tr.t("widgets.near"),
+                                middle: Tr.t("widgets.middle"),
+                                far: Tr.t("widgets.far")
+                            })[modelData] ?? Tr.t("widgets.front")
+                        on: index === now
+                        onUsed: Widgets.setLayer(root.layered.id, modelData)
                     }
                 }
                 WidgetStep {

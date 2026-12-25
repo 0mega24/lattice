@@ -29,7 +29,7 @@ fi
 PYTHON="${WALLMAP_PYTHON:-$VENV/bin/python}"
 [ -x "$PYTHON" ] || { echo "wallmap: no venv, run: wallmap install" >&2; exit 1; }
 exec "$PYTHON" -I - "$@" <<'EOF'
-import hashlib, os, sys
+import hashlib, os, sys, time
 
 MAX_SIDE = 1280         # longest map side, in pixels
 SD_RANGE = 16.0         # signed distance range stored in B, in map pixels
@@ -63,6 +63,17 @@ def depth_model():
             out.write(data)
         os.replace(file + ".part", file)
     return file
+
+
+def wait_for_room():
+    """The first model takes 6.7 GB for some seconds: not while that would push out what is in use."""
+    for _ in range(40):
+        with open("/proc/meminfo") as info:
+            free = next(int(line.split()[1]) for line in info if line.startswith("MemAvailable"))
+        if free > 7.5 * 1024 * 1024:
+            return
+        time.sleep(15)
+    raise MemoryError("less than 7.5 GB of memory is free: try again later")
 
 
 def session(model):
@@ -224,6 +235,24 @@ def refine(guide, soft, parts=960, calm=1e-3):
     return mean(a) * guide + mean(ms - a * mg)
 
 
+def snap(img, mask):
+    """The outline of `mask` moved to the strongest edge of the picture near it, as a closed loop: a watershed between
+    what is surely in and surely out, with a smooth edge of a pixel or two. 0..1."""
+    import cv2, numpy as np
+    reach = max(5, round(max(mask.shape) / 220))
+    seeds = np.zeros(mask.shape, np.int32)
+    for value, part in ((1, mask), (2, 1 - mask)):
+        deep = cv2.distanceTransform(part, cv2.DIST_L2, 5)
+        # The middle of what is thinner than the reach too: a bird, a mast, the gap in a fence.
+        ridge = deep >= 0.6 * cv2.dilate(deep, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * reach + 1,) * 2))
+        seeds[(deep > reach) | ridge & (deep > 1)] = value
+    cv2.watershed(cv2.cvtColor(cv2.GaussianBlur(np.asarray(img), (0, 0), 0.7), cv2.COLOR_RGB2BGR), seeds)
+    # The loop itself, -1, belongs to neither: half of it is in.
+    inside = np.where(seeds == 1, 1.0, np.where(seeds == 2, 0.0, 0.5)).astype(np.float32)
+    guide = np.asarray(img.convert("L"), np.float32) / 255.0
+    return np.clip((refine(guide, cv2.GaussianBlur(inside, (0, 0), 0.7), 1280, 1e-4) - 0.2) / 0.6, 0, 1)
+
+
 def subject(img, own=None):
     """How much the subject covers, 0..1, as large as `img`: (whole, drawn); None without a clear one."""
     import cv2, numpy as np
@@ -236,6 +265,7 @@ def subject(img, own=None):
         return drawing(img, lines)
     small = img.copy()
     small.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
+    wait_for_room()
     soft, cover, unsure, ragged = ask(small, MODELS[0])
     if cover > 0.4 or cover < 0.004 or unsure > 0.3 or ragged > 14:
         drawn = ask(small, MODELS[1])
@@ -312,9 +342,7 @@ def layers(img):
     kept.sort(key=lambda f: -f[1])
     names = {1: LAYERS[2:], 2: LAYERS[::2], 3: LAYERS}.get(len(kept), ())
     large = cv2.resize(depth, img.size, interpolation=cv2.INTER_CUBIC)
-    guide = np.asarray(img.convert("L"), np.float32) / 255.0
-    edge = lambda level: np.clip((large - level) / 0.06 + 0.5, 0, 1).astype(np.float32)
-    return {name: np.clip((refine(guide, edge(level), 400, 2e-4) - 0.3) / 0.4, 0, 1) for name, (_, level, _) in zip(names, kept)}
+    return {name: snap(img, (large > level).astype(np.uint8)) for name, (_, level, _) in zip(names, kept)}
 
 
 def outline_param(mask, sd):

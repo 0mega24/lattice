@@ -27,7 +27,8 @@ Singleton {
                 item: w.item,
                 screen: w.screen || "primary",
                 x: Number(w.x) || step,
-                y: Number(w.y) || step
+                y: Number(w.y) || step,
+                layer: w.layer || ""
             };
         });
     }
@@ -78,6 +79,13 @@ Singleton {
             x: dx ? settle(pixel(w.x, sw, s.width, step) + dx, sw, s.width, step) : w.x,
             y: dy ? settle(pixel(w.y, sh, s.height, roof) + dy, sh, s.height, roof) : w.y
         });
+    }
+    // What a widget of the primary can be behind on this picture; "" is in front.
+    readonly property var layers: [""].concat(["subject"].concat(DeepClock.names).filter(n => DeepClock.cuts[n]))
+    function setLayer(id, layer) {
+        save(list.map(w => w.id === id ? Object.assign({}, w, {
+                layer
+            }) : w));
     }
     // The date stands below the big clock and moves with it, and the song below the clock, the big one or the small one.
     function clockOf(w) {
@@ -197,12 +205,14 @@ Singleton {
     }
 
     function save(next) {
-        Config.widgets = next.map(w => ({
-                    item: w.item,
-                    screen: w.screen,
-                    x: w.x,
-                    y: w.y
-                }));
+        Config.widgets = next.map(w => Object.assign({
+                item: w.item,
+                screen: w.screen,
+                x: w.x,
+                y: w.y
+            }, w.layer ? {
+                layer: w.layer
+            } : {}));
     }
     function drop() {
         const by = Qt.point(drag.x, drag.y); // a copy: `drag` itself would follow the reset below
