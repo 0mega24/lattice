@@ -197,10 +197,11 @@ ShellRoot {
             if (ShellState.panel !== "dashboard")
                 ShellState.open("dashboard");
         }
-        // Open settings on a section: 0 general, 1 appearance, 2 displays, 3 bar, 4 keys, 5 lock.
+        // Open settings on a section, or close them there: 0 general, 1 appearance, 2 displays, 3 bar, 4 keys, 5 lock.
         function settings(tab: int): void {
+            const there = ShellState.panel === "settings" && ShellState.settingsTab === tab;
             ShellState.settingsTab = tab;
-            if (ShellState.panel !== "settings")
+            if (there || ShellState.panel !== "settings")
                 ShellState.open("settings");
         }
         // Sets the wallpaper; a non-empty shader (liquid, wipe, glitch,
