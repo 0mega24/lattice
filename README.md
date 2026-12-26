@@ -76,7 +76,7 @@ Each part in detail, with its settings: [docs/features.md](docs/features.md). Wh
 
 ## Status
 
-Lattice is at version 0.1.0 and has no release yet. Settings and commands may still change.
+Lattice 0.1.0-rc.1 is the first release, a release candidate to try before 0.1.0. Settings and commands may still change.
 
 The maintainer uses it every day on two machines: a laptop with Intel Iris Xe graphics, and a desktop with three
 displays and NVIDIA graphics. Lattice is made for those machines first, so expect to change a few things for yours.
