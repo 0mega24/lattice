@@ -13,6 +13,16 @@ Singleton {
     property var toasts: []
     readonly property alias tracked: server.trackedNotifications
     readonly property int count: history.length
+    // [{name, count}], the app with the newest notification first.
+    readonly property var apps: {
+        const counts = new Map();
+        for (const n of history)
+            counts.set(n.appName, (counts.get(n.appName) ?? 0) + 1);
+        return Array.from(counts, ([name, count]) => ({
+                    name,
+                    count
+                }));
+    }
 
     // What the shell itself has to say (services/Agenda.qml), in the shape of a notification: {key, appName, sign, summary, body, stays,
     // actions}. One that `stays` is in the island until it is dealt with.
@@ -57,6 +67,10 @@ Singleton {
         history = [];
         toasts = [];
         own = [];
+    }
+    function clearApp(name) {
+        for (const n of history.filter(n => n.appName === name))
+            remove(n.id);
     }
     function icon(n) {
         const image = n?.image || n?.appIcon || "";
