@@ -86,6 +86,8 @@ ShellRoot {
         value: ({
                 picture: DeepClock.picture,
                 outline: DeepClock.outline,
+                feather: DeepClock.feather,
+                lines: DeepClock.style === "lines",
                 map: DeepClock.masked && (DeepClock.found !== null || DeepClock.own.x !== undefined) ? DeepClock.map : "",
                 place: DeepClock.found !== null || DeepClock.own.x !== undefined ? DeepClock.place : null,
                 weather: Weather.ready ? Math.round(Weather.temperature) + "° " + Weather.summary : "",

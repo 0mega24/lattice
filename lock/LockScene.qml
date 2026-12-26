@@ -233,7 +233,9 @@ Item {
             property vector4d crop: Qt.vector4d(wallpaper.part[0], wallpaper.part[1], wallpaper.part[2], wallpaper.part[3])
             property real scale: root.width / Math.max(1, map.implicitWidth * wallpaper.part[2])
             property real grow: root.known?.outline ?? 0
-            fragmentShader: Qt.resolvedUrl("../components/shaders/behind.frag.qsb")
+            property real feather: root.known?.feather ?? 0
+            property real lines: root.known?.lines ? 1 : 0
+            fragmentShader: Qt.resolvedUrl("../components/shaders/subject.frag.qsb")
         }
     }
 }
