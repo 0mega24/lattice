@@ -129,7 +129,7 @@ const bar = [{ key: "bar", type: "object", default: { left: ["a"], right: ["b"] 
 assert.deepEqual(layer(bar, "/home/u", { bar: { left: ["c"] } }).bar, { left: ["c"], right: ["b"] });
 
 assert.equal(read("docs/config.md"), render(schema), "docs/config.md is stale: run make docs");
-assert.equal(read("README.md"), withTools(read("README.md"), JSON.parse(read("data/tools.json"))), "the tools in README.md are stale: run make docs");
+assert.equal(read("docs/install.md"), withTools(read("docs/install.md"), JSON.parse(read("data/tools.json"))), "the tools in docs/install.md are stale: run make docs");
 console.log(`config: ${schema.length} settings ok`);
 
 // Once on the screen (docs/design.md): in one section no two settings have the same name, and none has that of its heading.

@@ -5,8 +5,8 @@ Report security problems privately, as described in [SECURITY.md](SECURITY.md).
 
 ## Before you start
 
-- Many wishes need no change to Lattice. Some fit in a plugin ([plugins/README.md](plugins/README.md)), a translation
-  is one file ([lang/README.md](lang/README.md)), and nearly every look is a setting ([docs/config.md](docs/config.md)).
+- Many wishes need no change to Lattice. Some fit in a plugin ([docs/plugins.md](docs/plugins.md)), a translation
+  is one file ([docs/languages.md](docs/languages.md)), and nearly every look is a setting ([docs/config.md](docs/config.md)).
 - A small fix can come as a pull request directly. For a new feature or a change of the look, open an issue first.
   Issues use forms, and blank issues are off.
 - [AGENTS.md](AGENTS.md) has the commands, a map of the folders and the rules of the code.
@@ -20,6 +20,13 @@ QML loads at run time, so it has no compile step. `make build` builds `latticect
 - `make check` must pass. It needs Nix with flakes. It lints and runs the tests, but it does not load the QML.
 - For a change to QML, run `make look`. It starts the shell in a hidden Shale session and takes a picture of every
   surface. Then look at the pictures in `.runtime/look`. It needs `shale`, `shalec` and `grim`.
+
+## Traps
+
+- `make lint` finds parse errors, unused imports and doubled ids. A wrong type or property shows only when Quickshell loads the file.
+- A new inline `component X: ...` in a file that is already loaded fails on reload ("X is not a type"). Give a new part its own
+  file. The old shell keeps running after a failed reload.
+- At start, Colors.qml warns once "Unable to assign [undefined] to QColor". It is harmless.
 
 ## Pull requests
 
