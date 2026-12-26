@@ -84,9 +84,10 @@ A new part has to pass all of them.
   open, the others stay folded with a few words; the cover becomes music, the clock today. The rest of the screen is dimmed and blurred by a
   veil that comes down as a sheet: Shale blurs below every pixel that is not clear, so a veil that fades in would pop.
 
-- **Keys on windows.** A label on a window, the letters of a move and the bars along the sides are one part (`WindowKey`): a straight piece of the
-  lighter glass, so it is found on a dark window, with the key as its one large thing. The name stands beside it only where the
-  window does not say it (monocle). A bar is as thin as a label is high: the window stays readable.
+- **Keys on windows.** A label on a window is a straight piece of the lighter glass (`WindowKey`), so it is found on a dark window, with the key
+  as its one large thing. The name stands beside it only where the window does not say it (monocle).
+- **The keys of a move.** As Shale drew them before: a light tint of the accent on each window that a key takes, then a thin bar on each side, a third
+  as long as that side, each with a small dark badge for its key. The window stays readable. The badge is the one part with an outline.
 
 ## Once on the screen
 

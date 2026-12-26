@@ -8,7 +8,7 @@ import qs.services
 import qs.components
 
 // The keys of a window that the keys move (`shalec node --pick-place`): first a letter on each window it can go to, then one on each side of
-// that window, on glass as large as the part it takes. Shale has the keyboard and draws the preview in the middle.
+// that window, on a thin bar along it. Shale has the keyboard and draws the preview in the middle.
 Variants {
     model: Shale.pick_place ? Quickshell.screens : []
     PanelWindow {
@@ -43,24 +43,47 @@ Variants {
                 box: modelData.box
                 // What the row of tabs takes of the top of this part.
                 readonly property real taken: win.row ? Math.max(0, win.row.y + win.row.height - box.y) : 0
-                // On a window, in the middle of it. For a side a bar along that side; the upright bars end where the others begin. The row of tabs is a bar of its own.
-                WindowKey {
-                    id: one
-                    readonly property bool lies: part.way === "j" || part.way === "k"
-                    readonly property bool tabs: part.way === "t"
-                    readonly property bool stands: part.way === "h" || part.way === "l"
-                    readonly property real rim: Config.pieceGap
-                    readonly property real corner: tall + 2 * rim
-                    key: part.modelData.key
-                    x: part.way === "h" ? rim : part.way === "l" ? part.width - width - rim : (part.width - width) / 2
-                    y: part.way === "k" ? rim + part.taken : stands ? corner + part.taken : part.way === "j" ? part.height - height - rim : (part.height - height) / 2
-                    Binding on width {
-                        when: one.lies || one.tabs
-                        value: part.width - (one.tabs ? 0 : 2 * one.rim)
-                    }
-                    Binding on height {
-                        when: one.stands || one.tabs
-                        value: one.tabs ? part.height : Math.max(one.tall, part.height - 2 * one.corner - part.taken)
+                readonly property bool lies: way === "j" || way === "k"
+                readonly property bool stands: way === "h" || way === "l"
+                // The whole of what the key takes, but for a side.
+                Rectangle {
+                    visible: !win.sides || part.way === "t"
+                    anchors.fill: parent
+                    radius: Math.min(Theme.radiusPanel, height / 2)
+                    color: Colors.alpha(Colors.accent, 0.2)
+                }
+                Rectangle {
+                    id: bar
+                    readonly property int thick: 6
+                    readonly property int inset: 12
+                    visible: part.lies || part.stands
+                    width: part.lies ? part.width / 3 : thick
+                    height: part.stands ? part.height / 3 : thick
+                    radius: thick / 2
+                    color: Colors.alpha(Colors.accent, 0.9)
+                    x: part.way === "h" ? inset : part.way === "l" ? part.width - inset - width : (part.width - width) / 2
+                    y: part.way === "k" ? inset + part.taken : part.way === "j" ? part.height - inset - height : (part.height - height) / 2
+                }
+                Rectangle {
+                    readonly property Item base: bar.visible ? bar : part
+                    readonly property point at: bar.visible ? Qt.point(bar.x, bar.y) : Qt.point(0, 0)
+                    width: Math.round(30 * Config.textScale)
+                    height: width
+                    radius: Theme.radiusChip
+                    color: Colors.ground
+                    border.width: 1
+                    border.color: Colors.ink
+                    // The one of the row stands at its start, clear of the one of the upper side.
+                    x: part.way === "t" ? bar.inset : Math.max(2, Math.min(part.width - width - 2, at.x + (base.width - width) / 2))
+                    y: Math.max(2, Math.min(part.height - height - 2, at.y + (base.height - height) / 2))
+                    Label {
+                        anchors.centerIn: parent
+                        text: part.modelData.key === "space" ? "\u2423" : part.modelData.key
+                        textFormat: Text.PlainText
+                        use: "key"
+                        weight: Font.Bold
+                        font.pixelSize: Math.round(16 * Config.textScale)
+                        color: Colors.ink
                     }
                 }
             }
