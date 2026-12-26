@@ -33,6 +33,7 @@ RowLayout {
     ColumnLayout {
         spacing: 0
         Words {
+            textFormat: Text.StyledText
             text: Theme.digits(root.figure, Colors.wallDim)
             bold: true
             font.pixelSize: Math.round(32 * root.k)
@@ -45,6 +46,7 @@ RowLayout {
             }
             Words {
                 visible: text !== ""
+                textFormat: Text.StyledText
                 text: Theme.digits(root.extra, Colors.wallDim)
                 color: root.extraTone
             }
