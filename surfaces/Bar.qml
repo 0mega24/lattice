@@ -378,10 +378,12 @@ Item {
                         NumberAnimation {
                             to: 0.3
                             duration: Motion.slow2
+                            easing.type: Easing.InOutSine
                         }
                         NumberAnimation {
                             to: 1
                             duration: Motion.slow2
+                            easing.type: Easing.InOutSine
                         }
                     }
                 }

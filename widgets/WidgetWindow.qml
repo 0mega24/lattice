@@ -76,8 +76,9 @@ PanelWindow {
         // Steps out while a new wallpaper comes in.
         opacity: win.shown && !win.under && !(Wallpapers.changing && win.primary) ? 1 : 0
         Behavior on opacity {
-            NumberAnimation {
-                duration: Motion.slow1
+            id: step
+            StepBack {
+                comes: step.targetValue > 0
             }
         }
         Brackets {

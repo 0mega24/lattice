@@ -2,8 +2,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell.Wayland
 import qs.config
-import qs.theme
 import qs.services
+import qs.components
 
 // Leaving the session. What ends it is held until its row is full, so a stray key never powers the machine off.
 Column {
@@ -44,12 +44,11 @@ Column {
         duration: Config.sessionHold * (1 - root.held)
         onFinished: root.acts[root.at][4]()
     }
-    NumberAnimation {
+    Anim {
         id: back
         target: root
         property: "held"
         to: 0
-        duration: Motion.moderate2
     }
     Repeater {
         model: root.acts.length

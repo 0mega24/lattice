@@ -17,7 +17,7 @@ FrameAnimation {
     onSlideChanged: if (!slide)
         value = goal
     onTriggered: {
-        const left = (goal - value) * Math.exp(-Math.min(frameTime, 0.05) * 1000 * 4 / Motion.slow1);
+        const left = (goal - value) * Math.exp(-Math.min(frameTime, 0.05) * 1000 * 4 / Motion.moderate2);
         value = Math.abs(left) < near ? goal : goal - left;
     }
 }

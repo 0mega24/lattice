@@ -29,9 +29,7 @@ Item {
         before: Theme.tanChosen
         color: root.on ? Colors.glassChosen : hand.containsMouse ? Colors.blend(Colors.glass, Colors.accent, 0.18) : Colors.glass
         Behavior on color {
-            ColorAnimation {
-                duration: Motion.moderate1
-            }
+            Tint {}
         }
     }
     MouseArea {

@@ -49,6 +49,8 @@ A new part has to pass all of them.
 10. **Movement follows the hand** without steps, then glides to the nearest (`Follow`). A mode grows out of what is there;
     nothing shrinks, jumps or pops up. The screen steps back (blur and dim) behind the dashboard, the overview, the lock and the password
    question; windows never move. At most three rows, words hold still, nothing is shown twice.
+   Quick off the mark, then a long soft stop (`Motion.standard`). Only what stands free goes a little past its end (`expressive`); what
+   touches an edge, a cut, opacity and color do not. What closes takes half the time and speeds up (`exit`).
 11. **Keys and mouse both work,** and every look is a setting (Nix, `config.toml`, settings page).
 
 ## The parts

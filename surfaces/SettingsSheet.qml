@@ -108,7 +108,7 @@ Item {
     }
     SequentialAnimation {
         id: turn
-        NumberAnimation {
+        Anim {
             target: root
             property: "said"
             to: 0
@@ -131,13 +131,12 @@ Item {
             }
             SequentialAnimation {
                 PauseAnimation {
-                    duration: Motion.moderate1
+                    duration: Motion.fast2
                 }
-                NumberAnimation {
+                Anim {
                     target: root
                     property: "said"
                     to: 1
-                    duration: Motion.moderate2
                 }
             }
         }

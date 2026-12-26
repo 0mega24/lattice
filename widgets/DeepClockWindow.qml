@@ -51,8 +51,9 @@ PanelWindow {
         readonly property bool under: !Widgets.editing && Cover.hides(win.screen?.name ?? "", win.box, 0.2)
         opacity: open && !under && DeepClock.on && !Wallpapers.changing ? Config.clockOpacity : 0
         Behavior on opacity {
-            NumberAnimation {
-                duration: Motion.slow1
+            id: step
+            StepBack {
+                comes: step.targetValue > 0
             }
         }
         BigTime {

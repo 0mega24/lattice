@@ -41,6 +41,14 @@ Variants {
                 required property var modelData
                 readonly property string way: win.sides ? modelData.key : ""
                 box: modelData.box
+                Anim on opacity {
+                    from: 0
+                    to: 1
+                }
+                Anim on scale {
+                    from: 0.94
+                    to: 1
+                }
                 // What the row of tabs takes of the top of this part.
                 readonly property real taken: win.row ? Math.max(0, win.row.y + win.row.height - box.y) : 0
                 readonly property bool lies: way === "j" || way === "k"

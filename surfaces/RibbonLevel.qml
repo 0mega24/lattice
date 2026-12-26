@@ -48,9 +48,7 @@ Item {
         // It lies on the wallpaper: light with light pieces.
         mark: Colors.light ? Colors.alpha(root.panel.glass, 1) : root.off ? Colors.glassFaint : root.lit ? Colors.glassInk : Colors.glassBright
         Behavior on color {
-            ColorAnimation {
-                duration: Motion.moderate1
-            }
+            Tint {}
         }
     }
     Label {

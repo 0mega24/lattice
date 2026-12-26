@@ -1,5 +1,5 @@
 import QtQuick
-import qs.theme
+import qs.components
 
 // What the open piece of the island says in one of its states. The old words go before the new ones come.
 Item {
@@ -11,8 +11,6 @@ Item {
     property real shown: on ? 1 : 0
     opacity: Math.max(0, 2 * shown - 1)
     Behavior on shown {
-        NumberAnimation {
-            duration: 2 * Motion.fast2
-        }
+        Anim {}
     }
 }

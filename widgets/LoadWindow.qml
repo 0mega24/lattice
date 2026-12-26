@@ -79,8 +79,9 @@ PanelWindow {
         readonly property bool filled: (SystemStats.history.cpu ?? []).length > 1
         opacity: win.open && filled && !Wallpapers.changing ? 1 : 0
         Behavior on opacity {
-            NumberAnimation {
-                duration: Motion.slow1
+            id: step
+            StepBack {
+                comes: step.targetValue > 0
             }
         }
         Repeater {

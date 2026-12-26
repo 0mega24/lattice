@@ -64,7 +64,7 @@ RibbonRow {
             property real value: row.frac
             Behavior on value {
                 enabled: ring.value > 1.5 / Math.max(1, row.code?.period ?? 30)
-                NumberAnimation {
+                Anim {
                     duration: Motion.slow2
                 }
             }
@@ -81,7 +81,7 @@ RibbonRow {
         font.pixelSize: row.panel?.letters ?? 15
         color: row.copied ? Colors.glassBright : row.code ? Qt.tint(Colors.glassInk, row.redder) : Colors.glassDim
         Behavior on color {
-            ColorAnimation {
+            Tint {
                 duration: Motion.slow2
             }
         }

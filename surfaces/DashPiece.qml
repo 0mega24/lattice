@@ -67,9 +67,7 @@ Item {
         color: hand.containsMouse && !root.open ? Colors.blend(tone, Colors.accent, 0.18) : tone
         Behavior on color {
             enabled: root.t === 1
-            ColorAnimation {
-                duration: Motion.moderate1
-            }
+            Tint {}
         }
     }
     CutPicture {

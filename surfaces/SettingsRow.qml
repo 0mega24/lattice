@@ -39,7 +39,7 @@ Item {
         visible: root.row !== null && root.kind !== "none"
         color: root.live ? Colors.glassChosen : Colors.alpha(Colors.accent, root.chosen ? 0.26 : root.under && root.can ? 0.14 : 0)
         Behavior on color {
-            ColorAnimation {
+            Tint {
                 duration: Motion.fast2
             }
         }
@@ -147,7 +147,7 @@ Item {
             // It comes under the hand: at rest a number looks as every other value.
             opacity: root.under || root.chosen ? 1 : 0
             Behavior on opacity {
-                NumberAnimation {
+                Anim {
                     duration: Motion.fast2
                 }
             }

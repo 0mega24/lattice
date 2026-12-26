@@ -40,7 +40,7 @@ Upright {
                 radius: Theme.radiusBar
                 color: on ? Colors.glassChosen : Colors.alpha(Colors.accent, touch.containsMouse ? 0.16 : 0)
                 Behavior on color {
-                    ColorAnimation {
+                    Tint {
                         duration: Motion.fast2
                     }
                 }

@@ -48,9 +48,12 @@ PanelWindow {
         id: face
         anchors.fill: parent
         opacity: win.open ? 1 : 0
+        scale: 0.9 + 0.1 * opacity
+        transformOrigin: Item.TopRight
         Behavior on opacity {
-            Anim {
-                duration: Motion.moderate2
+            id: way
+            Reveal {
+                open: way.targetValue > 0
             }
         }
         Piece {

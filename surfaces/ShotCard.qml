@@ -120,14 +120,13 @@ PanelWindow {
         anchors.fill: parent
         opacity: win.open ? 1 : 0
         focus: true
-        transform: Translate {
-            x: (win.west ? -24 : 24) * (1 - face.opacity)
-        }
+        // Out of its corner. A shift would be cut off at the edge of the window.
+        scale: 0.9 + 0.1 * opacity
+        transformOrigin: win.low ? win.west ? Item.BottomLeft : Item.BottomRight : win.west ? Item.TopLeft : Item.TopRight
         Behavior on opacity {
-            NumberAnimation {
-                duration: Motion.moderate2
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Motion.standard
+            id: way
+            Reveal {
+                open: way.targetValue > 0
             }
         }
         HoverHandler {

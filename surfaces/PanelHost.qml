@@ -65,35 +65,19 @@ Item {
 
     Behavior on targetX {
         enabled: root.t === 1
-        NumberAnimation {
-            duration: Motion.moderate2
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Motion.standard
-        }
+        Anim {}
     }
     Behavior on targetY {
         enabled: root.t === 1
-        NumberAnimation {
-            duration: Motion.moderate2
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Motion.standard
-        }
+        Anim {}
     }
     Behavior on targetW {
         enabled: root.t === 1
-        NumberAnimation {
-            duration: Motion.moderate2
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Motion.standard
-        }
+        Anim {}
     }
     Behavior on targetH {
         enabled: root.t === 1
-        NumberAnimation {
-            duration: Motion.moderate2
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Motion.standard
-        }
+        Anim {}
     }
 
     onPanelChanged: {
@@ -125,9 +109,9 @@ Item {
         target: root
         property: "t"
         to: 1
-        duration: root.bare ? Motion.slow1 : Motion.moderate2
+        duration: Motion.slow1
         easing.type: Easing.BezierSpline
-        easing.bezierCurve: root.loose ? Motion.expressive : Motion.enter
+        easing.bezierCurve: root.bare ? Motion.standard : Motion.expressive
     }
     SequentialAnimation {
         id: closeAnim
@@ -136,9 +120,9 @@ Item {
             property: "t"
             to: 0
             // Quick where another panel waits for its place: no key is heard in between.
-            duration: root.bare && root.panel === "" ? Motion.moderate2 : Motion.fast2
+            duration: root.bare && root.panel === "" ? Motion.moderate1 : Motion.fast2
             easing.type: Easing.BezierSpline
-            easing.bezierCurve: root.loose ? Motion.expressive : Motion.exit
+            easing.bezierCurve: Motion.exit
         }
         ScriptAction {
             script: {

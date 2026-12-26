@@ -16,7 +16,10 @@ Item {
     property bool out: false
     property real shown: there ? 1 : 0
     Behavior on shown {
-        Glide {}
+        id: way
+        Reveal {
+            open: way.targetValue > 0
+        }
     }
     readonly property real tall: Theme.barHeight + (band ? Theme.windowGap : 0)
     // How far what stands on it has gone up.
@@ -47,7 +50,7 @@ Item {
         opacity: root.band || root.hides ? 1 : 0
         visible: opacity > 0 && root.shown > 0
         Behavior on opacity {
-            NumberAnimation {
+            Anim {
                 duration: Motion.moderate1
             }
         }
