@@ -77,7 +77,7 @@ ShellRoot {
                 before = window;
         }
     }
-    // What the lock shows of the desktop: it is its own process and reads the state file.
+    // What the lock and other programs, such as a Stream Deck, know of the desktop: they read the state file.
     Binding {
         target: Store
         property: "desktop"
@@ -91,7 +91,9 @@ ShellRoot {
                 map: DeepClock.masked && (DeepClock.found !== null || DeepClock.own.x !== undefined) ? DeepClock.map : "",
                 place: DeepClock.found !== null || DeepClock.own.x !== undefined ? DeepClock.place : null,
                 weather: Weather.ready ? Math.round(Weather.temperature) + "° " + Weather.summary : "",
-                waiting: Notifs.count
+                waiting: Notifs.count,
+                apps: Notifs.apps,
+                awake: ShellState.caffeine
             })
     }
     // Apps and the lock follow the palette: resolved colors go to the state
@@ -177,6 +179,10 @@ ShellRoot {
         }
         function dnd(): void {
             Config.doNotDisturb = !Config.doNotDisturb;
+        }
+        // Drops the notifications of one app, by the name that state.json has.
+        function clearApp(name: string): void {
+            Notifs.clearApp(name);
         }
         function caffeine(): void {
             ShellState.caffeine = !ShellState.caffeine;

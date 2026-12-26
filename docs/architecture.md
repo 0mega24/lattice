@@ -43,7 +43,7 @@ starts, for programs that move with it: picture, time, shader and its values. `l
 - **Password.** `latticectl lock` picks the PAM service: `/etc/pam.d/lattice`; else `lock/pam/quickshell` where
   `/etc/pam.d/system-auth` exists; else `login`. `latticectl doctor` prints the choice.
 - **What it knows of the desktop** is the `desktop` part of `state.json`, which the shell writes: picture, clock place, weather and the
-  number of notifications, never their text. The lock works without it.
+  number of notifications in all and for each app, never their text. The lock works without it. Other programs read it too.
 - **Sleep.** `latticectl sleep-lock` holds logind's delay and calls the lock until it answers `locked`, which means that every screen
   has shown a frame without the desktop. It uses nine tenths of the delay (`InhibitDelayMaxSec`). One runs per session, and it ends
   with the session.
