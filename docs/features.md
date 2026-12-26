@@ -159,6 +159,8 @@ On by itself for each wallpaper with a clear subject (scripts/wallmap), whatever
 
 Up to three steps in the depth of a picture (near, middle, far; scripts/wallmap, local models): the clock (`clockPlaces`), the load graph (`loadLayer`) and each widget (`widgets`) can go behind one; `b` in the widget editor. A widget can also go by its place (behind what covers a little of its side), or move to the nearest edge of a layer (`widgetDepth`, `widgetCover`; never through its middle, and shortcuts stay in front). Line art on one color is keyed, and covers with its body or only its lines (`subjectStyle`); `subjectFeather` softens the edge.
 
+A picture that comes out wrong takes masks by hand: black and white, white covers, in `masks/` beside it: `<name>.png` for the subject, `<name>.near.png`, `.middle.png` and `.far.png` for the layers. `scripts/wallmap edit IMAGE` writes what was found there, to paint over in any editor; `latticectl layers` then shows it in the running shell.
+
 ### Load on the wallpaper
 
 The last 80 s of load across the wallpaper (`loadLayer`, off by default; `g` in the widget editor): one graph with its area behind the subject, or one landscape for each layer: CPU behind what is near, GPU behind the middle, memory behind what is far, each from the edge of its own layer. Landscape or bars (`loadShape`); on the main display, all, the others, or one across all (`loadScreens`).

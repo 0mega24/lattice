@@ -25,8 +25,7 @@
       "pages": [
         { "page": "config", "about": "Every setting and its default" },
         { "page": "plugins", "about": "Add your own parts" },
-        { "page": "languages", "about": "Translate the shell" },
-        { "page": "wallpaper-layers", "title": "Wallpaper layers", "about": "Depth from one picture" }
+        { "page": "languages", "about": "Translate the shell" }
       ]
     }
   ]

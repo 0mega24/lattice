@@ -69,7 +69,6 @@ More: [Quick start](https://docs.omega24.dev/lattice/quick-start/).
 | [Configuration](https://docs.omega24.dev/lattice/config/) | every setting and its default |
 | [Plugins](https://docs.omega24.dev/lattice/plugins/) | your own parts of the bar, launcher and dashboard |
 | [Languages](https://docs.omega24.dev/lattice/languages/) | translate the shell |
-| [Wallpaper layers](https://docs.omega24.dev/lattice/wallpaper-layers/) | how a clock gets behind a mountain |
 
 ## Build from source
 
