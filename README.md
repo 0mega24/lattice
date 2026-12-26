@@ -22,6 +22,7 @@ opens in its place, with its neighbors still folded beside it.
 Every part works with the keyboard and the mouse, and nearly every look is a [setting](docs/config.md).
 
 - [Features](#features)
+- [Status](#status)
 - [What it needs](#what-it-needs): dependencies, required and optional
 - [Install](#install)
 - [Keys](#keys)
@@ -67,21 +68,30 @@ Every part works with the keyboard and the mouse, and nearly every look is a [se
 - Lock screen with music, battery and a power menu; it locks before sleep. The same design as login screen and for password questions.
 
 **Make it yours**
-- About 180 settings, in one TOML file, in Nix or in the settings panel. A change shows at once.
+- More than 200 settings, in one TOML file, in Nix or in the settings panel. A change shows at once.
 - [Plugins](plugins/README.md) for the bar, the launcher and the dashboard.
 - All words are in one file, so a [translation](lang/README.md) is one more file.
 
 Each part in detail, with its settings: [docs/features.md](docs/features.md). What is wrong or missing: [docs/known-issues.md](docs/known-issues.md).
 
-## What it needs
+## Status
 
-It is made for my own machines first. Expect to change a few things.
+Lattice is at version 0.1.0 and has no release yet. Settings and commands may still change.
+
+The maintainer uses it every day on two machines: a laptop with Intel Iris Xe graphics, and a desktop with three
+displays and NVIDIA graphics. Lattice is made for those machines first, so expect to change a few things for yours.
+It has never been tried on AMD graphics, and it has not been tested with a real phone through KDE Connect. It was last
+tested with Shale v0.1.0-rc.2.
+
+Known issues are listed in [docs/known-issues.md](docs/known-issues.md).
+
+## What it needs
 
 | Required | |
 |---|---|
-| **[Shale](https://github.com/0mega24/shale)** | the compositor. It needs v0.1.0-rc.1 or later (protocol 3 of the event stream): windows, workspaces, displays and key binds come from there. On another compositor the shell may start, but those parts stay empty. |
+| **[Shale](https://github.com/0mega24/shale)** | the compositor. It needs v0.1.0-rc.1 or later (protocol 3 of the event stream) and was last tested with v0.1.0-rc.2. Windows, workspaces, displays and key binds come from there. On another compositor the shell may start, but those parts stay empty. |
 | **[Quickshell](https://quickshell.org) 0.3.2** or later | with Qt 6 and its image formats (`qtimageformats`, for WebP) |
-| **Nix**, or **Rust** | to build `latticectl`, the one compiled part |
+| **Nix**, or **Rust** | to build `latticectl`, the one compiled part. Nix needs flakes turned on (the experimental features `nix-command` and `flakes`). |
 
 The fonts come with it. Everything else is optional: without a tool only its own feature is missing. The Nix package brings all that
 nixpkgs has; `latticectl doctor` lists what is missing on your machine.
@@ -280,13 +290,15 @@ Weather, lyrics and calendars come from the internet, each only when you turn it
 
 QML loads at run time: change a file and look. `make check` lints and tests, `make look` takes a picture of every surface; `make help` lists the rest.
 How the programs fit together: [docs/architecture.md](docs/architecture.md). Before changing how something looks, read
-[docs/design.md](docs/design.md).
+[docs/design.md](docs/design.md). To take part: [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: [SECURITY.md](SECURITY.md).
 
 ## Credits
 
 - The screenshot tool started as [HyprQuickFrame](https://github.com/Ronin-CK/HyprQuickFrame) (MIT, [capture/LICENSE](capture/LICENSE)).
 - Icons: [Lucide](https://lucide.dev) (ISC, some from Feather, MIT; [licenses/lucide.txt](licenses/lucide.txt)). Fonts: [Geist](https://vercel.com/font) and [0xProto](https://github.com/0xType/0xProto)
   (both SIL Open Font License, in `fonts/`).
+- The noise in some shaders uses "Hash without Sine" by Dave Hoskins (MIT,
+  [licenses/hash-without-sine.txt](licenses/hash-without-sine.txt)).
 - Weather: [Open-Meteo](https://open-meteo.com). Lyrics: [LRCLIB](https://lrclib.net).
 - The colors for Vesktop follow the options of [Midnight](https://github.com/refact0r/midnight-discord) by refact0r
   (MIT, [licenses/midnight.txt](licenses/midnight.txt)).

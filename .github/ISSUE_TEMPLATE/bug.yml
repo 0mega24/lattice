@@ -1,0 +1,54 @@
+name: Bug report
+description: Lattice does something wrong or crashes.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report security problems privately, not here. See SECURITY.md.
+        Look in docs/known-issues.md first.
+  - type: input
+    id: version
+    attributes:
+      label: Lattice version
+      description: The commit, from `git log -1 --format=%h` in the clone or from your flake.lock.
+    validations:
+      required: true
+  - type: input
+    id: shale
+    attributes:
+      label: Shale and Quickshell versions
+      description: Output of `shale --version` and `qs --version`.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Distribution, graphics and displays
+      description: For example "Arch, Intel Iris Xe, one 1920x1200 display" or "NixOS, NVIDIA RTX 3070, two 4K displays at scale 1.5".
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest steps and the settings from `config.toml` that show the problem.
+      placeholder: |
+        1. Open ...
+        2. Press ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual result
+      description: A picture helps when something looks wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Output of `qs -p <folder of Lattice> log`, and of `latticectl doctor` when a feature is missing. Remove what is private.
+      render: text

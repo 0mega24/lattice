@@ -182,6 +182,7 @@ Lean {
         height: 22
         // The names beside the columns have the number.
         opacity: root.levels ? 1 - root.wideOpen : root.hangs ? 0 : 1
+        textFormat: Text.StyledText
         text: shows ? Theme.digits(root.what.figure) : ""
         weight: root.t > 0.5 ? Font.Bold : Font.Normal
         font.pixelSize: root.mix(Theme.textBar, root.panel.letters)

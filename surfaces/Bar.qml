@@ -590,6 +590,7 @@ Item {
                 }
                 Label {
                     visible: stats.numbers
+                    textFormat: Text.StyledText
                     text: Theme.digits(Math.round(SystemStats.cpu) + "%")
                     font.pixelSize: Theme.textBar
                 }

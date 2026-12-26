@@ -58,5 +58,12 @@ for (const file of qml)
             errors.push(`${file}:${i + 1}: "${m[1]}" is a FINAL name of QtQuick`);
     });
 
+// A Label is plain text: one with markup says so on the line before.
+for (const file of qml)
+    read(file).split("\n").forEach((line, i, all) => {
+        if (/^\s*text: .*(Theme\.digits\(|<font)/.test(line) && !/textFormat: .*Text\.StyledText/.test(all[i - 1]))
+            errors.push(`${file}:${i + 1}: markup needs textFormat: Text.StyledText on the line before`);
+    });
+
 assert.deepEqual(errors, [], `\n${errors.join("\n")}`);
 console.log(`style: ${qml.length} files ok`);

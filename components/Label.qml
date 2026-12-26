@@ -13,6 +13,8 @@ Text {
     readonly property var face: Theme.faces[weight >= Font.DemiBold ? use + "Strong" : use]
     property string reserve: ""
     readonly property real reserved: reserve ? Math.ceil(metrics.advanceWidth) : 0
+    // Names come from web pages and other programs: Qt would read markup in them, and load its pictures.
+    textFormat: Text.PlainText
     color: Colors.ink
     font.family: face.family
     font.weight: face.weight
