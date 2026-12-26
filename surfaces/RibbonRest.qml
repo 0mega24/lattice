@@ -23,9 +23,7 @@ Item {
         before: root.panel.side
         color: hand.containsMouse ? Colors.blend(root.panel.glass, Colors.accent, 0.18) : root.panel.glass
         Behavior on color {
-            ColorAnimation {
-                duration: Motion.moderate1
-            }
+            Tint {}
         }
     }
     Icon {
@@ -34,7 +32,7 @@ Item {
         name: "maximize"
         size: hand.containsMouse ? 22 : 18
         Behavior on size {
-            NumberAnimation {
+            Anim {
                 duration: Motion.moderate1
             }
         }

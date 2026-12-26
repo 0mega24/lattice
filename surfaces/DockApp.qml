@@ -23,9 +23,7 @@ Item {
         radius: Theme.radiusRow
         color: root.chosen ? Colors.glassChosen : Colors.alpha(Colors.glassInk, hand.containsMouse ? 0.12 : 0)
         Behavior on color {
-            ColorAnimation {
-                duration: Motion.moderate1
-            }
+            Tint {}
         }
     }
     AppIcon {

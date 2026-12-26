@@ -69,9 +69,7 @@ Column {
                 radius: Theme.radiusBar
                 color: one.open ? Colors.glassChosen : Colors.alpha(Colors.accent, hand.containsMouse ? 0.16 : 0)
                 Behavior on color {
-                    ColorAnimation {
-                        duration: Motion.moderate1
-                    }
+                    Tint {}
                 }
             }
             MouseArea {

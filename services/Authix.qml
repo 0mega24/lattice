@@ -209,8 +209,8 @@ Singleton {
     property string scanOutput: ""
     Timer {
         id: scanDelay
-        // Longer than the drawer close animation (Motion.moderate2).
-        interval: Motion.moderate2 + 250
+        // Longer than the drawer close animation (Motion.moderate1).
+        interval: Motion.moderate1 + 250
         onTriggered: root.run(["add", "--image", "-"], null, (code, out, err) => {
             root.after()(code, out, err);
             if (code !== 0)

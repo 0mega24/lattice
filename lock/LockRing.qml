@@ -109,6 +109,7 @@ Item {
         Behavior on opacity {
             NumberAnimation {
                 duration: LockTheme.time(200)
+                easing.type: Easing.OutCubic
             }
         }
         RotationAnimation on rotation {
@@ -169,6 +170,7 @@ Item {
                 property: "opacity"
                 to: 0
                 duration: LockTheme.time(600)
+                easing.type: Easing.OutCubic
             }
         }
     }

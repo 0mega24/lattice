@@ -51,7 +51,7 @@ Item {
         readonly property bool under: hand.containsMouse && !root.told || root.focused
         color: root.live && !root.lamp ? under ? Colors.blend(Colors.glassChosen, Colors.accent, 0.16) : Colors.glassChosen : Colors.alpha(Colors.accent, under ? 0.16 : 0)
         Behavior on color {
-            ColorAnimation {
+            Tint {
                 duration: Motion.fast2
             }
         }
@@ -72,9 +72,7 @@ Item {
         radius: Theme.radiusBar
         color: !root.lamp ? "transparent" : root.live ? Colors.accent : Colors.alpha(Colors.glassInk, 0.12)
         Behavior on color {
-            ColorAnimation {
-                duration: Motion.moderate1
-            }
+            Tint {}
         }
         readonly property bool keyed: ShellState.altHeld && root.key !== ""
         Icon {

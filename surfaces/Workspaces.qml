@@ -36,16 +36,13 @@ PanelWindow {
     function move() {
         slide.stop();
         slide.to = asked ? 1 : 0;
-        // One that leads to another workspace is quicker: that one shows only after it.
-        slide.duration = !asked && target ? Motion.moderate2 : Motion.slow1;
+        slide.open = asked;
         slide.start();
     }
-    NumberAnimation {
+    Reveal {
         id: slide
         target: root
         property: "shown"
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: Motion.expressive
         onFinished: if (!root.asked) {
             root.out = false;
             // The bar draws its slices again before this window goes.

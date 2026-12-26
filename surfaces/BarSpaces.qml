@@ -48,9 +48,32 @@ Item {
         atLeft: root.atLeft
         closes: root.closes
     }
+    // In a block the chosen ground goes from slice to slice.
+    Piece {
+        readonly property Item on: root.goals.length > root.active ? slices.itemAt(root.active) : null
+        readonly property real inset: Math.max(0, (on?.wideBefore ?? 0) - Theme.barSpace)
+        visible: root.block && root.active >= 0
+        x: root.goals.slice(0, root.active).reduce((a, w) => a + w, 0) + inset
+        y: 3
+        width: (root.goals[root.active] ?? 0) - inset - Math.max(0, (on?.wideAfter ?? 0) - Theme.barSpace)
+        height: parent.height - 6
+        before: Theme.tanChosen
+        radiusBefore: on?.opens || on?.atLeft ? Theme.radiusBar : Theme.radiusCut
+        radiusAfter: on?.closes ? Theme.radiusBar : Theme.radiusCut
+        color: Colors.glassChosen
+        Behavior on x {
+            enabled: root.ready
+            Unfold {}
+        }
+        Behavior on width {
+            enabled: root.ready
+            Unfold {}
+        }
+    }
     Repeater {
         id: slices
         onItemAdded: root.made++
+        onItemRemoved: root.made++
         model: ScriptModel {
             values: root.spaces.map(s => s.name)
         }
@@ -80,8 +103,8 @@ Item {
             closes: root.closes && index === root.spaces.length - 1
             leads: index === 0
             trails: index === root.spaces.length - 1
-            chosen: current
-            over: hand.containsMouse
+            chosen: current && !root.block
+            over: hand.containsMouse && !(current && root.block)
             fill: urgent ? Colors.blend(ground, Colors.red, 0.28) : ground
             Label {
                 id: number

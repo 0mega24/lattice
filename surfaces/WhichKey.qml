@@ -38,16 +38,23 @@ PanelWindow {
         }
     }
 
-    visible: face.opacity > 0
+    // How far the sheet has come up from the edge.
+    property real out: open ? 1 : 0
+    Behavior on out {
+        id: way
+        Reveal {
+            open: way.targetValue > 0
+        }
+    }
+    visible: out > 0
     anchors {
         bottom: true
         left: true
         right: true
     }
-    margins.bottom: Config.launcherGap
     // Clear of the dock, and it takes no place from the windows itself.
     exclusionMode: ExclusionMode.Normal
-    implicitHeight: Math.ceil(list.height) + 16
+    implicitHeight: face.height + Config.launcherGap
     color: "transparent"
     mask: Region {}
     WlrLayershell.layer: WlrLayer.Overlay
@@ -56,13 +63,9 @@ PanelWindow {
 
     Item {
         id: face
-        anchors.fill: parent
-        opacity: win.open ? 1 : 0
-        Behavior on opacity {
-            Anim {
-                duration: Motion.fast2
-            }
-        }
+        width: parent.width
+        height: Math.ceil(list.height) + 16
+        y: win.height * (1 - win.out)
         Piece {
             x: -radius
             width: parent.width + 2 * radius

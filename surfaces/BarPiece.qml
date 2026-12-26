@@ -53,9 +53,7 @@ Item {
         radiusAfter: root.closes || root.atRight ? Theme.radiusBar : Theme.radiusCut
         color: root.fill
         Behavior on color {
-            ColorAnimation {
-                duration: Motion.moderate1
-            }
+            Tint {}
         }
     }
 }

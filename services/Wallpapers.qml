@@ -148,7 +148,7 @@ Singleton {
         to: 1
         duration: Motion.reduced ? 0 : Motion.at(Config.wallpaperGlide)
         easing.type: Easing.BezierSpline
-        easing.bezierCurve: Motion.expressive
+        easing.bezierCurve: Motion.standard
     }
     // gowall turns the wallpaper into colors: it rewrites Ghostty's palette (reloaded over
     // D-Bus by the gowall helper) and writes its base tone, which the layers take.

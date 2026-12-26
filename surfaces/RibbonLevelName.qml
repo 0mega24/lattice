@@ -16,7 +16,7 @@ Item {
         radius: Theme.radiusBar
         color: Colors.alpha(Colors.accent, hand.containsMouse || root.level?.focused || root.level?.under ? 0.16 : 0)
         Behavior on color {
-            ColorAnimation {
+            Tint {
                 duration: Motion.fast2
             }
         }

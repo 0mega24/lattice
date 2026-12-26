@@ -46,7 +46,7 @@ Item {
             property real radius: Theme.radiusPanel * root.k
             property real through: 0.3
             Behavior on there {
-                NumberAnimation {
+                Anim {
                     duration: Motion.moderate1
                 }
             }

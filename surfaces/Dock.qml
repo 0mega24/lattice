@@ -139,10 +139,10 @@ PanelWindow {
         width: parts.width
         height: Config.dockSize + 12
         Behavior on y {
-            NumberAnimation {
-                duration: root.open ? Motion.slow1 : Motion.moderate2
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.open ? Motion.enter : Motion.exit
+            id: way
+            Reveal {
+                open: way.targetValue < dock.parent.height
+                easing.bezierCurve: open ? Motion.expressive : Motion.exit
             }
         }
         Row {

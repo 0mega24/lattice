@@ -432,11 +432,7 @@ Item {
         // 1 while a frame is edited: all of the open picture shows.
         property real wide: root.editing && whole.status === Image.Ready ? 1 : 0
         Behavior on wide {
-            NumberAnimation {
-                duration: Motion.slow1
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Motion.expressive
-            }
+            Unfold {}
         }
         // The straight picture of the frame edit needs this much more room at the end of a slanted cut.
         readonly property real lift: Theme.tanChosen * Math.min(view.most, width) / 2 * wide
@@ -525,7 +521,7 @@ Item {
                     property real radius: Theme.radiusPiece
                     property var source: slice.framed ? own : picture
                     Behavior on hover {
-                        NumberAnimation {
+                        Anim {
                             duration: Motion.fast2
                         }
                     }
@@ -566,7 +562,7 @@ Item {
                     visible: opacity > 0
                     opacity: ShellState.altHeld && !root.editing && slice.ad > 0.5 && digit > 0 && digit < 2 * root.middle ? 1 : 0
                     Behavior on opacity {
-                        NumberAnimation {
+                        Anim {
                             duration: Motion.fast1
                         }
                     }
@@ -792,10 +788,8 @@ Item {
                             border.width: 1
                             border.color: Colors.alpha(Colors.glassInk, on ? 0.75 : 0.25)
                             Behavior on width {
-                                NumberAnimation {
+                                Anim {
                                     duration: Motion.moderate1
-                                    easing.type: Easing.BezierSpline
-                                    easing.bezierCurve: Motion.standard
                                 }
                             }
                             MouseArea {

@@ -63,7 +63,7 @@ Item {
             PauseAnimation {
                 duration: arc.stay
             }
-            NumberAnimation {
+            Anim {
                 target: arc
                 property: "opacity"
                 to: 0
@@ -93,7 +93,7 @@ Item {
     Arc {
         color: root.typed ? Colors.alpha(Colors.accent, 0.4) : Qt.rgba(1, 1, 1, 0.24)
         Behavior on color {
-            ColorAnimation {
+            Tint {
                 duration: Motion.moderate2
             }
         }
@@ -112,9 +112,7 @@ Item {
         color: Colors.accent
         opacity: root.busy ? 1 : 0
         Behavior on opacity {
-            NumberAnimation {
-                duration: Motion.moderate2
-            }
+            Anim {}
         }
         RotationAnimation on rotation {
             running: root.busy

@@ -35,9 +35,9 @@ PanelWindow {
         target: line
         property: "open"
         to: 1
-        duration: Motion.moderate2
+        duration: Motion.slow1
         easing.type: Easing.BezierSpline
-        easing.bezierCurve: Motion.enter
+        easing.bezierCurve: Motion.standard
     }
     SequentialAnimation {
         id: leave
@@ -48,7 +48,7 @@ PanelWindow {
             target: line
             property: "open"
             to: 0
-            duration: Motion.fast2
+            duration: Motion.moderate1
             easing.type: Easing.BezierSpline
             easing.bezierCurve: Motion.exit
         }

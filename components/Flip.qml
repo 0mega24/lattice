@@ -12,9 +12,7 @@ Rectangle {
     opacity: enabled ? 1 : 0.5
     color: on ? Colors.accent : Colors.alpha(Colors.glassInk, 0.22)
     Behavior on color {
-        ColorAnimation {
-            duration: Motion.moderate1
-        }
+        Tint {}
     }
     Rectangle {
         x: root.on ? parent.width - width - 4 : 4

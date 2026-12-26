@@ -85,9 +85,7 @@ Lean {
         color: hand.containsMouse && !root.open ? Colors.blend(root.ground, Colors.accent, 0.18) : root.ground
         Behavior on color {
             enabled: root.t === 1
-            ColorAnimation {
-                duration: Motion.moderate1
-            }
+            Tint {}
         }
     }
     MouseArea {

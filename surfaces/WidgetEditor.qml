@@ -16,7 +16,10 @@ Item {
     property bool ready: false
     Component.onCompleted: ready = true
     Behavior on out {
-        Unfold {}
+        id: way
+        Reveal {
+            open: way.targetValue > 0
+        }
     }
     readonly property int letters: Math.round(Config.controlsText * Config.textScale)
     readonly property real past: Theme.radiusPiece + 50
@@ -139,7 +142,7 @@ Item {
         clip: root.out < 1
         opacity: Widgets.drag.x || Widgets.drag.y ? 0.25 : 1
         Behavior on opacity {
-            NumberAnimation {
+            Anim {
                 duration: Motion.moderate1
             }
         }

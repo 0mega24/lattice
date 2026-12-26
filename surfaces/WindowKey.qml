@@ -15,6 +15,11 @@ Piece {
     implicitWidth: Math.max(tall, sign.implicitWidth + 28)
     width: implicitWidth
     height: tall
+    Anim on scale {
+        from: 0.6
+        to: 1
+        easing.bezierCurve: Motion.expressive
+    }
     Label {
         id: sign
         x: root.words ? 14 : (root.width - width) / 2

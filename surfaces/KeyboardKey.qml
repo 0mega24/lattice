@@ -19,7 +19,7 @@ Item {
         before: Theme.tanChosen
         color: root.accent ? Colors.glassChosen : hand.pressed ? Colors.glassLit : hand.containsMouse ? Colors.blend(Colors.glass, Colors.accent, 0.18) : Colors.glass
         Behavior on color {
-            ColorAnimation {
+            Tint {
                 duration: Motion.fast2
             }
         }

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.theme
+import qs.components
 
 Item {
     id: root
@@ -12,9 +13,8 @@ Item {
     visible: opacity > 0
     clip: true
     Behavior on opacity {
-        NumberAnimation {
+        Anim {
             duration: Motion.moderate1
-            easing.type: Easing.InOutQuad
         }
     }
 

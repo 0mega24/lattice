@@ -41,9 +41,7 @@ Grid {
                 radius: Theme.radiusGroup
                 color: Colors.alpha(Colors.wallInk, cell.under ? hand.pressed ? 0.3 : 0.18 : 0)
                 Behavior on color {
-                    ColorAnimation {
-                        duration: Motion.moderate1
-                    }
+                    Tint {}
                 }
             }
             Mark {

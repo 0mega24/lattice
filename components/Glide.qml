@@ -5,5 +5,5 @@ import qs.theme
 NumberAnimation {
     duration: Motion.moderate2
     easing.type: Easing.BezierSpline
-    easing.bezierCurve: Motion.enter
+    easing.bezierCurve: Motion.standard
 }
