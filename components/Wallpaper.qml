@@ -317,7 +317,8 @@ Variants {
                     seed: how.seed,
                     dir: [how.dir.x, how.dir.y],
                     size: [width, height],
-                    map: how.shader === "outline" ? win.fileOf(mapImg.source) : ""
+                    map: how.shader === "outline" ? win.fileOf(mapImg.source) : "",
+                    others: Wallpapers.othersPlay(how.duration)
                 });
             // Not for an older pick that finished loading late.
             if (Wallpapers.crossing && !side && next.source.toString() === "file://" + Wallpapers.path)
