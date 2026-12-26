@@ -39,6 +39,14 @@ Singleton {
             data[key] = root[key];
         store.setText(JSON.stringify(data, null, 2) + "\n");
     }
+    // How the wallpaper changes, written as the change starts: for programs that move with it, such as the lights of a keyboard.
+    function announce(how) {
+        transition.setText(JSON.stringify(how) + "\n");
+    }
+    property FileView transition: FileView {
+        path: root.dir + "/transition.json"
+        printErrors: false
+    }
     property Timer saveTimer: Timer {
         interval: 500
         onTriggered: root.save()
