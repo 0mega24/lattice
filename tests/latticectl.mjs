@@ -38,6 +38,7 @@ done < "${list}"; exit 0; }
 echo "$*" >> "${log}"
 # A start: the shell is in the list only after a while, and this returns later, as the real one does.
 [ "$1" = -n ] || exit 0
+echo "$XDG_SESSION_TYPE $DISPLAY" > "${dir}/env"
 sleep 60 >/dev/null 2>&1 &
 sleep 0.3
 printf '  Process ID: %s\\n  Config path: %s/shell.qml\\n  Display connection: wayland/wayland-0\\n' $! "$4" >> "${list}"
@@ -45,6 +46,8 @@ sleep 0.2
 `, { mode: 0o755 });
         writeFileSync(list, "");
         writeFileSync(log, "");
+        mkdirSync(join(dir, "bin"));
+        writeFileSync(join(dir, "bin/systemctl"), "#!/bin/sh\necho DISPLAY=:7\necho WAYLAND_DISPLAY=wayland-0\n", { mode: 0o755 });
         const shell = (path, display) => {
             // Not a child of this process: it would stay a zombie, which still counts as alive.
             const pid = Number(spawnSync("sh", ["-c", "sleep 60 >/dev/null 2>&1 & echo $!"], { encoding: "utf8" }).stdout);
@@ -53,7 +56,7 @@ sleep 0.2
             return pid;
         };
         // No logind: the helper that locks before sleep would take the real one, and is one more client of the session.
-        const options = { timeout: 20000, env: { ...process.env, WAYLAND_DISPLAY: "wayland-0", XDG_RUNTIME_DIR: dir, XDG_STATE_HOME: join(dir, "state"), DBUS_SYSTEM_BUS_ADDRESS: "unix:path=/nonexistent", LATTICE_QS: qs } };
+        const options = { timeout: 20000, env: { ...process.env, PATH: `${join(dir, "bin")}:${process.env.PATH}`, XDG_SESSION_TYPE: "tty", DISPLAY: "", WAYLAND_DISPLAY: "wayland-0", XDG_RUNTIME_DIR: dir, XDG_STATE_HOME: join(dir, "state"), DBUS_SYSTEM_BUS_ADDRESS: "unix:path=/nonexistent", LATTICE_QS: qs } };
         const ctl = (...args) => new Promise(resolve => spawn(join(dir, program), args, { ...options, stdio: "ignore" }).on("close", resolve));
         const together = commands => Promise.all(commands.map(args => ctl(...args)));
         const started = () => {
@@ -106,13 +109,16 @@ const stories = [
             await wait(20);
         assert.deepEqual([old, nested, lock].map(alive), [false, true, true]);
     },
-    async ({ repo, list, log, ctl, together, started }) => {
+    async ({ dir, repo, list, log, ctl, together, started }) => {
         // The first seconds of a session: commands that come together, with no shell yet, start one.
         assert.deepEqual(await together(Array(10).fill(["close"])), Array(10).fill(0));
         const [first] = started();
         assert.equal(started().length, 1, "more than one shell");
         const calls = readFileSync(log, "utf8").trim().split("\n");
         assert.deepEqual(calls, [`-n -d -p ${repo}`, ...Array(10).fill(`ipc --pid ${first} call lattice close`)]);
+
+        // Commands over ssh have the session type tty and no DISPLAY: the shell gets those of the desktop.
+        assert.equal(readFileSync(join(dir, "env"), "utf8"), "wayland :7\n");
 
         // `start` in place of the running one: it waits for nobody, so the shell did not keep the lock. Then the
         // autostart line and key binds together: each shell but the last has ended.
