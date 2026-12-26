@@ -69,6 +69,19 @@ Item {
             easing.type: Easing.OutCubic
         }
     }
+    // Once each way, with the time at which the fade began. The first frame comes late, and the fade can jump at it: the second
+    // one tells the truth.
+    signal fading(real at)
+    property int steps: 0
+    property bool told: instant // that it is locked
+    onFadeChanged: {
+        const done = leaving ? 1 - fade : fade;
+        if (told === leaving && (++steps > 1 || done === 1)) {
+            told = !leaving;
+            steps = 0;
+            fading(Date.now() - (1 - Math.pow(1 - done, 1 / 3)) * LockTheme.slow);
+        }
+    }
     // The screen shows a frame in the locked look: nothing of the desktop can be read.
     property int frames: 0
     readonly property bool covered: frames > 1

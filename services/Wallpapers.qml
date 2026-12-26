@@ -253,6 +253,11 @@ Singleton {
         change.restart();
         started();
     }
+    // When the other screens play, from the start of the primary's transition: start and duration in ms. Null: at the same time.
+    function othersPlay(duration) {
+        const whole = duration / primaryPart;
+        return crossing && !together ? [whole * lead, whole * (1 - lead)] : null;
+    }
     function crossingFor(name) {
         if (Config.wallpaperCrossing !== "match")
             return Config.wallpaperCrossing;

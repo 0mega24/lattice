@@ -19,6 +19,19 @@ ShellRoot {
     property bool instant: suspendPending || hurried
     property var surfaces: []
     Component.onCompleted: Quickshell.watchFiles = false
+    // For programs that dim with the lock, such as the lights of a keyboard: written as the fade starts, in and out.
+    function announce(locked, at) {
+        fading.setText(JSON.stringify({
+            locked: locked,
+            at: Math.round(at),
+            duration: locked && instant ? 0 : LockTheme.slow
+        }) + "\n");
+    }
+    FileView {
+        id: fading
+        path: LockTheme.stateHome + "/lattice/lock.json"
+        printErrors: false
+    }
     LockBackdrop {
         id: backdrop
         screens: LockTheme.picture || root.hurried ? [] : Quickshell.screens.filter(s => !root.primaryScreen || s.name === root.primaryScreen)
@@ -59,7 +72,11 @@ ShellRoot {
             color: LockTheme.background
             // The other screens are plain from the start.
             readonly property bool covered: !primary || scene.covered
-            Component.onCompleted: root.surfaces.push(surface)
+            Component.onCompleted: {
+                if (root.instant && root.surfaces.length === 0)
+                    root.announce(true, Date.now());
+                root.surfaces.push(surface);
+            }
             Component.onDestruction: root.surfaces = root.surfaces.filter(s => s !== surface)
             readonly property bool primary: !root.primaryScreen || (surface.screen !== null && surface.screen.name === root.primaryScreen)
             LockSurface {
@@ -73,6 +90,10 @@ ShellRoot {
                 context: lockContext
                 instant: root.instant
                 leaving: root.leaving
+                onFading: at => {
+                    if (surface.primary)
+                        root.announce(!leaving, at);
+                }
                 snapshot: surface.screen ? (backdrop.snapshots[surface.screen.name] || "") : ""
             }
         }
