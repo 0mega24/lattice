@@ -307,6 +307,18 @@ Variants {
             play(next, how);
             sweep.easing.type = linear(t.shader) ? Easing.Linear : Easing.OutCubic;
             sweep.restart();
+            if (!side)
+                Store.announce({
+                    picture: win.fileOf(next.source),
+                    at: Date.now(),
+                    shader: how.shader,
+                    duration: how.duration,
+                    softness: how.softness,
+                    seed: how.seed,
+                    dir: [how.dir.x, how.dir.y],
+                    size: [width, height],
+                    map: how.shader === "outline" ? win.fileOf(mapImg.source) : ""
+                });
             // Not for an older pick that finished loading late.
             if (Wallpapers.crossing && !side && next.source.toString() === "file://" + Wallpapers.path)
                 Wallpapers.begin(how);

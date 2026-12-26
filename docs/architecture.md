@@ -35,7 +35,8 @@ after a crash.
 
 `config/layers.js` and `config/toml.js` read them for every program, without a process, so the lock knows its look at its first
 frame. Unknown names stay in the file and do nothing. TOML dates are refused. State that only programs read is JSON
-(`~/.local/state/lattice/state.json`).
+(`~/.local/state/lattice/state.json`). `transition.json` next to it tells how the wallpaper changes, at the moment the change
+starts, for programs that move with it: picture, time, shader and its values.
 
 ## Lock
 
