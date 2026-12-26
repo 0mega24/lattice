@@ -26,7 +26,8 @@ STUBS = ("brightnessctl", "loginctl", "systemctl", "notify-send", "xdg-open", "s
 # Of its own: a dbus of Nix looks for one in /etc, which not every system has.
 BUS = """<busconfig><type>session</type><listen>unix:tmpdir=/tmp</listen><auth>EXTERNAL</auth><policy context="default">
 <allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy></busconfig>"""
-FAULT = re.compile(r"Failed to (load|open)|\.(qml|js)\[|\.(qml|js):\d+")
+# The last one: no event stream, so this Shale is too old, and windows and workspaces are missing from the pictures.
+FAULT = re.compile(r"Failed to (load|open)|\.(qml|js)\[|\.(qml|js):\d+|Socket error for Stream")
 
 
 def same(one, other):
