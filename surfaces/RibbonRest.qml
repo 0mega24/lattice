@@ -3,19 +3,15 @@ import qs.config
 import qs.theme
 import qs.components
 
-// Beside a piece that is open alone: a slim slice for the others. Under the pointer it says what it is; a press, or `.`, makes the
-// whole ribbon.
+// Beside a piece that is open alone: a slim slice for the others. Under the pointer its icon grows a little; a press, or `.`,
+// makes the whole ribbon.
 Item {
     id: root
     property var panel
     readonly property var goal: panel.goals[0]
-    property real said: hand.containsMouse ? 1 : 0
-    Behavior on said {
-        Unfold {}
-    }
     x: panel.start - (width + panel.gap) * panel.shown
     y: goal.y
-    width: panel.slim + (words.implicitWidth + 14) * said
+    width: panel.slim
     height: Math.max(1, goal.h * panel.shown)
     opacity: Math.max(0, 2 * panel.shown - 1)
     Behavior on height {
@@ -33,11 +29,15 @@ Item {
         }
     }
     Icon {
-        x: (root.panel.slim - width) / 2
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.centerIn: parent
         visible: !ShellState.altHeld
         name: "maximize"
-        size: 18
+        size: hand.containsMouse ? 22 : 18
+        Behavior on size {
+            NumberAnimation {
+                duration: Motion.moderate1
+            }
+        }
         color: Colors.glassBright
     }
     Label {
@@ -49,15 +49,6 @@ Item {
         text: "."
         font.pixelSize: root.panel.letters
         color: Colors.glassBright
-    }
-    Label {
-        id: words
-        x: root.panel.slim
-        height: parent.height
-        opacity: Math.max(0, 2 * root.said - 1)
-        text: Tr.t("ribbon.rest")
-        font.pixelSize: root.panel.letters
-        color: Colors.glassInk
     }
     MouseArea {
         id: hand
