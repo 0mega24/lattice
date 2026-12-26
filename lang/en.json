@@ -575,7 +575,6 @@
   "ribbon.notifications.silent": "do not disturb",
   "ribbon.power": "Power",
   "ribbon.power.about": "lock, sleep, restart",
-  "ribbon.rest": "Control center",
   "ribbon.sound": "Sound",
   "ribbon.sound.muted": "muted",
   "ribbon.sound.none": "no output device",
