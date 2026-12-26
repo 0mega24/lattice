@@ -7,7 +7,7 @@ use rustix::process::{Pid, Signal};
 use serde_json::Value;
 use std::fs::File;
 use std::path::{Component, Path, PathBuf};
-use std::process::{ExitCode, Stdio};
+use std::process::{Command, ExitCode, Stdio};
 use std::time::Duration;
 
 const USAGE: &str = "\
@@ -86,9 +86,29 @@ fn runs() -> bool {
     false
 }
 
+/// The programs of the shell get its environment. Over ssh that has the session type tty and no DISPLAY, and then
+/// Electron and X11 programs end at once: these are the values of the desktop session.
+fn session_env(qs: &mut Command) {
+    qs.env("XDG_SESSION_TYPE", "wayland");
+    let mut systemctl = Command::new("systemctl");
+    systemctl.args(["--user", "show-environment"]);
+    let text = sys::output(&mut systemctl, Duration::from_secs(5)).unwrap_or_default();
+    let value = |name: &str| text.lines().find_map(|line| line.strip_prefix(name)?.strip_prefix('='));
+    if value("WAYLAND_DISPLAY") != sys::env("WAYLAND_DISPLAY").as_deref() {
+        return; // a nested session
+    }
+    for name in ["DISPLAY", "XDG_CURRENT_DESKTOP"] {
+        if let Some(value) = value(name) {
+            qs.env(name, value);
+        }
+    }
+}
+
 fn launch() -> Res<Pid> {
+    let mut qs = sys::qs();
+    session_env(&mut qs);
     // It ends when the shell has loaded, and says that all is well also when it has not.
-    let mut qs = sys::qs().args(["-n", "-d", "-p"]).arg(sys::root()?).spawn()?;
+    let mut qs = qs.args(["-n", "-d", "-p"]).arg(sys::root()?).spawn()?;
     if sys::ends(sys::pid(qs.id())?, Duration::from_secs(10))? {
         qs.wait()?;
     }
