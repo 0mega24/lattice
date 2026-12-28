@@ -82,6 +82,8 @@ Item {
 
     onPanelChanged: {
         if (panel === "") {
+            // Else it goes on past the end of a quick close, and `t` stays 1 with nothing shown.
+            openAnim.stop();
             closeAnim.restart();
             return;
         }

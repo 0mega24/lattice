@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell
 
 // The rows of a column in a leaning piece follow its sides: each stands a little further left the lower it is, and stays upright.
 Repeater {
@@ -8,7 +9,10 @@ Repeater {
     property real slant: 0
     property real middle: 0
     property Item column
-    model: slant ? [...(column?.children ?? [])] : []
+    // Only for the rows that come or go: an array makes all of them again for each one.
+    model: ScriptModel {
+        values: root.slant ? [...(root.column?.children ?? [])] : []
+    }
     Item {
         id: one
         required property Item modelData

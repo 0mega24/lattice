@@ -12,6 +12,15 @@ Column {
     property var panel
     spacing: 2
     property int at: Notifs.history[0]?.id ?? -1
+    // One alone has its own way out.
+    readonly property bool clears: Notifs.count > 1
+    // Before the letters of the switches: `c` is keep awake there, also for a second press when the list is empty.
+    function handleKey(event) {
+        if (event.text !== "c" || event.modifiers & (Qt.ControlModifier | Qt.AltModifier))
+            return false;
+        Notifs.clear();
+        return true;
+    }
     function ago(time) {
         const m = Math.floor((Clock.date.getTime() - time) / 60000);
         return m < 1 ? Tr.t("time.now") : m < 60 ? Tr.t("time.minutes", {
@@ -25,7 +34,10 @@ Column {
         words: Config.doNotDisturb ? Tr.t("notifications.silent") : Tr.t("notifications.none")
     }
     Repeater {
-        model: Notifs.history
+        // Keeps the rows that stay: an array makes all of them again for each change.
+        model: ScriptModel {
+            values: Notifs.history
+        }
         Item {
             id: one
             required property var modelData
@@ -176,14 +188,5 @@ Column {
                 }
             }
         }
-    }
-    RibbonRow {
-        panel: root.panel
-        // One alone has its own way out.
-        visible: Notifs.count > 1
-        key: "c"
-        icon: "trash"
-        words: Tr.t("notifications.clear")
-        onUsed: Notifs.clear()
     }
 }

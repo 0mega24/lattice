@@ -62,11 +62,12 @@ Singleton {
         return server.trackedNotifications.values.find(n => n.id === id) ?? own.find(n => n.id === id) ?? null;
     }
     function clear() {
-        for (const n of server.trackedNotifications.values.slice())
-            n.dismiss();
+        // The lists first: each dismissal makes every row that is still there look itself up again.
         history = [];
         toasts = [];
         own = [];
+        for (const n of server.trackedNotifications.values.slice())
+            n.dismiss();
     }
     function clearApp(name) {
         for (const n of history.filter(n => n.appName === name))
