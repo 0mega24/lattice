@@ -197,6 +197,48 @@ Lean {
         onFlipped: root.what.flip.act()
     }
 
+    // Clear all is in the head: below a long list nobody finds it.
+    Item {
+        visible: (root.body?.clears ?? false) && opacity > 0
+        opacity: root.words * root.wideOpen
+        x: (root.hangs ? root.width - 22 + root.headX : figure.x - 16) - width
+        y: root.headY + (root.headTall - height) / 2
+        width: 24 + clear.implicitWidth
+        height: 22
+        Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: !ShellState.altHeld
+            name: "trash"
+            size: 16
+            color: clear.color
+        }
+        Label {
+            use: "key"
+            height: parent.height
+            visible: ShellState.altHeld
+            text: "c"
+            font.pixelSize: root.panel.letters
+            color: Colors.glassBright
+        }
+        Label {
+            id: clear
+            x: 24
+            height: parent.height
+            text: Tr.t("notifications.clear")
+            weight: Font.Bold
+            font.pixelSize: root.panel.letters
+            color: sweep.containsMouse ? Colors.glassInk : Colors.glassBright
+        }
+        MouseArea {
+            id: sweep
+            anchors.fill: parent
+            anchors.margins: -6
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: Notifs.clear()
+        }
+    }
+
     function reveal(item) {
         if (!item) {
             view.contentY = 0;
