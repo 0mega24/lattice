@@ -73,7 +73,7 @@ look: helper ## Load the shell in a hidden Shale, take a picture of every surfac
 run: ## Run Lattice in the foreground
 	scripts/qs -p "$(CURDIR)"
 
-docs: ## Regenerate docs/config.md and the tools in README.md from data/
+docs: ## Regenerate docs/config.md and the tools in docs/install.md from data/
 	@node scripts/gen-config-docs.mjs
 
 symbols: ## Regenerate data/symbols.json

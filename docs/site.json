@@ -1,0 +1,32 @@
+{
+  "title": "lattice",
+  "description": "A Quickshell desktop shell for the Shale Wayland compositor.",
+  "headline": "A whole desktop in one bar",
+  "intro": "The bar, launcher, dashboard, notifications, screenshots, lock and login screen for Shale: one design, one settings file, colors from your wallpaper.",
+  "demo": "The lattice bar opening into the dashboard, the controls, the launcher and the wallpaper picker",
+  "chapters": [
+    {
+      "title": "Start here",
+      "pages": [
+        { "page": "install", "about": "Nix or a clone" },
+        { "page": "quick-start", "about": "Start it and bind the keys" }
+      ]
+    },
+    {
+      "title": "Daily use",
+      "pages": [
+        { "page": "features", "about": "Bar, panels, desktop, lock" },
+        { "page": "keys", "about": "Binds and latticectl" },
+        { "page": "known-issues", "about": "What does not work yet" }
+      ]
+    },
+    {
+      "title": "Reference",
+      "pages": [
+        { "page": "config", "about": "Every setting and its default" },
+        { "page": "plugins", "about": "Add your own parts" },
+        { "page": "languages", "about": "Translate the shell" }
+      ]
+    }
+  ]
+}

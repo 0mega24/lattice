@@ -17,7 +17,7 @@ shell uses the system Quickshell (`/usr/bin/qs`) when there is one: see `scripts
 |---|---|
 | Build latticectl and changed shaders (`.frag` to `.qsb`) | `make build` |
 | Work on `helper/` | `nix develop .#helper`, then `cargo clippy --all-targets` and `cargo test` in `helper/`; `make lint` runs both through Nix |
-| Regenerate `docs/config.md` from `data/settings.json`, and the table of tools in `README.md` from `data/tools.json` | `make docs` |
+| Regenerate `docs/config.md` from `data/settings.json`, and the table of tools in `docs/install.md` from `data/tools.json` | `make docs` |
 | Call the running shell | `bin/latticectl <ipc function> [args]`, for example `latticectl open controls` |
 | Check the tools and config files; first setup (config folder, Shale autostart lines) | `bin/latticectl doctor`; `bin/latticectl setup [--yes]` |
 | Package (share/lattice, `latticectl` with the tools on PATH); all Nix checks | `nix build .#lattice`; `nix flake check` |
